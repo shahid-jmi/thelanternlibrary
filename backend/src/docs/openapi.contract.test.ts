@@ -3,6 +3,8 @@ import openApiDocument from './openapi.js';
 import { upsertBookBodySchema } from '../modules/books/book.validators.js';
 import { upsertProductBodySchema } from '../modules/products/product.validators.js';
 import { updateOrderStatusBodySchema } from '../modules/orders/order.validators.js';
+import { upsertGalleryPhotoBodySchema } from '../modules/gallery/gallery.validators.js';
+import { GALLERY_MAX_YEAR, GALLERY_MIN_YEAR } from '../modules/gallery/gallery.constants.js';
 
 // The OpenAPI spec is hand-written rather than generated from the Zod
 // validators, so nothing else catches it if the two drift apart — that
@@ -52,5 +54,25 @@ describe('OpenAPI spec matches validator constraints', () => {
 
     expect(schemas.OrderStatusUpdate.properties.deliveryCharge.type).toBe('integer');
     expect(schemas.AdminOrder.properties.deliveryCharge.type).toBe('integer');
+  });
+
+  it('bounds eventYear the same way the Gallery validator does', () => {
+    const caption = { en: 'Book fair' };
+    expect(upsertGalleryPhotoBodySchema.safeParse({ caption, eventYear: '2024' }).success).toBe(
+      true
+    );
+    expect(upsertGalleryPhotoBodySchema.safeParse({ caption, eventYear: '' }).success).toBe(true);
+    expect(upsertGalleryPhotoBodySchema.safeParse({ caption, eventYear: '2024.5' }).success).toBe(
+      false
+    );
+    expect(
+      upsertGalleryPhotoBodySchema.safeParse({ caption, eventYear: String(GALLERY_MIN_YEAR - 1) })
+        .success
+    ).toBe(false);
+
+    const year = schemas.GalleryPhotoFormPayload.properties.eventYear;
+    expect(year.type).toBe('integer');
+    expect(year.minimum).toBe(GALLERY_MIN_YEAR);
+    expect(year.maximum).toBe(GALLERY_MAX_YEAR);
   });
 });

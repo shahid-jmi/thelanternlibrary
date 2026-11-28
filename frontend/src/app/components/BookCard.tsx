@@ -41,10 +41,10 @@ export default function BookCard({
       <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-3 sm:px-1 sm:pb-1 sm:pt-4">
         <div className="flex flex-wrap gap-1 sm:gap-1.5">
           <span className="rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
-            {book.genre}
+            {t(`genre.${book.genre}`)}
           </span>
           <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:px-2.5">
-            {book.language}
+            {t(`bookLanguage.${book.language}`)}
           </span>
         </div>
         <h2 className="mt-2 line-clamp-2 text-sm leading-snug sm:text-lg transition group-hover:text-ember">

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowUp } from 'lucide-react';
 import { scrollToTop } from '@/app/lib/scroll';
 
 // Floating button; Shell stacks it above the WhatsApp chat button. Hidden (and out of
 // the tab order via `invisible`) until the reader is a screen's height down.
 export default function BackToTop() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export default function BackToTop() {
     <button
       type="button"
       onClick={scrollToTop}
-      aria-label="Back to top"
+      aria-label={t('common.backToTop')}
       className={`pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-lg transition-[opacity,transform,visibility] duration-300 hover:text-ember ${
         visible ? 'visible translate-y-0 opacity-100' : 'invisible translate-y-2 opacity-0'
       }`}

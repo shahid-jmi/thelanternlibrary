@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Heart, Instagram } from 'lucide-react';
 import ImageTile from '@/app/components/ImageTile';
 import Reveal from '@/app/components/Reveal';
@@ -14,28 +16,30 @@ interface FeedTile {
   href: string;
 }
 
-const FALLBACK_TILES: FeedTile[] = INSTAGRAM_POSTS.map((post) => ({
-  id: String(post.id),
-  caption: post.caption,
-  image: post.image,
-  likes: post.likes,
-  href: INSTAGRAM_URL,
-}));
+const fallbackTiles = (t: TFunction): FeedTile[] =>
+  INSTAGRAM_POSTS.map((post) => ({
+    id: String(post.id),
+    caption: t(post.captionKey),
+    image: post.image,
+    likes: post.likes,
+    href: INSTAGRAM_URL,
+  }));
 
 // Image-less tiles (line-art placeholder) while the live feed loads, so the
 // fallback photos never flash in before the real posts replace them.
-const LOADING_TILES: FeedTile[] = FALLBACK_TILES.map((tile) => ({
-  ...tile,
+const LOADING_TILES: FeedTile[] = INSTAGRAM_POSTS.map((post) => ({
+  id: String(post.id),
   caption: '',
   image: undefined,
   likes: null,
+  href: INSTAGRAM_URL,
 }));
 
-function useFeedTiles(): FeedTile[] {
+function useFeedTiles(t: TFunction): FeedTile[] {
   const { data: posts, isPending } = useInstagramPosts();
 
   if (isPending) return LOADING_TILES;
-  if (!posts?.length) return FALLBACK_TILES;
+  if (!posts?.length) return fallbackTiles(t);
 
   return posts.map((post) => ({
     id: post.id,
@@ -47,15 +51,16 @@ function useFeedTiles(): FeedTile[] {
 }
 
 export default function InstagramSection() {
-  const tiles = useFeedTiles();
+  const { t } = useTranslation();
+  const tiles = useFeedTiles(t);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <Reveal>
         <Eyebrow className="mb-3 text-center">viii.</Eyebrow>
-        <h2 className="mb-4 text-center text-3xl tracking-tight">Follow Along</h2>
+        <h2 className="mb-4 text-center text-3xl tracking-tight">{t('instagram.title')}</h2>
         <p className="mx-auto mb-12 max-w-xl text-center italic leading-7 opacity-70">
-          Glimpses from the shop, shared as they happen — @{INSTAGRAM_HANDLE}
+          {t('instagram.subtitle', { handle: INSTAGRAM_HANDLE })}
         </p>
       </Reveal>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -65,7 +70,7 @@ export default function InstagramSection() {
               href={tile.href}
               target="_blank"
               rel="noreferrer"
-              aria-label={tile.caption || `View on Instagram @${INSTAGRAM_HANDLE}`}
+              aria-label={tile.caption || t('instagram.viewOn', { handle: INSTAGRAM_HANDLE })}
               className="block"
             >
               <ImageTile
@@ -101,7 +106,7 @@ export default function InstagramSection() {
           className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
         >
           <Instagram className="h-4 w-4" />
-          Follow @{INSTAGRAM_HANDLE}
+          {t('instagram.follow', { handle: INSTAGRAM_HANDLE })}
         </a>
       </div>
     </section>

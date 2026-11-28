@@ -112,14 +112,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                       href="/#about"
                       aria-current={isHome && activeSection === 'about' ? 'page' : undefined}
                     >
-                      About
+                      {t('nav.about')}
                     </a>
                     <a
                       className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'contact')}`}
                       href="/#contact"
                       aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
                     >
-                      Contact
+                      {t('nav.contact')}
                     </a>
                   </>
                 )}
@@ -141,7 +141,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <button
                   onClick={toggleTheme}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
-                  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                 >
                   {theme === 'dark' ? (
                     <Sun className="h-4 w-4 text-[var(--icon-color)]" />
@@ -153,7 +153,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   <button
                     onClick={() => setIsMenuOpen((open) => !open)}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
-                    aria-label="Toggle menu"
+                    aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
                   >
                     {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -186,7 +186,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     onClick={closeMenu}
                     aria-current={isHome && activeSection === 'about' ? 'page' : undefined}
                   >
-                    About
+                    {t('nav.about')}
                   </a>
                   <a
                     className={mobileNavLinkClass(isHome && activeSection === 'contact')}
@@ -194,7 +194,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     onClick={closeMenu}
                     aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
                   >
-                    Contact
+                    {t('nav.contact')}
                   </a>
                 </div>
               </div>
@@ -214,7 +214,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            aria-label="Chat on WhatsApp"
+            aria-label={t('common.chatOnWhatsApp')}
             className="pointer-events-auto relative flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-3.5 text-sm text-white shadow-lg transition hover:brightness-105"
           >
             <span
@@ -222,7 +222,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               className="whatsapp-pulse-ring absolute inset-0 rounded-full bg-[#25D366]"
             />
             <MessageCircle className="relative h-5 w-5 shrink-0" />
-            <span className="relative hidden sm:inline">Chat with us</span>
+            <span className="relative hidden sm:inline">{t('common.chatWithUs')}</span>
           </a>
         </div>
       )}

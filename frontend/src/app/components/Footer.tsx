@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
@@ -6,18 +7,20 @@ import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_URL,
   CONTACT_EMAIL,
-  LOCATION,
   WHATSAPP_URL,
 } from '@/app/lib/site';
 
-const QUICK_LINKS: { label: string; href: string; isRoute?: boolean }[] = [
-  { label: 'Home', href: '/#home' },
-  { label: 'Library', href: '/catalog', isRoute: true },
-  { label: 'About', href: '/#about' },
-  { label: 'Contact', href: '/#contact' },
+// Labels are i18n keys.
+const QUICK_LINKS: { labelKey: string; href: string; isRoute?: boolean }[] = [
+  { labelKey: 'nav.home', href: '/#home' },
+  { labelKey: 'nav.library', href: '/catalog', isRoute: true },
+  { labelKey: 'nav.about', href: '/#about' },
+  { labelKey: 'nav.contact', href: '/#contact' },
 ];
 
 export default function Footer() {
+  const { t } = useTranslation();
+
   return (
     <footer className="relative mt-20 overflow-hidden border-t border-border">
       <BotanicalCorner className="pointer-events-none absolute -bottom-4 -left-3 h-40 w-40 text-accent opacity-45" />
@@ -29,32 +32,34 @@ export default function Footer() {
         <div>
           <Logo variant="mark" />
           <p className="mt-4 text-[10px] uppercase tracking-[0.3em] text-ember">
-            From Kashmir to Kashmir
+            {t('site.tagline')}
           </p>
           <p className="mt-5 max-w-xs text-sm italic leading-7 opacity-70">
-            A lantern lit for those who still read, remember, and feel.
+            {t('footer.blurb')}
           </p>
         </div>
         <div>
-          <h3 className="mb-5 text-[10px] uppercase tracking-[0.3em] text-accent">Quick Links</h3>
+          <h3 className="mb-5 text-[10px] uppercase tracking-[0.3em] text-accent">
+            {t('footer.quickLinks')}
+          </h3>
           <ul className="space-y-2.5">
             {QUICK_LINKS.map((link) =>
               link.isRoute ? (
-                <li key={link.label}>
+                <li key={link.labelKey}>
                   <Link
                     to={link.href}
                     className="text-sm opacity-70 transition hover:text-ember hover:opacity-100"
                   >
-                    {link.label}
+                    {t(link.labelKey)}
                   </Link>
                 </li>
               ) : (
-                <li key={link.label}>
+                <li key={link.labelKey}>
                   <a
                     href={link.href}
                     className="text-sm opacity-70 transition hover:text-ember hover:opacity-100"
                   >
-                    {link.label}
+                    {t(link.labelKey)}
                   </a>
                 </li>
               )
@@ -62,7 +67,9 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h3 className="mb-5 text-[10px] uppercase tracking-[0.3em] text-accent">Find Us</h3>
+          <h3 className="mb-5 text-[10px] uppercase tracking-[0.3em] text-accent">
+            {t('footer.findUs')}
+          </h3>
           <ul className="space-y-3.5">
             <li>
               <a
@@ -72,7 +79,7 @@ export default function Footer() {
                 className="flex items-center gap-3 text-sm opacity-70 transition hover:text-ember hover:opacity-100"
               >
                 <MessageCircle className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                WhatsApp
+                {t('contact.whatsapp')}
               </a>
             </li>
             <li>
@@ -96,7 +103,7 @@ export default function Footer() {
             </li>
             <li className="flex items-center gap-3 text-sm opacity-70">
               <MapPin className="h-4 w-4 text-accent" strokeWidth={1.5} />
-              {LOCATION}
+              {t('site.location')}
             </li>
           </ul>
         </div>
@@ -104,7 +111,7 @@ export default function Footer() {
       <div className="border-t border-border/60 py-5 text-center text-[10px] uppercase tracking-[0.3em] opacity-55">
         © {new Date().getFullYear()} The Lantern Library
         <span className="mx-2" aria-hidden="true">·</span>
-        From Kashmir to Kashmir
+        {t('site.tagline')}
       </div>
     </footer>
   );

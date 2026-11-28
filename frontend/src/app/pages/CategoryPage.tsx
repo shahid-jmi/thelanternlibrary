@@ -15,7 +15,7 @@ import { Eyebrow } from '@/app/components/ui';
 
 export default function CategoryPage() {
   const { slug } = useParams();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const categoryQuery = useCategory(slug, i18n.language);
   const category = categoryQuery.data ?? null;
@@ -29,7 +29,7 @@ export default function CategoryPage() {
   if (categoryQuery.isPending) {
     return (
       <PageFrame>
-        <Loader label="Loading category..." />
+        <Loader label={t('common.loadingCategory')} />
       </PageFrame>
     );
   }
@@ -37,18 +37,18 @@ export default function CategoryPage() {
   if (categoryError || !category) {
     return (
       <PageFrame>
-        <StatusMessage tone="error">{categoryError || 'Category not found'}</StatusMessage>
+        <StatusMessage tone="error">{categoryError || t('common.categoryNotFound')}</StatusMessage>
       </PageFrame>
     );
   }
 
   return (
     <PageFrame>
-      <nav aria-label="Breadcrumb" className="mb-8 text-sm">
+      <nav aria-label={t('nav.breadcrumb')} className="mb-8 text-sm">
         <ol className="flex flex-wrap items-center gap-2 opacity-75">
           <li>
             <Link to="/" className="transition hover:text-ember hover:opacity-100">
-              Home
+              {t('nav.home')}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -73,7 +73,7 @@ export default function CategoryPage() {
           </div>
           <div className="min-w-0">
             <Eyebrow uppercase tracking="widest" className="mb-2 sm:mb-3">
-              {category.tagline || 'Category'}
+              {category.tagline || t('category.fallbackEyebrow')}
             </Eyebrow>
             <h1 className="mb-2 text-2xl tracking-snug sm:mb-3 sm:text-4xl">{category.name}</h1>
             {category.description && (
@@ -83,7 +83,7 @@ export default function CategoryPage() {
             )}
             {!productsLoading && !productsError && products.length > 0 && (
               <p className="mt-2 text-sm opacity-60 sm:mt-3">
-                {products.length} {products.length === 1 ? 'item' : 'items'}
+                {t('category.itemCount', { count: products.length })}
               </p>
             )}
           </div>
@@ -92,7 +92,7 @@ export default function CategoryPage() {
 
       {productsError && <StatusMessage tone="error">{productsError}</StatusMessage>}
       {!productsLoading && !productsError && products.length === 0 && (
-        <StatusMessage>No products in this category yet — check back soon.</StatusMessage>
+        <StatusMessage>{t('category.empty')}</StatusMessage>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-6">

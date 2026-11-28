@@ -38,7 +38,7 @@ export default function CatalogPage() {
       <section className="mx-auto max-w-7xl">
         <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <Eyebrow className="mb-2">The Shelves</Eyebrow>
+            <Eyebrow className="mb-2">{t('catalog.eyebrow')}</Eyebrow>
             <h1 className="text-4xl tracking-snug sm:text-5xl">{t('catalog.title')}</h1>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -57,6 +57,7 @@ export default function CatalogPage() {
               value={genre}
               onChange={setGenre}
               values={BOOK_GENRES}
+              formatLabel={(item) => t(`genre.${item}`)}
             />
             <FilterSelect
               label={t('catalog.filter.language')}
@@ -64,6 +65,7 @@ export default function CatalogPage() {
               value={language}
               onChange={setLanguage}
               values={BOOK_LANGUAGES}
+              formatLabel={(item) => t(`bookLanguage.${item}`)}
             />
             <select
               value={available}

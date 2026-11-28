@@ -116,7 +116,7 @@ export default function ProductsPanel() {
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {productsQuery.isPending && <Loader label="Loading products..." />}
+      {productsQuery.isPending && <Loader label={t('common.loadingProducts')} />}
       {!categoriesQuery.isPending && activeCategories.length === 0 && (
         <StatusMessage>{t('admin.products.noCategories')}</StatusMessage>
       )}
@@ -124,12 +124,12 @@ export default function ProductsPanel() {
       <Table>
         <TableHead>
           <tr>
-            <Th>Name</Th>
+            <Th>{t('admin.table.name')}</Th>
             <Th>{t('admin.form.category')}</Th>
             <Th>{t('book.price')}</Th>
-            <Th>Status</Th>
+            <Th>{t('admin.admins.status')}</Th>
             <Th>{t('admin.dashboard.featured')}</Th>
-            <Th>Actions</Th>
+            <Th>{t('admin.admins.actions')}</Th>
           </tr>
         </TableHead>
         <tbody>

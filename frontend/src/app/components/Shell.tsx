@@ -11,11 +11,11 @@ import OfflineBanner from '@/app/components/OfflineBanner';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 
-type HomeSection = 'home' | 'about' | 'contact';
+type HomeSection = 'home' | 'contact';
 // "home" has no section of its own to observe — id="home" sits on the
 // <main> wrapping the whole page, not just the hero — so it's the default
-// state whenever neither of the other two sections is in view.
-const OBSERVED_SECTIONS: Exclude<HomeSection, 'home'>[] = ['about', 'contact'];
+// state whenever the contact section isn't in view. About is its own page.
+const OBSERVED_SECTIONS: Exclude<HomeSection, 'home'>[] = ['contact'];
 
 const navLinkClass = (active: boolean) =>
   `relative text-sm transition after:absolute after:-bottom-2.5 after:left-1/2 after:h-1.5 after:w-1.5 after:-translate-x-1/2 after:rounded-full after:bg-ember after:transition-opacity after:content-[''] hover:text-ember hover:opacity-100 ${
@@ -36,6 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const isAdmin = pathname.startsWith('/admin');
   const isHome = pathname === '/';
   const isCatalog = pathname === '/catalog';
+  const isAbout = pathname === '/about';
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
@@ -107,13 +108,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.catalog')}
                     </Link>
-                    <a
-                      className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'about')}`}
-                      href="/#about"
-                      aria-current={isHome && activeSection === 'about' ? 'page' : undefined}
+                    <Link
+                      className={`hidden lg:inline ${navLinkClass(isAbout)}`}
+                      to="/about"
+                      aria-current={isAbout ? 'page' : undefined}
                     >
                       {t('nav.about')}
-                    </a>
+                    </Link>
                     <a
                       className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'contact')}`}
                       href="/#contact"
@@ -180,14 +181,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                   >
                     {t('nav.catalog')}
                   </Link>
-                  <a
-                    className={mobileNavLinkClass(isHome && activeSection === 'about')}
-                    href="/#about"
+                  <Link
+                    className={mobileNavLinkClass(isAbout)}
+                    to="/about"
                     onClick={closeMenu}
-                    aria-current={isHome && activeSection === 'about' ? 'page' : undefined}
+                    aria-current={isAbout ? 'page' : undefined}
                   >
                     {t('nav.about')}
-                  </a>
+                  </Link>
                   <a
                     className={mobileNavLinkClass(isHome && activeSection === 'contact')}
                     href="/#contact"

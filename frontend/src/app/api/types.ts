@@ -269,3 +269,27 @@ export interface InstagramPost {
   likeCount: number | null;
   timestamp: string;
 }
+
+// Mirrors GALLERY_MAX_PHOTOS on the backend (gallery.constants.ts).
+export const GALLERY_MAX_PHOTOS = 12;
+
+export interface PublicGalleryPhoto {
+  _id: string;
+  caption: string;
+  eventYear: number | null;
+  image: CoverImage;
+}
+
+export interface AdminGalleryPhoto {
+  _id: string;
+  caption: LocalizedText;
+  eventYear: number | null;
+  image: CoverImage;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GalleryPhotoPayload {
+  caption: LocalizedText;
+  eventYear: number | null;
+}

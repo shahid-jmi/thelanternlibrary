@@ -55,7 +55,7 @@ export function setCustomerUnauthorizedHandler(handler: UnauthorizedHandler | nu
 // Sign-in, sign-up and one-time-link endpoints answer 401 for a wrong
 // password or a used link — a message for the page, not an expired session.
 const CUSTOMER_AUTH_ENDPOINT =
-  /^\/?customer\/(login|register|verify-email|forgot-password|reset-password|change-password)/;
+  /^\/?customer\/(login|register|google|facebook|verify-email|forgot-password|reset-password|change-password)/;
 
 export function isCustomerSessionExpired(error: AxiosError): boolean {
   const url = error.config?.url ?? '';

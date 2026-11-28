@@ -8,6 +8,8 @@ import type {
   CustomerOrder,
   CustomerOrderPage,
   CustomerSession,
+  SignInIntent,
+  SocialSignInResult,
 } from '@/app/api/types';
 
 export async function registerCustomer(payload: {
@@ -22,6 +24,43 @@ export async function registerCustomer(payload: {
 
 export async function loginCustomer(email: string, password: string): Promise<CustomerSession> {
   const { data } = await api.post<CustomerSession>('/customer/login', { email, password });
+  return data;
+}
+
+export async function signInWithGoogle(
+  credential: string,
+  intent: SignInIntent
+): Promise<SocialSignInResult> {
+  const { data } = await api.post<SocialSignInResult>('/customer/google', { credential, intent });
+  return data;
+}
+
+export async function signInWithFacebook(
+  code: string,
+  redirectUri: string,
+  intent: SignInIntent
+): Promise<SocialSignInResult> {
+  const { data } = await api.post<SocialSignInResult>('/customer/facebook', {
+    code,
+    redirectUri,
+    intent,
+  });
+  return data;
+}
+
+export async function completeFacebookSignup(
+  pendingToken: string,
+  email?: string
+): Promise<SocialSignInResult> {
+  const { data } = await api.post<SocialSignInResult>('/customer/facebook/complete', {
+    pendingToken,
+    email,
+  });
+  return data;
+}
+
+export async function connectFacebook(code: string, redirectUri: string): Promise<Customer> {
+  const { data } = await api.post<Customer>('/customer/facebook/connect', { code, redirectUri });
   return data;
 }
 
@@ -53,7 +92,7 @@ export async function resetCustomerPassword(token: string, newPassword: string):
 }
 
 export async function changeCustomerPassword(
-  currentPassword: string,
+  currentPassword: string | undefined,
   newPassword: string
 ): Promise<CustomerSession> {
   const { data } = await api.post<CustomerSession>('/customer/change-password', {

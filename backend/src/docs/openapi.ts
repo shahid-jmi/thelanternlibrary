@@ -828,6 +828,9 @@ const openApiDocument = {
           name: { type: 'string' },
           phone: { type: 'string' },
           emailVerified: { type: 'boolean' },
+          hasPassword: { type: 'boolean', description: 'False for Google-only accounts' },
+          googleLinked: { type: 'boolean' },
+          facebookLinked: { type: 'boolean' },
           addresses: { type: 'array', items: { $ref: '#/components/schemas/CustomerAddress' } },
           createdAt: { type: 'string', format: 'date-time' },
         },
@@ -2040,6 +2043,133 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Signed in', 'CustomerSession'),
           401: errorResponse('Incorrect email or password'),
+        },
+      },
+    },
+    '/customer/google': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Sign in or up with a Google ID token (links an existing account by email)',
+        description:
+          'Needs GOOGLE_CLIENT_ID. Only Google-verified emails are accepted; an existing account with the same email is linked, and earlier guest orders with that email are attached.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  credential: { type: 'string', description: 'Google ID token' },
+                  intent: {
+                    type: 'string',
+                    enum: ['signin', 'signup'],
+                    default: 'signup',
+                    description:
+                      'signin: an unknown Google account returns { status: "no_account" } instead of creating one',
+                  },
+                },
+                required: ['credential'],
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Signed in — CustomerSession plus isNewAccount',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/CustomerSession' } },
+            },
+          },
+          401: errorResponse('Token not valid, or Google email not verified'),
+        },
+      },
+    },
+    '/customer/facebook': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Sign in with Facebook (returns a session, or asks for an email)',
+        description:
+          'Needs FACEBOOK_APP_ID and FACEBOOK_APP_SECRET. Never merges into an existing account by email (409 instead); new accounts must still confirm their email. When Facebook gives no email the response is { status: "needs_email", pendingToken }.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  code: { type: 'string', description: "Code from Facebook's login dialog" },
+                  redirectUri: {
+                    type: 'string',
+                    description: 'Must be <frontend origin>/account/facebook/callback',
+                  },
+                  intent: {
+                    type: 'string',
+                    enum: ['signin', 'signup'],
+                    default: 'signup',
+                    description:
+                      'signin: an unknown Facebook account returns { status: "no_account", pendingToken } to confirm with /customer/facebook/complete',
+                  },
+                },
+                required: ['code', 'redirectUri'],
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description:
+              '{ status: "signed_in", token, customer, isNewAccount } or { status: "needs_email", pendingToken, name }',
+          },
+          401: errorResponse('Facebook sign-in failed'),
+          409: errorResponse('An account with this email already exists'),
+        },
+      },
+    },
+    '/customer/facebook/complete': {
+      post: {
+        tags: ['Customer Account'],
+        summary:
+          'Finish a Facebook sign-up (confirm, plus an email if Facebook gave none) within 15 minutes',
+        responses: {
+          200: { description: 'Signed in' },
+          401: errorResponse('Pending sign-up expired or invalid'),
+          409: errorResponse('Email already used'),
+        },
+      },
+    },
+    '/customer/facebook/connect': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Connect Facebook to the signed-in account',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  code: { type: 'string', description: "Code from Facebook's login dialog" },
+                  redirectUri: {
+                    type: 'string',
+                    description: 'Must be <frontend origin>/account/facebook/callback',
+                  },
+                  intent: {
+                    type: 'string',
+                    enum: ['signin', 'signup'],
+                    default: 'signup',
+                    description:
+                      'signin: an unknown Facebook account returns { status: "no_account", pendingToken } to confirm with /customer/facebook/complete',
+                  },
+                },
+                required: ['code', 'redirectUri'],
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse('Customer', 'Customer'),
+          409: errorResponse('That Facebook account is connected to another account'),
         },
       },
     },

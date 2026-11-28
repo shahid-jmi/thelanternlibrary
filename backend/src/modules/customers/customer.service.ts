@@ -13,12 +13,22 @@ import Customer, {
   type CustomerDocument,
   type CustomerLean,
 } from './customer.model.js';
-import { createOneTimeToken, hashOneTimeToken, signCustomerToken } from './customer.tokens.js';
+import {
+  createOneTimeToken,
+  hashOneTimeToken,
+  signCustomerToken,
+  signFacebookSignupToken,
+  verifyFacebookSignupToken,
+} from './customer.tokens.js';
+import { exchangeFacebookCode } from './facebook.client.js';
+import env from '../../config/env.js';
 import { sendCustomerPasswordResetEmail, sendVerificationEmail } from './customer.emails.js';
+import { verifyGoogleIdToken } from './google.verifier.js';
 import type {
   AddressInput,
   ChangePasswordInput,
   RegisterInput,
+  SignInIntent,
   UpdateProfileInput,
 } from './customer.validators.js';
 
@@ -44,6 +54,10 @@ export interface CustomerDto {
   _id: Types.ObjectId;
   email: string;
   name: string;
+  // False for Google-only accounts that never set a password.
+  hasPassword: boolean;
+  googleLinked: boolean;
+  facebookLinked: boolean;
   phone: string;
   emailVerified: boolean;
   addresses: CustomerAddressDto[];
@@ -74,6 +88,9 @@ export const toCustomerDto = (customer: CustomerLean | CustomerDocument): Custom
   email: customer.email,
   name: customer.name,
   phone: customer.phone ?? '',
+  hasPassword: Boolean(customer.passwordHash),
+  googleLinked: Boolean(customer.googleId),
+  facebookLinked: Boolean(customer.facebookId),
   emailVerified: Boolean(customer.emailVerifiedAt),
   addresses: (customer.addresses ?? []).map((address) => toAddressDto(address as CustomerAddress)),
   createdAt: (customer as CustomerLean).createdAt,
@@ -92,6 +109,16 @@ const loadCustomer = async (id: string): Promise<CustomerDocument> => {
   const customer = await Customer.findById(id).exec();
   if (!customer || !customer.isActive) throw new UnauthorizedError('Please sign in again');
   return customer;
+};
+
+// Once a customer has proven they own an email (verification link or
+// Google), orders they placed with it as a guest can safely show up in
+// their account.
+const linkGuestOrders = async (customerId: Types.ObjectId, email: string): Promise<void> => {
+  await Order.updateMany(
+    { customer: null, customerEmail: email },
+    { $set: { customer: customerId } }
+  ).exec();
 };
 
 // ── Sign up / sign in ───────────────────────────────────────────────────────
@@ -133,7 +160,17 @@ export const register = async (input: RegisterInput): Promise<SessionDto> => {
 export const login = async (email: string, password: string): Promise<SessionDto> => {
   const customer = await Customer.findOne({ email }).exec();
   // Same message either way, so the form doesn't reveal which emails exist.
-  if (!customer || !customer.isActive || !(await bcrypt.compare(password, customer.passwordHash))) {
+  if (customer?.isActive && !customer.passwordHash) {
+    throw new UnauthorizedError(
+      'This account signs in with Google. Use "Continue with Google", or reset your password to add one.'
+    );
+  }
+  // Same message either way, so the form doesn't reveal which emails exist.
+  if (
+    !customer ||
+    !customer.isActive ||
+    !(await bcrypt.compare(password, customer.passwordHash ?? ''))
+  ) {
     throw new UnauthorizedError('Incorrect email or password');
   }
   customer.lastLoginAt = new Date();
@@ -170,12 +207,7 @@ export const verifyEmail = async (rawToken: string): Promise<CustomerDto> => {
 
   if (!customer) throw new UnauthorizedError('This link is invalid or has expired');
 
-  // The customer has now proven they own this email, so orders they placed
-  // as a guest with it can safely show up in their account.
-  await Order.updateMany(
-    { customer: null, customerEmail: customer.email },
-    { $set: { customer: customer._id } }
-  ).exec();
+  await linkGuestOrders(customer._id, customer.email);
 
   return toCustomerDto(customer);
 };
@@ -219,7 +251,11 @@ export const changePassword = async (
   input: ChangePasswordInput
 ): Promise<SessionDto> => {
   const customer = await loadCustomer(customerId);
-  if (!(await bcrypt.compare(input.currentPassword, customer.passwordHash))) {
+  // A Google-only account has no current password and is setting its first.
+  if (
+    customer.passwordHash &&
+    !(await bcrypt.compare(input.currentPassword ?? '', customer.passwordHash))
+  ) {
     throw new AppError('Current password is incorrect', 400);
   }
   customer.passwordHash = await bcrypt.hash(input.newPassword, SALT_ROUNDS);
@@ -294,6 +330,222 @@ export const deleteAddress = async (
   customer.addresses = customer.addresses.filter((item) => !item._id.equals(address._id));
   const next = customer.addresses[0];
   if (address.isDefault && next) makeDefault(customer, next._id);
+  await customer.save();
+  return toCustomerDto(customer);
+};
+
+// ── Google ──────────────────────────────────────────────────────────────────
+
+// "no_account": pressed on the sign-in page with no account yet. Nothing is
+// created; the page asks the customer to confirm, then calls again with
+// intent "signup" (and, for Google, the same credential).
+export type SocialSignInResult =
+  | ({ status: 'signed_in'; isNewAccount: boolean } & SessionDto)
+  | { status: 'no_account'; email: string | null; name: string; pendingToken?: string }
+  | { status: 'needs_email'; pendingToken: string; name: string };
+
+/**
+ * Signs in with a Google ID token. An existing account with the same email
+ * is linked (Google has confirmed the address belongs to this person), so a
+ * customer who first signed up with a password lands in the same account.
+ */
+export const signInWithGoogle = async (
+  idToken: string,
+  intent: SignInIntent = 'signup'
+): Promise<SocialSignInResult> => {
+  const profile = await verifyGoogleIdToken(idToken);
+  if (!profile) throw new UnauthorizedError('Google sign-in failed. Please try again.');
+  if (!profile.emailVerified) {
+    throw new UnauthorizedError('Your Google email address is not verified.');
+  }
+
+  let customer =
+    (await Customer.findOne({ googleId: profile.googleId }).exec()) ??
+    (await Customer.findOne({ email: profile.email }).exec());
+  let isNewAccount = false;
+
+  if (customer && !customer.isActive) {
+    throw new UnauthorizedError('This account has been disabled.');
+  }
+
+  if (!customer && intent === 'signin') {
+    return { status: 'no_account', email: profile.email, name: profile.name };
+  }
+
+  if (!customer) {
+    try {
+      customer = await Customer.create({
+        email: profile.email,
+        name: profile.name,
+        googleId: profile.googleId,
+        passwordHash: null,
+        emailVerifiedAt: new Date(),
+      });
+      isNewAccount = true;
+    } catch (error) {
+      // A second tab finished signing up first — use that account.
+      if ((error as { code?: number }).code !== 11000) throw error;
+      customer = await Customer.findOne({ email: profile.email }).exec();
+      if (!customer) throw error;
+    }
+  } else {
+    customer.googleId ??= profile.googleId;
+    if (!customer.emailVerifiedAt) {
+      // Nobody ever proved they own this email, so whoever created the
+      // account may not be the real owner who just signed in with Google.
+      // Drop that password and every existing session, so a look-alike
+      // account can't keep a way in. The owner can set their own password.
+      customer.passwordHash = null;
+      customer.passwordResetTokenHash = null;
+      customer.passwordResetExpiresAt = null;
+      customer.tokenVersion += 1;
+      customer.emailVerifiedAt = new Date();
+      customer.emailVerificationTokenHash = null;
+      customer.emailVerificationExpiresAt = null;
+    }
+  }
+
+  customer.lastLoginAt = new Date();
+  await customer.save();
+  await linkGuestOrders(customer._id, customer.email);
+  return { status: 'signed_in', isNewAccount, ...sessionFor(customer) };
+};
+
+// ── Facebook ────────────────────────────────────────────────────────────────
+
+export const FACEBOOK_CALLBACK_PATH = '/account/facebook/callback';
+
+type FacebookResult = SocialSignInResult;
+
+// The redirect URI must match the one the browser used in Facebook's dialog.
+// Only our own site's callback page is accepted, so a stolen code can't be
+// redeemed for some other address.
+const assertCallbackUrl = (redirectUri: string): void => {
+  let url: URL;
+  try {
+    url = new URL(redirectUri);
+  } catch {
+    throw new ValidationError('Validation failed', [
+      { path: 'redirectUri', msg: 'Invalid redirect URI' },
+    ]);
+  }
+  const allowedOrigins = new Set([...env.corsOrigins, new URL(env.frontendUrl).origin]);
+  if (!allowedOrigins.has(url.origin) || url.pathname !== FACEBOOK_CALLBACK_PATH || url.search) {
+    throw new ValidationError('Validation failed', [
+      { path: 'redirectUri', msg: 'Invalid redirect URI' },
+    ]);
+  }
+};
+
+const facebookProfileFor = async (code: string, redirectUri: string) => {
+  assertCallbackUrl(redirectUri);
+  const profile = await exchangeFacebookCode(code, redirectUri);
+  if (!profile) throw new UnauthorizedError('Facebook sign-in failed. Please try again.');
+  return profile;
+};
+
+const emailTaken = (email: string) =>
+  new ConflictError(
+    `An account with ${email} already exists. Sign in with your email or Google, then connect Facebook from your profile.`
+  );
+
+// Facebook doesn't promise the email is confirmed, so a Facebook account is
+// never merged into an existing account by email, and a new account's email
+// still needs the usual confirmation link.
+const createFacebookCustomer = async (
+  facebookId: string,
+  name: string,
+  email: string
+): Promise<FacebookResult> => {
+  if (await Customer.exists({ email })) throw emailTaken(email);
+  let customer: CustomerDocument;
+  try {
+    customer = await Customer.create({
+      email,
+      name,
+      facebookId,
+      passwordHash: null,
+      lastLoginAt: new Date(),
+    });
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) throw emailTaken(email);
+    throw error;
+  }
+  await issueVerification(customer);
+  return { status: 'signed_in', isNewAccount: true, ...sessionFor(customer) };
+};
+
+const signInExisting = async (customer: CustomerDocument): Promise<FacebookResult> => {
+  if (!customer.isActive) throw new UnauthorizedError('This account has been disabled.');
+  customer.lastLoginAt = new Date();
+  await customer.save();
+  return { status: 'signed_in', isNewAccount: false, ...sessionFor(customer) };
+};
+
+export const signInWithFacebook = async (
+  code: string,
+  redirectUri: string,
+  intent: SignInIntent = 'signup'
+): Promise<FacebookResult> => {
+  const profile = await facebookProfileFor(code, redirectUri);
+
+  const existing = await Customer.findOne({ facebookId: profile.facebookId }).exec();
+  if (existing) return signInExisting(existing);
+
+  if (profile.email && (await Customer.exists({ email: profile.email }))) {
+    throw emailTaken(profile.email);
+  }
+
+  // Facebook's one-time code can't be reused, so the confirmed details are
+  // carried to the next step in a short-lived signed token.
+  const pendingToken = signFacebookSignupToken({
+    fid: profile.facebookId,
+    name: profile.name,
+    email: profile.email,
+  });
+
+  if (intent === 'signin') {
+    return { status: 'no_account', email: profile.email, name: profile.name, pendingToken };
+  }
+  if (profile.email) return createFacebookCustomer(profile.facebookId, profile.name, profile.email);
+  return { status: 'needs_email', pendingToken, name: profile.name };
+};
+
+// Second step: the customer confirmed they want an account, and typed an
+// email if Facebook didn't share one.
+export const completeFacebookSignup = async (
+  pendingToken: string,
+  typedEmail?: string
+): Promise<FacebookResult> => {
+  const pending = verifyFacebookSignupToken(pendingToken);
+  if (!pending) {
+    throw new UnauthorizedError('This sign-up took too long. Please continue with Facebook again.');
+  }
+  const existing = await Customer.findOne({ facebookId: pending.fid }).exec();
+  if (existing) return signInExisting(existing);
+  const email = pending.email ?? typedEmail;
+  if (!email) {
+    throw new ValidationError('Validation failed', [
+      { path: 'email', msg: 'A valid email is required' },
+    ]);
+  }
+  return createFacebookCustomer(pending.fid, pending.name, email);
+};
+
+// A signed-in customer connects Facebook to their account, so next time
+// "Continue with Facebook" lands in it.
+export const connectFacebook = async (
+  customerId: string,
+  code: string,
+  redirectUri: string
+): Promise<CustomerDto> => {
+  const customer = await loadCustomer(customerId);
+  const profile = await facebookProfileFor(code, redirectUri);
+  const owner = await Customer.findOne({ facebookId: profile.facebookId }).exec();
+  if (owner && !owner._id.equals(customer._id)) {
+    throw new ConflictError('This Facebook account is already connected to another account.');
+  }
+  customer.facebookId = profile.facebookId;
   await customer.save();
   return toCustomerDto(customer);
 };

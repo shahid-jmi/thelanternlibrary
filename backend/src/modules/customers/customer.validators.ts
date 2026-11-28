@@ -28,6 +28,30 @@ export const tokenBodySchema = z.object({
   token: z.string({ message: 'The link is invalid' }).min(1, 'The link is invalid'),
 });
 
+// Which page the social button was pressed on. From the sign-in page an
+// unknown account is not created straight away — the customer confirms first.
+export const SIGN_IN_INTENTS = ['signin', 'signup'] as const;
+const intent = z.enum(SIGN_IN_INTENTS).optional().default('signup');
+
+export const googleBodySchema = z.object({
+  credential: z.string({ message: 'Google sign-in failed' }).min(1, 'Google sign-in failed'),
+  intent,
+});
+
+export const facebookBodySchema = z.object({
+  code: z.string({ message: 'Facebook sign-in failed' }).min(1, 'Facebook sign-in failed'),
+  redirectUri: z.string({ message: 'Invalid redirect URI' }).min(1, 'Invalid redirect URI'),
+  intent,
+});
+
+export const facebookCompleteBodySchema = z.object({
+  pendingToken: z.string({ message: 'Please continue with Facebook again' }).min(1),
+  // Only needed when Facebook didn't share one.
+  email: email.optional(),
+});
+
+export type SignInIntent = (typeof SIGN_IN_INTENTS)[number];
+
 export const forgotPasswordBodySchema = z.object({ email });
 
 export const resetPasswordBodySchema = z.object({
@@ -37,7 +61,9 @@ export const resetPasswordBodySchema = z.object({
 
 export const changePasswordBodySchema = z
   .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
+    // Optional only for Google accounts setting their first password; the
+    // service enforces it whenever the account already has one.
+    currentPassword: z.string().optional(),
     newPassword: passwordSchema,
   })
   .refine((data) => data.newPassword !== data.currentPassword, {

@@ -13,7 +13,7 @@ import { Eyebrow } from '@/app/components/ui';
 const TILE_WIDTH = 'w-[calc((100%-1rem)/2)] sm:w-[calc((100%-4rem)/3)] lg:w-[calc((100%-10rem)/5)]';
 
 export default function OfferSection() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const categoriesQuery = useCategories(i18n.language);
 
   const categories = categoriesQuery.data ?? [];
@@ -24,14 +24,14 @@ export default function OfferSection() {
     <section id="offer" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8">
       <Reveal>
         <Eyebrow className="mb-3 text-center">i.</Eyebrow>
-        <h2 className="mb-4 text-center text-3xl tracking-tight">What We Offer</h2>
+        <h2 className="mb-4 text-center text-3xl tracking-tight">{t('offer.title')}</h2>
         <p className="mx-auto mb-12 max-w-xl text-center italic leading-7 opacity-70">
-          Books first — and the quiet objects that belong beside them.
+          {t('offer.subtitle')}
         </p>
       </Reveal>
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {!loading && !error && categories.length === 0 && (
-        <StatusMessage>More categories are on the way — check back soon.</StatusMessage>
+        <StatusMessage>{t('offer.empty')}</StatusMessage>
       )}
       {/* Flex-wrap (not grid) so a part-filled last row sits centred under
           the heading. Each photo sits on a cream mat like a framed print: the

@@ -32,7 +32,7 @@ export default function AdminProductFormPage() {
   if ((id && productsQuery.isPending) || categoriesQuery.isPending) {
     return (
       <PageFrame compact>
-        <Loader label="Loading product..." />
+        <Loader label={t('common.loadingProduct')} />
       </PageFrame>
     );
   }

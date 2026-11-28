@@ -12,7 +12,7 @@ import { WHATSAPP_NUMBER } from '@/app/lib/site';
 
 export default function OrderPage() {
   const { id } = useParams();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const bookQuery = useBook(id, i18n.language);
@@ -22,7 +22,7 @@ export default function OrderPage() {
   if (bookQuery.isPending) {
     return (
       <PageFrame compact>
-        <Loader label="Loading book..." />
+        <Loader label={t('common.loadingBook')} />
       </PageFrame>
     );
   }
@@ -30,7 +30,7 @@ export default function OrderPage() {
   if (error || !book) {
     return (
       <PageFrame compact>
-        <StatusMessage tone="error">{error || 'Book not found'}</StatusMessage>
+        <StatusMessage tone="error">{error || t('common.bookNotFound')}</StatusMessage>
       </PageFrame>
     );
   }

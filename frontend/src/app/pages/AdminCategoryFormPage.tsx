@@ -35,7 +35,7 @@ export default function AdminCategoryFormPage() {
   if (id && categoriesQuery.isPending) {
     return (
       <PageFrame compact>
-        <Loader label="Loading category..." />
+        <Loader label={t('common.loadingCategory')} />
       </PageFrame>
     );
   }

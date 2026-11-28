@@ -32,7 +32,7 @@ export default function AdminBookFormPage() {
   if (id && booksQuery.isPending) {
     return (
       <PageFrame compact>
-        <Loader label="Loading book..." />
+        <Loader label={t('common.loadingBook')} />
       </PageFrame>
     );
   }
@@ -240,7 +240,7 @@ function BookForm({
         >
           {BOOK_GENRES.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {t(`genre.${item}`)}
             </option>
           ))}
         </FieldSelect>
@@ -252,7 +252,7 @@ function BookForm({
         >
           {BOOK_LANGUAGES.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {t(`bookLanguage.${item}`)}
             </option>
           ))}
         </FieldSelect>

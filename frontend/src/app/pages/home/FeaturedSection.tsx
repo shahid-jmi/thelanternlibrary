@@ -38,6 +38,7 @@ function FeaturedRow({
   skeletonAspect: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const carousel = useCarousel(loading ? -1 : itemCount);
 
   return (
@@ -52,7 +53,7 @@ function FeaturedRow({
               type="button"
               onClick={() => carousel.scrollBy(-1)}
               disabled={carousel.atStart}
-              aria-label={`Scroll ${label.toLowerCase()} back`}
+              aria-label={t('featured.scrollBack', { label })}
               className={ARROW_CLASS}
             >
               ‹
@@ -61,7 +62,7 @@ function FeaturedRow({
               type="button"
               onClick={() => carousel.scrollBy(1)}
               disabled={carousel.atEnd}
-              aria-label={`Scroll ${label.toLowerCase()} forward`}
+              aria-label={t('featured.scrollForward', { label })}
               className={ARROW_CLASS}
             >
               ›
@@ -92,7 +93,7 @@ function FeaturedRow({
  * heading, padding and a divider between them.
  */
 export default function FeaturedSection() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const booksQuery = useBooks({ lang: i18n.language, available: 'true', featured: 'true' });
   const productsQuery = useProducts({ lang: i18n.language, available: 'true', featured: 'true' });
@@ -115,15 +116,15 @@ export default function FeaturedSection() {
       <Reveal>
         <div className="mb-10">
           <Eyebrow className="mb-3">ii.</Eyebrow>
-          <h2 className="text-3xl tracking-tight">From the Shelf</h2>
-          <p className="mt-2 italic opacity-70">A few things we're especially fond of.</p>
+          <h2 className="text-3xl tracking-tight">{t('featured.title')}</h2>
+          <p className="mt-2 italic opacity-70">{t('featured.subtitle')}</p>
         </div>
       </Reveal>
 
       <div className="space-y-12">
         {showBooks && (
           <FeaturedRow
-            label="Books"
+            label={t('featured.books')}
             loading={booksQuery.isPending}
             itemCount={books.length}
             skeletonAspect="aspect-[2/3]"
@@ -132,7 +133,7 @@ export default function FeaturedSection() {
                 to="/catalog"
                 className="shrink-0 text-xs uppercase tracking-label text-ember transition hover:opacity-75"
               >
-                View all →
+                {t('common.viewAll')}
               </Link>
             }
           >
@@ -150,7 +151,7 @@ export default function FeaturedSection() {
 
         {showProducts && (
           <FeaturedRow
-            label="Keepsakes"
+            label={t('featured.keepsakes')}
             loading={productsQuery.isPending}
             itemCount={products.length}
             skeletonAspect="aspect-[4/5]"

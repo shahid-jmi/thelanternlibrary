@@ -5,6 +5,7 @@ import OfferSection from './home/OfferSection';
 import LibraryCabinetBanner from './home/LibraryCabinetBanner';
 import FeelingSection from './home/FeelingSection';
 import TestimonialsSection from './home/TestimonialsSection';
+import ChaiKhanaSection from './home/ChaiKhanaSection';
 import HowToOrderSection from './home/HowToOrderSection';
 import InstagramSection from './home/InstagramSection';
 import ContactSection from './home/ContactSection';
@@ -20,6 +21,8 @@ export default function HomePage() {
       <LibraryCabinetBanner />
       <FeelingSection />
       <TestimonialsSection />
+      <Divider />
+      <ChaiKhanaSection />
       <Divider />
       <HowToOrderSection />
       <Divider />

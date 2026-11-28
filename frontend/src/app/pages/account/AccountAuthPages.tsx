@@ -10,6 +10,7 @@ import {
 } from '@/app/api/customer';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { safeNext } from '@/app/auth/RequireCustomer';
+import SocialSignIn from '@/app/auth/SocialSignIn';
 import {
   validateConfirmPassword,
   validateEmail,
@@ -109,6 +110,11 @@ export function CustomerLoginPage() {
         </>
       }
     >
+      <SocialSignIn
+        intent="signin"
+        next={next}
+        onSignedIn={() => navigate(next, { replace: true })}
+      />
       <form onSubmit={submit} noValidate>
         <FieldInput
           id="customer-email"
@@ -192,6 +198,11 @@ export function CustomerRegisterPage() {
       }
     >
       <p className="-mt-2 mb-5 text-sm opacity-70">{t('account.registerIntro')}</p>
+      <SocialSignIn
+        intent="signup"
+        next={next}
+        onSignedIn={() => navigate(next, { replace: true })}
+      />
       <form onSubmit={submit} noValidate>
         <FieldInput
           id="register-name"

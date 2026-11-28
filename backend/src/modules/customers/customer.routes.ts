@@ -11,7 +11,10 @@ import {
   addressIdParamsSchema,
   changePasswordBodySchema,
   customerOrderParamsSchema,
+  facebookBodySchema,
+  facebookCompleteBodySchema,
   forgotPasswordBodySchema,
+  googleBodySchema,
   listCustomerOrdersQuerySchema,
   loginBodySchema,
   registerBodySchema,
@@ -23,6 +26,7 @@ import {
   type ListCustomerOrdersQuery,
   type LoginInput,
   type RegisterInput,
+  type SignInIntent,
   type UpdateProfileInput,
 } from './customer.validators.js';
 
@@ -66,6 +70,37 @@ export const createCustomerRouter = (): Router => {
     asyncHandler(async (req: Request, res: Response) => {
       const { email, password } = req.body as LoginInput;
       res.json(await customerService.login(email, password));
+    })
+  );
+  router.post(
+    '/google',
+    loginLimiter,
+    validate({ body: googleBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { credential, intent } = req.body as { credential: string; intent: SignInIntent };
+      res.json(await customerService.signInWithGoogle(credential, intent));
+    })
+  );
+  router.post(
+    '/facebook',
+    loginLimiter,
+    validate({ body: facebookBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { code, redirectUri, intent } = req.body as {
+        code: string;
+        redirectUri: string;
+        intent: SignInIntent;
+      };
+      res.json(await customerService.signInWithFacebook(code, redirectUri, intent));
+    })
+  );
+  router.post(
+    '/facebook/complete',
+    registerLimiter,
+    validate({ body: facebookCompleteBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { pendingToken, email } = req.body as { pendingToken: string; email?: string };
+      res.json(await customerService.completeFacebookSignup(pendingToken, email));
     })
   );
   router.post(
@@ -114,6 +149,15 @@ export const createCustomerRouter = (): Router => {
       res.json(
         await customerService.updateProfile(customerId(req), req.body as UpdateProfileInput)
       );
+    })
+  );
+  signedIn.post(
+    '/facebook/connect',
+    loginLimiter,
+    validate({ body: facebookBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { code, redirectUri } = req.body as { code: string; redirectUri: string };
+      res.json(await customerService.connectFacebook(customerId(req), code, redirectUri));
     })
   );
   signedIn.post(

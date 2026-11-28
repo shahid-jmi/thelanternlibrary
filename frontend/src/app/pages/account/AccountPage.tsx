@@ -24,6 +24,8 @@ import {
 } from '@/app/api/customer';
 import { INDIAN_STATES, type CustomerAddress, type CustomerAddressInput } from '@/app/api/types';
 import { customerKeys, useCustomer } from '@/app/auth/CustomerContext';
+import { FacebookButton } from '@/app/auth/SocialSignIn';
+import { FACEBOOK_APP_ID, startFacebookLogin } from '@/app/auth/facebookLogin';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import {
@@ -481,12 +483,15 @@ function ProfileTab() {
     onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
   });
 
+  // Google-only accounts have no password yet; they set a first one.
+  const hasPassword = customer?.hasPassword ?? true;
   const currentPassword = useValidatedField(validateRequired);
   const newPassword = useValidatedField(validatePassword);
   const confirmPassword = useValidatedField(validateConfirmPassword(newPassword.value));
   const [passwordMessage, setPasswordMessage] = useState('');
   const changePassword = useMutation({
-    mutationFn: () => changeCustomerPassword(currentPassword.value, newPassword.value),
+    mutationFn: () =>
+      changeCustomerPassword(hasPassword ? currentPassword.value : undefined, newPassword.value),
     onSuccess: (session) => {
       applySession(session);
       currentPassword.set('');
@@ -521,7 +526,18 @@ function ProfileTab() {
         <FieldInput id="profile-phone" label={t('order.phone')} value={phone} onChange={setPhone} />
         <p className="mb-4 text-sm opacity-70">
           {t('account.email')}: {customer?.email}
+          {customer?.googleLinked && ` · ${t('account.googleLinked')}`}
+          {customer?.facebookLinked && ` · ${t('account.facebookLinked')}`}
         </p>
+        {FACEBOOK_APP_ID && customer && !customer.facebookLinked && (
+          <div className="mb-5 max-w-xs">
+            <p className="mb-2 text-sm opacity-70">{t('account.connectFacebookHint')}</p>
+            <FacebookButton
+              label={t('account.connectFacebook')}
+              onClick={() => startFacebookLogin('connect', '/account?tab=profile')}
+            />
+          </div>
+        )}
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
         <Button loading={saveProfile.isPending}>{t('admin.form.save')}</Button>
       </form>
@@ -531,7 +547,7 @@ function ProfileTab() {
         onSubmit={(event) => {
           event.preventDefault();
           const errors = [
-            currentPassword.validateNow(),
+            hasPassword ? currentPassword.validateNow() : undefined,
             newPassword.validateNow(),
             confirmPassword.validateNow(),
           ];
@@ -541,17 +557,24 @@ function ProfileTab() {
         }}
         className="rounded-sm border border-border bg-card p-6"
       >
-        <h2 className="mb-5 text-lg tracking-[0.05em]">{t('account.changePassword')}</h2>
-        <FieldInput
-          id="profile-current-password"
-          type="password"
-          autoComplete="current-password"
-          label={t('account.currentPassword')}
-          value={currentPassword.value}
-          onChange={currentPassword.onChange}
-          onBlur={currentPassword.onBlur}
-          error={currentPassword.error ? t(currentPassword.error) : undefined}
-        />
+        <h2 className="mb-5 text-lg tracking-[0.05em]">
+          {hasPassword ? t('account.changePassword') : t('account.setPassword')}
+        </h2>
+        {!hasPassword && (
+          <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.googleOnlyHint')}</p>
+        )}
+        {hasPassword && (
+          <FieldInput
+            id="profile-current-password"
+            type="password"
+            autoComplete="current-password"
+            label={t('account.currentPassword')}
+            value={currentPassword.value}
+            onChange={currentPassword.onChange}
+            onBlur={currentPassword.onBlur}
+            error={currentPassword.error ? t(currentPassword.error) : undefined}
+          />
+        )}
         <FieldInput
           id="profile-new-password"
           type="password"
@@ -574,7 +597,9 @@ function ProfileTab() {
           error={confirmPassword.error ? t(confirmPassword.error) : undefined}
         />
         {passwordMessage && <p className="mb-3 text-sm">{passwordMessage}</p>}
-        <Button loading={changePassword.isPending}>{t('account.changePassword')}</Button>
+        <Button loading={changePassword.isPending}>
+          {hasPassword ? t('account.changePassword') : t('account.setPassword')}
+        </Button>
       </form>
     </div>
   );

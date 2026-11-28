@@ -33,3 +33,30 @@ export const createOneTimeToken = (): { raw: string; hash: string } => {
 
 export const hashOneTimeToken = (raw: string): string =>
   crypto.createHash('sha256').update(raw).digest('hex');
+
+// Short-lived proof that someone just signed in with Facebook and still has a
+// step to finish within 15 minutes: confirming they want a new account
+// (signed in from the sign-in page) and/or typing an email Facebook didn't give.
+// It is never accepted as a login session.
+export interface FacebookSignupPayload {
+  fid: string;
+  name: string;
+  // The email Facebook shared, if any; otherwise the customer types one in.
+  email: string | null;
+}
+
+const FACEBOOK_SIGNUP_AUDIENCE = 'facebook-signup';
+
+export const signFacebookSignupToken = (payload: FacebookSignupPayload): string =>
+  jwt.sign(payload, customerSecret, { expiresIn: '15m', audience: FACEBOOK_SIGNUP_AUDIENCE });
+
+export const verifyFacebookSignupToken = (token: string): FacebookSignupPayload | null => {
+  try {
+    const payload = jwt.verify(token, customerSecret, {
+      audience: FACEBOOK_SIGNUP_AUDIENCE,
+    }) as FacebookSignupPayload;
+    return typeof payload.fid === 'string' ? payload : null;
+  } catch {
+    return null;
+  }
+};

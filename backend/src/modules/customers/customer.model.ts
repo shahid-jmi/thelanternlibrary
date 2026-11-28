@@ -20,7 +20,12 @@ export interface CustomerAddress {
 
 export interface CustomerAttrs {
   email: string;
-  passwordHash: string;
+  // null for accounts created with Google that never set a password.
+  passwordHash: string | null;
+  // Google's stable user id ("sub"), once the account is linked to Google.
+  googleId: string | null;
+  // Facebook's app-scoped user id, once the account is linked to Facebook.
+  facebookId: string | null;
   name: string;
   phone: string;
   isActive: boolean;
@@ -59,7 +64,9 @@ const addressSchema = new Schema<CustomerAddress>({
 const customerSchema = new Schema<CustomerAttrs>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String, default: null },
+    googleId: { type: String, default: null },
+    facebookId: { type: String, default: null },
     name: { type: String, required: true, trim: true },
     phone: { type: String, trim: true, default: '' },
     isActive: { type: Boolean, default: true },
@@ -78,6 +85,14 @@ const customerSchema = new Schema<CustomerAttrs>(
 customerSchema.index({ emailVerificationTokenHash: 1 });
 customerSchema.index({ passwordResetTokenHash: 1 });
 customerSchema.index({ createdAt: -1 });
+customerSchema.index(
+  { googleId: 1 },
+  { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } }
+);
+customerSchema.index(
+  { facebookId: 1 },
+  { unique: true, partialFilterExpression: { facebookId: { $type: 'string' } } }
+);
 
 const Customer = mongoose.model('Customer', customerSchema);
 

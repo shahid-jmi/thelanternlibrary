@@ -511,6 +511,10 @@ export interface Customer {
   name: string;
   phone: string;
   emailVerified: boolean;
+  /** False for accounts created with Google that never set a password. */
+  hasPassword: boolean;
+  googleLinked: boolean;
+  facebookLinked: boolean;
   addresses: CustomerAddress[];
   createdAt: string;
 }
@@ -595,3 +599,16 @@ export interface DeliveryRegionSettings {
   extraItemCharge: number;
   estimate: string;
 }
+
+/** Which page a social sign-in button was pressed on. */
+export type SignInIntent = 'signin' | 'signup';
+
+/**
+ * Result of Google/Facebook sign-in. "no_account" means it was pressed on the
+ * sign-in page and no account exists yet — nothing was created; the customer
+ * is asked to confirm first.
+ */
+export type SocialSignInResult =
+  | ({ status: 'signed_in'; isNewAccount: boolean } & CustomerSession)
+  | { status: 'no_account'; email: string | null; name: string; pendingToken?: string }
+  | { status: 'needs_email'; pendingToken: string; name: string };

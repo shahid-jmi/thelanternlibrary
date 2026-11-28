@@ -19,7 +19,7 @@ export default function BookDetailPage() {
   if (bookQuery.isPending) {
     return (
       <PageFrame>
-        <Loader label="Loading book..." />
+        <Loader label={t('common.loadingBook')} />
       </PageFrame>
     );
   }
@@ -27,7 +27,7 @@ export default function BookDetailPage() {
   if (error || !book) {
     return (
       <PageFrame>
-        <StatusMessage tone="error">{error || 'Book not found'}</StatusMessage>
+        <StatusMessage tone="error">{error || t('common.bookNotFound')}</StatusMessage>
       </PageFrame>
     );
   }
@@ -66,13 +66,15 @@ export default function BookDetailPage() {
 
         <div className="py-2">
           <p className="mb-4 text-[10px] uppercase tracking-widest text-accent">
-            · {book.genre} ·
+            · {t(`genre.${book.genre}`)} ·
           </p>
           <h1 className="mb-4 text-4xl leading-tight tracking-[0.04em] sm:text-5xl">
             {book.title}
           </h1>
           <p className="mb-1 text-xl italic opacity-75">{book.author}</p>
-          <p className="mb-8 text-xs uppercase tracking-label opacity-50">{book.language}</p>
+          <p className="mb-8 text-xs uppercase tracking-label opacity-50">
+            {t(`bookLanguage.${book.language}`)}
+          </p>
 
           <p className="mb-10 max-w-2xl text-base leading-8 opacity-85">{book.description}</p>
 

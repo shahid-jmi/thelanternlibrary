@@ -1,5 +1,6 @@
 import type { AxiosError } from 'axios';
 import axios from 'axios';
+import i18n from '@/i18n';
 import { clearToken, getToken } from '@/app/auth/authStorage';
 
 export const api = axios.create({
@@ -56,11 +57,11 @@ export function getErrorMessage(error: unknown): string {
   // fits the common case instead of the raw "Network Error"/timeout text.
   if (!response && axiosError.request) {
     if (axiosError.code === 'ECONNABORTED') {
-      return 'The request took too long. Please try again.';
+      return i18n.t('error.timeout');
     }
-    return 'Unable to reach the server. Please check your internet connection.';
+    return i18n.t('error.network');
   }
 
   if (error instanceof Error && !response) return error.message;
-  return response?.data?.message || 'Something went wrong. Please try again.';
+  return response?.data?.message || i18n.t('error.generic');
 }

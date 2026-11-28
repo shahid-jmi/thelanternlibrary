@@ -4,12 +4,15 @@ export function FilterSelect({
   value,
   onChange,
   values,
+  formatLabel = (item) => item,
 }: {
   label: string;
   allLabel: string;
   value: string;
   onChange: (value: string) => void;
   values: readonly string[];
+  /** Display text for each option value (e.g. a translation lookup). */
+  formatLabel?: (item: string) => string;
 }) {
   return (
     <select
@@ -21,7 +24,7 @@ export function FilterSelect({
       <option value="">{allLabel}</option>
       {values.map((item) => (
         <option key={item} value={item}>
-          {item}
+          {formatLabel(item)}
         </option>
       ))}
     </select>

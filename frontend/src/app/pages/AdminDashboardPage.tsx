@@ -1,16 +1,26 @@
 import type { ComponentType } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, ClipboardList, KeyRound, LogOut, Package, Tags, Users } from 'lucide-react';
+import {
+  BookOpen,
+  ClipboardList,
+  Images,
+  KeyRound,
+  LogOut,
+  Package,
+  Tags,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '@/app/auth/AuthContext';
 import PageFrame from '@/app/components/PageFrame';
 import BooksPanel from '@/app/components/admin/BooksPanel';
 import ProductsPanel from '@/app/components/admin/ProductsPanel';
 import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
 import OrdersPanel from '@/app/components/admin/OrdersPanel';
+import GalleryPanel from '@/app/components/admin/GalleryPanel';
 import DashboardStats from '@/app/components/admin/DashboardStats';
 
-const DASHBOARD_TABS = ['books', 'products', 'categories', 'orders'] as const;
+const DASHBOARD_TABS = ['books', 'products', 'categories', 'orders', 'gallery'] as const;
 type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 const isDashboardTab = (value: string | null): value is DashboardTab =>
@@ -21,6 +31,7 @@ const TAB_STYLES: Record<DashboardTab, { icon: ComponentType<{ className?: strin
   products: { icon: Package, active: 'border-transparent bg-violet-500/15 text-violet-600 dark:text-violet-400' },
   categories: { icon: Tags, active: 'border-transparent bg-teal-500/15 text-teal-600 dark:text-teal-400' },
   orders: { icon: ClipboardList, active: 'border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-400' },
+  gallery: { icon: Images, active: 'border-transparent bg-rose-500/15 text-rose-600 dark:text-rose-400' },
 };
 
 export default function AdminDashboardPage() {
@@ -35,6 +46,7 @@ export default function AdminDashboardPage() {
     { id: 'products', label: t('admin.dashboard.tab.products') },
     { id: 'categories', label: t('admin.dashboard.tab.categories') },
     { id: 'orders', label: t('admin.dashboard.tab.orders') },
+    { id: 'gallery', label: t('admin.dashboard.tab.gallery') },
   ];
 
   return (
@@ -95,6 +107,7 @@ export default function AdminDashboardPage() {
       {tab === 'products' && <ProductsPanel />}
       {tab === 'categories' && <CategoriesPanel />}
       {tab === 'orders' && <OrdersPanel />}
+      {tab === 'gallery' && <GalleryPanel />}
     </PageFrame>
   );
 }

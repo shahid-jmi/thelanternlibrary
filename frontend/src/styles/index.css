@@ -259,6 +259,59 @@ input:-webkit-autofill:active {
   animation: lightbox-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Chai Khana invitation — the card sits slightly askew and straightens on
+   hover; the "coming soon" stamp thuds down once the card is in view; steam
+   drifts up from the cup. */
+.chai-card {
+  rotate: 1.5deg;
+  transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.chai-card:hover {
+  rotate: 0deg;
+}
+
+.chai-stamp {
+  rotate: -11deg;
+  opacity: 0;
+  scale: 1.8;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  transition:
+    opacity 0.25s ease-in 0.5s,
+    scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.5s;
+}
+
+.is-visible .chai-stamp {
+  opacity: 0.9;
+  scale: 1;
+}
+
+@keyframes chai-steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.chai-steam path {
+  animation: chai-steam-rise 3.6s ease-in-out infinite;
+}
+
+.chai-steam path:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.chai-steam path:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
@@ -305,5 +358,20 @@ input:-webkit-autofill:active {
   .lightbox-backdrop,
   .lightbox-photo {
     animation: none;
+  }
+
+  .chai-card,
+  .chai-stamp {
+    transition: none;
+  }
+
+  .chai-stamp {
+    opacity: 0.9;
+    scale: 1;
+  }
+
+  .chai-steam path {
+    animation: none;
+    opacity: 0.6;
   }
 }

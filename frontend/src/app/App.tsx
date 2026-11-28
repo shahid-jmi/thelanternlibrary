@@ -12,6 +12,7 @@ import ErrorBoundary from '@/app/components/ErrorBoundary';
 import Loader from '@/app/components/Loader';
 import HomePage from '@/app/pages/HomePage';
 import CatalogPage from '@/app/pages/CatalogPage';
+import AboutPage from '@/app/pages/AboutPage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import OrderPage from '@/app/pages/OrderPage';
@@ -30,6 +31,7 @@ const AdminCreateAdminPage = lazy(() => import('@/app/pages/AdminCreateAdminPage
 const AdminBookFormPage = lazy(() => import('@/app/pages/AdminBookFormPage'));
 const AdminProductFormPage = lazy(() => import('@/app/pages/AdminProductFormPage'));
 const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPage'));
+const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -70,6 +72,7 @@ export default function App() {
                       <>
                         <Route path="/" element={<HomePage />} />
                         <Route path="/catalog" element={<CatalogPage />} />
+                        <Route path="/about" element={<AboutPage />} />
                         <Route path="/category/:slug" element={<CategoryPage />} />
                         <Route path="/book/:id" element={<BookDetailPage />} />
                         <Route path="/book/:id/order" element={<OrderPage />} />
@@ -90,6 +93,8 @@ export default function App() {
                         path="/admin/categories/:id/edit"
                         element={<AdminCategoryFormPage />}
                       />
+                      <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
+                      <Route path="/admin/gallery/:id/edit" element={<AdminGalleryFormPage />} />
                       <Route path="/admin/admins" element={<AdminManagementPage />} />
                       <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
                     </Route>

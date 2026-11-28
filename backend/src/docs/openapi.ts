@@ -6,6 +6,11 @@ import {
 } from '../modules/books/book.constants.js';
 import { ORDER_STATUSES } from '../modules/orders/order.model.js';
 import { INDIAN_STATES } from '../modules/orders/order.constants.js';
+import {
+  GALLERY_MAX_PHOTOS,
+  GALLERY_MAX_YEAR,
+  GALLERY_MIN_YEAR,
+} from '../modules/gallery/gallery.constants.js';
 
 const errorResponse = (description: string) => ({
   description,
@@ -47,6 +52,11 @@ const categorySlugParam = {
   description: 'Slug of the category',
 };
 
+const galleryPhotoIdParam = {
+  ...bookIdParam,
+  description: 'MongoDB ObjectId of the gallery photo',
+};
+
 const orderIdParam = {
   ...bookIdParam,
   description: 'MongoDB ObjectId of the order',
@@ -75,6 +85,7 @@ const openApiDocument = {
     { name: 'Categories', description: 'Public product categories for storefront navigation' },
     { name: 'Orders', description: 'Public order placement' },
     { name: 'Instagram', description: "Recent posts from the shop's Instagram account" },
+    { name: 'Gallery', description: 'Event photos shown on the About page' },
     { name: 'Auth', description: 'Admin authentication' },
     { name: 'Admin Books', description: 'Book management (admin token required)' },
     { name: 'Admin Products', description: 'Product management (admin token required)' },
@@ -88,6 +99,7 @@ const openApiDocument = {
       name: 'Admin Orders',
       description: 'Order management, status updates, and invoicing (admin token required)',
     },
+    { name: 'Admin Gallery', description: 'About-page event photos (admin token required)' },
   ],
   components: {
     securitySchemes: {
@@ -222,6 +234,46 @@ const openApiDocument = {
           },
           coverImage: { $ref: '#/components/schemas/CoverImage' },
         },
+      },
+      PublicGalleryPhoto: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          caption: { type: 'string', description: 'Event name, localized to the requested lang' },
+          eventYear: { type: 'integer', nullable: true },
+          image: { $ref: '#/components/schemas/CoverImage' },
+        },
+        required: ['_id', 'caption', 'eventYear', 'image'],
+      },
+      AdminGalleryPhoto: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          caption: { $ref: '#/components/schemas/LocalizedText' },
+          eventYear: { type: 'integer', nullable: true },
+          image: { $ref: '#/components/schemas/CoverImage' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      GalleryPhotoFormPayload: {
+        type: 'object',
+        description: 'multipart/form-data payload. caption is a JSON-encoded LocalizedText string.',
+        properties: {
+          caption: { type: 'string', description: 'JSON-encoded LocalizedText' },
+          eventYear: {
+            type: 'integer',
+            minimum: GALLERY_MIN_YEAR,
+            maximum: GALLERY_MAX_YEAR,
+            description: 'Optional; send an empty value to clear it',
+          },
+          coverImage: {
+            type: 'string',
+            format: 'binary',
+            description: 'JPG, PNG, or WEBP up to 2MB. Required on create, optional on update.',
+          },
+        },
+        required: ['caption'],
       },
       InstagramPost: {
         type: 'object',
@@ -425,7 +477,11 @@ const openApiDocument = {
           },
           bookTitle: { type: 'string' },
           bookAuthor: { type: 'string' },
-          price: { type: 'integer', minimum: 0, description: 'Snapshot of the book price at order time' },
+          price: {
+            type: 'integer',
+            minimum: 0,
+            description: 'Snapshot of the book price at order time',
+          },
           deliveryCharge: {
             type: 'integer',
             minimum: 0,
@@ -628,6 +684,27 @@ const openApiDocument = {
         },
       },
     },
+    '/gallery': {
+      get: {
+        tags: ['Gallery'],
+        summary: 'List event photos for the About page, newest first',
+        parameters: [langQueryParam],
+        responses: {
+          200: {
+            description: `Up to ${GALLERY_MAX_PHOTOS} photos`,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/PublicGalleryPhoto' },
+                },
+              },
+            },
+          },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
     '/instagram': {
       get: {
         tags: ['Instagram'],
@@ -748,9 +825,7 @@ const openApiDocument = {
               },
             },
           },
-          400: errorResponse(
-            'Validation failed, or new password same as current password'
-          ),
+          400: errorResponse('Validation failed, or new password same as current password'),
           401: errorResponse('Missing/invalid token, or current password is incorrect'),
         },
       },
@@ -1198,6 +1273,96 @@ const openApiDocument = {
         },
       },
     },
+    '/admin/gallery': {
+      get: {
+        tags: ['Admin Gallery'],
+        summary: 'List all gallery photos (any admin)',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'All gallery photos, newest first',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/AdminGalleryPhoto' },
+                },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+      post: {
+        tags: ['Admin Gallery'],
+        summary: `Add a gallery photo (at most ${GALLERY_MAX_PHOTOS} in total)`,
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: { $ref: '#/components/schemas/GalleryPhotoFormPayload' },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Created photo',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminGalleryPhoto' } },
+            },
+          },
+          400: errorResponse('Validation failed / photo missing'),
+          401: errorResponse('Missing or invalid token'),
+          409: errorResponse('The gallery is full'),
+        },
+      },
+    },
+    '/admin/gallery/{id}': {
+      put: {
+        tags: ['Admin Gallery'],
+        summary: 'Update a gallery photo (replace image, caption, or year)',
+        security: [{ bearerAuth: [] }],
+        parameters: [galleryPhotoIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: { $ref: '#/components/schemas/GalleryPhotoFormPayload' },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Updated photo',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminGalleryPhoto' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Photo not found'),
+        },
+      },
+      delete: {
+        tags: ['Admin Gallery'],
+        summary: 'Delete a gallery photo',
+        security: [{ bearerAuth: [] }],
+        parameters: [galleryPhotoIdParam],
+        responses: {
+          200: {
+            description: 'Deletion confirmation',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { message: { type: 'string' } } },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Photo not found'),
+        },
+      },
+    },
     '/admin/admins': {
       get: {
         tags: ['Admins'],
@@ -1405,7 +1570,7 @@ const openApiDocument = {
     '/admin/orders/{id}/status': {
       patch: {
         tags: ['Admin Orders'],
-        summary: 'Update an order\'s status',
+        summary: "Update an order's status",
         description:
           'deliveryCharge is required when setting status to "paid" — it varies per order and is only known at that point.',
         security: [{ bearerAuth: [] }],

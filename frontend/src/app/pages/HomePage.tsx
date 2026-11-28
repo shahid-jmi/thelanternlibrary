@@ -6,7 +6,6 @@ import LibraryCabinetBanner from './home/LibraryCabinetBanner';
 import FeelingSection from './home/FeelingSection';
 import TestimonialsSection from './home/TestimonialsSection';
 import HowToOrderSection from './home/HowToOrderSection';
-import AboutSection from './home/AboutSection';
 import InstagramSection from './home/InstagramSection';
 import ContactSection from './home/ContactSection';
 
@@ -23,8 +22,6 @@ export default function HomePage() {
       <TestimonialsSection />
       <Divider />
       <HowToOrderSection />
-      <Divider />
-      <AboutSection />
       <Divider />
       <InstagramSection />
       <Divider />

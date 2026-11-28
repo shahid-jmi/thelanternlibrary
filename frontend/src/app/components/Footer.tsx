@@ -14,7 +14,7 @@ import {
 const QUICK_LINKS: { labelKey: string; href: string; isRoute?: boolean }[] = [
   { labelKey: 'nav.home', href: '/#home' },
   { labelKey: 'nav.library', href: '/catalog', isRoute: true },
-  { labelKey: 'nav.about', href: '/#about' },
+  { labelKey: 'nav.about', href: '/about', isRoute: true },
   { labelKey: 'nav.contact', href: '/#contact' },
 ];
 

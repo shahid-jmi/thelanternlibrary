@@ -25,9 +25,12 @@ const processCoverImage = (buffer: Buffer): Promise<Buffer> =>
     .webp({ quality: WEBP_QUALITY })
     .toBuffer();
 
-export const uploadCoverImageAsset = async (buffer: Buffer): Promise<UploadedCoverImage> => {
+export const uploadCoverImageAsset = async (
+  buffer: Buffer,
+  prefix: string = COVER_IMAGE_PREFIX
+): Promise<UploadedCoverImage> => {
   const processedBuffer = await processCoverImage(buffer);
-  const key = `${COVER_IMAGE_PREFIX}/${crypto.randomUUID()}.webp`;
+  const key = `${prefix}/${crypto.randomUUID()}.webp`;
 
   await r2Client.send(
     new PutObjectCommand({

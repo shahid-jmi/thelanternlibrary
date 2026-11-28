@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
 import Reveal from '@/app/components/Reveal';
@@ -15,6 +16,12 @@ export default function FeelingSection() {
           <h2 className="mb-6 text-4xl leading-tight tracking-tight">{t('feeling.title')}</h2>
           <p className="mb-5 text-xl italic leading-9 opacity-90">{t('feeling.lead')}</p>
           <p className="max-w-md leading-8 opacity-75">{t('feeling.body')}</p>
+          <Link
+            to="/about"
+            className="mt-8 inline-block text-xs uppercase tracking-label text-accent transition hover:opacity-75"
+          >
+            {t('feeling.readMore')}
+          </Link>
         </Reveal>
         <div className="grid grid-cols-2 gap-4">
           {MOSAIC.map((tile, index) => (

@@ -40,6 +40,12 @@ interface CartContextValue {
   clear: () => void;
   has: (itemType: ItemType, itemId: string) => boolean;
   toOrderLines: () => OrderLineInput[];
+  /** The slide-out cart drawer. */
+  drawerOpen: boolean;
+  /** The item just added, highlighted in the drawer ("book:<id>"), if any. */
+  justAdded: string | null;
+  openDrawer: (justAdded?: { itemType: ItemType; itemId: string }) => void;
+  closeDrawer: () => void;
 }
 
 const STORAGE_KEY = 'lantern-cart';
@@ -259,6 +265,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setLines([]), []);
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const openDrawer = useCallback((added?: { itemType: ItemType; itemId: string }) => {
+    setJustAdded(added ? `${added.itemType}:${added.itemId}` : null);
+    setDrawerOpen(true);
+  }, []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       lines,
@@ -270,8 +284,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
       toOrderLines: () =>
         lines.map(({ itemType, itemId, quantity }) => ({ itemType, itemId, quantity })),
+      drawerOpen,
+      justAdded,
+      openDrawer,
+      closeDrawer,
     }),
-    [lines, add, setQuantity, remove, clear]
+    [lines, add, setQuantity, remove, clear, drawerOpen, justAdded, openDrawer, closeDrawer]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

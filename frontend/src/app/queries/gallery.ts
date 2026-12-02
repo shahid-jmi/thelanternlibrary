@@ -37,6 +37,7 @@ interface SaveGalleryPhotoInput {
 export function useSaveGalleryPhoto() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: (v: { id?: string }) => (v.id ? 'toast.photoUpdated' : 'toast.photoAdded') },
     mutationFn: ({ id, payload, imageFile }: SaveGalleryPhotoInput) =>
       id ? updateGalleryPhoto(id, payload, imageFile) : createGalleryPhoto(payload, imageFile),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: galleryKeys.all }),
@@ -46,6 +47,7 @@ export function useSaveGalleryPhoto() {
 export function useDeleteGalleryPhoto() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.photoDeleted' },
     mutationFn: deleteGalleryPhoto,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: galleryKeys.all }),
   });

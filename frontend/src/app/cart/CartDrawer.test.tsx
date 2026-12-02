@@ -43,20 +43,22 @@ beforeEach(async () => {
 });
 
 describe('CartDrawer', () => {
-  it('stays closed until something is added', () => {
+  it('starts closed', () => {
     renderShop();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens with the added item, then closes on Escape', async () => {
+  it('adding keeps the drawer closed; the in-cart button opens it', async () => {
     const user = userEvent.setup();
     renderShop();
 
     await user.click(screen.getByRole('button', { name: /add to cart/i }));
+    // Added with a toast (see AddToCartButton), not by sliding the drawer open.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /in cart/i }));
     const drawer = screen.getByRole('dialog', { name: /your cart/i });
     expect(drawer).toHaveTextContent('Dal Lake Postcard');
-    expect(drawer).toHaveTextContent('Added to your cart');
     expect(screen.getByRole('link', { name: /view cart/i })).toHaveAttribute('href', '/cart');
 
     await user.keyboard('{Escape}');
@@ -67,6 +69,7 @@ describe('CartDrawer', () => {
     const user = userEvent.setup();
     renderShop();
     await user.click(screen.getByRole('button', { name: /add to cart/i }));
+    await user.click(screen.getByRole('button', { name: /in cart/i }));
 
     await user.click(screen.getByRole('button', { name: /remove: dal lake postcard/i }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Your cart is empty');

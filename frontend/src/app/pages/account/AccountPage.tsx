@@ -53,55 +53,114 @@ export default function AccountPage() {
 
   if (!customer) return null;
 
-  const icons = { orders: Package, addresses: MapPin, profile: UserRound };
+  const select = (item: AccountTab) => setSearchParams({ tab: item });
 
   return (
     <PageFrame>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-4xl tracking-[0.05em]">{t('account.title')}</h1>
-          <p className="mt-1 opacity-70">
-            {customer.name} · {customer.email}
-          </p>
-        </div>
-        <Button variant="outline" onClick={logout}>
-          <LogOut className="h-4 w-4" />
-          {t('account.signOut')}
-        </Button>
-      </div>
+      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+        {/* Sidebar (desktop) */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3">
+            <div className="border-b border-border px-3 pb-4 pt-2">
+              <p className="text-xs uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
+              <p className="mt-2 truncate">{customer.name}</p>
+              <p className="truncate text-sm opacity-60">{customer.email}</p>
+            </div>
+            <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
+              {TABS.map((item) => {
+                const Icon = TAB_ICONS[item];
+                const active = tab === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => select(item)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-sm px-3 py-2.5 text-start text-sm transition',
+                      active
+                        ? 'bg-ember/10 text-ember'
+                        : 'opacity-80 hover:bg-secondary hover:opacity-100'
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {t(`account.tab.${item}`)}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="mt-3 border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={logout}
+                className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+                {t('account.signOut')}
+              </button>
+            </div>
+          </div>
+        </aside>
 
-      {!customer.emailVerified && <VerifyBanner />}
-
-      <div className="mb-8 flex flex-wrap gap-2" role="tablist">
-        {TABS.map((item) => {
-          const Icon = icons[item];
-          return (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={tab === item}
-              onClick={() => setSearchParams({ tab: item })}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm transition',
-                tab === item
-                  ? 'border-ember bg-ember/10 text-ember'
-                  : 'border-border opacity-70 hover:opacity-100'
-              )}
+        <div className="min-w-0">
+          {/* Header + section switcher (mobile / tablet) */}
+          <div className="mb-6 lg:hidden">
+            <div className="mb-4 flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-3xl tracking-[0.05em]">{t('account.title')}</h1>
+                <p className="mt-1 truncate text-sm opacity-70">
+                  {customer.name} · {customer.email}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={logout}>
+                <LogOut className="h-4 w-4" />
+                {t('account.signOut')}
+              </Button>
+            </div>
+            <nav
+              aria-label={t('account.title')}
+              className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
             >
-              <Icon className="h-4 w-4" />
-              {t(`account.tab.${item}`)}
-            </button>
-          );
-        })}
-      </div>
+              {TABS.map((item) => {
+                const Icon = TAB_ICONS[item];
+                const active = tab === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => select(item)}
+                    className={cn(
+                      'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition',
+                      active
+                        ? 'border-ember bg-ember/10 text-ember'
+                        : 'border-border opacity-70 hover:opacity-100'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {t(`account.tab.${item}`)}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-      {tab === 'orders' && <OrdersTab />}
-      {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
-      {tab === 'profile' && <ProfileTab />}
+          <h2 className="mb-6 hidden text-3xl tracking-[0.05em] lg:block">
+            {t(`account.tab.${tab}`)}
+          </h2>
+
+          {!customer.emailVerified && <VerifyBanner />}
+
+          {tab === 'orders' && <OrdersTab />}
+          {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
+          {tab === 'profile' && <ProfileTab />}
+        </div>
+      </div>
     </PageFrame>
   );
 }
+
+const TAB_ICONS = { orders: Package, addresses: MapPin, profile: UserRound };
 
 function VerifyBanner() {
   const { t } = useTranslation();
@@ -148,6 +207,10 @@ function OrdersTab() {
         {t('account.noOrders')}{' '}
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
+        </Link>
+        {' · '}
+        <Link to="/#offer" className="text-ember">
+          {t('cart.browseKeepsakes')}
         </Link>
       </StatusMessage>
     );
@@ -231,11 +294,13 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
   const remove = useMutation({
+    meta: { toast: 'toast.addressRemoved' },
     mutationFn: deleteAddress,
     onSuccess: setCustomer,
     onError: (requestError) => setError(getErrorMessage(requestError)),
   });
   const makeDefault = useMutation({
+    meta: { toast: 'toast.defaultAddressSet' },
     mutationFn: (address: CustomerAddress) =>
       updateAddress(address._id, { ...address, isDefault: true }),
     onSuccess: setCustomer,
@@ -333,6 +398,7 @@ function AddressForm({
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
   const save = useMutation({
+    meta: { toast: addressId ? 'toast.addressUpdated' : 'toast.addressAdded' },
     mutationFn: (payload: CustomerAddressInput) =>
       addressId ? updateAddress(addressId, payload) : addAddress(payload),
     onSuccess: (customer) => {
@@ -459,7 +525,7 @@ function AddressForm({
       </label>
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       <div className="flex gap-3">
-        <Button loading={save.isPending}>{t('admin.form.save')}</Button>
+        <Button loading={save.isPending}>{t('account.save')}</Button>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('admin.form.cancel')}
         </Button>
@@ -475,11 +541,9 @@ function ProfileTab() {
   const [phone, setPhone] = useState(customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
+    meta: { toast: 'account.saved' },
     mutationFn: updateProfile,
-    onSuccess: (updated) => {
-      setCustomer(updated);
-      setProfileMessage(t('account.saved'));
-    },
+    onSuccess: setCustomer,
     onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
   });
 
@@ -490,6 +554,7 @@ function ProfileTab() {
   const confirmPassword = useValidatedField(validateConfirmPassword(newPassword.value));
   const [passwordMessage, setPasswordMessage] = useState('');
   const changePassword = useMutation({
+    meta: { toast: 'account.passwordChanged' },
     mutationFn: () =>
       changeCustomerPassword(hasPassword ? currentPassword.value : undefined, newPassword.value),
     onSuccess: (session) => {
@@ -497,7 +562,6 @@ function ProfileTab() {
       currentPassword.set('');
       newPassword.set('');
       confirmPassword.set('');
-      setPasswordMessage(t('account.passwordChanged'));
     },
     onError: (requestError) => setPasswordMessage(getErrorMessage(requestError)),
   });
@@ -539,7 +603,7 @@ function ProfileTab() {
           </div>
         )}
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-        <Button loading={saveProfile.isPending}>{t('admin.form.save')}</Button>
+        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
       </form>
 
       <form

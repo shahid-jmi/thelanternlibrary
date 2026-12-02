@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Edit, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { GALLERY_MAX_PHOTOS, type AdminGalleryPhoto } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminGalleryPhotos, useDeleteGalleryPhoto } from '@/app/queries/gallery';
@@ -9,7 +9,7 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
-import { Button } from '@/app/components/ui';
+import { Button, EditLink } from '@/app/components/ui';
 
 /**
  * Event photos for the About page. Shown as a grid of thumbnails rather than
@@ -82,13 +82,7 @@ export default function GalleryPanel() {
                 {photo.eventYear ?? t('admin.gallery.noYear')}
               </p>
               <div className="mt-4 flex gap-2">
-                <Link
-                  to={`/admin/gallery/${photo._id}/edit`}
-                  className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                >
-                  <Edit className="h-4 w-4" />
-                  {t('admin.dashboard.edit')}
-                </Link>
+                <EditLink to={`/admin/gallery/${photo._id}/edit`} />
                 <Button variant="destructive-outline" size="sm" onClick={() => removePhoto(photo)}>
                   <Trash2 className="h-4 w-4" />
                   {t('admin.dashboard.delete')}

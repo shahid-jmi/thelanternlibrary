@@ -16,6 +16,7 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 export default function AdminManagementPage() {
   const { t } = useTranslation();
@@ -162,17 +163,17 @@ export function RoleSelect({
 }) {
   const { t } = useTranslation();
   return (
-    <select
+    <SelectControl
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as AdminRole)}
-      className="h-9 rounded-sm border border-border bg-input-background px-2 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 disabled:opacity-50"
+      className={`h-9 cursor-pointer !text-sm ${fieldClass(false)} disabled:cursor-not-allowed disabled:opacity-50`}
     >
       {ADMIN_ROLES.map((role) => (
         <option key={role} value={role}>
           {t(`admin.admins.role.${role}`)}
         </option>
       ))}
-    </select>
+    </SelectControl>
   );
 }

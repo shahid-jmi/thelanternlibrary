@@ -27,6 +27,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
 import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 type AdjustMode = 'add' | 'remove' | 'set' | 'untrack';
 
@@ -96,15 +97,15 @@ export default function StockPanel() {
             className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
-        <select
+        <SelectControl
           value={itemType}
           onChange={(event) => setItemType(event.target.value as ItemType | '')}
-          className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.stock.allItems')}</option>
           <option value="book">{t('admin.dashboard.tab.books')}</option>
           <option value="product">{t('admin.dashboard.tab.products')}</option>
-        </select>
+        </SelectControl>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}

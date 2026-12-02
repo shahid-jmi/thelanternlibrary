@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Edit, Eye, EyeOff, MessageSquareQuote, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, MessageSquareQuote, Plus, Trash2 } from 'lucide-react';
 import { TESTIMONIALS_MIN_TO_SHOW, type AdminTestimonial } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -13,7 +13,7 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
-import { Button } from '@/app/components/ui';
+import { Button, EditLink } from '@/app/components/ui';
 
 /**
  * Reader notes for the homepage "From Our Readers" section. Drafts stay
@@ -116,13 +116,7 @@ export default function TestimonialsPanel() {
               “{item.quote.en}”
             </blockquote>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                to={`/admin/testimonials/${item._id}/edit`}
-                className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-              >
-                <Edit className="h-4 w-4" />
-                {t('admin.dashboard.edit')}
-              </Link>
+              <EditLink to={`/admin/testimonials/${item._id}/edit`} />
               <Button
                 variant="outline"
                 size="sm"

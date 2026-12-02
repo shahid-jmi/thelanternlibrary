@@ -15,6 +15,7 @@ import {
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
+import { orderStatusTone } from '@/app/lib/orderStatus';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Badge, Button, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
@@ -23,6 +24,7 @@ import {
   RecordPaymentDialog,
   ShipDialog,
 } from '@/app/components/admin/OrderActionDialogs';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 const PAGE_SIZE = 25;
 
@@ -243,14 +245,14 @@ export default function OrdersPanel() {
             className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
-        <select
+        <SelectControl
           value={sort}
           onChange={(event) => setSort(event.target.value as 'newest' | 'oldest')}
-          className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
         >
           <option value="newest">{t('admin.orders.sortNewest')}</option>
           <option value="oldest">{t('admin.orders.sortOldest')}</option>
-        </select>
+        </SelectControl>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
@@ -324,13 +326,13 @@ export default function OrdersPanel() {
                     </Td>
                     <Td>
                       <div className="flex flex-col items-start gap-1.5">
-                        <Badge className={order.status === 'cancelled' ? 'text-destructive' : ''}>
+                        <Badge tone={orderStatusTone(order.status)}>
                           {t(`admin.orders.status.${order.status}`)}
                         </Badge>
                         <span
                           className={cn(
                             'text-xs',
-                            order.paymentStatus === 'paid' ? 'text-emerald-600' : 'opacity-70'
+                            order.paymentStatus === 'paid' ? 'text-lake' : 'opacity-70'
                           )}
                         >
                           {t(`admin.orders.payment.${order.paymentStatus}`)}

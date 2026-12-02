@@ -12,6 +12,7 @@ import PageFrame from '@/app/components/PageFrame';
 import LanternMark from '@/app/components/LanternMark';
 import { FilterSelect } from '@/app/components/FormControls';
 import { Eyebrow } from '@/app/components/ui';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 export default function CatalogPage() {
   const { t, i18n } = useTranslation();
@@ -67,16 +68,16 @@ export default function CatalogPage() {
               values={BOOK_LANGUAGES}
               formatLabel={(item) => t(`bookLanguage.${item}`)}
             />
-            <select
+            <SelectControl
               value={available}
               aria-label={t('catalog.filter.allAvailability')}
               onChange={(event) => setAvailable(event.target.value)}
-              className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+              className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
             >
               <option value="">{t('catalog.filter.allAvailability')}</option>
               <option value="true">{t('admin.dashboard.available')}</option>
               <option value="false">{t('admin.dashboard.unavailable')}</option>
-            </select>
+            </SelectControl>
           </div>
         </div>
 

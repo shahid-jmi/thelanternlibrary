@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminCategory } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCategories, useDeleteCategory } from '@/app/queries/categories';
@@ -20,6 +20,7 @@ import {
   TableRow,
   Td,
   Th,
+  EditLink,
 } from '@/app/components/ui';
 
 export default function CategoriesPanel() {
@@ -91,15 +92,16 @@ export default function CategoriesPanel() {
         </TableHead>
         <tbody>
           {categories.length > 0 && filteredCategories.length === 0 && (
-            <EmptyTableRow colSpan={isSuperAdmin ? 5 : 4} message={t('admin.dashboard.noResults')} />
+            <EmptyTableRow
+              colSpan={isSuperAdmin ? 5 : 4}
+              message={t('admin.dashboard.noResults')}
+            />
           )}
           {filteredCategories.map((category) => (
             <TableRow key={category._id}>
               <Td>{category.name.en}</Td>
               <Td className="font-mono text-xs">{category.slug}</Td>
-              <Td className="max-w-xs truncate italic opacity-75">
-                {category.tagline?.en || '—'}
-              </Td>
+              <Td className="max-w-xs truncate italic opacity-75">{category.tagline?.en || '—'}</Td>
               <Td>
                 <Badge active={category.isActive}>
                   {category.isActive ? t('admin.admins.active') : t('admin.admins.inactive')}
@@ -108,13 +110,7 @@ export default function CategoriesPanel() {
               {isSuperAdmin && (
                 <Td>
                   <div className="flex gap-2">
-                    <Link
-                      to={`/admin/categories/${category._id}/edit`}
-                      className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                    >
-                      <Edit className="h-4 w-4" />
-                      {t('admin.dashboard.edit')}
-                    </Link>
+                    <EditLink to={`/admin/categories/${category._id}/edit`} />
                     <Button
                       variant="destructive-outline"
                       size="sm"

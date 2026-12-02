@@ -15,7 +15,10 @@ export default function Toggle({
   label: string;
 }) {
   return (
-    <label htmlFor={id} className="inline-flex cursor-pointer select-none items-center gap-3 text-sm">
+    <label
+      htmlFor={id}
+      className="inline-flex cursor-pointer select-none items-center gap-3 text-sm"
+    >
       <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
         <input
           id={id}

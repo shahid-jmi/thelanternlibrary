@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, BookOpen, Boxes, Eye, Images } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminBooks, useSaveBook } from '@/app/queries/books';
 import { validatePrice, validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
@@ -66,16 +67,12 @@ export default function AdminBookFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to="/admin/dashboard?tab=books"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}
-      </h1>
+      <AdminFormHeader
+        backTo="/admin/dashboard?tab=books"
+        icon={BookOpen}
+        tone="lake"
+        title={book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}
+      />
       <BookForm
         key={book?._id ?? 'new'}
         initial={{
@@ -199,8 +196,12 @@ function BookForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={BookOpen}
+        title={t('admin.form.section.details')}
+        description={t('admin.form.section.detailsHint')}
+      >
         <FieldInput
           id="book-title-en"
           label={t('admin.form.titleEn')}
@@ -216,22 +217,6 @@ function BookForm({
           dir="rtl"
           value={titleUr}
           onChange={setTitleUr}
-        />
-        <FieldTextArea
-          id="book-desc-en"
-          label={t('admin.form.descEn')}
-          dir="ltr"
-          value={descEn.value}
-          onChange={descEn.onChange}
-          onBlur={descEn.onBlur}
-          error={descEn.error ? t(descEn.error) : undefined}
-        />
-        <FieldTextArea
-          id="book-desc-ur"
-          label={t('admin.form.descUr')}
-          dir="rtl"
-          value={descUr}
-          onChange={setDescUr}
         />
         <FieldInput
           id="book-author"
@@ -276,14 +261,36 @@ function BookForm({
             </option>
           ))}
         </FieldSelect>
-        <StockFormFields
-          idPrefix="book"
-          values={stock}
-          onChange={setStock}
-          showErrors={showStockErrors}
-          inheritLabel={t('admin.stock.classDefault')}
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.description')}
+        description={t('admin.form.section.descriptionHint')}
+      >
+        <FieldTextArea
+          id="book-desc-en"
+          label={t('admin.form.descEn')}
+          dir="ltr"
+          value={descEn.value}
+          onChange={descEn.onChange}
+          onBlur={descEn.onBlur}
+          error={descEn.error ? t(descEn.error) : undefined}
         />
-        <div className="md:col-span-2">
+        <FieldTextArea
+          id="book-desc-ur"
+          label={t('admin.form.descUr')}
+          dir="rtl"
+          value={descUr}
+          onChange={setDescUr}
+        />
+      </FormSection>
+      <FormSection
+        icon={Images}
+        title={t('admin.form.section.photos')}
+        description={t('admin.form.section.photosHint')}
+        single
+      >
+        <div>
           <MultiImageField
             label={t('admin.images.label')}
             slots={imageSlots}
@@ -291,7 +298,26 @@ function BookForm({
             onPreparingChange={setImagePreparing}
           />
         </div>
-        <div className="flex items-center gap-6 pt-6">
+      </FormSection>
+      <FormSection
+        icon={Boxes}
+        title={t('admin.form.section.stock')}
+        description={t('admin.form.section.stockHint')}
+      >
+        <StockFormFields
+          idPrefix="book"
+          values={stock}
+          onChange={setStock}
+          showErrors={showStockErrors}
+          inheritLabel={t('admin.stock.classDefault')}
+        />
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.visibilityHint')}
+      >
+        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
           <Toggle
             id="book-available"
             checked={isAvailable}
@@ -305,16 +331,15 @@ function BookForm({
             label={t('admin.dashboard.featured')}
           />
         </div>
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-5 flex gap-3">
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

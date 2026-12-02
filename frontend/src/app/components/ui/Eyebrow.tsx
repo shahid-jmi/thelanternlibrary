@@ -36,7 +36,7 @@ export default function Eyebrow({
         trackingClass[tracking],
         italic && 'italic',
         uppercase && 'uppercase',
-        className,
+        className
       )}
       {...props}
     />

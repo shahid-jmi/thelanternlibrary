@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, CalendarHeart, Eye, MapPin } from 'lucide-react';
 import type { GatheringPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminGatherings, useSaveGathering } from '@/app/queries/gatherings';
@@ -9,6 +9,7 @@ import { validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { toDateTimeLocal } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
@@ -59,16 +60,12 @@ export default function AdminGatheringFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to={BACK_TO}
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {gathering ? t('admin.gatherings.editHeading') : t('admin.gatherings.addHeading')}
-      </h1>
+      <AdminFormHeader
+        backTo={BACK_TO}
+        icon={CalendarHeart}
+        tone="gold"
+        title={gathering ? t('admin.gatherings.editHeading') : t('admin.gatherings.addHeading')}
+      />
       <GatheringForm
         key={gathering?._id ?? 'new'}
         initial={{
@@ -157,8 +154,12 @@ function GatheringForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={CalendarHeart}
+        title={t('admin.form.section.details')}
+        description={t('admin.form.section.gatheringDetailsHint')}
+      >
         <FieldInput
           id="gathering-title-en"
           label={t('admin.gatherings.titleEn')}
@@ -199,6 +200,12 @@ function GatheringForm({
           onBlur={capacity.onBlur}
           error={capacity.error ? t(capacity.error) : undefined}
         />
+      </FormSection>
+      <FormSection
+        icon={MapPin}
+        title={t('admin.form.section.venue')}
+        description={t('admin.form.section.venueHint')}
+      >
         <FieldInput
           id="gathering-venue-en"
           label={t('admin.gatherings.venueEn')}
@@ -216,6 +223,12 @@ function GatheringForm({
           value={venueUr}
           onChange={setVenueUr}
         />
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.description')}
+        description={t('admin.form.section.gatheringDescriptionHint')}
+      >
         <FieldTextArea
           id="gathering-description-en"
           label={t('admin.gatherings.descriptionEn')}
@@ -231,25 +244,30 @@ function GatheringForm({
           value={descriptionUr}
           onChange={setDescriptionUr}
         />
-      </div>
-      <div className="mt-2">
-        <Toggle
-          id="gathering-live"
-          checked={isLive}
-          onChange={setIsLive}
-          label={t('admin.gatherings.liveToggle')}
-        />
-        <p className="mt-2 text-xs italic opacity-60">{t('admin.gatherings.liveToggleHint')}</p>
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-6 flex gap-3">
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.gatheringVisibilityHint')}
+      >
+        <div className="md:col-span-2">
+          <Toggle
+            id="gathering-live"
+            checked={isLive}
+            onChange={setIsLive}
+            label={t('admin.gatherings.liveToggle')}
+          />
+          <p className="mt-2 text-xs italic opacity-60">{t('admin.gatherings.liveToggleHint')}</p>
+        </div>
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.gatherings.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

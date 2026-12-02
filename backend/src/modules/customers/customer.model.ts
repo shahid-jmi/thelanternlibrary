@@ -1,5 +1,6 @@
 import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
 import { INDIAN_STATES } from '../orders/order.constants.js';
+import { ITEM_TYPES, type ItemType } from '../../common/constants/catalog.js';
 
 export const MAX_ADDRESSES = 10;
 
@@ -16,6 +17,14 @@ export interface CustomerAddress {
   state: string;
   pincode: string;
   isDefault: boolean;
+}
+
+// A saved cart line: just what to buy. Titles and prices are looked up fresh
+// whenever the cart is read, so nothing here can go stale.
+export interface CustomerCartLine {
+  itemType: ItemType;
+  item: Types.ObjectId;
+  quantity: number;
 }
 
 export interface CustomerAttrs {
@@ -38,6 +47,8 @@ export interface CustomerAttrs {
   tokenVersion: number;
   lastLoginAt: Date | null;
   addresses: CustomerAddress[];
+  // The signed-in cart, so it follows the customer between browsers.
+  cart: CustomerCartLine[];
 }
 
 export interface CustomerLean extends CustomerAttrs {
@@ -61,6 +72,15 @@ const addressSchema = new Schema<CustomerAddress>({
   isDefault: { type: Boolean, default: false },
 });
 
+const cartLineSchema = new Schema<CustomerCartLine>(
+  {
+    itemType: { type: String, enum: ITEM_TYPES, required: true },
+    item: { type: Schema.Types.ObjectId, required: true },
+    quantity: { type: Number, required: true, min: 1 },
+  },
+  { _id: false }
+);
+
 const customerSchema = new Schema<CustomerAttrs>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -78,6 +98,7 @@ const customerSchema = new Schema<CustomerAttrs>(
     tokenVersion: { type: Number, default: 0 },
     lastLoginAt: { type: Date, default: null },
     addresses: { type: [addressSchema], default: [] },
+    cart: { type: [cartLineSchema], default: [] },
   },
   { timestamps: true, versionKey: false }
 );

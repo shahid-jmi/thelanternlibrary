@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { BookOpen, Check, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useOrderQuote } from '@/app/queries/orders';
 import { lockPageScroll } from '@/app/lib/scrollLock';
@@ -177,7 +178,7 @@ export default function CartDrawer() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => cart.remove(line.itemType, line.itemId)}
+                          onClick={() => removeWithUndo(cart, line, title, t)}
                           aria-label={`${t('cart.remove')}: ${title}`}
                           className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-destructive opacity-60 transition hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
                         >

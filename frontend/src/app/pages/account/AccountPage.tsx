@@ -294,11 +294,13 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
   const remove = useMutation({
+    meta: { toast: 'toast.addressRemoved' },
     mutationFn: deleteAddress,
     onSuccess: setCustomer,
     onError: (requestError) => setError(getErrorMessage(requestError)),
   });
   const makeDefault = useMutation({
+    meta: { toast: 'toast.defaultAddressSet' },
     mutationFn: (address: CustomerAddress) =>
       updateAddress(address._id, { ...address, isDefault: true }),
     onSuccess: setCustomer,
@@ -396,6 +398,7 @@ function AddressForm({
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
   const save = useMutation({
+    meta: { toast: addressId ? 'toast.addressUpdated' : 'toast.addressAdded' },
     mutationFn: (payload: CustomerAddressInput) =>
       addressId ? updateAddress(addressId, payload) : addAddress(payload),
     onSuccess: (customer) => {
@@ -538,11 +541,9 @@ function ProfileTab() {
   const [phone, setPhone] = useState(customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
+    meta: { toast: 'account.saved' },
     mutationFn: updateProfile,
-    onSuccess: (updated) => {
-      setCustomer(updated);
-      setProfileMessage(t('account.saved'));
-    },
+    onSuccess: setCustomer,
     onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
   });
 
@@ -553,6 +554,7 @@ function ProfileTab() {
   const confirmPassword = useValidatedField(validateConfirmPassword(newPassword.value));
   const [passwordMessage, setPasswordMessage] = useState('');
   const changePassword = useMutation({
+    meta: { toast: 'account.passwordChanged' },
     mutationFn: () =>
       changeCustomerPassword(hasPassword ? currentPassword.value : undefined, newPassword.value),
     onSuccess: (session) => {
@@ -560,7 +562,6 @@ function ProfileTab() {
       currentPassword.set('');
       newPassword.set('');
       confirmPassword.set('');
-      setPasswordMessage(t('account.passwordChanged'));
     },
     onError: (requestError) => setPasswordMessage(getErrorMessage(requestError)),
   });

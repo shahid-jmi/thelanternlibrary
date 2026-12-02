@@ -26,7 +26,7 @@ export function FacebookButton({ label, onClick }: { label: string; onClick: () 
 }
 
 /**
- * The social sign-in buttons above the email form. Each provider shows only
+ * The social sign-in buttons, shown below the email form. Each provider shows only
  * when its ID is configured; with neither, nothing renders.
  */
 export default function SocialSignIn({
@@ -42,7 +42,12 @@ export default function SocialSignIn({
   if (!GOOGLE_CLIENT_ID && !FACEBOOK_APP_ID) return null;
 
   return (
-    <div className="mb-6">
+    <div className="mt-6">
+      <div className="mb-5 flex items-center gap-3 text-xs uppercase tracking-label opacity-50">
+        <span className="h-px flex-1 bg-border" />
+        {t('account.orContinueWith')}
+        <span className="h-px flex-1 bg-border" />
+      </div>
       <div className="space-y-3">
         {GOOGLE_CLIENT_ID && <GoogleSignInButton intent={intent} onSignedIn={onSignedIn} />}
         {FACEBOOK_APP_ID && (
@@ -55,11 +60,6 @@ export default function SocialSignIn({
             onClick={() => startFacebookLogin('login', next, intent)}
           />
         )}
-      </div>
-      <div className="mt-6 flex items-center gap-3 text-xs uppercase tracking-label opacity-50">
-        <span className="h-px flex-1 bg-border" />
-        {t('account.orWithEmail')}
-        <span className="h-px flex-1 bg-border" />
       </div>
     </div>
   );

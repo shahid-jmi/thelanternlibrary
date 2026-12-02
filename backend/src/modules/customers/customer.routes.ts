@@ -6,9 +6,11 @@ import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
+import * as cartService from './customer.cart.js';
 import {
   addressBodySchema,
   addressIdParamsSchema,
+  cartBodySchema,
   changePasswordBodySchema,
   customerOrderParamsSchema,
   facebookBodySchema,
@@ -22,6 +24,7 @@ import {
   tokenBodySchema,
   updateProfileBodySchema,
   type AddressInput,
+  type CartInput,
   type ChangePasswordInput,
   type ListCustomerOrdersQuery,
   type LoginInput,
@@ -208,6 +211,20 @@ export const createCustomerRouter = (): Router => {
       res.json(
         await customerService.deleteAddress(customerId(req), req.params.addressId as string)
       );
+    })
+  );
+
+  signedIn.get(
+    '/cart',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await cartService.getCart(customerId(req)));
+    })
+  );
+  signedIn.put(
+    '/cart',
+    validate({ body: cartBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await cartService.replaceCart(customerId(req), req.body as CartInput));
     })
   );
 

@@ -99,6 +99,11 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }
 
+/** Like useCustomer, but null outside a <CustomerProvider> (e.g. in tests). */
+export function useOptionalCustomer(): CustomerContextValue | null {
+  return useContext(CustomerContext);
+}
+
 export function useCustomer(): CustomerContextValue {
   const context = useContext(CustomerContext);
   if (!context) throw new Error('useCustomer must be used inside <CustomerProvider>');

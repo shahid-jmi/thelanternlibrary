@@ -24,6 +24,14 @@ import {
 import { createAdminManagementRouter } from './modules/admins/admin.routes.js';
 import { createAdminOrderRouter, createPublicOrderRouter } from './modules/orders/order.routes.js';
 import { createPublicInstagramRouter } from './modules/instagram/instagram.routes.js';
+import { createAdminInventoryRouter } from './modules/inventory/inventory.routes.js';
+import {
+  createAdminSettingsRouter,
+  createPublicSettingsRouter,
+} from './modules/settings/settings.routes.js';
+import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { createCustomerRouter } from './modules/customers/customer.routes.js';
+import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
 import {
   createAdminGalleryRouter,
   createPublicGalleryRouter,
@@ -56,6 +64,8 @@ const createApp = (): Express => {
     router.use('/categories', createPublicCategoryRouter());
     router.use('/orders', createPublicOrderRouter());
     router.use('/instagram', createPublicInstagramRouter());
+    router.use('/settings', createPublicSettingsRouter());
+    router.use('/customer', createCustomerRouter());
     router.use('/gallery', createPublicGalleryRouter());
     router.use('/admin/auth', authRouter);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
@@ -63,8 +73,19 @@ const createApp = (): Express => {
     // Category reads are open to any admin; mutations are guarded per-route
     // with requireSuperAdmin inside the router.
     router.use('/admin/categories', authenticateAdmin, createAdminCategoryRouter());
-    router.use('/admin/admins', authenticateAdmin, requireSuperAdmin, createAdminManagementRouter());
+    router.use(
+      '/admin/admins',
+      authenticateAdmin,
+      requireSuperAdmin,
+      createAdminManagementRouter()
+    );
     router.use('/admin/orders', authenticateAdmin, createAdminOrderRouter());
+    router.use('/admin/inventory', authenticateAdmin, createAdminInventoryRouter());
+    // Reading settings is open to any admin; saving is super-admin only
+    // (guarded inside the router).
+    router.use('/admin/settings', authenticateAdmin, createAdminSettingsRouter());
+    router.use('/admin/dashboard', authenticateAdmin, createAdminDashboardRouter());
+    router.use('/admin/customers', authenticateAdmin, createAdminCustomerRouter());
     router.use('/admin/gallery', authenticateAdmin, createAdminGalleryRouter());
 
     router.get('/docs.json', (req, res) => {

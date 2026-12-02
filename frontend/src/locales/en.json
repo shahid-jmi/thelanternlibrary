@@ -4,7 +4,7 @@
   "error.boundarySubtext": "An unexpected error occurred. Try reloading the page.",
   "error.reload": "Reload Page",
   "nav.home": "Home",
-  "nav.catalog": "Catalog",
+  "nav.catalog": "Books",
   "nav.admin": "Admin",
   "catalog.title": "Browse Books",
   "catalog.filter.genre": "Filter by genre",

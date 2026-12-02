@@ -9,6 +9,7 @@ import {
 } from '@/app/api/categories';
 import type { CategoryPayload } from '@/app/api/types';
 import { productKeys } from '@/app/queries/products';
+import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const categoryKeys = {
   all: ['categories'] as const,
@@ -21,6 +22,7 @@ export function useCategories(lang: string) {
   return useQuery({
     queryKey: categoryKeys.public(lang),
     queryFn: () => getCategories(lang),
+    staleTime: CONTENT_STALE_TIME,
   });
 }
 
@@ -29,6 +31,7 @@ export function useCategory(slug: string | undefined, lang: string) {
     queryKey: categoryKeys.detail(slug ?? '', lang),
     queryFn: () => getCategoryBySlug(slug!, lang),
     enabled: Boolean(slug),
+    staleTime: CONTENT_STALE_TIME,
   });
 }
 

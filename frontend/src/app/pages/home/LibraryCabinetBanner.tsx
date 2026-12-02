@@ -15,9 +15,7 @@ export default function LibraryCabinetBanner() {
               {t('cabinet.shelvesEyebrow')}
             </p>
             <h3 className="text-3xl tracking-tight">{t('cabinet.shelvesTitle')}</h3>
-            <p className="max-w-sm italic leading-7 opacity-75">
-              {t('cabinet.shelvesText')}
-            </p>
+            <p className="max-w-sm italic leading-7 opacity-75">{t('cabinet.shelvesText')}</p>
             <div className="flex gap-3">
               {[BookOpen, Feather, Scroll].map((Icon, index) => (
                 <div
@@ -40,9 +38,7 @@ export default function LibraryCabinetBanner() {
               {t('cabinet.cabinetEyebrow')}
             </p>
             <h3 className="text-3xl tracking-tight">{t('cabinet.cabinetTitle')}</h3>
-            <p className="max-w-sm italic leading-7 opacity-85">
-              {t('cabinet.cabinetText')}
-            </p>
+            <p className="max-w-sm italic leading-7 opacity-85">{t('cabinet.cabinetText')}</p>
             <div className="flex gap-3">
               {[Mail, Flower2, Mountain].map((Icon, index) => (
                 <div

@@ -154,7 +154,7 @@ export default function CheckoutForm({
     setError('');
     try {
       const order = await createOrder.mutateAsync({
-        items: cart.toOrderLines(),
+        items: cart.orderLines,
         customerName: name.value,
         customerPhone: phone.value,
         customerAltPhone: altPhone.trim() || undefined,

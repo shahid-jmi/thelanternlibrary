@@ -152,7 +152,6 @@ export default function FeaturedSection() {
       ) : (
         <div
           ref={carousel.ref}
-          onWheel={carousel.onWheel}
           role="tabpanel"
           className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-2 sm:gap-5"
         >

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
 import AccountMenu from '@/app/components/AccountMenu';
-import { useCart } from '@/app/cart/CartContext';
+import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import CartDrawer from '@/app/cart/CartDrawer';
 import { Logo } from '@/app/components/Logo';
 import GrainTexture from '@/app/components/GrainTexture';
@@ -15,6 +15,7 @@ import FreeDeliveryBanner from '@/app/components/FreeDeliveryBanner';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
+import { setLanguage } from '@/i18n';
 
 type HomeSection = 'home' | 'contact';
 // "home" has no section of its own to observe — id="home" sits on the
@@ -37,7 +38,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { itemCount, openDrawer } = useCart();
+  const { itemCount } = useCart();
+  const { openDrawer } = useCartDrawer();
   // Bump the cart icon whenever the count goes up, so the eye goes to where
   // the cart lives. Tracked during render (not in an effect) per React's
   // "storing information from previous renders" pattern.
@@ -91,11 +93,6 @@ export default function Shell({ children }: { children: ReactNode }) {
 
     return () => observer.disconnect();
   }, [isHome]);
-
-  const setLanguage = (language: 'en' | 'ur') => {
-    i18n.changeLanguage(language);
-    localStorage.setItem('bookstore-lang', language);
-  };
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -158,7 +155,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   {(['en', 'ur'] as const).map((language) => (
                     <button
                       key={language}
-                      onClick={() => setLanguage(language)}
+                      onClick={() => void setLanguage(language)}
                       className={`h-8 px-2 text-xs transition sm:px-3 ${
                         i18n.language === language
                           ? 'bg-primary text-primary-foreground'

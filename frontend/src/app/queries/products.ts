@@ -10,6 +10,7 @@ import {
   updateProduct,
 } from '@/app/api/products';
 import type { ImageUpload, ProductFilters, ProductPayload } from '@/app/api/types';
+import { CATALOG_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const productKeys = {
   all: ['products'] as const,
@@ -23,6 +24,7 @@ export function useProducts(filters: ProductFilters) {
     queryKey: productKeys.public(filters),
     queryFn: () => getProducts(filters),
     placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 
@@ -31,6 +33,7 @@ export function useProduct(id: string | undefined, lang: string) {
     queryKey: productKeys.detail(id ?? '', lang),
     queryFn: () => getProduct(id!, lang),
     enabled: Boolean(id),
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 

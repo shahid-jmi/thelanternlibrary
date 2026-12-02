@@ -32,6 +32,10 @@ import {
 import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { createCustomerRouter } from './modules/customers/customer.routes.js';
 import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
+import {
+  createAdminGalleryRouter,
+  createPublicGalleryRouter,
+} from './modules/gallery/gallery.routes.js';
 import openApiDocument from './docs/openapi.js';
 
 const createApp = (): Express => {
@@ -62,6 +66,7 @@ const createApp = (): Express => {
     router.use('/instagram', createPublicInstagramRouter());
     router.use('/settings', createPublicSettingsRouter());
     router.use('/customer', createCustomerRouter());
+    router.use('/gallery', createPublicGalleryRouter());
     router.use('/admin/auth', authRouter);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
     router.use('/admin/products', authenticateAdmin, createAdminProductRouter());
@@ -81,6 +86,7 @@ const createApp = (): Express => {
     router.use('/admin/settings', authenticateAdmin, createAdminSettingsRouter());
     router.use('/admin/dashboard', authenticateAdmin, createAdminDashboardRouter());
     router.use('/admin/customers', authenticateAdmin, createAdminCustomerRouter());
+    router.use('/admin/gallery', authenticateAdmin, createAdminGalleryRouter());
 
     router.get('/docs.json', (req, res) => {
       res.json(openApiDocument);

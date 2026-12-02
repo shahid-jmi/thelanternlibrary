@@ -57,7 +57,7 @@ export default function InstagramSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <Reveal>
-        <Eyebrow className="mb-3 text-center">viii.</Eyebrow>
+        <Eyebrow className="mb-3 text-center">vii.</Eyebrow>
         <h2 className="mb-4 text-center text-3xl tracking-tight">{t('instagram.title')}</h2>
         <p className="mx-auto mb-12 max-w-xl text-center italic leading-7 opacity-70">
           {t('instagram.subtitle', { handle: INSTAGRAM_HANDLE })}

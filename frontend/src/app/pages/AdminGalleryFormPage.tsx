@@ -1,0 +1,182 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft } from 'lucide-react';
+import type { GalleryPhotoPayload } from '@/app/api/types';
+import { getErrorMessage } from '@/app/api/client';
+import { useAdminGalleryPhotos, useSaveGalleryPhoto } from '@/app/queries/gallery';
+import { validateOptionalYear, validateRequired } from '@/app/lib/validation';
+import { useValidatedField } from '@/app/lib/useValidatedField';
+import PageFrame from '@/app/components/PageFrame';
+import StatusMessage from '@/app/components/StatusMessage';
+import Loader from '@/app/components/Loader';
+import { FieldInput } from '@/app/components/FormField';
+import ImageUploadField from '@/app/components/ImageUploadField';
+import { Button } from '@/app/components/ui';
+import { focusFirstInvalid } from '@/app/lib/scroll';
+
+const BACK_TO = '/admin/dashboard?tab=gallery';
+
+export default function AdminGalleryFormPage() {
+  const { t } = useTranslation();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const photosQuery = useAdminGalleryPhotos();
+  const savePhoto = useSaveGalleryPhoto();
+
+  const photo = id ? (photosQuery.data?.find((item) => item._id === id) ?? null) : null;
+  const goBack = () => navigate(BACK_TO);
+
+  if (id && photosQuery.isPending) {
+    return (
+      <PageFrame compact>
+        <Loader label={t('admin.gallery.loading')} />
+      </PageFrame>
+    );
+  }
+
+  if (id && !photo) {
+    return (
+      <PageFrame compact>
+        <StatusMessage tone="error">{t('admin.form.notFound')}</StatusMessage>
+      </PageFrame>
+    );
+  }
+
+  return (
+    <PageFrame compact>
+      <Link
+        to={BACK_TO}
+        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t('admin.admins.backToDashboard')}
+      </Link>
+      <h1 className="mb-8 text-3xl tracking-[0.05em]">
+        {photo ? t('admin.gallery.editHeading') : t('admin.gallery.addHeading')}
+      </h1>
+      <GalleryPhotoForm
+        key={photo?._id ?? 'new'}
+        initial={{
+          captionEn: photo?.caption.en ?? '',
+          captionUr: photo?.caption.ur ?? '',
+          eventYear: photo?.eventYear ? String(photo.eventYear) : '',
+        }}
+        imageUrl={photo?.image.url}
+        onCancel={goBack}
+        onSave={async (payload, imageFile) => {
+          await savePhoto.mutateAsync({ id: photo?._id, payload, imageFile });
+          goBack();
+        }}
+      />
+    </PageFrame>
+  );
+}
+
+function GalleryPhotoForm({
+  initial,
+  imageUrl,
+  onCancel,
+  onSave,
+}: {
+  initial: { captionEn: string; captionUr: string; eventYear: string };
+  imageUrl?: string;
+  onCancel: () => void;
+  onSave: (payload: GalleryPhotoPayload, imageFile: File | null) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const captionEn = useValidatedField(validateRequired, initial.captionEn);
+  const [captionUr, setCaptionUr] = useState(initial.captionUr);
+  const eventYear = useValidatedField(validateOptionalYear, initial.eventYear);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageError, setImageError] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [imagePreparing, setImagePreparing] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    // A new photo needs an image; an edit can keep the existing one.
+    const missingImage = !imageUrl && !imageFile;
+    setImageError(missingImage ? t('admin.gallery.imageRequired') : '');
+    const errors = [captionEn.validateNow(), eventYear.validateNow()];
+    if (errors.some(Boolean) || missingImage) {
+      focusFirstInvalid(event.currentTarget);
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(
+        {
+          caption: { en: captionEn.value.trim(), ur: captionUr.trim() || undefined },
+          eventYear: eventYear.value.trim() ? Number(eventYear.value) : null,
+        },
+        imageFile
+      );
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
+      <div className="grid gap-4 md:grid-cols-2">
+        <FieldInput
+          id="gallery-caption-en"
+          label={t('admin.gallery.captionEn')}
+          hint={t('admin.gallery.captionHint')}
+          dir="ltr"
+          value={captionEn.value}
+          onChange={captionEn.onChange}
+          onBlur={captionEn.onBlur}
+          error={captionEn.error ? t(captionEn.error) : undefined}
+        />
+        <FieldInput
+          id="gallery-caption-ur"
+          label={t('admin.gallery.captionUr')}
+          dir="rtl"
+          value={captionUr}
+          onChange={setCaptionUr}
+        />
+        <FieldInput
+          id="gallery-year"
+          label={t('admin.gallery.year')}
+          hint={t('admin.gallery.yearHint')}
+          type="number"
+          dir="ltr"
+          placeholder="2025"
+          value={eventYear.value}
+          onChange={eventYear.onChange}
+          onBlur={eventYear.onBlur}
+          error={eventYear.error ? t(eventYear.error) : undefined}
+        />
+      </div>
+      <div className="mt-4 md:max-w-md">
+        <ImageUploadField
+          label={t('admin.gallery.photo')}
+          file={imageFile}
+          onFileChange={(file) => {
+            setImageFile(file);
+            if (file) setImageError('');
+          }}
+          onPreparingChange={setImagePreparing}
+          existingUrl={imageUrl}
+        />
+        {imageError && <p className="mt-1.5 text-xs text-destructive">{imageError}</p>}
+      </div>
+      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      <div className="mt-5 flex gap-3">
+        <Button loading={saving} disabled={imagePreparing}>
+          {saving ? t('admin.form.saving') : t('admin.gallery.save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('admin.form.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}

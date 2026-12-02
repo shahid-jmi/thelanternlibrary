@@ -12,6 +12,7 @@ import ErrorBoundary from '@/app/components/ErrorBoundary';
 import Loader from '@/app/components/Loader';
 import HomePage from '@/app/pages/HomePage';
 import CatalogPage from '@/app/pages/CatalogPage';
+import AboutPage from '@/app/pages/AboutPage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import CartPage from '@/app/pages/CartPage';
@@ -34,6 +35,7 @@ const AdminCreateAdminPage = lazy(() => import('@/app/pages/AdminCreateAdminPage
 const AdminBookFormPage = lazy(() => import('@/app/pages/AdminBookFormPage'));
 const AdminProductFormPage = lazy(() => import('@/app/pages/AdminProductFormPage'));
 const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPage'));
+const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
 
 const accountAuth = () => import('@/app/pages/account/AccountAuthPages');
 const CustomerLoginPage = lazy(() => accountAuth().then((m) => ({ default: m.CustomerLoginPage })));
@@ -92,6 +94,7 @@ export default function App() {
                           <>
                             <Route path="/" element={<HomePage />} />
                             <Route path="/catalog" element={<CatalogPage />} />
+                            <Route path="/about" element={<AboutPage />} />
                             <Route path="/category/:slug" element={<CategoryPage />} />
                             <Route path="/book/:id" element={<BookDetailPage />} />
                             {/* Old single-book order links now go through the cart. */}
@@ -145,6 +148,11 @@ export default function App() {
                           <Route
                             path="/admin/categories/:id/edit"
                             element={<AdminCategoryFormPage />}
+                          />
+                          <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
+                          <Route
+                            path="/admin/gallery/:id/edit"
+                            element={<AdminGalleryFormPage />}
                           />
                           <Route path="/admin/admins" element={<AdminManagementPage />} />
                           <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />

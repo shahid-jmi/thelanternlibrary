@@ -11,6 +11,7 @@ import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
+import FreeDeliveryBanner from '@/app/components/FreeDeliveryBanner';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
@@ -88,6 +89,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <div className="relative z-10">
         <div className="sticky top-0 z-40">
           <OfflineBanner />
+          {!isAdmin && !isComingSoon && <FreeDeliveryBanner />}
           <nav className="border-b border-border/80 bg-background/80 backdrop-blur-md">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:h-20 px-3 sm:px-6 lg:px-8">
               <Link to="/" className="min-w-0" onClick={closeMenu}>
@@ -103,12 +105,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.home')}
                     </a>
+                    {/* A plain link like its neighbours; the filled pill marks the Books
+                        page only while you're on it. */}
                     <Link
-                      className={`hidden items-center rounded-full px-3 py-1 text-sm transition lg:inline-flex ${
+                      className={
                         isCatalog
-                          ? 'bg-ember text-ember-foreground'
-                          : 'bg-ember/10 text-ember hover:bg-ember/20'
-                      }`}
+                          ? 'hidden items-center rounded-full bg-ember px-3 py-1 text-sm text-ember-foreground lg:inline-flex'
+                          : `hidden lg:inline ${navLinkClass(false)}`
+                      }
                       to="/catalog"
                       aria-current={isCatalog ? 'page' : undefined}
                     >
@@ -146,6 +150,19 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </button>
                   ))}
                 </div>
+                {/* Display settings (language, theme), then account, then cart last —
+                    the far corner is where shoppers look for the cart. */}
+                <button
+                  onClick={toggleTheme}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
+                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4 text-[var(--icon-color)]" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-[var(--icon-color)]" />
+                  )}
+                </button>
                 {!isComingSoon && (
                   <Link
                     to={isSignedIn ? '/account' : '/account/login'}
@@ -177,17 +194,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                     )}
                   </button>
                 )}
-                <button
-                  onClick={toggleTheme}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
-                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-                >
-                  {theme === 'dark' ? (
-                    <Sun className="h-4 w-4 text-[var(--icon-color)]" />
-                  ) : (
-                    <Moon className="h-4 w-4 text-[var(--icon-color)]" />
-                  )}
-                </button>
                 {!isComingSoon && (
                   <button
                     onClick={() => setIsMenuOpen((open) => !open)}

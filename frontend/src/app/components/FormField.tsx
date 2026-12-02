@@ -55,7 +55,7 @@ export function FieldInput({
   id: string;
   label: string;
   hint?: string;
-  type?: 'text' | 'email' | 'password' | 'number';
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'datetime-local';
   value: string | number;
   onChange: (value: string) => void;
   onBlur?: () => void;

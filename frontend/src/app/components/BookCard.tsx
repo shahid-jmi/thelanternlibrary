@@ -3,26 +3,44 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
 import type { PublicBook } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
+import { isNewArrival } from '@/app/lib/newArrivals';
+import NewArrivalBadge from '@/app/components/NewArrivalBadge';
+import AddToCartButton from '@/app/cart/AddToCartButton';
 
 export default function BookCard({
   book,
   aspect = 'aspect-[2/3]',
+  compact = false,
 }: {
   book: PublicBook;
   /** Cover shape; the mixed featured row uses one shape for books and products. */
   aspect?: string;
+  /** Shorter homepage card: no genre/language tags, one-line title. */
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
+  const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
+  const isMuted = !book.isAvailable || isOutOfStock;
+  const showNew = !isMuted && isNewArrival(book.createdAt);
 
+  // The card is a <div>, not one big link, so the Add to Cart button isn't
+  // nested inside an <a>. The title link stretches over the whole card
+  // (after:inset-0) so clicking anywhere else still opens the book page.
   return (
-    <Link
-      to={`/book/${book._id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)]"
+    <div
+      className={`group relative flex h-full flex-col focus-within:ring-2 focus-within:ring-ember/50 overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] ${
+        isMuted ? 'opacity-60 grayscale hover:opacity-80' : ''
+      }`}
     >
       <div className={`relative ${aspect} overflow-hidden rounded-sm bg-background`}>
         {book.coverImage?.url ? (
           <img
-            src={book.coverImage.url}
+            src={book.coverImage.thumbUrl}
+            // Cards show the small copy; very wide/retina screens may pick the large one.
+            srcSet={`${book.coverImage.thumbUrl} 480w, ${book.coverImage.url} 1200w`}
+            sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
+            loading="lazy"
+            decoding="async"
             alt={book.title}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
@@ -32,27 +50,54 @@ export default function BookCard({
             <span className="line-clamp-3 text-xs sm:text-sm">{book.title}</span>
           </div>
         )}
-        {(!book.isAvailable || book.stockStatus === 'out_of_stock') && (
-          <span className="absolute left-1.5 top-1.5 rounded-sm bg-destructive px-1.5 py-0.5 text-[9px] sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
-            {book.isAvailable ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
+        {showNew && <NewArrivalBadge />}
+        {/* Unavailable cards are greyed out; screen readers still get the reason. */}
+        {isMuted && (
+          <span className="sr-only">
+            {isOutOfStock ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-3 sm:px-1 sm:pb-1 sm:pt-4">
-        <div className="flex flex-wrap gap-1 sm:gap-1.5">
-          <span className="rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
-            {t(`genre.${book.genre}`)}
-          </span>
-          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:px-2.5">
-            {t(`bookLanguage.${book.language}`)}
-          </span>
-        </div>
-        <h2 className="mt-2 line-clamp-2 text-sm leading-snug sm:text-lg transition group-hover:text-ember">
-          {book.title}
+      <div
+        className={`flex flex-1 flex-col px-0.5 pb-0.5 sm:px-1 sm:pb-1 ${compact ? 'pt-2.5 sm:pt-3' : 'pt-3 sm:pt-4'}`}
+      >
+        {!compact && (
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            <span className="rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
+              {t(`genre.${book.genre}`)}
+            </span>
+            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:px-2.5">
+              {t(`bookLanguage.${book.language}`)}
+            </span>
+          </div>
+        )}
+        <h2
+          className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-2 sm:text-lg'}`}
+        >
+          <Link
+            to={`/book/${book._id}`}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          >
+            {book.title}
+          </Link>
         </h2>
         <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">{book.author}</p>
         <p className="mt-auto pt-1.5 text-sm sm:pt-2 sm:text-base">{formatPrice(book.price)}</p>
+        <AddToCartButton
+          size="sm"
+          className="relative z-10 mt-2 w-full"
+          item={{
+            itemType: 'book',
+            itemId: book._id,
+            title: book.title,
+            subtitle: book.author,
+            price: book.price,
+            coverImageUrl: book.coverImage?.thumbUrl ?? null,
+            isAvailable: book.isAvailable,
+            stockStatus: book.stockStatus,
+          }}
+        />
       </div>
-    </Link>
+    </div>
   );
 }

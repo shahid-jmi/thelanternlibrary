@@ -12,7 +12,12 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import ImageUploadField from '@/app/components/ImageUploadField';
+import MultiImageField, {
+  slotsFromImages,
+  toImageUpload,
+  type ImageSlot,
+} from '@/app/components/admin/MultiImageField';
+import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
 import StockFormFields, {
   toStockFormValues,
@@ -78,11 +83,11 @@ export default function AdminProductFormPage() {
           isFeatured: product?.isFeatured ?? false,
           stock: toStockFormValues(product),
         }}
-        coverImageUrl={product?.coverImage?.url}
+        images={product?.images}
         categories={categories}
         onCancel={goBack}
-        onSave={async (payload, coverImageFile) => {
-          await saveProduct.mutateAsync({ id: product?._id, payload, coverImageFile });
+        onSave={async (payload, images) => {
+          await saveProduct.mutateAsync({ id: product?._id, payload, images });
           goBack();
         }}
       />
@@ -104,13 +109,13 @@ interface ProductFormInitial {
 
 function ProductForm({
   initial,
-  coverImageUrl,
+  images,
   categories,
   onCancel,
   onSave,
 }: {
   initial: ProductFormInitial;
-  coverImageUrl?: string;
+  images?: ItemImage[];
   categories: AdminCategory[];
   onCancel: () => void;
   onSave: (
@@ -122,7 +127,7 @@ function ProductForm({
       isAvailable: boolean;
       isFeatured: boolean;
     } & ReturnType<typeof toStockPayload>,
-    coverImageFile: File | null
+    images: ImageUpload
   ) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -136,7 +141,7 @@ function ProductForm({
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
   const [showStockErrors, setShowStockErrors] = useState(false);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [imageSlots, setImageSlots] = useState<ImageSlot[]>(() => slotsFromImages(images));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
@@ -170,7 +175,7 @@ function ProductForm({
           isFeatured,
           ...toStockPayload(stock),
         },
-        coverImageFile
+        toImageUpload(imageSlots)
       );
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -222,7 +227,9 @@ function ProductForm({
         >
           {categories.map((item) => (
             <option key={item._id} value={item._id} disabled={!item.isActive}>
-              {item.name.en}
+              {/* The tagline ("Phone covers") says what the category holds;
+                  the name ("Kashmir in Your Palm") is the storefront title. */}
+              {item.tagline?.en?.trim() || item.name.en}
               {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
             </option>
           ))}
@@ -245,13 +252,14 @@ function ProductForm({
           showErrors={showStockErrors}
           inheritLabel={t('admin.stock.classFromCategory')}
         />
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
+        <div className="md:col-span-2">
+          <MultiImageField
+            label={t('admin.images.label')}
+            slots={imageSlots}
+            onChange={setImageSlots}
+            onPreparingChange={setImagePreparing}
+          />
+        </div>
         <div className="flex items-center gap-6 pt-6">
           <Toggle
             id="product-available"

@@ -7,6 +7,8 @@ import { SHIPPING_CLASSES, type ShippingClass } from '../../common/constants/cat
 export interface CategoryAttrs {
   name: LocalizedText;
   slug: string;
+  // Required for new and edited categories (see category.validators.ts);
+  // optional here only because older categories may not have one stored.
   tagline?: LocalizedText;
   // Longer copy shown on the category's own detail page (above its product
   // grid) — tagline is the short line shown on the homepage tile.

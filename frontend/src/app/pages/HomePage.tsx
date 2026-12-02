@@ -18,9 +18,9 @@ export default function HomePage() {
       <OfferSection />
       <Divider />
       <FeaturedSection />
-      <LibraryCabinetBanner />
       <FeelingSection />
       <TestimonialsSection />
+      <LibraryCabinetBanner />
       <Divider />
       <ChaiKhanaSection />
       <Divider />

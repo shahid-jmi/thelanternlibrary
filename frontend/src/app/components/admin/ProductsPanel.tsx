@@ -140,7 +140,7 @@ export default function ProductsPanel() {
             <TableRow key={product._id}>
               <Td>{product.name.en}</Td>
               <Td>
-                {product.category.name.en}
+                {product.category.tagline?.en?.trim() || product.category.name.en}
                 {!product.category.isActive && (
                   <span className="ml-2 text-xs italic opacity-60 rtl:ml-0 rtl:mr-2">
                     ({t('admin.admins.inactive')})

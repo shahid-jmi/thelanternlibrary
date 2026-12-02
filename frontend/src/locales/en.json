@@ -287,7 +287,6 @@
   "cart.continueShopping": "Continue shopping",
   "cart.viewCart": "View cart",
   "cart.close": "Close cart",
-  "cart.added": "Added to your cart",
   "cart.itemCount": "{{count}} items",
   "cart.itemCount_one": "{{count}} item",
   "checkout.title": "Checkout",
@@ -837,6 +836,7 @@
   "toast.addressUpdated": "Address updated",
   "toast.addressRemoved": "Address removed",
   "toast.defaultAddressSet": "Default address updated",
-  "toast.removedFromCart": "Removed “{{title}}” from your cart",
+  "toast.removedFromCart": "Removed from your cart",
+  "toast.addedToCart": "Added to your cart",
   "toast.undo": "Undo"
 }

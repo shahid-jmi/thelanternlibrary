@@ -12,7 +12,10 @@ interface ConfirmState {
  * (`if (!(await confirm(message))) return;`) so call sites barely change,
  * but renders as an on-brand dialog instead of the browser's native one.
  */
-export function useConfirm(): { confirm: (message: string) => Promise<boolean>; dialog: ReactNode } {
+export function useConfirm(): {
+  confirm: (message: string) => Promise<boolean>;
+  dialog: ReactNode;
+} {
   const [state, setState] = useState<ConfirmState | null>(null);
 
   const confirm = useCallback(
@@ -26,7 +29,11 @@ export function useConfirm(): { confirm: (message: string) => Promise<boolean>; 
   };
 
   const dialog = state ? (
-    <ConfirmDialog message={state.message} onConfirm={() => settle(true)} onCancel={() => settle(false)} />
+    <ConfirmDialog
+      message={state.message}
+      onConfirm={() => settle(true)}
+      onCancel={() => settle(false)}
+    />
   ) : null;
 
   return { confirm, dialog };

@@ -287,7 +287,6 @@
   "cart.continueShopping": "خریداری جاری رکھیں",
   "cart.viewCart": "کارٹ دیکھیں",
   "cart.close": "کارٹ بند کریں",
-  "cart.added": "آپ کی کارٹ میں شامل ہو گیا",
   "cart.itemCount": "{{count}} اشیاء",
   "cart.itemCount_one": "{{count}} چیز",
   "checkout.title": "چیک آؤٹ",
@@ -837,6 +836,7 @@
   "toast.addressUpdated": "پتہ اپ ڈیٹ ہو گیا",
   "toast.addressRemoved": "پتہ ہٹا دیا گیا",
   "toast.defaultAddressSet": "ڈیفالٹ پتہ اپ ڈیٹ ہو گیا",
-  "toast.removedFromCart": "“{{title}}” کارٹ سے ہٹا دی گئی",
+  "toast.removedFromCart": "کارٹ سے ہٹا دی گئی",
+  "toast.addedToCart": "کارٹ میں شامل ہو گئی",
   "toast.undo": "واپس کریں"
 }

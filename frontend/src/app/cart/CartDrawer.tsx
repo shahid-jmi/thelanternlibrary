@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
-import { BookOpen, Check, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useOrderQuote } from '@/app/queries/orders';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
@@ -121,13 +121,6 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            {cart.justAdded &&
-              cart.lines.some((l) => `${l.itemType}:${l.itemId}` === cart.justAdded) && (
-                <p className="flex items-center gap-2 border-b border-border/60 bg-ember/10 px-5 py-2.5 text-sm text-ember">
-                  <Check className="h-4 w-4" />
-                  {t('cart.added')}
-                </p>
-              )}
             <ul className="flex-1 divide-y divide-border/70 overflow-y-auto overscroll-contain px-5">
               {cart.lines.map((line) => {
                 const key = `${line.itemType}:${line.itemId}`;
@@ -141,10 +134,7 @@ export default function CartDrawer() {
                 const href = line.itemType === 'book' ? `/book/${line.itemId}` : null;
 
                 return (
-                  <li
-                    key={key}
-                    className={`flex gap-3 py-4 ${key === cart.justAdded ? 'animate-[cart-flash_1.2s_ease-out]' : ''}`}
-                  >
+                  <li key={key} className="flex gap-3 py-4">
                     <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-card">
                       {line.coverImageUrl ? (
                         <img

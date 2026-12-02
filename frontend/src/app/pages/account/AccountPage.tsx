@@ -62,9 +62,7 @@ export default function AccountPage() {
         <aside className="hidden lg:block">
           <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3">
             <div className="border-b border-border px-3 pb-4 pt-2">
-              <p className="text-xs uppercase tracking-[0.18em] opacity-50">
-                {t('account.title')}
-              </p>
+              <p className="text-xs uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
               <p className="mt-2 truncate">{customer.name}</p>
               <p className="truncate text-sm opacity-60">{customer.email}</p>
             </div>
@@ -209,6 +207,10 @@ function OrdersTab() {
         {t('account.noOrders')}{' '}
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
+        </Link>
+        {' · '}
+        <Link to="/#offer" className="text-ember">
+          {t('cart.browseKeepsakes')}
         </Link>
       </StatusMessage>
     );

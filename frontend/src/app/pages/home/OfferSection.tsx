@@ -21,7 +21,7 @@ export default function OfferSection() {
   const error = categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '';
 
   return (
-    <section id="offer" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8">
+    <section id="offer" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-12 sm:px-6 lg:px-8">
       <Reveal>
         <Eyebrow className="mb-3 text-center">i.</Eyebrow>
         <h2 className="mb-4 text-center text-3xl tracking-tight">{t('offer.title')}</h2>

@@ -97,21 +97,15 @@ export default function Shell({ children }: { children: ReactNode }) {
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-5">
                 {!isComingSoon && (
                   <>
-                    <a
+                    <Link
                       className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'home')}`}
-                      href="/#home"
+                      to="/#home"
                       aria-current={isHome && activeSection === 'home' ? 'page' : undefined}
                     >
                       {t('nav.home')}
-                    </a>
-                    {/* A plain link like its neighbours; the filled pill marks the Books
-                        page only while you're on it. */}
+                    </Link>
                     <Link
-                      className={
-                        isCatalog
-                          ? 'hidden items-center rounded-full bg-ember px-3 py-1 text-sm text-ember-foreground lg:inline-flex'
-                          : `hidden lg:inline ${navLinkClass(false)}`
-                      }
+                      className={`hidden lg:inline ${navLinkClass(isCatalog)}`}
                       to="/catalog"
                       aria-current={isCatalog ? 'page' : undefined}
                     >
@@ -125,13 +119,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.about')}
                     </Link>
-                    <a
+                    <Link
                       className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'contact')}`}
-                      href="/#contact"
+                      to="/#contact"
                       aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
                     >
                       {t('nav.contact')}
-                    </a>
+                    </Link>
                   </>
                 )}
                 <div className="flex rounded-sm border border-border bg-card p-0.5">
@@ -162,9 +156,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
-                {!isComingSoon && (
-                  <AccountMenu onOpen={closeMenu} />
-                )}
+                {!isComingSoon && <AccountMenu onOpen={closeMenu} />}
                 {!isComingSoon && (
                   <button
                     type="button"
@@ -199,14 +191,14 @@ export default function Shell({ children }: { children: ReactNode }) {
             {!isComingSoon && isMenuOpen && (
               <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
                 <div className="flex flex-col gap-1">
-                  <a
+                  <Link
                     className={mobileNavLinkClass(isHome && activeSection === 'home')}
-                    href="/#home"
+                    to="/#home"
                     onClick={closeMenu}
                     aria-current={isHome && activeSection === 'home' ? 'page' : undefined}
                   >
                     {t('nav.home')}
-                  </a>
+                  </Link>
                   <Link
                     className={mobileNavLinkClass(isCatalog)}
                     to="/catalog"
@@ -224,14 +216,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                   >
                     {t('nav.about')}
                   </Link>
-                  <a
+                  <Link
                     className={mobileNavLinkClass(isHome && activeSection === 'contact')}
-                    href="/#contact"
+                    to="/#contact"
                     onClick={closeMenu}
                     aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
                   >
                     {t('nav.contact')}
-                  </a>
+                  </Link>
                 </div>
               </div>
             )}

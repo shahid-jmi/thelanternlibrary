@@ -1,26 +1,82 @@
 import type { ComponentType } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, ClipboardList, KeyRound, LogOut, Package, Tags, Users } from 'lucide-react';
+import {
+  BookOpen,
+  Boxes,
+  ClipboardList,
+  Images,
+  KeyRound,
+  LogOut,
+  Package,
+  Settings,
+  UserRound,
+  Tags,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '@/app/auth/AuthContext';
 import PageFrame from '@/app/components/PageFrame';
 import BooksPanel from '@/app/components/admin/BooksPanel';
 import ProductsPanel from '@/app/components/admin/ProductsPanel';
 import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
 import OrdersPanel from '@/app/components/admin/OrdersPanel';
+import GalleryPanel from '@/app/components/admin/GalleryPanel';
 import DashboardStats from '@/app/components/admin/DashboardStats';
+import StockPanel from '@/app/components/admin/StockPanel';
+import CustomersPanel from '@/app/components/admin/CustomersPanel';
+import SettingsPanel from '@/app/components/admin/SettingsPanel';
 
-const DASHBOARD_TABS = ['books', 'products', 'categories', 'orders'] as const;
+const DASHBOARD_TABS = [
+  'books',
+  'products',
+  'categories',
+  'orders',
+  'stock',
+  'customers',
+  'gallery',
+  'settings',
+] as const;
 type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 const isDashboardTab = (value: string | null): value is DashboardTab =>
   DASHBOARD_TABS.includes(value as DashboardTab);
 
-const TAB_STYLES: Record<DashboardTab, { icon: ComponentType<{ className?: string }>; active: string }> = {
-  books: { icon: BookOpen, active: 'border-transparent bg-blue-500/15 text-blue-600 dark:text-blue-400' },
-  products: { icon: Package, active: 'border-transparent bg-violet-500/15 text-violet-600 dark:text-violet-400' },
-  categories: { icon: Tags, active: 'border-transparent bg-teal-500/15 text-teal-600 dark:text-teal-400' },
-  orders: { icon: ClipboardList, active: 'border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-400' },
+const TAB_STYLES: Record<
+  DashboardTab,
+  { icon: ComponentType<{ className?: string }>; active: string }
+> = {
+  books: {
+    icon: BookOpen,
+    active: 'border-transparent bg-blue-500/15 text-blue-600 dark:text-blue-400',
+  },
+  products: {
+    icon: Package,
+    active: 'border-transparent bg-violet-500/15 text-violet-600 dark:text-violet-400',
+  },
+  categories: {
+    icon: Tags,
+    active: 'border-transparent bg-teal-500/15 text-teal-600 dark:text-teal-400',
+  },
+  orders: {
+    icon: ClipboardList,
+    active: 'border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  },
+  stock: {
+    icon: Boxes,
+    active: 'border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  },
+  customers: {
+    icon: UserRound,
+    active: 'border-transparent bg-rose-500/15 text-rose-600 dark:text-rose-400',
+  },
+  gallery: {
+    icon: Images,
+    active: 'border-transparent bg-orange-500/15 text-orange-600 dark:text-orange-400',
+  },
+  settings: {
+    icon: Settings,
+    active: 'border-transparent bg-slate-500/15 text-slate-700 dark:text-slate-300',
+  },
 };
 
 export default function AdminDashboardPage() {
@@ -35,6 +91,10 @@ export default function AdminDashboardPage() {
     { id: 'products', label: t('admin.dashboard.tab.products') },
     { id: 'categories', label: t('admin.dashboard.tab.categories') },
     { id: 'orders', label: t('admin.dashboard.tab.orders') },
+    { id: 'stock', label: t('admin.dashboard.tab.stock') },
+    { id: 'customers', label: t('admin.dashboard.tab.customers') },
+    { id: 'gallery', label: t('admin.dashboard.tab.gallery') },
+    { id: 'settings', label: t('admin.dashboard.tab.settings') },
   ];
 
   return (
@@ -63,7 +123,7 @@ export default function AdminDashboardPage() {
             className="inline-flex h-10 items-center gap-2 rounded-sm border border-border px-4 text-sm"
           >
             <LogOut className="h-4 w-4" />
-            Logout
+            {t('admin.dashboard.logout')}
           </button>
         </div>
       </div>
@@ -95,6 +155,10 @@ export default function AdminDashboardPage() {
       {tab === 'products' && <ProductsPanel />}
       {tab === 'categories' && <CategoriesPanel />}
       {tab === 'orders' && <OrdersPanel />}
+      {tab === 'stock' && <StockPanel />}
+      {tab === 'customers' && <CustomersPanel />}
+      {tab === 'gallery' && <GalleryPanel />}
+      {tab === 'settings' && <SettingsPanel />}
     </PageFrame>
   );
 }

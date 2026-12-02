@@ -61,3 +61,14 @@ export function validateConfirmPassword(password: string) {
     return undefined;
   };
 }
+
+export type YearErrorKey = 'validation.yearInvalid';
+
+/** Optional four-digit year (blank is allowed). Bounds mirror the backend. */
+export function validateOptionalYear(value: string): YearErrorKey | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const year = Number(trimmed);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return 'validation.yearInvalid';
+  return undefined;
+}

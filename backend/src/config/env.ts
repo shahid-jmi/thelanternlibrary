@@ -23,6 +23,11 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  FACEBOOK_APP_ID: z.string().optional(),
+  FACEBOOK_APP_SECRET: z.string().optional(),
+  INSTAGRAM_ACCESS_TOKEN: z.string().optional(),
+  INSTAGRAM_USER_ID: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -90,6 +95,19 @@ const env = {
   r2PublicUrl: raw.R2_PUBLIC_URL,
   frontendUrl: raw.FRONTEND_URL ?? 'http://localhost:5173',
   smtp,
+  // OAuth client ID for "Sign in with Google". Unset = the endpoint is off.
+  googleClientId: raw.GOOGLE_CLIENT_ID || null,
+  // "Continue with Facebook" needs both. Unset = the endpoints are off.
+  facebook:
+    raw.FACEBOOK_APP_ID && raw.FACEBOOK_APP_SECRET
+      ? { appId: raw.FACEBOOK_APP_ID, appSecret: raw.FACEBOOK_APP_SECRET }
+      : null,
+  // Homepage Instagram feed. Both values are needed; with either unset the
+  // feed endpoint returns no posts and the storefront shows placeholder tiles.
+  instagram:
+    raw.INSTAGRAM_ACCESS_TOKEN && raw.INSTAGRAM_USER_ID
+      ? { accessToken: raw.INSTAGRAM_ACCESS_TOKEN, userId: raw.INSTAGRAM_USER_ID }
+      : null,
 } as const;
 
 export type Env = typeof env;

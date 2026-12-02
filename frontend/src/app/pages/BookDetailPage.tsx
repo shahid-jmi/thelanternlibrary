@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BookOpen, MessageCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { useBook } from '@/app/queries/books';
 import { formatPrice } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 
 export default function BookDetailPage() {
   const { id } = useParams();
@@ -19,7 +20,7 @@ export default function BookDetailPage() {
   if (bookQuery.isPending) {
     return (
       <PageFrame>
-        <Loader label="Loading book..." />
+        <Loader label={t('common.loadingBook')} />
       </PageFrame>
     );
   }
@@ -27,7 +28,7 @@ export default function BookDetailPage() {
   if (error || !book) {
     return (
       <PageFrame>
-        <StatusMessage tone="error">{error || 'Book not found'}</StatusMessage>
+        <StatusMessage tone="error">{error || t('common.bookNotFound')}</StatusMessage>
       </PageFrame>
     );
   }
@@ -66,13 +67,15 @@ export default function BookDetailPage() {
 
         <div className="py-2">
           <p className="mb-4 text-[10px] uppercase tracking-widest text-accent">
-            · {book.genre} ·
+            · {t(`genre.${book.genre}`)} ·
           </p>
           <h1 className="mb-4 text-4xl leading-tight tracking-[0.04em] sm:text-5xl">
             {book.title}
           </h1>
           <p className="mb-1 text-xl italic opacity-75">{book.author}</p>
-          <p className="mb-8 text-xs uppercase tracking-label opacity-50">{book.language}</p>
+          <p className="mb-8 text-xs uppercase tracking-label opacity-50">
+            {t(`bookLanguage.${book.language}`)}
+          </p>
 
           <p className="mb-10 max-w-2xl text-base leading-8 opacity-85">{book.description}</p>
 
@@ -80,23 +83,24 @@ export default function BookDetailPage() {
 
           <div className="flex flex-wrap items-center gap-8">
             <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(book.price)}</p>
-            {book.isAvailable ? (
-              <Link
-                to={`/book/${book._id}/order`}
-                className="inline-flex h-12 items-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-              >
-                <MessageCircle className="h-5 w-5" />
-                {t('book.orderNow')}
-              </Link>
-            ) : (
-              <button
-                disabled
-                className="inline-flex h-12 items-center rounded-sm border border-border px-6 opacity-55"
-              >
-                {t('book.unavailable')}
-              </button>
-            )}
+            <AddToCartButton
+              item={{
+                itemType: 'book',
+                itemId: book._id,
+                title: book.title,
+                subtitle: book.author,
+                price: book.price,
+                coverImageUrl: book.coverImage?.url ?? null,
+                isAvailable: book.isAvailable,
+                stockStatus: book.stockStatus,
+              }}
+            />
           </div>
+          <StockLabel
+            stockStatus={book.stockStatus}
+            stockRemaining={book.stockRemaining}
+            className="mt-4 block text-sm"
+          />
         </div>
       </section>
     </PageFrame>

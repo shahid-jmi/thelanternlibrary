@@ -97,18 +97,18 @@ export default function BooksPanel() {
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {booksQuery.isPending && <Loader label="Loading books..." />}
+      {booksQuery.isPending && <Loader label={t('common.loadingBooks')} />}
 
       <Table>
         <TableHead>
           <tr>
-            <Th>Title</Th>
+            <Th>{t('admin.table.title')}</Th>
             <Th>{t('book.author')}</Th>
             <Th>{t('book.price')}</Th>
             <Th>{t('book.genre')}</Th>
-            <Th>Status</Th>
+            <Th>{t('admin.admins.status')}</Th>
             <Th>{t('admin.dashboard.featured')}</Th>
-            <Th>Actions</Th>
+            <Th>{t('admin.admins.actions')}</Th>
           </tr>
         </TableHead>
         <tbody>
@@ -120,7 +120,7 @@ export default function BooksPanel() {
               <Td>{book.title.en}</Td>
               <Td>{book.author}</Td>
               <Td>{formatPrice(book.price)}</Td>
-              <Td>{book.genre}</Td>
+              <Td>{t(`genre.${book.genre}`)}</Td>
               <Td>
                 <button onClick={() => flipAvailability(book)}>
                   <Badge active={book.isAvailable} className="inline-flex items-center gap-2">

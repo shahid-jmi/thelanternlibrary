@@ -73,6 +73,12 @@ export const findRegistrations = async (gatheringId: string): Promise<Registrati
     .lean<RegistrationLean[]>()
     .exec();
 
+export const registrationExists = async (
+  gatheringId: Types.ObjectId,
+  phoneKey: string
+): Promise<boolean> =>
+  Boolean(await GatheringRegistration.exists({ gathering: gatheringId, phoneKey }));
+
 export const createRegistration = async (payload: RegistrationAttrs): Promise<RegistrationLean> => {
   const created = await GatheringRegistration.create(payload);
   return created.toObject() as unknown as RegistrationLean;

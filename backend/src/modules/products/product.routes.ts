@@ -1,7 +1,7 @@
 import express, { type Router } from 'express';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
-import uploadCoverImage from '../../common/middleware/uploadCoverImage.js';
+import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   getPublicProductQuerySchema,
@@ -45,15 +45,15 @@ export const createAdminProductRouter = (): Router => {
   router.get('/', asyncHandler(listAdminProducts));
   router.post(
     '/',
-    uploadCoverImage,
-    parseJsonFormFields(['name', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['name', 'description', 'imageOrder']),
     validate({ body: upsertProductBodySchema }),
     asyncHandler(createProduct)
   );
   router.put(
     '/:id',
-    uploadCoverImage,
-    parseJsonFormFields(['name', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['name', 'description', 'imageOrder']),
     validate({ params: productIdParamsSchema, body: upsertProductBodySchema }),
     asyncHandler(updateProduct)
   );

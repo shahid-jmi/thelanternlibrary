@@ -1,4 +1,7 @@
 import type { Request, Response } from 'express';
+
+// Photos from the multipart "images" field (see uploadItemImages).
+const filesOf = (req: Request) => (req.files as Express.Multer.File[] | undefined) ?? [];
 import * as bookService from './book.service.js';
 import { actorOf } from '../../common/utils/actor.js';
 import type {
@@ -27,7 +30,11 @@ export const listAdminBooks = async (req: Request, res: Response): Promise<void>
 };
 
 export const createBook = async (req: Request, res: Response): Promise<void> => {
-  const book = await bookService.createBook(req.body as UpsertBookInput, req.file, actorOf(req));
+  const book = await bookService.createBook(
+    req.body as UpsertBookInput,
+    filesOf(req),
+    actorOf(req)
+  );
   res.status(201).json(book);
 };
 
@@ -35,7 +42,7 @@ export const updateBook = async (req: Request, res: Response): Promise<void> => 
   const book = await bookService.updateBook(
     req.params.id as string,
     req.body as UpsertBookInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.json(book);

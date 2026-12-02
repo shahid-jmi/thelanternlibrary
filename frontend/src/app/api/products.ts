@@ -1,5 +1,11 @@
 import { api } from '@/app/api/client';
-import type { AdminProduct, ProductFilters, ProductPayload, PublicProduct } from '@/app/api/types';
+import type {
+  ImageUpload,
+  AdminProduct,
+  ProductFilters,
+  ProductPayload,
+  PublicProduct,
+} from '@/app/api/types';
 
 function compactParams(params: ProductFilters) {
   return Object.fromEntries(
@@ -37,7 +43,7 @@ export async function getAdminProducts(): Promise<AdminProduct[]> {
   return data;
 }
 
-function buildProductFormData(payload: ProductPayload, coverImageFile: File | null): FormData {
+function buildProductFormData(payload: ProductPayload, images: ImageUpload): FormData {
   const formData = new FormData();
   formData.append('name', JSON.stringify(payload.name));
   formData.append('description', JSON.stringify(payload.description));
@@ -51,19 +57,21 @@ function buildProductFormData(payload: ProductPayload, coverImageFile: File | nu
     payload.lowStockThreshold === null ? '' : String(payload.lowStockThreshold)
   );
   formData.append('shippingClass', payload.shippingClass ?? '');
-  if (coverImageFile) {
-    formData.append('coverImage', coverImageFile);
+  // Always sent, so removing or reordering photos is saved too.
+  formData.append('imageOrder', JSON.stringify(images.order));
+  for (const file of images.files) {
+    formData.append('images', file);
   }
   return formData;
 }
 
 export async function createProduct(
   payload: ProductPayload,
-  coverImageFile: File | null
+  images: ImageUpload
 ): Promise<AdminProduct> {
   const { data } = await api.post<AdminProduct>(
     '/admin/products',
-    buildProductFormData(payload, coverImageFile)
+    buildProductFormData(payload, images)
   );
   return data;
 }
@@ -71,11 +79,11 @@ export async function createProduct(
 export async function updateProduct(
   id: string,
   payload: ProductPayload,
-  coverImageFile: File | null
+  images: ImageUpload
 ): Promise<AdminProduct> {
   const { data } = await api.put<AdminProduct>(
     `/admin/products/${id}`,
-    buildProductFormData(payload, coverImageFile)
+    buildProductFormData(payload, images)
   );
   return data;
 }

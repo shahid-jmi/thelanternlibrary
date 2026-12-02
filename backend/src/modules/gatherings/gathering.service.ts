@@ -17,6 +17,7 @@ import {
 import type { RegisterInput, UpsertGatheringInput } from './gathering.validators.js';
 
 const EMPTY_TOTALS = { registrationCount: 0, seatsTaken: 0 };
+const DUPLICATE_PHONE_MESSAGE = 'This phone number is already registered for this gathering';
 
 const clean = (text: { en: string; ur?: string }): LocalizedText =>
   text.ur ? { en: text.en, ur: text.ur } : { en: text.en };
@@ -57,20 +58,27 @@ export const register = async (
     if (input.seats > left) throw new ConflictError(fullMessage(left));
   }
 
+  // Checked here as well as by the unique index: on a fresh database the
+  // index is built in the background and may not exist yet.
+  const phoneKey = input.phone.replace(/\D/g, '');
+  if (await gatheringRepository.registrationExists(gathering._id, phoneKey)) {
+    throw new ConflictError(DUPLICATE_PHONE_MESSAGE);
+  }
+
   let created;
   try {
     created = await gatheringRepository.createRegistration({
       gathering: gathering._id,
       name: input.name,
       phone: input.phone,
-      phoneKey: input.phone.replace(/\D/g, ''),
+      phoneKey,
       seats: input.seats,
       ...(input.email ? { email: input.email } : {}),
       ...(input.note ? { note: input.note } : {}),
     });
   } catch (error) {
     if (isDuplicateKeyError(error)) {
-      throw new ConflictError('This phone number is already registered for this gathering');
+      throw new ConflictError(DUPLICATE_PHONE_MESSAGE);
     }
     throw error;
   }

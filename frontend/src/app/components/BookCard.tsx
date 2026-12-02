@@ -35,7 +35,12 @@ export default function BookCard({
       <div className={`relative ${aspect} overflow-hidden rounded-sm bg-background`}>
         {book.coverImage?.url ? (
           <img
-            src={book.coverImage.url}
+            src={book.coverImage.thumbUrl}
+            // Cards show the small copy; very wide/retina screens may pick the large one.
+            srcSet={`${book.coverImage.thumbUrl} 480w, ${book.coverImage.url} 1200w`}
+            sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
+            loading="lazy"
+            decoding="async"
             alt={book.title}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
@@ -87,7 +92,7 @@ export default function BookCard({
             title: book.title,
             subtitle: book.author,
             price: book.price,
-            coverImageUrl: book.coverImage?.url ?? null,
+            coverImageUrl: book.coverImage?.thumbUrl ?? null,
             isAvailable: book.isAvailable,
             stockStatus: book.stockStatus,
           }}

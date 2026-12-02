@@ -8,6 +8,7 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
+import ImageGallery from '@/app/components/ImageGallery';
 
 export default function BookDetailPage() {
   const { id } = useParams();
@@ -42,27 +43,26 @@ export default function BookDetailPage() {
         <ArrowLeft className="h-4 w-4" />
         {t('book.backToCatalog')}
       </Link>
-      <section className="grid gap-12 lg:grid-cols-[minmax(220px,300px)_1fr] lg:items-start">
-        <div className="relative mx-auto aspect-[2/3] w-full max-w-xs overflow-hidden rounded-sm border border-border/70 bg-card p-3 backdrop-blur-md lg:max-w-none">
-          <div className="h-full w-full overflow-hidden rounded-sm bg-background">
-            {book.coverImage?.url ? (
-              <img
-                src={book.coverImage.url}
-                alt={book.title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
+      <section className="grid gap-12 lg:grid-cols-[minmax(260px,380px)_1fr] lg:items-start">
+        <div className="mx-auto w-full max-w-xs lg:max-w-none">
+          <ImageGallery
+            images={book.images}
+            alt={book.title}
+            aspect="aspect-[2/3]"
+            fallback={
               <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-60">
                 <BookOpen className="h-12 w-12" />
                 <span className="text-xl">{book.title}</span>
               </div>
-            )}
-          </div>
-          {!book.isAvailable && (
-            <span className="absolute left-5 top-5 rounded-sm bg-destructive px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
-              {t('book.unavailable')}
-            </span>
-          )}
+            }
+            overlay={
+              !book.isAvailable && (
+                <span className="absolute start-5 top-5 rounded-sm bg-destructive px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
+                  {t('book.unavailable')}
+                </span>
+              )
+            }
+          />
         </div>
 
         <div className="py-2">
@@ -90,7 +90,7 @@ export default function BookDetailPage() {
                 title: book.title,
                 subtitle: book.author,
                 price: book.price,
-                coverImageUrl: book.coverImage?.url ?? null,
+                coverImageUrl: book.coverImage?.thumbUrl ?? null,
                 isAvailable: book.isAvailable,
                 stockStatus: book.stockStatus,
               }}

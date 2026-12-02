@@ -1,5 +1,11 @@
 import type { Types } from 'mongoose';
-import type { BookLean, CoverImage, LocalizedText } from './book.model.js';
+import type { BookLean, LocalizedText } from './book.model.js';
+import {
+  coverOf,
+  toImageDtos,
+  type CoverDto,
+  type ItemImageDto,
+} from '../../common/services/item-images.service.js';
 import type { BookGenre, BookLanguage, TranslationLanguage } from './book.constants.js';
 import type { ShippingClass, StockStatus } from '../../common/constants/catalog.js';
 import { getStockInfo } from '../../common/utils/stock.js';
@@ -14,7 +20,9 @@ export interface PublicBookDto {
   author: string;
   price: number;
   genre: BookGenre;
-  coverImage: CoverImage;
+  // First image (large + small URLs), or the placeholder when there are none.
+  coverImage: CoverDto;
+  images: ItemImageDto[];
   isAvailable: boolean;
   isFeatured: boolean;
   language: BookLanguage;
@@ -53,7 +61,8 @@ export const toPublicBookDto = (
     author: book.author,
     price: book.price,
     genre: book.genre,
-    coverImage: book.coverImage,
+    coverImage: coverOf(book),
+    images: toImageDtos(book),
     isAvailable: book.isAvailable,
     isFeatured: isFeaturedOf(book),
     language: book.language,
@@ -76,7 +85,8 @@ export const toAdminBookDto = (
     author: book.author,
     price: book.price,
     genre: book.genre,
-    coverImage: book.coverImage,
+    coverImage: coverOf(book),
+    images: toImageDtos(book),
     isAvailable: book.isAvailable,
     isFeatured: isFeaturedOf(book),
     language: book.language,

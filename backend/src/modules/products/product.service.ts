@@ -1,14 +1,13 @@
 import type { FilterQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import ValidationError from '../../common/errors/ValidationError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
-import type { CoverImage } from '../../common/models/coverImage.js';
 import {
-  PLACEHOLDER_COVER_URL,
-  uploadCoverImageAsset,
-  deleteCoverImageAsset,
-} from '../../common/services/cover-image.service.js';
+  applyImagePlan,
+  deleteItemImagesQuietly,
+  imagesOf,
+  planImages,
+} from '../../common/services/item-images.service.js';
 import * as productRepository from './product.repository.js';
 import * as categoryRepository from '../categories/category.repository.js';
 import {
@@ -30,6 +29,8 @@ const toAdminDto = async (
 interface UploadedFile {
   buffer: Buffer;
 }
+
+const IMAGE_PREFIX = 'products';
 
 // A product may only ever be assigned to a category that exists and is active.
 const assertAssignableCategory = async (categoryId: string): Promise<void> => {
@@ -109,28 +110,33 @@ export const listAdminProducts = async (): Promise<AdminProductDto[]> => {
 
 export const createProduct = async (
   payload: UpsertProductInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminProductDto> => {
-  const { stock = null, ...fields } = payload;
+  const { stock = null, imageOrder, ...fields } = payload;
   await assertAssignableCategory(fields.category);
 
-  let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
+  const { images, uploaded } = await applyImagePlan(
+    planImages([], files.length, imageOrder),
+    files,
+    IMAGE_PREFIX
+  );
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+  let product;
+  try {
+    product = await productRepository.createProduct({
+      ...fields,
+      lowStockThreshold: fields.lowStockThreshold ?? null,
+      shippingClass: fields.shippingClass ?? null,
+      stock: null,
+      isAvailable: fields.isAvailable ?? true,
+      isFeatured: fields.isFeatured ?? false,
+      images,
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
-
-  const product = await productRepository.createProduct({
-    ...fields,
-    lowStockThreshold: fields.lowStockThreshold ?? null,
-    shippingClass: fields.shippingClass ?? null,
-    stock: null,
-    isAvailable: fields.isAvailable ?? true,
-    isFeatured: fields.isFeatured ?? false,
-    coverImage,
-  });
 
   if (stock !== null) {
     await applyStockFromForm(
@@ -148,10 +154,10 @@ export const createProduct = async (
 export const updateProduct = async (
   id: string,
   payload: UpsertProductInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminProductDto> => {
-  const { stock, ...fields } = payload;
+  const { stock, imageOrder, ...fields } = payload;
   const existingProduct = await productRepository.findById(id);
 
   if (!existingProduct) {
@@ -160,24 +166,29 @@ export const updateProduct = async (
 
   await assertAssignableCategory(fields.category);
 
-  const updatePayload: productRepository.UpdateProductPayload = { ...fields };
-  let previousKey: string | null = null;
+  const plan = planImages(imagesOf(existingProduct), files.length, imageOrder);
+  const { images, uploaded } = await applyImagePlan(plan, files, IMAGE_PREFIX);
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingProduct.coverImage?.key ?? null;
+  let updatedProduct;
+  try {
+    updatedProduct = await productRepository.updateProductById(id, {
+      ...fields,
+      images,
+      $unset: { coverImage: 1 },
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
 
-  const updatedProduct = await productRepository.updateProductById(id, updatePayload);
-
   if (!updatedProduct) {
+    await deleteItemImagesQuietly(uploaded);
     throw new NotFoundError('Product not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
-  }
+  // Only now that the product points at its new images is it safe to delete
+  // the ones it dropped.
+  await deleteItemImagesQuietly(plan.removed);
 
   // Stock goes through the inventory service so the change is recorded in
   // the item's stock history. Left out of the form = unchanged.
@@ -201,18 +212,7 @@ export const deleteProduct = async (id: string): Promise<void> => {
     throw new NotFoundError('Product not found');
   }
 
-  const key = deletedProduct.coverImage?.key;
-
-  if (key) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error(
-        { key, err: error },
-        'Failed to delete R2 cover image object for deleted product'
-      );
-    }
-  }
+  await deleteItemImagesQuietly(imagesOf(deletedProduct));
 };
 
 export const updateAvailability = async (

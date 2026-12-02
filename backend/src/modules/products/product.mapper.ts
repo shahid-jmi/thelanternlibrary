@@ -1,6 +1,11 @@
 import type { Types } from 'mongoose';
 import type { LocalizedText } from '../../common/models/localizedText.js';
-import type { CoverImage } from '../../common/models/coverImage.js';
+import {
+  coverOf,
+  toImageDtos,
+  type CoverDto,
+  type ItemImageDto,
+} from '../../common/services/item-images.service.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import { getLocalizedField } from '../../common/utils/localize.js';
 import type { ProductLean } from './product.model.js';
@@ -31,7 +36,9 @@ export interface PublicProductDto {
   description: string;
   price: number;
   category: PublicProductCategoryDto;
-  coverImage: CoverImage;
+  // First image (large + small URLs), or the placeholder when there are none.
+  coverImage: CoverDto;
+  images: ItemImageDto[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
@@ -74,7 +81,8 @@ export const toPublicProductDto = (
       name: getLocalizedField(product.category.name, lang),
       slug: product.category.slug,
     },
-    coverImage: product.coverImage,
+    coverImage: coverOf(product),
+    images: toImageDtos(product),
     isAvailable: product.isAvailable,
     isFeatured: isFeaturedOf(product),
     stockStatus: stockInfo.status,
@@ -101,7 +109,8 @@ export const toAdminProductDto = (
       slug: product.category.slug,
       isActive: product.category.isActive,
     },
-    coverImage: product.coverImage,
+    coverImage: coverOf(product),
+    images: toImageDtos(product),
     isAvailable: product.isAvailable,
     isFeatured: isFeaturedOf(product),
     stockStatus: stockInfo.status,

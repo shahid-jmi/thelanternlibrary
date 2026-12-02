@@ -15,6 +15,7 @@ import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
+import ProductDetailPage from '@/app/pages/ProductDetailPage';
 import CartPage from '@/app/pages/CartPage';
 import CheckoutPage from '@/app/pages/CheckoutPage';
 import { CartProvider } from '@/app/cart/CartContext';
@@ -102,6 +103,7 @@ export default function App() {
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/category/:slug" element={<CategoryPage />} />
                             <Route path="/book/:id" element={<BookDetailPage />} />
+                            <Route path="/product/:id" element={<ProductDetailPage />} />
                             {/* Old single-book order links now go through the cart. */}
                             <Route
                               path="/book/:id/order"

@@ -15,7 +15,12 @@ const book: PublicBook = {
   price: 15.99,
   genre: 'fiction',
   language: 'english',
-  coverImage: { url: 'https://covers.test.example.com/a.webp', key: null },
+  coverImage: {
+    url: 'https://covers.test.example.com/a.webp',
+    thumbUrl: 'https://covers.test.example.com/a-thumb.webp',
+    key: null,
+  },
+  images: [],
   isAvailable: true,
   isFeatured: false,
   stockStatus: 'untracked',
@@ -48,7 +53,8 @@ describe('BookCard', () => {
 
   it('shows the cover image when available', () => {
     renderCard();
-    expect(screen.getByRole('img')).toHaveAttribute('src', book.coverImage.url);
+    // Cards load the small copy.
+    expect(screen.getByRole('img')).toHaveAttribute('src', book.coverImage.thumbUrl);
   });
 
   it('shows an unavailable badge for unavailable books', () => {

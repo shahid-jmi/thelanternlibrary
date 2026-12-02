@@ -1,8 +1,8 @@
 // Thin wrapper over the Instagram Graph API (graph.facebook.com), read with a
 // never-expiring system-user token from the shop's Meta business portfolio.
 // Only the one call the storefront feed needs: list the account's own media.
-const GRAPH_URL = 'https://graph.facebook.com';
-const GRAPH_VERSION = 'v26.0';
+import { GRAPH_URL, GRAPH_VERSION } from '../../common/constants/meta.js';
+
 const REQUEST_TIMEOUT_MS = 8_000;
 
 export const MEDIA_FIELDS = [

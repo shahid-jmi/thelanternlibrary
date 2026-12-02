@@ -21,6 +21,33 @@ export interface CoverImage {
   key: string | null;
 }
 
+// Books and products hold up to this many photos (mirrors MAX_ITEM_IMAGES
+// in backend/src/common/models/itemImage.ts). The first is the cover.
+export const MAX_ITEM_IMAGES = 5;
+
+/**
+ * A book/product photo, stored in two sizes: `url` is the large copy
+ * (1200px, detail-page gallery), `thumbUrl` the small one (480px, cards,
+ * thumbnails, cart).
+ */
+export interface ItemImage {
+  _id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** The first image (or the placeholder), in both sizes. */
+export interface ItemCover extends CoverImage {
+  thumbUrl: string;
+}
+
+/** What the admin form sends: new files plus the final order. */
+export interface ImageUpload {
+  files: File[];
+  /** "existing:<image _id>" or "new:<index into files>". */
+  order: string[];
+}
+
 export interface PublicBook {
   _id: string;
   title: string;
@@ -29,7 +56,8 @@ export interface PublicBook {
   price: number;
   genre: BookGenre;
   language: BookLanguage;
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
@@ -100,7 +128,7 @@ export interface AdminCategory {
 export interface CategoryPayload {
   name: LocalizedText;
   slug: string;
-  tagline?: LocalizedText;
+  tagline: LocalizedText;
   description?: LocalizedText;
   isActive: boolean;
   shippingClass: ShippingClass;
@@ -116,7 +144,8 @@ export interface PublicProduct {
     name: string;
     slug: string;
   };
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
@@ -132,6 +161,7 @@ export interface AdminProduct extends Omit<PublicProduct, 'name' | 'description'
   category: {
     _id: string;
     name: LocalizedText;
+    tagline: LocalizedText | null;
     slug: string;
     isActive: boolean;
   };
@@ -647,4 +677,92 @@ export interface AdminGalleryPhoto {
 export interface GalleryPhotoPayload {
   caption: LocalizedText;
   eventYear: number | null;
+}
+
+// Mirrors TESTIMONIAL_QUOTE_MAX_LENGTH on the backend (testimonial.constants.ts).
+export const TESTIMONIAL_QUOTE_MAX_LENGTH = 400;
+// The homepage hides its reader-notes section until at least this many are published.
+export const TESTIMONIALS_MIN_TO_SHOW = 3;
+
+export interface PublicTestimonial {
+  _id: string;
+  quote: string;
+  name: string;
+  city: string | null;
+}
+
+export interface AdminTestimonial {
+  _id: string;
+  quote: LocalizedText;
+  name: LocalizedText;
+  city: LocalizedText | null;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestimonialPayload {
+  quote: LocalizedText;
+  name: LocalizedText;
+  /** Omit to show no city. */
+  city?: LocalizedText;
+  isPublished: boolean;
+}
+
+// ── Chai Khana gatherings ──
+
+// Mirrors GATHERING_MAX_SEATS_PER_REGISTRATION on the backend.
+export const GATHERING_MAX_SEATS_PER_REGISTRATION = 4;
+
+export interface PublicGathering {
+  _id: string;
+  title: string;
+  description: string | null;
+  venue: string;
+  startsAt: string;
+  capacity: number | null;
+  /** null when there is no seat limit. */
+  seatsLeft: number | null;
+  registrationOpen: boolean;
+}
+
+export interface AdminGathering {
+  _id: string;
+  title: LocalizedText;
+  description: LocalizedText | null;
+  venue: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+  registrationCount: number;
+  seatsTaken: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GatheringPayload {
+  title: LocalizedText;
+  venue: LocalizedText;
+  description?: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+}
+
+export interface GatheringRegistrationPayload {
+  name: string;
+  phone: string;
+  email?: string;
+  seats: number;
+  note?: string;
+}
+
+export interface AdminGatheringRegistration {
+  _id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  seats: number;
+  note: string | null;
+  createdAt: string;
 }

@@ -1,6 +1,7 @@
 import mongoose, { Schema, type Types } from 'mongoose';
 import { localizedTextSchema, type LocalizedText } from '../../common/models/localizedText.js';
 import { coverImageSchema, type CoverImage } from '../../common/models/coverImage.js';
+import { itemImagesField, type ItemImage } from '../../common/models/itemImage.js';
 import type { CategoryLean } from '../categories/category.model.js';
 import { SHIPPING_CLASSES, type ShippingClass } from '../../common/constants/catalog.js';
 
@@ -9,7 +10,11 @@ export interface ProductAttrs {
   description: LocalizedText;
   category: Types.ObjectId;
   price: number;
-  coverImage: CoverImage;
+  // Up to 5 photos, first = cover. See common/models/itemImage.ts.
+  images: ItemImage[];
+  // Pre-multi-image single photo; only on documents not yet migrated
+  // (scripts/migrateItemImages.ts). Read through imagesOf(), never directly.
+  coverImage?: CoverImage;
   isAvailable: boolean;
   isFeatured: boolean;
   // null = not tracking stock for this product yet (always orderable).
@@ -35,7 +40,8 @@ const productSchema = new Schema<ProductAttrs>(
     description: { type: localizedTextSchema, required: true },
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
     price: { type: Number, required: true, min: 0 },
-    coverImage: { type: coverImageSchema, required: true },
+    images: itemImagesField,
+    coverImage: { type: coverImageSchema },
     isAvailable: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
     stock: { type: Number, default: null, min: 0 },

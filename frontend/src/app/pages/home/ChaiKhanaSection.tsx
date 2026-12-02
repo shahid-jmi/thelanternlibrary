@@ -1,28 +1,37 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Instagram } from 'lucide-react';
+import type { TFunction } from 'i18next';
+import { Armchair, Instagram } from 'lucide-react';
+import type { PublicGathering } from '@/app/api/types';
+import { useLiveGathering } from '@/app/queries/gatherings';
+import { formatEventDate } from '@/app/lib/format';
 import Reveal from '@/app/components/Reveal';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import { Eyebrow } from '@/app/components/ui';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
+import GatheringRsvpDialog from './GatheringRsvpDialog';
 
 const EXPECT = ['readings', 'swaps', 'letters', 'chai'] as const;
 const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
 
 /**
- * Chai Khana ("a house of tea") — planned offline gatherings for readers.
- * Not open yet: the section announces it with an invitation card stamped
- * "coming soon". When registrations open, the card's RSVP row is where the
- * sign-up form belongs.
+ * Chai Khana ("a house of tea") — small offline gatherings.
+ *
+ * With no gathering live (set in admin → Chai Khana), the invitation card is
+ * stamped "coming soon". With one live, the card shows its date, venue and
+ * seats left, and "Save your seat" opens the registration form.
  */
 export default function ChaiKhanaSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const gathering = useLiveGathering(i18n.language).data ?? null;
+  const [rsvpOpen, setRsvpOpen] = useState(false);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
       <div className="grid items-center gap-14 lg:grid-cols-[6fr_5fr] lg:gap-20">
         <Reveal>
           <Eyebrow uppercase tracking="widest" className="mb-5">
-            {t('chaiKhana.eyebrow')}
+            {gathering ? t('chaiKhana.eyebrowLive') : t('chaiKhana.eyebrow')}
           </Eyebrow>
           <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-5xl leading-tight tracking-snug sm:text-6xl">
             {t('chaiKhana.title')}
@@ -40,7 +49,9 @@ export default function ChaiKhanaSection() {
             {t('chaiKhana.definition')}
           </p>
 
-          <p className="mt-6 max-w-xl text-[17px] leading-8 opacity-80">{t('chaiKhana.body')}</p>
+          <p className="mt-6 max-w-xl whitespace-pre-line text-[17px] leading-8 opacity-80">
+            {gathering ? (gathering.description ?? t('chaiKhana.liveBody')) : t('chaiKhana.body')}
+          </p>
 
           <p
             className={`mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ember ${SMALL_CAPS}`}
@@ -53,33 +64,90 @@ export default function ChaiKhanaSection() {
             ))}
           </p>
 
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-10 inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-7 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
-          >
-            <Instagram className="h-4 w-4" />
-            {t('chaiKhana.follow', { handle: INSTAGRAM_HANDLE })}
-          </a>
+          {gathering ? (
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+              {gathering.registrationOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setRsvpOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-sm bg-ember px-7 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
+                >
+                  <Armchair className="h-4 w-4" />
+                  {t('chaiKhana.saveSeat')}
+                </button>
+              ) : (
+                <p className="text-sm italic opacity-75">
+                  {gathering.seatsLeft === 0 ? t('chaiKhana.fullNote') : t('chaiKhana.closedNote')}
+                </p>
+              )}
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-label opacity-70 transition hover:text-ember hover:opacity-100"
+              >
+                <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
+              </a>
+            </div>
+          ) : (
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-10 inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-7 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            >
+              <Instagram className="h-4 w-4" />
+              {t('chaiKhana.follow', { handle: INSTAGRAM_HANDLE })}
+            </a>
+          )}
         </Reveal>
 
         <Reveal delay={120}>
-          <InvitationCard />
+          <InvitationCard gathering={gathering} />
         </Reveal>
       </div>
+
+      {gathering && rsvpOpen && (
+        <GatheringRsvpDialog gathering={gathering} onClose={() => setRsvpOpen(false)} />
+      )}
     </section>
   );
 }
 
-function InvitationCard() {
-  const { t } = useTranslation();
+function rsvpLabel(gathering: PublicGathering, t: TFunction) {
+  if (!gathering.registrationOpen) {
+    return gathering.seatsLeft === 0 ? t('chaiKhana.card.full') : t('chaiKhana.card.closed');
+  }
+  return gathering.seatsLeft === null
+    ? t('chaiKhana.card.open')
+    : t('chaiKhana.card.seatsLeft', { count: gathering.seatsLeft });
+}
 
-  const rows = [
-    { label: t('chaiKhana.card.when'), value: t('chaiKhana.card.whenValue') },
-    { label: t('chaiKhana.card.where'), value: t('site.location') },
-    { label: t('chaiKhana.card.rsvp'), value: t('chaiKhana.card.rsvpValue') },
-  ];
+function InvitationCard({ gathering }: { gathering: PublicGathering | null }) {
+  const { t, i18n } = useTranslation();
+
+  const rows = gathering
+    ? [
+        {
+          label: t('chaiKhana.card.when'),
+          value: formatEventDate(gathering.startsAt, i18n.language),
+        },
+        { label: t('chaiKhana.card.where'), value: gathering.venue },
+        { label: t('chaiKhana.card.rsvp'), value: rsvpLabel(gathering, t) },
+      ]
+    : [
+        { label: t('chaiKhana.card.when'), value: t('chaiKhana.card.whenValue') },
+        { label: t('chaiKhana.card.where'), value: t('site.location') },
+        { label: t('chaiKhana.card.rsvp'), value: t('chaiKhana.card.rsvpValue') },
+      ];
+
+  const stamp = !gathering
+    ? t('chaiKhana.card.stamp')
+    : gathering.registrationOpen
+      ? t('chaiKhana.card.stampOpen')
+      : gathering.seatsLeft === 0
+        ? t('chaiKhana.card.full')
+        : t('chaiKhana.card.closed');
 
   return (
     <div className="relative mx-auto max-w-md">
@@ -95,7 +163,9 @@ function InvitationCard() {
           <ChaiCup className="mx-auto h-20 w-auto text-accent" />
 
           <p className={`mt-4 text-sm opacity-70 ${SMALL_CAPS}`}>{t('chaiKhana.card.invited')}</p>
-          <p className="mt-1 text-4xl italic text-ember">{t('chaiKhana.title')}</p>
+          <p className="mt-1 text-4xl italic text-ember">
+            {gathering?.title ?? t('chaiKhana.title')}
+          </p>
           <p className="mt-2 italic opacity-75">{t('chaiKhana.card.tagline')}</p>
 
           <div className="my-6 flex items-center justify-center gap-3" aria-hidden="true">
@@ -109,7 +179,7 @@ function InvitationCard() {
               <div key={row.label} className="flex items-baseline gap-3">
                 <dt className={`w-16 shrink-0 text-sm text-accent ${SMALL_CAPS}`}>{row.label}</dt>
                 <span aria-hidden="true" className="flex-1 border-b border-dotted border-border" />
-                <dd className="shrink-0 italic">{row.value}</dd>
+                <dd className="max-w-[60%] text-end italic">{row.value}</dd>
               </div>
             ))}
           </dl>
@@ -121,7 +191,7 @@ function InvitationCard() {
         className={`chai-stamp pointer-events-none absolute -bottom-5 -right-3 rounded-sm border-[3px] border-ember px-4 py-2 text-center text-ember sm:-right-8 rtl:-left-3 rtl:right-auto sm:rtl:-left-8`}
       >
         <span className="block border border-ember/70 px-3 py-1 text-sm uppercase tracking-wider">
-          {t('chaiKhana.card.stamp')}
+          {stamp}
         </span>
       </div>
     </div>

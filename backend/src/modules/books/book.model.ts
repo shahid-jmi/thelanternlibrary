@@ -6,6 +6,7 @@ import {
   type BookLanguage,
 } from './book.constants.js';
 import { SHIPPING_CLASSES, type ShippingClass } from '../../common/constants/catalog.js';
+import { itemImagesField, type ItemImage } from '../../common/models/itemImage.js';
 
 export interface LocalizedText {
   en: string;
@@ -23,7 +24,11 @@ export interface BookAttrs {
   author: string;
   price: number;
   genre: BookGenre;
-  coverImage: CoverImage;
+  // Up to 5 photos, first = cover. See common/models/itemImage.ts.
+  images: ItemImage[];
+  // Pre-multi-image single photo; only on documents not yet migrated
+  // (scripts/migrateItemImages.ts). Read through imagesOf(), never directly.
+  coverImage?: CoverImage;
   isAvailable: boolean;
   isFeatured: boolean;
   language: BookLanguage;
@@ -64,7 +69,8 @@ const bookSchema = new Schema<BookAttrs>(
     author: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0 },
     genre: { type: String, enum: BOOK_GENRES, required: true },
-    coverImage: { type: coverImageSchema, required: true },
+    images: itemImagesField,
+    coverImage: { type: coverImageSchema },
     isAvailable: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
     language: { type: String, enum: BOOK_LANGUAGES, required: true },

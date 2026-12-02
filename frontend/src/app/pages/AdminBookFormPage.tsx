@@ -11,7 +11,12 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import ImageUploadField from '@/app/components/ImageUploadField';
+import MultiImageField, {
+  slotsFromImages,
+  toImageUpload,
+  type ImageSlot,
+} from '@/app/components/admin/MultiImageField';
+import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
 import { focusFirstInvalid } from '@/app/lib/scroll';
 import StockFormFields, {
@@ -86,10 +91,10 @@ export default function AdminBookFormPage() {
           isFeatured,
           stock: toStockFormValues(book),
         }}
-        coverImageUrl={book?.coverImage?.url}
+        images={book?.images}
         onCancel={goBack}
-        onSave={async (payload, coverImageFile) => {
-          await saveBook.mutateAsync({ id: book?._id, payload, coverImageFile });
+        onSave={async (payload, images) => {
+          await saveBook.mutateAsync({ id: book?._id, payload, images });
           goBack();
         }}
       />
@@ -113,12 +118,12 @@ interface BookFormInitial {
 
 function BookForm({
   initial,
-  coverImageUrl,
+  images,
   onCancel,
   onSave,
 }: {
   initial: BookFormInitial;
-  coverImageUrl?: string;
+  images?: ItemImage[];
   onCancel: () => void;
   onSave: (
     payload: {
@@ -131,7 +136,7 @@ function BookForm({
       isAvailable: boolean;
       isFeatured: boolean;
     } & ReturnType<typeof toStockPayload>,
-    coverImageFile: File | null
+    images: ImageUpload
   ) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -147,7 +152,7 @@ function BookForm({
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
   const [showStockErrors, setShowStockErrors] = useState(false);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [imageSlots, setImageSlots] = useState<ImageSlot[]>(() => slotsFromImages(images));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
@@ -184,7 +189,7 @@ function BookForm({
           isFeatured,
           ...toStockPayload(stock),
         },
-        coverImageFile
+        toImageUpload(imageSlots)
       );
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -278,13 +283,14 @@ function BookForm({
           showErrors={showStockErrors}
           inheritLabel={t('admin.stock.classDefault')}
         />
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
+        <div className="md:col-span-2">
+          <MultiImageField
+            label={t('admin.images.label')}
+            slots={imageSlots}
+            onChange={setImageSlots}
+            onPreparingChange={setImagePreparing}
+          />
+        </div>
         <div className="flex items-center gap-6 pt-6">
           <Toggle
             id="book-available"

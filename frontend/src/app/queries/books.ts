@@ -9,7 +9,7 @@ import {
   toggleFeatured,
   updateBook,
 } from '@/app/api/books';
-import type { BookFilters, BookPayload } from '@/app/api/types';
+import type { ImageUpload, BookFilters, BookPayload } from '@/app/api/types';
 
 export const bookKeys = {
   all: ['books'] as const,
@@ -44,14 +44,14 @@ export function useAdminBooks() {
 interface SaveBookInput {
   id?: string;
   payload: BookPayload;
-  coverImageFile: File | null;
+  images: ImageUpload;
 }
 
 export function useSaveBook() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload, coverImageFile }: SaveBookInput) =>
-      id ? updateBook(id, payload, coverImageFile) : createBook(payload, coverImageFile),
+    mutationFn: ({ id, payload, images }: SaveBookInput) =>
+      id ? updateBook(id, payload, images) : createBook(payload, images),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
   });
 }

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
+import { BotanicalCorner } from '@/app/components/Botanicals';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
 import { MOSAIC } from './data';
@@ -9,8 +10,14 @@ export default function FeelingSection() {
   const { t } = useTranslation();
 
   return (
-    <section className="dark mt-12 w-full border-y border-border bg-background py-20 text-foreground">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+    <section className="dark relative mt-12 w-full overflow-hidden border-y border-border bg-background py-20 text-foreground">
+      {/* Same sprigs as the About page quote band, tucked into opposite corners. */}
+      <BotanicalCorner className="pointer-events-none absolute -bottom-6 -left-4 h-44 w-44 text-accent opacity-30" />
+      <BotanicalCorner
+        flip
+        className="pointer-events-none absolute -right-4 -top-6 h-44 w-44 rotate-180 text-accent opacity-30"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
         <Reveal>
           <Eyebrow className="mb-3">iv.</Eyebrow>
           <h2 className="mb-6 text-4xl leading-tight tracking-tight">{t('feeling.title')}</h2>

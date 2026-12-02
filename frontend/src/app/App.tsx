@@ -15,6 +15,7 @@ import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
+import ProductDetailPage from '@/app/pages/ProductDetailPage';
 import CartPage from '@/app/pages/CartPage';
 import CheckoutPage from '@/app/pages/CheckoutPage';
 import { CartProvider } from '@/app/cart/CartContext';
@@ -36,6 +37,11 @@ const AdminBookFormPage = lazy(() => import('@/app/pages/AdminBookFormPage'));
 const AdminProductFormPage = lazy(() => import('@/app/pages/AdminProductFormPage'));
 const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPage'));
 const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
+const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
+const AdminGatheringFormPage = lazy(() => import('@/app/pages/AdminGatheringFormPage'));
+const AdminGatheringRegistrationsPage = lazy(
+  () => import('@/app/pages/AdminGatheringRegistrationsPage')
+);
 
 const accountAuth = () => import('@/app/pages/account/AccountAuthPages');
 const CustomerLoginPage = lazy(() => accountAuth().then((m) => ({ default: m.CustomerLoginPage })));
@@ -97,6 +103,7 @@ export default function App() {
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/category/:slug" element={<CategoryPage />} />
                             <Route path="/book/:id" element={<BookDetailPage />} />
+                            <Route path="/product/:id" element={<ProductDetailPage />} />
                             {/* Old single-book order links now go through the cart. */}
                             <Route
                               path="/book/:id/order"
@@ -153,6 +160,26 @@ export default function App() {
                           <Route
                             path="/admin/gallery/:id/edit"
                             element={<AdminGalleryFormPage />}
+                          />
+                          <Route
+                            path="/admin/testimonials/new"
+                            element={<AdminTestimonialFormPage />}
+                          />
+                          <Route
+                            path="/admin/testimonials/:id/edit"
+                            element={<AdminTestimonialFormPage />}
+                          />
+                          <Route
+                            path="/admin/gatherings/new"
+                            element={<AdminGatheringFormPage />}
+                          />
+                          <Route
+                            path="/admin/gatherings/:id/edit"
+                            element={<AdminGatheringFormPage />}
+                          />
+                          <Route
+                            path="/admin/gatherings/:id/registrations"
+                            element={<AdminGatheringRegistrationsPage />}
                           />
                           <Route path="/admin/admins" element={<AdminManagementPage />} />
                           <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />

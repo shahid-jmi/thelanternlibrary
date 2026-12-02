@@ -9,7 +9,7 @@ import {
   toggleProductFeatured,
   updateProduct,
 } from '@/app/api/products';
-import type { ProductFilters, ProductPayload } from '@/app/api/types';
+import type { ImageUpload, ProductFilters, ProductPayload } from '@/app/api/types';
 
 export const productKeys = {
   all: ['products'] as const,
@@ -44,14 +44,14 @@ export function useAdminProducts() {
 interface SaveProductInput {
   id?: string;
   payload: ProductPayload;
-  coverImageFile: File | null;
+  images: ImageUpload;
 }
 
 export function useSaveProduct() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload, coverImageFile }: SaveProductInput) =>
-      id ? updateProduct(id, payload, coverImageFile) : createProduct(payload, coverImageFile),
+    mutationFn: ({ id, payload, images }: SaveProductInput) =>
+      id ? updateProduct(id, payload, images) : createProduct(payload, images),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
   });
 }

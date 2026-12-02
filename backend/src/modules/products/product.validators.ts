@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
@@ -44,6 +45,7 @@ export const upsertProductBodySchema = z.object({
   isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
   isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
   ...stockFormFields,
+  imageOrder: imageOrderField,
 });
 
 export const updateAvailabilityBodySchema = z.object({

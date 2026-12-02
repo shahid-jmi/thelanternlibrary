@@ -103,7 +103,7 @@ export default function InstagramSection() {
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-lake hover:bg-lake hover:text-lake-foreground"
         >
           <Instagram className="h-4 w-4" />
           {t('instagram.follow', { handle: INSTAGRAM_HANDLE })}

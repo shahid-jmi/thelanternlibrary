@@ -48,7 +48,7 @@ export default function Footer() {
                 <li key={link.labelKey}>
                   <Link
                     to={link.href}
-                    className="text-sm opacity-70 transition hover:text-ember hover:opacity-100"
+                    className="text-sm opacity-70 transition hover:text-lake hover:opacity-100"
                   >
                     {t(link.labelKey)}
                   </Link>
@@ -57,7 +57,7 @@ export default function Footer() {
                 <li key={link.labelKey}>
                   <a
                     href={link.href}
-                    className="text-sm opacity-70 transition hover:text-ember hover:opacity-100"
+                    className="text-sm opacity-70 transition hover:text-lake hover:opacity-100"
                   >
                     {t(link.labelKey)}
                   </a>
@@ -76,7 +76,7 @@ export default function Footer() {
                 href={WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-ember hover:opacity-100"
+                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-lake hover:opacity-100"
               >
                 <MessageCircle className="h-4 w-4 text-accent" strokeWidth={1.5} />
                 {t('contact.whatsapp')}
@@ -87,7 +87,7 @@ export default function Footer() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-ember hover:opacity-100"
+                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-lake hover:opacity-100"
               >
                 <Instagram className="h-4 w-4 text-accent" strokeWidth={1.5} />@{INSTAGRAM_HANDLE}
               </a>
@@ -95,7 +95,7 @@ export default function Footer() {
             <li>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-ember hover:opacity-100"
+                className="flex items-center gap-3 text-sm opacity-70 transition hover:text-lake hover:opacity-100"
               >
                 <Mail className="h-4 w-4 text-accent" strokeWidth={1.5} />
                 {CONTACT_EMAIL}

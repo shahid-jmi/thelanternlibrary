@@ -8,6 +8,8 @@ import type {
   CustomerOrder,
   CustomerOrderPage,
   CustomerSession,
+  OrderLineInput,
+  SavedCart,
   SignInIntent,
   SocialSignInResult,
 } from '@/app/api/types';
@@ -150,5 +152,15 @@ export async function getAdminCustomer(
   const { data } = await api.get<AdminCustomerSummary & { orders: AdminOrder[] }>(
     `/admin/customers/${id}`
   );
+  return data;
+}
+
+export async function getSavedCart(): Promise<SavedCart> {
+  const { data } = await api.get<SavedCart>('/customer/cart');
+  return data;
+}
+
+export async function saveCart(items: OrderLineInput[]): Promise<SavedCart> {
+  const { data } = await api.put<SavedCart>('/customer/cart', { items });
   return data;
 }

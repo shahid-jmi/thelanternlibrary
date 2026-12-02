@@ -36,6 +36,7 @@ import type {
 } from './order.validators.js';
 import { ORDER_VIEWS } from './order.validators.js';
 import { buildReceiptPdf } from './receipt.pdf.js';
+import { clearCart } from '../customers/customer.cart.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
 
@@ -226,6 +227,14 @@ export const createOrder = async (
 
   const dto = toAdminOrderDto(order);
   notify(sendNewOrderAlert(dto), 'Failed to send new-order alert');
+  // The order came from the cart, so empty the saved one too — otherwise it
+  // would reappear when the customer signs in somewhere else.
+  // A failure here must not fail an order that has already been placed.
+  if (customerId) {
+    await clearCart(customerId).catch((error: unknown) =>
+      logger.error({ err: error }, 'Failed to clear saved cart after order')
+    );
+  }
 
   return toPublicOrderDto(order);
 };

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle, Sparkles, Truck } from 'lucide-react';
+import { MessageCircle, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import ImageTile from '@/app/components/ImageTile';
 import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
@@ -57,7 +57,7 @@ export default function HeroSection() {
               {t('hero.delivery')}
             </span>
             <span className="inline-flex items-center gap-2">
-              <MessageCircle className="h-4 w-4 text-accent" strokeWidth={1.5} />
+              <ShoppingBag className="h-4 w-4 text-accent" strokeWidth={1.5} />
               {t('hero.whatsapp')}
             </span>
             <span className="inline-flex items-center gap-2">

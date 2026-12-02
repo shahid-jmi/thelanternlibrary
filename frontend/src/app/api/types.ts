@@ -649,3 +649,33 @@ export interface GalleryPhotoPayload {
   caption: LocalizedText;
   eventYear: number | null;
 }
+
+// Mirrors TESTIMONIAL_QUOTE_MAX_LENGTH on the backend (testimonial.constants.ts).
+export const TESTIMONIAL_QUOTE_MAX_LENGTH = 400;
+// The homepage hides "From Our Readers" until at least this many are published.
+export const TESTIMONIALS_MIN_TO_SHOW = 3;
+
+export interface PublicTestimonial {
+  _id: string;
+  quote: string;
+  name: string;
+  city: string | null;
+}
+
+export interface AdminTestimonial {
+  _id: string;
+  quote: LocalizedText;
+  name: LocalizedText;
+  city: LocalizedText | null;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestimonialPayload {
+  quote: LocalizedText;
+  name: LocalizedText;
+  /** Omit to show no city. */
+  city?: LocalizedText;
+  isPublished: boolean;
+}

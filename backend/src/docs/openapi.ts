@@ -18,6 +18,12 @@ import {
   GALLERY_MAX_YEAR,
   GALLERY_MIN_YEAR,
 } from '../modules/gallery/gallery.constants.js';
+import {
+  TESTIMONIAL_CITY_MAX_LENGTH,
+  TESTIMONIAL_NAME_MAX_LENGTH,
+  TESTIMONIAL_QUOTE_MAX_LENGTH,
+  TESTIMONIALS_PUBLIC_LIMIT,
+} from '../modules/testimonials/testimonial.constants.js';
 
 const errorResponse = (description: string) => ({
   description,
@@ -63,6 +69,20 @@ const galleryPhotoIdParam = {
   ...bookIdParam,
   description: 'MongoDB ObjectId of the gallery photo',
 };
+
+const testimonialIdParam = {
+  ...bookIdParam,
+  description: 'MongoDB ObjectId of the testimonial',
+};
+
+const boundedLocalizedTextSchema = (max: number) => ({
+  type: 'object',
+  properties: {
+    en: { type: 'string', minLength: 1, maxLength: max },
+    ur: { type: 'string', maxLength: max },
+  },
+  required: ['en'],
+});
 
 const orderIdParam = {
   ...bookIdParam,
@@ -163,6 +183,7 @@ const openApiDocument = {
     { name: 'Orders', description: 'Public order placement' },
     { name: 'Instagram', description: "Recent posts from the shop's Instagram account" },
     { name: 'Gallery', description: 'Event photos shown on the About page' },
+    { name: 'Testimonials', description: 'Published reader notes shown on the homepage' },
     { name: 'Auth', description: 'Admin authentication' },
     { name: 'Admin Books', description: 'Book management (admin token required)' },
     { name: 'Admin Products', description: 'Product management (admin token required)' },
@@ -189,6 +210,10 @@ const openApiDocument = {
     },
     { name: 'Admin Customers', description: 'Read-only customer list for the shop' },
     { name: 'Admin Gallery', description: 'About-page event photos (admin token required)' },
+    {
+      name: 'Admin Testimonials',
+      description: 'Reader notes for the homepage, published or draft (admin token required)',
+    },
   ],
   components: {
     securitySchemes: {
@@ -326,6 +351,44 @@ const openApiDocument = {
           },
           coverImage: { $ref: '#/components/schemas/CoverImage' },
         },
+      },
+      PublicTestimonial: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          quote: { type: 'string', description: 'Localized to the requested lang' },
+          name: { type: 'string', description: 'First name, localized to the requested lang' },
+          city: { type: 'string', nullable: true },
+        },
+        required: ['_id', 'quote', 'name', 'city'],
+      },
+      AdminTestimonial: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          quote: { $ref: '#/components/schemas/LocalizedText' },
+          name: { $ref: '#/components/schemas/LocalizedText' },
+          city: {
+            allOf: [{ $ref: '#/components/schemas/LocalizedText' }],
+            nullable: true,
+          },
+          isPublished: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      TestimonialPayload: {
+        type: 'object',
+        properties: {
+          quote: boundedLocalizedTextSchema(TESTIMONIAL_QUOTE_MAX_LENGTH),
+          name: boundedLocalizedTextSchema(TESTIMONIAL_NAME_MAX_LENGTH),
+          city: {
+            ...boundedLocalizedTextSchema(TESTIMONIAL_CITY_MAX_LENGTH),
+            description: 'Optional; leave out to show no city (clears it on update)',
+          },
+          isPublished: { type: 'boolean' },
+        },
+        required: ['quote', 'name', 'isPublished'],
       },
       PublicGalleryPhoto: {
         type: 'object',
@@ -1136,6 +1199,27 @@ const openApiDocument = {
         },
       },
     },
+    '/testimonials': {
+      get: {
+        tags: ['Testimonials'],
+        summary: 'List published reader notes for the homepage, newest first',
+        parameters: [langQueryParam],
+        responses: {
+          200: {
+            description: `Up to ${TESTIMONIALS_PUBLIC_LIMIT} published testimonials`,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/PublicTestimonial' },
+                },
+              },
+            },
+          },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
     '/instagram': {
       get: {
         tags: ['Instagram'],
@@ -1802,6 +1886,91 @@ const openApiDocument = {
           },
           401: errorResponse('Missing or invalid token'),
           404: errorResponse('Photo not found'),
+        },
+      },
+    },
+    '/admin/testimonials': {
+      get: {
+        tags: ['Admin Testimonials'],
+        summary: 'List all testimonials, published and draft (any admin)',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'All testimonials, newest first',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/AdminTestimonial' },
+                },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+      post: {
+        tags: ['Admin Testimonials'],
+        summary: 'Add a testimonial',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/TestimonialPayload' } },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Created testimonial',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminTestimonial' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+    },
+    '/admin/testimonials/{id}': {
+      put: {
+        tags: ['Admin Testimonials'],
+        summary: 'Update a testimonial (text, city, or published state)',
+        security: [{ bearerAuth: [] }],
+        parameters: [testimonialIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/TestimonialPayload' } },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Updated testimonial',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminTestimonial' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Testimonial not found'),
+        },
+      },
+      delete: {
+        tags: ['Admin Testimonials'],
+        summary: 'Delete a testimonial',
+        security: [{ bearerAuth: [] }],
+        parameters: [testimonialIdParam],
+        responses: {
+          200: {
+            description: 'Deletion confirmation',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { message: { type: 'string' } } },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Testimonial not found'),
         },
       },
     },

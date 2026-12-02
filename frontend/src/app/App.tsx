@@ -36,6 +36,7 @@ const AdminBookFormPage = lazy(() => import('@/app/pages/AdminBookFormPage'));
 const AdminProductFormPage = lazy(() => import('@/app/pages/AdminProductFormPage'));
 const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPage'));
 const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
+const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
 
 const accountAuth = () => import('@/app/pages/account/AccountAuthPages');
 const CustomerLoginPage = lazy(() => accountAuth().then((m) => ({ default: m.CustomerLoginPage })));
@@ -153,6 +154,14 @@ export default function App() {
                           <Route
                             path="/admin/gallery/:id/edit"
                             element={<AdminGalleryFormPage />}
+                          />
+                          <Route
+                            path="/admin/testimonials/new"
+                            element={<AdminTestimonialFormPage />}
+                          />
+                          <Route
+                            path="/admin/testimonials/:id/edit"
+                            element={<AdminTestimonialFormPage />}
                           />
                           <Route path="/admin/admins" element={<AdminManagementPage />} />
                           <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />

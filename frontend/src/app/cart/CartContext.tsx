@@ -39,10 +39,16 @@ interface CartContextValue {
   remove: (itemType: ItemType, itemId: string) => void;
   clear: () => void;
   has: (itemType: ItemType, itemId: string) => boolean;
-  toOrderLines: () => OrderLineInput[];
-  /** The slide-out cart drawer. */
-  drawerOpen: boolean;
-  /** The item just added, highlighted in the drawer ("book:<id>"), if any. */
+  /** The lines as the server wants them; stable between unrelated renders. */
+  orderLines: OrderLineInput[];
+}
+
+/**
+ * The slide-out cart drawer. Kept in its own context so opening/closing it
+ * doesn't re-render every product card that reads the cart.
+ */
+interface CartDrawerContextValue {
+  open: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
 }
@@ -54,6 +60,7 @@ const OWNER_KEY = 'lantern-cart-owner';
 const SAVE_DELAY_MS = 400;
 
 const CartContext = createContext<CartContextValue | null>(null);
+const CartDrawerContext = createContext<CartDrawerContextValue | null>(null);
 
 const isCartLine = (value: unknown): value is CartLine => {
   if (!value || typeof value !== 'object') return false;
@@ -264,10 +271,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setLines([]), []);
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const openDrawer = useCallback(() => setDrawerOpen(true), []);
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-
   const value = useMemo<CartContextValue>(
     () => ({
       lines,
@@ -277,20 +280,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
-      toOrderLines: () =>
-        lines.map(({ itemType, itemId, quantity }) => ({ itemType, itemId, quantity })),
-      drawerOpen,
-      openDrawer,
-      closeDrawer,
+      orderLines: toRefs(lines),
     }),
-    [lines, add, setQuantity, remove, clear, drawerOpen, openDrawer, closeDrawer]
+    [lines, add, setQuantity, remove, clear]
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  // Stable callbacks: the drawer closes itself in an effect keyed on them.
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const drawer = useMemo<CartDrawerContextValue>(
+    () => ({ open: drawerOpen, openDrawer, closeDrawer }),
+    [drawerOpen, openDrawer, closeDrawer]
+  );
+
+  return (
+    <CartContext.Provider value={value}>
+      <CartDrawerContext.Provider value={drawer}>{children}</CartDrawerContext.Provider>
+    </CartContext.Provider>
+  );
 }
 
 export function useCart(): CartContextValue {
   const context = useContext(CartContext);
   if (!context) throw new Error('useCart must be used inside <CartProvider>');
+  return context;
+}
+
+export function useCartDrawer(): CartDrawerContextValue {
+  const context = useContext(CartDrawerContext);
+  if (!context) throw new Error('useCartDrawer must be used inside <CartProvider>');
   return context;
 }

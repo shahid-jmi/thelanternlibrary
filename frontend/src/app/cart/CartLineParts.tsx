@@ -1,0 +1,125 @@
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { BookOpen, Minus, Package, Plus } from 'lucide-react';
+import { cn } from '@/app/lib/cn';
+import { useCart, type CartLine } from '@/app/cart/CartContext';
+
+// Pieces shared by the cart drawer (compact) and the cart page (roomier).
+
+export function CartLineThumb({
+  line,
+  className,
+  iconClassName,
+}: {
+  line: CartLine;
+  className: string;
+  iconClassName: string;
+}) {
+  const Icon = line.itemType === 'book' ? BookOpen : Package;
+  return (
+    <div className={cn('shrink-0 overflow-hidden rounded-sm border border-border', className)}>
+      {line.coverImageUrl ? (
+        <img
+          src={line.coverImageUrl}
+          alt=""
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center opacity-50">
+          <Icon className={iconClassName} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function QuantityStepper({
+  line,
+  max,
+  compact = false,
+}: {
+  line: CartLine;
+  max: number;
+  /** Drawer size: large touch targets on phones, small on desktop. */
+  compact?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { setQuantity } = useCart();
+  const button = cn(
+    'flex items-center justify-center transition hover:bg-secondary disabled:opacity-40',
+    compact ? 'h-10 w-10 sm:h-7 sm:w-7' : 'h-9 w-9'
+  );
+  const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
+  const change = (quantity: number) => setQuantity(line.itemType, line.itemId, quantity);
+
+  return (
+    <div
+      className="inline-flex items-center rounded-sm border border-border"
+      aria-label={t('cart.quantity')}
+    >
+      <button
+        type="button"
+        aria-label={t('cart.decrease')}
+        disabled={line.quantity <= 1}
+        onClick={() => change(line.quantity - 1)}
+        className={button}
+      >
+        <Minus className={icon} />
+      </button>
+      <span className={cn('w-8 text-center text-sm', compact && 'sm:w-7 sm:text-xs')}>
+        {line.quantity}
+      </span>
+      <button
+        type="button"
+        aria-label={t('cart.increase')}
+        disabled={line.quantity >= max}
+        onClick={() => change(line.quantity + 1)}
+        className={button}
+      >
+        <Plus className={icon} />
+      </button>
+    </div>
+  );
+}
+
+/** "Checkout" — a link once the server says the cart can be ordered. */
+export function CheckoutButton({ canOrder, className }: { canOrder: boolean; className: string }) {
+  const { t } = useTranslation();
+  const base = cn(
+    'flex w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground',
+    className
+  );
+  return canOrder ? (
+    <Link to="/checkout" className={cn(base, 'transition hover:opacity-90')}>
+      {t('cart.checkout')}
+    </Link>
+  ) : (
+    <button type="button" disabled className={cn(base, 'opacity-50')}>
+      {t('cart.checkout')}
+    </button>
+  );
+}
+
+/** Where to go from an empty cart: books or keepsakes. */
+export function EmptyCartLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap justify-center gap-3">
+      <Link
+        to="/catalog"
+        onClick={onNavigate}
+        className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+      >
+        {t('cart.browse')}
+      </Link>
+      <Link
+        to="/#offer"
+        onClick={onNavigate}
+        className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+      >
+        {t('cart.browseKeepsakes')}
+      </Link>
+    </div>
+  );
+}

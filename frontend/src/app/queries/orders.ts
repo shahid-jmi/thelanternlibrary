@@ -20,6 +20,7 @@ import type {
   OrderStatusUpdate,
   PaymentUpdate,
 } from '@/app/api/types';
+import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const orderKeys = {
   all: ['orders'] as const,
@@ -29,8 +30,15 @@ export const orderKeys = {
 };
 
 export function useCreateOrder() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateOrderPayload) => createOrder(payload),
+    onSuccess: () => {
+      // The new order belongs in "My orders", and its items' stock moved.
+      void queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['books'] });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
   });
 }
 
@@ -46,7 +54,11 @@ export function useOrderQuote(items: OrderLineInput[], state?: string) {
 }
 
 export function usePublicSettings() {
-  return useQuery({ queryKey: ['settings', 'public'] as const, queryFn: getPublicSettings });
+  return useQuery({
+    queryKey: ['settings', 'public'] as const,
+    queryFn: getPublicSettings,
+    staleTime: CONTENT_STALE_TIME,
+  });
 }
 
 export function useAdminOrders(filters: OrderFilters) {

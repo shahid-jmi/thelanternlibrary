@@ -18,7 +18,6 @@ interface CustomerContextValue {
   /** True while a stored session is being checked on page load. */
   isLoading: boolean;
   login: (email: string, password: string) => Promise<Customer>;
-  /** Signs in (or up) with a Google ID token from the Google button. */
   /**
    * Google sign-in. Signs in when it can; from the sign-in page an unknown
    * account comes back as "no_account" for the customer to confirm.

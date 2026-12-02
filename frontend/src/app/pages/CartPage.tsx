@@ -1,21 +1,27 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ShoppingBag, Trash2 } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
-import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
-import { useOrderQuote, usePublicSettings } from '@/app/queries/orders';
+import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
+import { useCartQuote } from '@/app/cart/useCartQuote';
+import {
+  CartLineThumb,
+  CheckoutButton,
+  EmptyCartLinks,
+  QuantityStepper,
+} from '@/app/cart/CartLineParts';
 
 export default function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
-  const quoteQuery = useOrderQuote(cart.toOrderLines());
+  const { quoteQuery, quote, quoteLine } = useCartQuote();
   const settingsQuery = usePublicSettings();
-  const quote = cart.lines.length > 0 ? quoteQuery.data : undefined;
 
   if (cart.lines.length === 0) {
     return (
@@ -24,27 +30,11 @@ export default function CartPage() {
           <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
           <h1 className="text-3xl tracking-[0.05em]">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              to="/catalog"
-              className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-            >
-              {t('cart.browse')}
-            </Link>
-            <Link
-              to="/#offer"
-              className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
-            >
-              {t('cart.browseKeepsakes')}
-            </Link>
-          </div>
+          <EmptyCartLinks />
         </div>
       </PageFrame>
     );
   }
-
-  const quoteLine = (itemType: string, itemId: string) =>
-    quote?.lines.find((line) => line.itemType === itemType && line.itemId === itemId);
 
   return (
     <PageFrame>
@@ -65,19 +55,11 @@ export default function CartPage() {
 
             return (
               <li key={`${line.itemType}-${line.itemId}`} className="flex gap-4 p-4">
-                <div className="h-24 w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
-                  {line.coverImageUrl ? (
-                    <img src={line.coverImageUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center opacity-50">
-                      {line.itemType === 'book' ? (
-                        <BookOpen className="h-5 w-5" />
-                      ) : (
-                        <Package className="h-5 w-5" />
-                      )}
-                    </div>
-                  )}
-                </div>
+                <CartLineThumb
+                  line={line}
+                  className="h-24 w-16 bg-background"
+                  iconClassName="h-5 w-5"
+                />
 
                 <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
@@ -98,34 +80,7 @@ export default function CartPage() {
                   </div>
 
                   <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-                    <div
-                      className="inline-flex items-center rounded-sm border border-border"
-                      aria-label={t('cart.quantity')}
-                    >
-                      <button
-                        type="button"
-                        aria-label={t('cart.decrease')}
-                        disabled={line.quantity <= 1}
-                        onClick={() =>
-                          cart.setQuantity(line.itemType, line.itemId, line.quantity - 1)
-                        }
-                        className="flex h-9 w-9 items-center justify-center transition hover:bg-secondary disabled:opacity-40"
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <span className="w-8 text-center text-sm">{line.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label={t('cart.increase')}
-                        disabled={line.quantity >= maxQuantity}
-                        onClick={() =>
-                          cart.setQuantity(line.itemType, line.itemId, line.quantity + 1)
-                        }
-                        className="flex h-9 w-9 items-center justify-center transition hover:bg-secondary disabled:opacity-40"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
+                    <QuantityStepper line={line} max={maxQuantity} />
                     <p className="text-sm">{formatPrice(unitPrice * line.quantity)}</p>
                     <button
                       type="button"
@@ -151,22 +106,7 @@ export default function CartPage() {
           {quote && !quote.canOrder && (
             <p className="text-sm text-destructive">{t('cart.fixProblems')}</p>
           )}
-          {quote?.canOrder ? (
-            <Link
-              to="/checkout"
-              className="flex h-12 w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-            >
-              {t('cart.checkout')}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="flex h-12 w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground opacity-50"
-            >
-              {t('cart.checkout')}
-            </button>
-          )}
+          <CheckoutButton canOrder={Boolean(quote?.canOrder)} className="h-12" />
           <Link to="/catalog" className="block text-center text-sm opacity-75 hover:opacity-100">
             {t('cart.continueShopping')}
           </Link>

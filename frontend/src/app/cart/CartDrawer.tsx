@@ -1,12 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
-import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useOrderQuote } from '@/app/queries/orders';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
-import { MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
+import { MAX_LINE_QUANTITY, useCart, useCartDrawer } from '@/app/cart/CartContext';
+import { useCartQuote } from '@/app/cart/useCartQuote';
+import {
+  CartLineThumb,
+  CheckoutButton,
+  EmptyCartLinks,
+  QuantityStepper,
+} from '@/app/cart/CartLineParts';
 
 /**
  * Slide-out cart. Opens when something is added (or from the navbar bag) so
@@ -16,7 +22,7 @@ import { MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
 export default function CartDrawer() {
   const { t } = useTranslation();
   const cart = useCart();
-  const { drawerOpen: open, closeDrawer } = cart;
+  const { open, closeDrawer } = useCartDrawer();
   const { pathname } = useLocation();
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -27,11 +33,8 @@ export default function CartDrawer() {
     rootRef.current?.toggleAttribute('inert', !open);
   }, [open]);
 
-  // Only price the cart while the drawer is showing; shares its cache with
-  // the cart page, so opening one after the other doesn't refetch.
-  const orderLines = open ? cart.toOrderLines() : [];
-  const quoteQuery = useOrderQuote(orderLines);
-  const quote = open && cart.lines.length > 0 ? quoteQuery.data : undefined;
+  // Only price the cart while the drawer is showing.
+  const { quote, quoteLine } = useCartQuote({ enabled: open });
 
   // Close when the page changes (e.g. "View cart" or a product link).
   useEffect(() => closeDrawer(), [pathname, closeDrawer]);
@@ -52,8 +55,6 @@ export default function CartDrawer() {
     };
   }, [open, closeDrawer]);
 
-  const quoteLine = (itemType: string, itemId: string) =>
-    quote?.lines.find((line) => line.itemType === itemType && line.itemId === itemId);
   const subtotal =
     quote?.subtotal ?? cart.lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
@@ -102,22 +103,7 @@ export default function CartDrawer() {
             <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
             <p className="text-lg">{t('cart.emptyTitle')}</p>
             <p className="text-sm opacity-70">{t('cart.emptyText')}</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link
-                to="/catalog"
-                onClick={closeDrawer}
-                className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-              >
-                {t('cart.browse')}
-              </Link>
-              <Link
-                to="/#offer"
-                onClick={closeDrawer}
-                className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
-              >
-                {t('cart.browseKeepsakes')}
-              </Link>
-            </div>
+            <EmptyCartLinks onNavigate={closeDrawer} />
           </div>
         ) : (
           <>
@@ -135,23 +121,11 @@ export default function CartDrawer() {
 
                 return (
                   <li key={key} className="flex gap-3 py-4">
-                    <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-card">
-                      {line.coverImageUrl ? (
-                        <img
-                          src={line.coverImageUrl}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center opacity-50">
-                          {line.itemType === 'book' ? (
-                            <BookOpen className="h-4 w-4" />
-                          ) : (
-                            <Package className="h-4 w-4" />
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <CartLineThumb
+                      line={line}
+                      className="h-20 w-14 bg-card"
+                      iconClassName="h-4 w-4"
+                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -179,36 +153,7 @@ export default function CartDrawer() {
                         <p className="text-xs text-destructive">{priced.problem}</p>
                       )}
                       <div className="mt-auto flex items-center justify-between">
-                        <div
-                          className="inline-flex items-center rounded-sm border border-border"
-                          aria-label={t('cart.quantity')}
-                        >
-                          <button
-                            type="button"
-                            aria-label={t('cart.decrease')}
-                            disabled={line.quantity <= 1}
-                            onClick={() =>
-                              cart.setQuantity(line.itemType, line.itemId, line.quantity - 1)
-                            }
-                            className="flex h-10 w-10 items-center justify-center transition hover:bg-secondary disabled:opacity-40 sm:h-7 sm:w-7"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-8 text-center text-sm sm:w-7 sm:text-xs">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={t('cart.increase')}
-                            disabled={line.quantity >= maxQuantity}
-                            onClick={() =>
-                              cart.setQuantity(line.itemType, line.itemId, line.quantity + 1)
-                            }
-                            className="flex h-10 w-10 items-center justify-center transition hover:bg-secondary disabled:opacity-40 sm:h-7 sm:w-7"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <QuantityStepper line={line} max={maxQuantity} compact />
                         <p className="text-sm">{formatPrice(unitPrice * line.quantity)}</p>
                       </div>
                     </div>
@@ -232,22 +177,7 @@ export default function CartDrawer() {
               {quote && !quote.canOrder && (
                 <p className="text-xs text-destructive">{t('cart.fixProblems')}</p>
               )}
-              {quote?.canOrder ? (
-                <Link
-                  to="/checkout"
-                  className="flex h-11 w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-                >
-                  {t('cart.checkout')}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="flex h-11 w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground opacity-50"
-                >
-                  {t('cart.checkout')}
-                </button>
-              )}
+              <CheckoutButton canOrder={Boolean(quote?.canOrder)} className="h-11" />
               <div className="flex items-center justify-between text-sm">
                 <Link
                   to="/cart"

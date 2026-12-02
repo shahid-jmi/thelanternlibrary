@@ -235,6 +235,9 @@ export type ShippingClass = (typeof SHIPPING_CLASSES)[number];
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'untracked';
 
 export const ORDER_STATUSES = [
+  // Online orders: stock is held while the customer pays; "expired" if they never did.
+  'awaiting_payment',
+  'expired',
   'placed',
   'packed',
   'shipped',
@@ -258,6 +261,8 @@ export const ORDER_VIEWS = [
   'delivered',
   'returned',
   'cancelled',
+  'awaiting_payment',
+  'expired',
   'all',
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
@@ -369,7 +374,7 @@ export interface InternalNote {
 export interface AdminOrder {
   _id: string;
   orderNumber: string;
-  channel: 'whatsapp';
+  channel: 'whatsapp' | 'online';
   items: OrderItem[];
   itemCount: number;
   subtotal: number;
@@ -396,6 +401,14 @@ export interface AdminOrder {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: string | null;
+  gateway: {
+    provider: 'razorpay';
+    orderId: string | null;
+    paymentId: string | null;
+    amount: number;
+  } | null;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   stockPending: boolean;
   shipment: {
     courier: string | null;
@@ -512,6 +525,8 @@ export type StockReason =
   | 'tracking_started'
   | 'tracking_stopped'
   | 'order_paid'
+  | 'order_placed'
+  | 'order_expired'
   | 'order_cancelled'
   | 'payment_reverted';
 
@@ -665,6 +680,8 @@ export interface CustomerOrder {
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: string }>;
   paymentStatus: PaymentStatus;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   shipment: AdminOrder['shipment'];
   receiptAvailable: boolean;
   createdAt: string;

@@ -6,6 +6,7 @@ import {
 } from '../../common/constants/catalog.js';
 import type {
   DeliveryRegion,
+  GatewayPayment,
   InternalNote,
   OrderChannel,
   OrderItem,
@@ -59,6 +60,8 @@ export interface AdminOrderDto {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: Date | null;
+  gateway: GatewayPayment | null;
+  expiresAt: Date | null;
   stockPending: boolean;
   shipment: Shipment;
   internalNotes: InternalNote[];
@@ -216,6 +219,8 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod ?? null,
     paidAt: order.paidAt ?? null,
+    gateway: order.gateway ?? null,
+    expiresAt: order.expiresAt ?? null,
     stockPending: order.stockPending ?? false,
     shipment: order.shipment ?? EMPTY_SHIPMENT,
     internalNotes: order.internalNotes ?? [],
@@ -288,6 +293,8 @@ export interface CustomerOrderDto {
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: Date }>;
   paymentStatus: PaymentStatus;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: Date | null;
   shipment: Pick<
     Shipment,
     'courier' | 'trackingNumber' | 'trackingUrl' | 'shippedAt' | 'deliveredAt'
@@ -327,6 +334,7 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
     status: order.status,
     timeline: (order.statusHistory ?? []).map((entry) => ({ status: entry.status, at: entry.at })),
     paymentStatus: order.paymentStatus,
+    expiresAt: order.expiresAt ?? null,
     shipment: order.shipment ?? EMPTY_SHIPMENT,
     receiptAvailable: order.paymentStatus !== 'unpaid',
     createdAt: order.createdAt,

@@ -48,7 +48,8 @@ export default function AccountOrderPage() {
   const order = orderQuery.data;
   const reachedAt = (status: OrderStatus) =>
     order.timeline.filter((entry) => entry.status === status).at(-1)?.at;
-  const stoppedEarly = order.status === 'cancelled' || order.status === 'returned';
+  const stoppedEarly =
+    order.status === 'cancelled' || order.status === 'returned' || order.status === 'expired';
   const currentIndex = PROGRESS.indexOf(order.status);
 
   const getReceipt = async () => {
@@ -147,9 +148,11 @@ export default function AccountOrderPage() {
             })}
           </ol>
         )}
-        {order.paymentStatus === 'unpaid' && order.status !== 'cancelled' && (
-          <p className="mt-5 text-sm opacity-80">{t('account.awaitingPayment')}</p>
-        )}
+        {order.paymentStatus === 'unpaid' &&
+          order.status !== 'cancelled' &&
+          order.status !== 'expired' && (
+            <p className="mt-5 text-sm opacity-80">{t('account.awaitingPayment')}</p>
+          )}
         {order.shipment.courier && (
           <div className="mt-5 border-t border-border pt-4 text-sm">
             <p>

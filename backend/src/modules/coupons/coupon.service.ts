@@ -102,6 +102,12 @@ export const releaseCoupon = async (code: string): Promise<void> => {
   await Coupon.updateOne({ code, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } }).exec();
 };
 
+// Counts a use again without checking the limit: for an order that expired
+// (giving its use back) but was then paid at the discounted price.
+export const retakeCoupon = async (code: string): Promise<void> => {
+  await Coupon.updateOne({ code }, { $inc: { usedCount: 1 } }).exec();
+};
+
 // ── Admin ───────────────────────────────────────────────────────────────────
 
 const isDuplicateKey = (error: unknown): boolean =>

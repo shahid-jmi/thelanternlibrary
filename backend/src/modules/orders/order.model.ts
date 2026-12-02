@@ -11,6 +11,12 @@ import { INDIAN_STATES } from './order.constants.js';
 // Delivery progress. Payment is tracked separately (paymentStatus), so a
 // placed order can be unpaid (waiting on WhatsApp) or paid.
 export const ORDER_STATUSES = [
+  // Online checkout: the order exists and its stock is held while the
+  // customer pays. Becomes "placed" once paid, or "expired" if the payment
+  // window runs out.
+  'awaiting_payment',
+  // Never paid; the held stock went back on the shelf.
+  'expired',
   'placed',
   'packed',
   'shipped',
@@ -31,8 +37,9 @@ export const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other']
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 // Where the order came from. "whatsapp" = placed on the site, completed over
-// WhatsApp. Online checkout will add another channel later.
-export const ORDER_CHANNELS = ['whatsapp'] as const;
+// WhatsApp (stock is taken when the payment is recorded). "online" = paid on
+// the site through the payment gateway (stock is held when the order is placed).
+export const ORDER_CHANNELS = ['whatsapp', 'online'] as const;
 export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
 export const DELIVERY_REGIONS = ['local', 'domestic'] as const;
@@ -76,6 +83,28 @@ export interface Shipment {
   deliveredAt: Date | null;
 }
 
+export interface PaymentAttempt {
+  paymentId: string;
+  status: string;
+  method: string | null;
+  errorCode: string | null;
+  errorDescription: string | null;
+  at: Date;
+}
+
+// The payment gateway's side of an online order. Filled in by the payment
+// integration; null for WhatsApp orders.
+export interface GatewayPayment {
+  provider: 'razorpay';
+  // The gateway's own order id, created for this order's total.
+  orderId: string | null;
+  // The payment that settled the order.
+  paymentId: string | null;
+  // Amount in paise, as sent to the gateway.
+  amount: number;
+  attempts: PaymentAttempt[];
+}
+
 export interface Receipt {
   number: string;
   generatedAt: Date;
@@ -113,6 +142,13 @@ export interface OrderAttrs {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: Date | null;
+  gateway: GatewayPayment | null;
+  // Online orders only: when held stock is released if the order is still
+  // unpaid. null once paid, cancelled or expired.
+  expiresAt: Date | null;
+  // SHA-256 of the private link token that lets a guest view this order.
+  // The token itself is only ever shown to the customer, never stored.
+  accessTokenHash: string | null;
   // Payment was recorded but there wasn't enough stock to take for it; the
   // order sits in "needs attention" until an admin resolves it.
   stockPending: boolean;
@@ -166,6 +202,29 @@ const internalNoteSchema = new Schema<InternalNote>(
   { _id: false }
 );
 
+const paymentAttemptSchema = new Schema<PaymentAttempt>(
+  {
+    paymentId: { type: String, required: true },
+    status: { type: String, required: true },
+    method: { type: String, default: null },
+    errorCode: { type: String, default: null },
+    errorDescription: { type: String, default: null },
+    at: { type: Date, required: true },
+  },
+  { _id: false }
+);
+
+const gatewayPaymentSchema = new Schema<GatewayPayment>(
+  {
+    provider: { type: String, enum: ['razorpay'], required: true },
+    orderId: { type: String, default: null },
+    paymentId: { type: String, default: null },
+    amount: { type: Number, required: true, min: 0 },
+    attempts: { type: [paymentAttemptSchema], default: [] },
+  },
+  { _id: false }
+);
+
 const orderSchema = new Schema<OrderAttrs>(
   {
     orderNumber: { type: String, required: true, unique: true },
@@ -197,6 +256,9 @@ const orderSchema = new Schema<OrderAttrs>(
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'unpaid', required: true },
     paymentMethod: { type: String, enum: [...PAYMENT_METHODS, null], default: null },
     paidAt: { type: Date, default: null },
+    gateway: { type: gatewayPaymentSchema, default: null },
+    expiresAt: { type: Date, default: null },
+    accessTokenHash: { type: String, default: null },
     stockPending: { type: Boolean, default: false },
     shipment: {
       courier: { type: String, trim: true, default: null },
@@ -236,6 +298,16 @@ orderSchema.index({ customerPhone: 1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ couponCode: 1 }, { sparse: true });
 orderSchema.index({ 'receipt.number': 1 }, { unique: true, sparse: true });
+// The expiry job looks for unpaid online orders whose window has run out.
+orderSchema.index({ status: 1, expiresAt: 1 });
+orderSchema.index(
+  { 'gateway.orderId': 1 },
+  { unique: true, partialFilterExpression: { 'gateway.orderId': { $type: 'string' } } }
+);
+orderSchema.index(
+  { accessTokenHash: 1 },
+  { partialFilterExpression: { accessTokenHash: { $type: 'string' } } }
+);
 
 const Order = mongoose.model('Order', orderSchema);
 

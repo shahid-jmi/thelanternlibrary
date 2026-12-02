@@ -145,6 +145,9 @@ export default function OrdersPanel() {
   const rowActions = (order: AdminOrder) => {
     const paid = order.paymentStatus === 'paid';
     const open = order.status === 'placed' || order.status === 'packed';
+    // Online orders that haven't been paid yet. The admin can still record a
+    // payment that came in another way, or cancel one that's waiting.
+    const unpaidOnline = order.status === 'awaiting_payment' || order.status === 'expired';
     return (
       <div className="flex flex-wrap gap-2">
         {order.needsAttention && (
@@ -156,7 +159,7 @@ export default function OrdersPanel() {
             {t('admin.orders.resolve')}
           </Button>
         )}
-        {open && !paid && (
+        {(open || unpaidOnline) && !paid && (
           <Button size="sm" onClick={() => setAction({ kind: 'pay', order })}>
             {t('admin.orders.recordPayment')}
           </Button>
@@ -192,7 +195,7 @@ export default function OrdersPanel() {
             {t('admin.orders.receipt')}
           </Button>
         )}
-        {(open || order.status === 'returned') && (
+        {(open || order.status === 'returned' || order.status === 'awaiting_payment') && (
           <Button
             variant="destructive-outline"
             size="sm"

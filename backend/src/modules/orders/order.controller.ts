@@ -5,6 +5,7 @@ import type {
   AddOrderNoteInput,
   CreateOrderInput,
   ListAdminOrdersQuery,
+  OrderTokenQuery,
   QuoteOrderInput,
   ResolveAttentionInput,
   UpdateDeliveryChargeInput,
@@ -20,6 +21,11 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
     req.customer?.id ?? null
   );
   res.status(201).json(order);
+};
+
+export const getOrderWithToken = async (req: Request, res: Response): Promise<void> => {
+  const { token } = req.query as unknown as OrderTokenQuery;
+  res.json(await orderService.getOrderWithToken(orderId(req), token));
 };
 
 export const quoteOrder = async (req: Request, res: Response): Promise<void> => {

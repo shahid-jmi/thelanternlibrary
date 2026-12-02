@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle, PackageCheck, Search } from 'lucide-react';
+import { PackageCheck, Search, ShoppingBag } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
@@ -21,11 +21,11 @@ export default function HowToOrderSection() {
           </Step>
           <Step
             number="02"
-            icon={MessageCircle}
+            icon={ShoppingBag}
             color="green"
-            title={t('howToOrder.message.title')}
+            title={t('howToOrder.cart.title')}
           >
-            {t('howToOrder.message.body')}
+            {t('howToOrder.cart.body')}
           </Step>
           <Step number="03" icon={PackageCheck} color="amber" title={t('howToOrder.receive.title')}>
             {t('howToOrder.receive.body')}

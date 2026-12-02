@@ -77,12 +77,12 @@ export default function CategoriesPanel() {
       </p>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {categoriesQuery.isPending && <Loader label="Loading categories..." />}
+      {categoriesQuery.isPending && <Loader label={t('common.loadingCategories')} />}
 
       <Table>
         <TableHead>
           <tr>
-            <Th>Name</Th>
+            <Th>{t('admin.table.name')}</Th>
             <Th>{t('admin.form.slug')}</Th>
             <Th>{t('admin.form.tagline')}</Th>
             <Th>{t('admin.admins.status')}</Th>

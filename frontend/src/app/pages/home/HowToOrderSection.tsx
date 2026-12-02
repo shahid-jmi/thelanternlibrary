@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MessageCircle, PackageCheck, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
@@ -6,23 +7,28 @@ import { Eyebrow } from '@/app/components/ui';
 import { STEP_COLORS } from './data';
 
 export default function HowToOrderSection() {
+  const { t } = useTranslation();
+
   return (
     <section className="mx-auto max-w-5xl px-4 py-12 text-center sm:px-6 lg:px-8">
       <Reveal>
         <Eyebrow className="mb-3">vi.</Eyebrow>
-        <h2 className="mb-4 text-3xl tracking-tight">How to Order</h2>
-        <p className="mx-auto mb-12 max-w-2xl leading-8 opacity-80">
-          Ordering is simple and personal. No complicated checkouts, just direct communication.
-        </p>
+        <h2 className="mb-4 text-3xl tracking-tight">{t('howToOrder.title')}</h2>
+        <p className="mx-auto mb-12 max-w-2xl leading-8 opacity-80">{t('howToOrder.subtitle')}</p>
         <div className="grid gap-10 text-left rtl:text-right md:grid-cols-3">
-          <Step number="01" icon={Search} color="blue" title="Browse">
-            Explore the catalogue and find the books that speak to you.
+          <Step number="01" icon={Search} color="blue" title={t('howToOrder.browse.title')}>
+            {t('howToOrder.browse.body')}
           </Step>
-          <Step number="02" icon={MessageCircle} color="green" title="Message">
-            Open a book and use the WhatsApp order button to start the conversation.
+          <Step
+            number="02"
+            icon={MessageCircle}
+            color="green"
+            title={t('howToOrder.message.title')}
+          >
+            {t('howToOrder.message.body')}
           </Step>
-          <Step number="03" icon={PackageCheck} color="amber" title="Receive">
-            We confirm availability, arrange payment, and deliver with care.
+          <Step number="03" icon={PackageCheck} color="amber" title={t('howToOrder.receive.title')}>
+            {t('howToOrder.receive.body')}
           </Step>
         </div>
       </Reveal>

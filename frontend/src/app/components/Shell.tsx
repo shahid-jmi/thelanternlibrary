@@ -105,12 +105,14 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.home')}
                     </a>
+                    {/* A plain link like its neighbours; the filled pill marks the Books
+                        page only while you're on it. */}
                     <Link
-                      className={`hidden items-center rounded-full px-3 py-1 text-sm transition lg:inline-flex ${
+                      className={
                         isCatalog
-                          ? 'bg-ember text-ember-foreground'
-                          : 'bg-ember/10 text-ember hover:bg-ember/20'
-                      }`}
+                          ? 'hidden items-center rounded-full bg-ember px-3 py-1 text-sm text-ember-foreground lg:inline-flex'
+                          : `hidden lg:inline ${navLinkClass(false)}`
+                      }
                       to="/catalog"
                       aria-current={isCatalog ? 'page' : undefined}
                     >
@@ -148,6 +150,19 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </button>
                   ))}
                 </div>
+                {/* Display settings (language, theme), then account, then cart last —
+                    the far corner is where shoppers look for the cart. */}
+                <button
+                  onClick={toggleTheme}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
+                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4 text-[var(--icon-color)]" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-[var(--icon-color)]" />
+                  )}
+                </button>
                 {!isComingSoon && (
                   <Link
                     to={isSignedIn ? '/account' : '/account/login'}
@@ -179,17 +194,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                     )}
                   </button>
                 )}
-                <button
-                  onClick={toggleTheme}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
-                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-                >
-                  {theme === 'dark' ? (
-                    <Sun className="h-4 w-4 text-[var(--icon-color)]" />
-                  ) : (
-                    <Moon className="h-4 w-4 text-[var(--icon-color)]" />
-                  )}
-                </button>
                 {!isComingSoon && (
                   <button
                     onClick={() => setIsMenuOpen((open) => !open)}

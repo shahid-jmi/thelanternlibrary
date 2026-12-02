@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Menu, MessageCircle, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { useCart } from '@/app/cart/CartContext';
+import CartDrawer from '@/app/cart/CartDrawer';
 import { Logo } from '@/app/components/Logo';
 import GrainTexture from '@/app/components/GrainTexture';
 import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
+import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 
@@ -34,7 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { itemCount } = useCart();
+  const { itemCount, openDrawer } = useCart();
   const { isSignedIn } = useCustomer();
   const [activeSection, setActiveSection] = useState<HomeSection>('home');
   const isAdmin = pathname.startsWith('/admin');
@@ -112,6 +114,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.catalog')}
                     </Link>
+                    <ProductsMenu linkClass={navLinkClass} />
                     <Link
                       className={`hidden lg:inline ${navLinkClass(isAbout)}`}
                       to="/about"
@@ -156,11 +159,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                   </Link>
                 )}
                 {!isComingSoon && (
-                  <Link
-                    to="/cart"
-                    onClick={closeMenu}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      openDrawer();
+                    }}
                     className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
                     aria-label={t('cart.openCart', { count: itemCount })}
+                    aria-haspopup="dialog"
                   >
                     <ShoppingBag className="h-4 w-4 text-[var(--icon-color)]" />
                     {itemCount > 0 && (
@@ -168,7 +175,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                         {itemCount > 99 ? '99+' : itemCount}
                       </span>
                     )}
-                  </Link>
+                  </button>
                 )}
                 <button
                   onClick={toggleTheme}
@@ -212,6 +219,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   >
                     {t('nav.catalog')}
                   </Link>
+                  <MobileProductsMenu linkClass={mobileNavLinkClass} onNavigate={closeMenu} />
                   <Link
                     className={mobileNavLinkClass(isAbout)}
                     to="/about"
@@ -236,6 +244,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         {children}
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
+      {!isAdmin && !isComingSoon && <CartDrawer />}
       {!isAdmin && (
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores

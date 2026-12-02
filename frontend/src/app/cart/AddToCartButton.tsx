@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
@@ -69,8 +68,9 @@ export default function AddToCartButton({
 
   if (inCart) {
     return (
-      <Link
-        to="/cart"
+      <button
+        type="button"
+        onClick={() => cart.openDrawer()}
         className={cn(
           'inline-flex items-center justify-center gap-2 rounded-sm border border-ember text-ember transition hover:bg-ember/10',
           sizing,
@@ -79,7 +79,7 @@ export default function AddToCartButton({
       >
         <Check className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
         {t('cart.inCart')}
-      </Link>
+      </button>
     );
   }
 
@@ -87,7 +87,10 @@ export default function AddToCartButton({
   return (
     <button
       type="button"
-      onClick={() => cart.add(line)}
+      onClick={() => {
+        cart.add(line);
+        cart.openDrawer(line);
+      }}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
         sizing,

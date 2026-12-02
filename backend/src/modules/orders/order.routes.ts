@@ -9,6 +9,7 @@ import {
   createOrderBodySchema,
   listAdminOrdersQuerySchema,
   orderIdParamsSchema,
+  orderTokenQuerySchema,
   quoteOrderBodySchema,
   resolveAttentionBodySchema,
   updateDeliveryChargeBodySchema,
@@ -20,6 +21,7 @@ import {
   createOrder,
   getAdminOrder,
   getOrderViewCounts,
+  getOrderWithToken,
   getReceipt,
   listAdminOrders,
   quoteOrder,
@@ -50,6 +52,17 @@ const quoteRateLimiter = rateLimit({
   message: { message: 'Too many requests. Please try again later.' },
 });
 
+// Guests open their order from a private link; this stops anyone guessing
+// tokens at speed.
+const orderLinkRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => env.nodeEnv === 'test',
+  message: { message: 'Too many requests. Please try again later.' },
+});
+
 export const createPublicOrderRouter = (): Router => {
   const router = express.Router();
   router.post(
@@ -64,6 +77,12 @@ export const createPublicOrderRouter = (): Router => {
     quoteRateLimiter,
     validate({ body: quoteOrderBodySchema }),
     asyncHandler(quoteOrder)
+  );
+  router.get(
+    '/:id',
+    orderLinkRateLimiter,
+    validate({ params: orderIdParamsSchema, query: orderTokenQuerySchema }),
+    asyncHandler(getOrderWithToken)
   );
   return router;
 };

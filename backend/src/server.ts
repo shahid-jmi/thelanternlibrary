@@ -4,13 +4,16 @@ import createApp from './app.js';
 import env from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import logger from './common/utils/logger.js';
+import { startOrderExpiryJob } from './modules/orders/order.expiry.js';
 
 let server: Server | undefined;
+let stopOrderExpiryJob: (() => void) | undefined;
 
 const shutdown = async (signal: string): Promise<void> => {
   logger.info(`Received ${signal}. Shutting down gracefully...`);
 
   try {
+    stopOrderExpiryJob?.();
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => {
@@ -37,6 +40,7 @@ const startServer = async (): Promise<void> => {
   logger.info('Connected to MongoDB');
 
   const app = createApp();
+  stopOrderExpiryJob = startOrderExpiryJob();
 
   server = app.listen(env.port, () => {
     logger.info(`Server running on port ${env.port} (docs at /api/v1/docs)`);

@@ -122,16 +122,19 @@ export function RecordPaymentDialog({
             </option>
           ))}
         </FieldSelect>
-        <FieldInput
-          id="delivery-charge"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.orders.deliveryCharge')}
-          value={deliveryCharge}
-          onChange={setDeliveryCharge}
-          error={chargeInvalid ? t('validation.priceInvalid') : undefined}
-        />
+        {/* Online orders are charged the total shown at checkout. */}
+        {order.channel !== 'online' && (
+          <FieldInput
+            id="delivery-charge"
+            type="number"
+            min="0"
+            step="1"
+            label={t('admin.orders.deliveryCharge')}
+            value={deliveryCharge}
+            onChange={setDeliveryCharge}
+            error={chargeInvalid ? t('validation.priceInvalid') : undefined}
+          />
+        )}
       </div>
       <FieldInput
         id="payment-note"

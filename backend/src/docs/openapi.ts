@@ -7,6 +7,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../modules/books/book.constants.js';
 import {
+  ORDER_CHANNELS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
@@ -933,7 +934,8 @@ const openApiDocument = {
       },
       PublicOrder: {
         type: 'object',
-        description: 'Returned after placing an order — used to build the WhatsApp message.',
+        description:
+          'Returned after placing an order. `accessToken` is the private link token for viewing the order as a guest; it is only ever returned here.',
         properties: {
           _id: { type: 'string' },
           orderNumber: { type: 'string', example: 'LL-1001' },
@@ -946,6 +948,13 @@ const openApiDocument = {
           deliveryEstimate: { type: 'string' },
           status: { type: 'string', enum: [...ORDER_STATUSES] },
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
+          accessToken: { type: 'string' },
+          expiresAt: {
+            type: 'string',
+            format: 'date-time',
+            nullable: true,
+            description: 'Online orders: when held stock is released if still unpaid',
+          },
           createdAt: { type: 'string', format: 'date-time' },
         },
       },
@@ -954,7 +963,7 @@ const openApiDocument = {
         properties: {
           _id: { type: 'string' },
           orderNumber: { type: 'string' },
-          channel: { type: 'string', enum: ['whatsapp'] },
+          channel: { type: 'string', enum: [...ORDER_CHANNELS] },
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderItem' } },
           itemCount: { type: 'integer' },
           subtotal: { type: 'integer', minimum: 0 },
@@ -991,6 +1000,19 @@ const openApiDocument = {
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
           paymentMethod: { type: 'string', enum: [...PAYMENT_METHODS], nullable: true },
           paidAt: { type: 'string', format: 'date-time', nullable: true },
+          gateway: {
+            type: 'object',
+            nullable: true,
+            description: 'Payment gateway details (online orders only)',
+            properties: {
+              provider: { type: 'string', enum: ['razorpay'] },
+              orderId: { type: 'string', nullable: true },
+              paymentId: { type: 'string', nullable: true },
+              amount: { type: 'integer', description: 'In paise' },
+              attempts: { type: 'array', items: { type: 'object' } },
+            },
+          },
+          expiresAt: { type: 'string', format: 'date-time', nullable: true },
           stockPending: { type: 'boolean' },
           shipment: {
             type: 'object',
@@ -1236,6 +1258,7 @@ const openApiDocument = {
             },
           },
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
+          expiresAt: { type: 'string', format: 'date-time', nullable: true },
           receiptAvailable: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time' },
         },
@@ -1625,14 +1648,31 @@ const openApiDocument = {
     '/orders': {
       post: {
         tags: ['Orders'],
-        summary: 'Place an order (completed over WhatsApp)',
-        description: 'Rate limited to 10 orders per 15 minutes per connection.',
+        summary: 'Place an order',
+        description:
+          'WhatsApp orders are placed straight away. Online orders start as "awaiting_payment", hold their stock, and expire if unpaid within the payment window. Rate limited to 10 orders per 15 minutes per connection.',
         requestBody: jsonBody('OrderPayload'),
         responses: {
           201: jsonResponse('Order placed', 'PublicOrder'),
           400: errorResponse('Validation failed, or an item no longer exists / is hidden'),
           409: errorResponse('An item is out of stock or not available in that quantity'),
           429: errorResponse('Too many orders'),
+        },
+      },
+    },
+    '/orders/{id}': {
+      get: {
+        tags: ['Orders'],
+        summary: "A guest's view of their order, via the private link token",
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'token', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          200: jsonResponse('Order', 'CustomerOrder'),
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Not found (or wrong token)'),
+          429: errorResponse('Too many requests'),
         },
       },
     },

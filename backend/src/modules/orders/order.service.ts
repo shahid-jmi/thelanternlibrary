@@ -1,3 +1,4 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Types, type UpdateQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import ValidationError from '../../common/errors/ValidationError.js';
@@ -23,7 +24,15 @@ import {
   type AdminOrderDto,
   type PublicOrderDto,
 } from './order.mapper.js';
-import type { OrderAttrs, OrderItem, OrderLean, OrderStatus } from './order.model.js';
+import type {
+  OrderAttrs,
+  OrderChannel,
+  OrderItem,
+  OrderLean,
+  OrderStatus,
+  PaymentMethod,
+} from './order.model.js';
+import { UNPAID_HOLD_STATUSES } from './order.repository.js';
 import type {
   CreateOrderInput,
   ListAdminOrdersQuery,
@@ -196,7 +205,7 @@ export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> =>
 };
 
 // A code marked once-per-customer: has this account, or this phone number,
-// already used it on an order that wasn't cancelled?
+// already used it on an order that wasn't cancelled or left to expire?
 const hasCustomerUsed = async (
   code: string,
   customerId: string | null,
@@ -206,7 +215,7 @@ const hasCustomerUsed = async (
   if (customerId) who.push({ customer: new Types.ObjectId(customerId) });
   const found = await Order.exists({
     couponCode: code,
-    status: { $ne: 'cancelled' },
+    status: { $nin: ['cancelled', 'expired'] },
     $or: who,
   }).exec();
   return found !== null;
@@ -230,10 +239,26 @@ const notify = (task: Promise<void>, context: string): void => {
   task.catch((error: unknown) => logger.error({ err: error }, context));
 };
 
+// Which channel the site's checkout creates orders on. Stays "whatsapp" until
+// the payment gateway is wired in; "online" orders hold stock and expire, which
+// would strand customers who are still paying over WhatsApp.
+export const CHECKOUT_CHANNEL: OrderChannel = 'whatsapp';
+
+// How long an online order holds its stock while the customer pays.
+export const PAYMENT_WINDOW_MINUTES = 30;
+
+const hashAccessToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+// What the customer gets back right after placing an order. The access token
+// is shown only here: it is the private link to the order for guests, and only
+// its hash is stored.
+export type PlacedOrderDto = PublicOrderDto & { accessToken: string; expiresAt: Date | null };
+
 export const createOrder = async (
   payload: CreateOrderInput,
-  customerId: string | null = null
-): Promise<PublicOrderDto> => {
+  customerId: string | null = null,
+  channel: OrderChannel = CHECKOUT_CHANNEL
+): Promise<PlacedOrderDto> => {
   const quote = await buildQuote(payload.items, payload.state, payload.couponCode);
 
   const problems: ErrorDetail[] = quote.lines.flatMap((line, index) =>
@@ -279,49 +304,126 @@ export const createOrder = async (
     stockDeducted: false,
   }));
 
-  const releaseOnFailure = async (error: unknown): Promise<never> => {
+  // If the order doesn't go through after the code was redeemed, give the
+  // use back.
+  const releaseCoupon = async () => {
     if (coupon) await couponService.releaseCoupon(coupon.code).catch(() => undefined);
-    throw error;
   };
 
-  const order = await orderRepository
-    .createOrder({
-      orderNumber: await generateOrderNumber(),
-      channel: 'whatsapp',
-      items,
-      subtotal: quote.subtotal,
-      discount: quote.discount,
-      couponCode: coupon?.code ?? null,
-      deliveryCharge: quote.deliveryCharge ?? 0,
-      total: quote.total ?? quote.subtotal - quote.discount,
-      deliveryRegion: quote.deliveryRegion ?? 'domestic',
-      deliveryEstimate: quote.deliveryEstimate ?? '',
-      customer: customerId ? new Types.ObjectId(customerId) : null,
-      customerName: payload.customerName,
-      customerPhone: payload.customerPhone,
-      customerAltPhone: payload.customerAltPhone,
-      customerEmail: payload.customerEmail,
-      addressLine: payload.addressLine,
-      locality: payload.locality,
-      city: payload.city,
-      state: payload.state,
-      pincode: payload.pincode,
-      note: payload.note,
-    })
-    .catch(releaseOnFailure);
+  const ref = { _id: new Types.ObjectId(), orderNumber: await generateOrderNumber() };
+  const online = channel === 'online';
 
-  const dto = toAdminOrderDto(order);
-  notify(sendNewOrderAlert(dto), 'Failed to send new-order alert');
-  // The order came from the cart, so empty the saved one too — otherwise it
-  // would reappear when the customer signs in somewhere else.
-  // A failure here must not fail an order that has already been placed.
-  if (customerId) {
-    await clearCart(customerId).catch((error: unknown) =>
+  // Online orders take their stock now, so nobody can pay for a copy that
+  // someone else is already paying for. All or nothing: a shortage (someone
+  // bought the last copy since the quote) leaves the shelves untouched.
+  if (online) {
+    const held = await inventoryService.deductForOrder(
+      ref,
+      items.map((item) => ({
+        itemType: item.itemType,
+        item: item.item,
+        title: item.title,
+        quantity: item.quantity,
+      })),
+      null,
+      'order_placed'
+    );
+    if (!held.ok) {
+      await releaseCoupon();
+      throw new ConflictError(
+        'Some items are not available in that quantity',
+        held.shortages.map((shortage) => ({
+          path: `items.${items.findIndex((item) => item.title === shortage.title)}`,
+          msg:
+            shortage.available > 0
+              ? `Only ${shortage.available} left of ${shortage.title}`
+              : `${shortage.title} is out of stock`,
+        }))
+      );
+    }
+    held.deducted.forEach((deducted, index) => {
+      items[index]!.stockDeducted = deducted;
+    });
+  }
+
+  const accessToken = randomBytes(24).toString('base64url');
+  const expiresAt = online ? new Date(Date.now() + PAYMENT_WINDOW_MINUTES * 60 * 1000) : null;
+
+  let order: OrderLean;
+  try {
+    order = await orderRepository.createOrder(
+      {
+        _id: ref._id,
+        orderNumber: ref.orderNumber,
+        channel,
+        items,
+        subtotal: quote.subtotal,
+        discount: quote.discount,
+        couponCode: coupon?.code ?? null,
+        deliveryCharge: quote.deliveryCharge ?? 0,
+        total: quote.total ?? quote.subtotal - quote.discount,
+        deliveryRegion: quote.deliveryRegion ?? 'domestic',
+        deliveryEstimate: quote.deliveryEstimate ?? '',
+        customer: customerId ? new Types.ObjectId(customerId) : null,
+        customerName: payload.customerName,
+        customerPhone: payload.customerPhone,
+        customerAltPhone: payload.customerAltPhone,
+        customerEmail: payload.customerEmail,
+        addressLine: payload.addressLine,
+        locality: payload.locality,
+        city: payload.city,
+        state: payload.state,
+        pincode: payload.pincode,
+        note: payload.note,
+        gateway: null,
+        expiresAt,
+        accessTokenHash: hashAccessToken(accessToken),
+      },
+      online ? 'awaiting_payment' : 'placed'
+    );
+  } catch (error) {
+    // The order was never saved: put back the stock and coupon use it was holding.
+    if (online) {
+      await inventoryService.restoreForOrder(ref, items, 'order_cancelled', null);
+    }
+    await releaseCoupon();
+    throw error;
+  }
+
+  // An online order isn't real until it's paid: the shop is told, and the
+  // saved cart emptied, when the payment comes in (see markOrderPaid).
+  if (!online) await announceNewOrder(order);
+
+  return { ...toPublicOrderDto(order), accessToken, expiresAt };
+};
+
+// Tells the shop about a new order and empties the customer's saved cart —
+// otherwise it would reappear when they sign in somewhere else. Neither may
+// fail an order that has already been placed.
+const announceNewOrder = async (order: OrderLean): Promise<void> => {
+  notify(sendNewOrderAlert(toAdminOrderDto(order)), 'Failed to send new-order alert');
+  if (order.customer) {
+    await clearCart(order.customer.toString()).catch((error: unknown) =>
       logger.error({ err: error }, 'Failed to clear saved cart after order')
     );
   }
+};
 
-  return toPublicOrderDto(order);
+// ── Guest access by private link ────────────────────────────────────────────
+
+// A guest's view of their own order, via the token from the private link.
+// A wrong token looks exactly like a missing order.
+export const getOrderWithToken = async (id: string, token: string): Promise<CustomerOrderDto> => {
+  const stored = await orderRepository.findById(id);
+  const expected = stored?.accessTokenHash;
+  if (!stored || !expected) throw new NotFoundError('Order not found');
+
+  const given = Buffer.from(hashAccessToken(token), 'hex');
+  const actual = Buffer.from(expected, 'hex');
+  if (given.length !== actual.length || !timingSafeEqual(given, actual)) {
+    throw new NotFoundError('Order not found');
+  }
+  return toCustomerOrderDto(normalizeOrder(stored));
 };
 
 // ── Admin: reading ──────────────────────────────────────────────────────────
@@ -365,6 +467,9 @@ export const getAdminOrder = async (id: string): Promise<AdminOrderDto> =>
 // Which status each status may move to. Kept deliberately small: mistakes are
 // fixed by moving forward (e.g. returned → shipped again), not by undoing.
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  // Moves to "placed" only by being paid (see markOrderPaid).
+  awaiting_payment: ['cancelled'],
+  expired: [],
   placed: ['packed', 'shipped', 'cancelled'],
   packed: ['placed', 'shipped', 'cancelled'],
   shipped: ['delivered', 'returned'],
@@ -443,6 +548,7 @@ export const updateOrderStatus = async (
       set[`items.${index}.stockDeducted`] = false;
     });
     set.stockPending = false;
+    set.expiresAt = null;
     // Give the coupon use back, so the customer (or someone else, if the
     // code has a limit) can use it again.
     if (order.couponCode) {
@@ -477,6 +583,98 @@ const shortageReason = (shortages: inventoryService.StockShortage[]): string =>
     .map((s) => `${s.title} (needed ${s.requested}, had ${s.available})`)
     .join(', ')}. Restock or source the copies, then resolve.`;
 
+export interface PaymentRecord {
+  method: PaymentMethod;
+  // The line written to the order's internal notes.
+  noteText: string;
+}
+
+// Records a payment on an unpaid order and takes whatever stock it doesn't
+// already hold. Shared by the admin ("mark paid") and, later, the payment
+// gateway. Returns null if the order was changed by someone else first (it was
+// paid, cancelled or expired a moment earlier), so it is never paid twice.
+//
+// An online order moves from awaiting_payment (or expired, for a payment that
+// arrived late) to placed. An expired order gave its stock back, so it is
+// taken again here; if there isn't enough any more, the order is flagged
+// "needs attention" like any other shortage.
+export const markOrderPaid = async (
+  order: OrderLean,
+  payment: PaymentRecord,
+  actor: Actor | null
+): Promise<OrderLean | null> => {
+  const id = order._id.toString();
+  const now = new Date();
+  const becomesPlaced = UNPAID_HOLD_STATUSES.includes(order.status);
+
+  const update: UpdateQuery<OrderAttrs> = {
+    $set: {
+      paymentStatus: 'paid',
+      paymentMethod: payment.method,
+      paidAt: now,
+      expiresAt: null,
+      ...(becomesPlaced ? { status: 'placed' } : {}),
+    },
+    $push: {
+      internalNotes: { text: payment.noteText, byEmail: actor?.email ?? null, at: now },
+      ...(becomesPlaced ? { statusHistory: event('placed', actor, 'Payment received') } : {}),
+    },
+  };
+
+  // Claim the payment first so two admins (or an admin and the gateway) can't
+  // both record it and take stock twice.
+  // An online order is also matched on its status, so a payment never lands
+  // on an order the expiry job or an admin cancellation just moved on.
+  const claimed = await orderRepository.updateIf(
+    id,
+    becomesPlaced ? { paymentStatus: 'unpaid', status: order.status } : { paymentStatus: 'unpaid' },
+    update
+  );
+  if (!claimed) return null;
+
+  // Expiring gave the coupon use back; the customer paid the discounted price
+  // anyway, so count the use again (even past the limit: the sale stands).
+  if (order.status === 'expired' && order.couponCode) {
+    await couponService.retakeCoupon(order.couponCode);
+  }
+
+  // Only the lines that aren't already held. Untracked items are skipped by
+  // deductForOrder itself.
+  const pending = order.items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !item.stockDeducted);
+
+  let result: OrderLean = claimed;
+  if (pending.length > 0) {
+    const taken = await inventoryService.deductForOrder(
+      stockRef(order),
+      pending.map(({ item }) => ({
+        itemType: item.itemType,
+        item: item.item,
+        title: item.title,
+        quantity: item.quantity,
+      })),
+      actor
+    );
+    const set: Record<string, unknown> = {};
+    if (taken.ok) {
+      taken.deducted.forEach((deducted, position) => {
+        if (deducted) set[`items.${pending[position]!.index}.stockDeducted`] = true;
+      });
+    } else {
+      set.stockPending = true;
+      set.needsAttention = true;
+      set.attentionReason = shortageReason(taken.shortages);
+    }
+    if (Object.keys(set).length > 0) {
+      result = (await orderRepository.updateById(id, { $set: set })) ?? claimed;
+    }
+  }
+
+  if (becomesPlaced) await announceNewOrder(result);
+  return result;
+};
+
 export const updatePayment = async (
   id: string,
   input: UpdatePaymentInput,
@@ -508,37 +706,16 @@ export const updatePayment = async (
       ]);
     }
 
-    // Claim the payment first so two admins can't both record it (and take
-    // stock twice).
-    const claimed = await orderRepository.updateIf(
-      id,
-      { paymentStatus: 'unpaid' },
-      {
-        $set: { paymentStatus: 'paid', paymentMethod: input.method, paidAt: new Date() },
-        $push: {
-          internalNotes: {
-            text: `Payment recorded (${input.method})${input.note ? `: ${input.note}` : ''}`,
-            byEmail: actor.email,
-            at: new Date(),
-          },
-        },
-      }
-    );
-    if (!claimed) return saved(null);
-
-    const result = await inventoryService.deductForOrder(stockRef(order), stockLines(order), actor);
-    const set: Record<string, unknown> = {};
-    if (result.ok) {
-      result.deducted.forEach((deducted, index) => {
-        set[`items.${index}.stockDeducted`] = deducted;
-      });
-    } else {
-      set.stockPending = true;
-      set.needsAttention = true;
-      set.attentionReason = shortageReason(result.shortages);
-    }
     return saved(
-      Object.keys(set).length ? await orderRepository.updateById(id, { $set: set }) : claimed
+      await markOrderPaid(
+        order,
+        {
+          // The validator requires a method when marking paid.
+          method: input.method ?? 'other',
+          noteText: `Payment recorded (${input.method})${input.note ? `: ${input.note}` : ''}`,
+        },
+        actor
+      )
     );
   }
 
@@ -621,6 +798,16 @@ export const updateDeliveryCharge = async (
   actor: Actor
 ): Promise<AdminOrderDto> => {
   const order = await loadOrder(id);
+  if (order.channel === 'online') {
+    // The customer is charged the total shown at checkout; changing it here
+    // would no longer match what the payment gateway collects.
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'deliveryCharge',
+        msg: 'Online orders are charged the total shown at checkout, so the delivery charge cannot be changed',
+      },
+    ]);
+  }
   if (order.paymentStatus !== 'unpaid' || order.status === 'cancelled') {
     throw new ValidationError('Validation failed', [
       { path: 'deliveryCharge', msg: 'The delivery charge can only be changed before payment' },
@@ -706,6 +893,52 @@ export const resolveAttention = async (
     },
   };
   return saved(await orderRepository.updateIf(id, { needsAttention: true }, update));
+};
+
+// ── Payment window expiry ───────────────────────────────────────────────────
+
+// Releases the stock held by online orders whose payment window has closed,
+// and marks them expired. Each order is claimed with a guarded update, so it
+// is safe to run on several servers at once, and a payment recorded a moment
+// earlier always wins. Returns how many orders were expired.
+//
+// TODO(payments): before expiring, ask the gateway whether a payment for the
+// order was captured, and record it instead.
+export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Promise<number> => {
+  const due = await orderRepository.findExpiredHolds(now, batchSize);
+  let expired = 0;
+
+  for (const order of due) {
+    try {
+      const claimed = await orderRepository.updateIf(
+        order._id.toString(),
+        { status: 'awaiting_payment', paymentStatus: 'unpaid' },
+        {
+          $set: {
+            status: 'expired',
+            expiresAt: null,
+            ...Object.fromEntries(
+              order.items.map((_, index) => [`items.${index}.stockDeducted`, false])
+            ),
+          },
+          $push: { statusHistory: event('expired', null, 'Payment not received in time') },
+        }
+      );
+      if (!claimed) continue;
+
+      await inventoryService.restoreForOrder(
+        stockRef(order),
+        stockLines(order),
+        'order_expired',
+        null
+      );
+      if (order.couponCode) await couponService.releaseCoupon(order.couponCode);
+      expired += 1;
+    } catch (error) {
+      logger.error({ err: error, orderId: order._id }, 'Failed to expire unpaid order');
+    }
+  }
+  return expired;
 };
 
 // ── Receipts ────────────────────────────────────────────────────────────────

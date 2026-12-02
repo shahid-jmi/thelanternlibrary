@@ -12,6 +12,13 @@ export const orderIdParamsSchema = z.object({
   id: objectId('Invalid order id'),
 });
 
+// The private link token a guest uses to view their order (base64url, 32 chars).
+export const orderTokenQuerySchema = z.object({
+  token: z
+    .string({ message: 'token is required' })
+    .regex(/^[A-Za-z0-9_-]{20,100}$/, 'Invalid order link'),
+});
+
 const orderLineSchema = z.object({
   itemType: z.enum(ITEM_TYPES, { message: 'Item type must be "book" or "product"' }),
   itemId: objectId('Invalid item id'),
@@ -90,6 +97,9 @@ export const ORDER_VIEWS = [
   'cancelled',
   'attention',
   'unpaid',
+  // Online orders still waiting for payment, and those that never got it.
+  'awaiting_payment',
+  'expired',
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
 
@@ -167,6 +177,7 @@ export const resolveAttentionBodySchema = z.object({
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderBodySchema>;
+export type OrderTokenQuery = z.infer<typeof orderTokenQuerySchema>;
 export type QuoteOrderInput = z.infer<typeof quoteOrderBodySchema>;
 export type OrderLineInput = z.infer<typeof orderLineSchema>;
 export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuerySchema>;

@@ -2420,6 +2420,29 @@ const openApiDocument = {
         responses: { 200: jsonResponse('Customer', 'Customer') },
       },
     },
+    '/customer/cart': {
+      get: {
+        tags: ['Customer Account'],
+        summary: "The signed-in customer's saved cart (deleted items are left out)",
+        security: bearer,
+        responses: {
+          200: {
+            description:
+              '{ items: { itemType, itemId, quantity, title, subtitle, price, coverImageUrl }[] }',
+          },
+        },
+      },
+      put: {
+        tags: ['Customer Account'],
+        summary:
+          'Replace the saved cart. Body: { items: { itemType, itemId, quantity }[] } — up to 20 lines, quantity 1–20; an empty list clears it. Placing an order also clears it.',
+        security: bearer,
+        responses: {
+          200: { description: 'The saved cart, same shape as GET' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
     '/customer/orders': {
       get: {
         tags: ['Customer Account'],

@@ -19,6 +19,8 @@ export interface PublicProductCategoryDto {
 export interface AdminProductCategoryDto {
   _id: Types.ObjectId;
   name: LocalizedText;
+  // Short "what's in it" line (e.g. "Phone covers") — admin lists show this.
+  tagline: LocalizedText | null;
   slug: string;
   isActive: boolean;
 }
@@ -95,6 +97,7 @@ export const toAdminProductDto = (
     category: {
       _id: product.category._id,
       name: product.category.name,
+      tagline: product.category.tagline ?? null,
       slug: product.category.slug,
       isActive: product.category.isActive,
     },

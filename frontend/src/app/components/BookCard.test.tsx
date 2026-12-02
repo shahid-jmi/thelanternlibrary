@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import BookCard from '@/app/components/BookCard';
+import { CartProvider } from '@/app/cart/CartContext';
 import type { PublicBook } from '@/app/api/types';
 
 const book: PublicBook = {
@@ -27,7 +28,9 @@ function renderCard(overrides: Partial<PublicBook> = {}) {
   return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
-        <BookCard book={{ ...book, ...overrides }} />
+        <CartProvider>
+          <BookCard book={{ ...book, ...overrides }} />
+        </CartProvider>
       </MemoryRouter>
     </I18nextProvider>
   );
@@ -50,6 +53,12 @@ describe('BookCard', () => {
 
   it('shows an unavailable badge for unavailable books', () => {
     renderCard({ isAvailable: false });
-    expect(screen.getByText(/unavailable/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/unavailable/i).length).toBeGreaterThan(0);
+  });
+
+  it('has an Add to Cart button outside the book link', () => {
+    renderCard();
+    const button = screen.getByRole('button', { name: /add to cart/i });
+    expect(button.closest('a')).toBeNull();
   });
 });

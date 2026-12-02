@@ -290,3 +290,88 @@ describe('admin customers', () => {
     expect(detail.body.orders).toHaveLength(1);
   });
 });
+
+describe('saved cart', () => {
+  const cartOf = (token: string) =>
+    request(app).get('/api/v1/customer/cart').set('Authorization', `Bearer ${token}`);
+  const saveCart = (token: string, items: unknown) =>
+    request(app)
+      .put('/api/v1/customer/cart')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ items });
+
+  it('needs a signed-in customer', async () => {
+    expect((await request(app).get('/api/v1/customer/cart')).status).toBe(401);
+  });
+
+  it('starts empty, saves lines, and returns them with display details', async () => {
+    const { body } = await register();
+    expect((await cartOf(body.token)).body).toEqual({ items: [] });
+
+    const saved = await saveCart(body.token, [
+      { itemType: 'book', itemId: book._id.toString(), quantity: 2 },
+    ]);
+    expect(saved.status).toBe(200);
+
+    // A second "browser" with a fresh sign-in sees the same cart.
+    const again = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'reader-pass-1' });
+    const cart = await cartOf(again.body.token);
+    expect(cart.body.items).toEqual([
+      {
+        itemType: 'book',
+        itemId: book._id.toString(),
+        quantity: 2,
+        title: 'The Alchemist',
+        subtitle: 'Paulo Coelho',
+        price: 400,
+        coverImageUrl: 'https://covers.test.example.com/x.webp',
+      },
+    ]);
+  });
+
+  it('folds duplicate lines into the larger quantity and drops unknown items', async () => {
+    const { body } = await register();
+    const id = book._id.toString();
+    const saved = await saveCart(body.token, [
+      { itemType: 'book', itemId: id, quantity: 2 },
+      { itemType: 'book', itemId: id, quantity: 5 },
+      { itemType: 'product', itemId: '507f1f77bcf86cd799439011', quantity: 1 },
+    ]);
+    expect(saved.status).toBe(200);
+    expect(saved.body.items).toHaveLength(1);
+    expect(saved.body.items[0].quantity).toBe(5);
+  });
+
+  it('leaves out an item deleted after it was saved', async () => {
+    const { body } = await register();
+    await saveCart(body.token, [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }]);
+    await Book.deleteMany({});
+    expect((await cartOf(body.token)).body.items).toEqual([]);
+  });
+
+  it('rejects bad quantities and too many lines', async () => {
+    const { body } = await register();
+    const id = book._id.toString();
+    expect(
+      (await saveCart(body.token, [{ itemType: 'book', itemId: id, quantity: 0 }])).status
+    ).toBe(400);
+    expect(
+      (await saveCart(body.token, [{ itemType: 'book', itemId: id, quantity: 21 }])).status
+    ).toBe(400);
+    const tooMany = Array.from({ length: 21 }, (_, i) => ({
+      itemType: 'book',
+      itemId: `507f1f77bcf86cd7994390${String(i).padStart(2, '0')}`,
+      quantity: 1,
+    }));
+    expect((await saveCart(body.token, tooMany)).status).toBe(400);
+  });
+
+  it('is emptied when the customer places an order', async () => {
+    const { body } = await register();
+    await saveCart(body.token, [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }]);
+    expect((await placeOrder(body.token)).status).toBe(201);
+    expect((await cartOf(body.token)).body.items).toEqual([]);
+  });
+});

@@ -505,6 +505,18 @@ export interface CustomerAddress {
 
 export type CustomerAddressInput = Omit<CustomerAddress, '_id'>;
 
+/** A line of the signed-in customer's saved cart, with display details. */
+export interface SavedCartItem extends OrderLineInput {
+  title: string;
+  subtitle: string;
+  price: number;
+  coverImageUrl: string | null;
+}
+
+export interface SavedCart {
+  items: SavedCartItem[];
+}
+
 export interface Customer {
   _id: string;
   email: string;

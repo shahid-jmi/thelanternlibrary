@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { useCategories } from '@/app/queries/categories';
+import { categoryIcon } from '@/app/lib/categoryIcon';
 
 // Navbar mirror of the homepage "What We Offer" section: the same live,
 // admin-managed categories, each linking to its /category/:slug page.
@@ -93,16 +94,24 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
                 {categories.map((category) => {
                   const href = `/category/${category.slug}`;
                   const current = pathname === href;
+                  const Icon = categoryIcon(category.slug);
                   return (
                     <li key={category._id}>
                       <Link
                         to={href}
                         aria-current={current ? 'page' : undefined}
-                        className={`block rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
+                        className={`group/item flex items-center gap-2.5 rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
                           current ? 'bg-secondary text-ember' : ''
                         }`}
                       >
-                        {category.tagline || category.name}
+                        <Icon
+                          aria-hidden="true"
+                          strokeWidth={1.5}
+                          className={`h-4 w-4 shrink-0 transition group-hover/item:text-ember ${
+                            current ? 'text-ember' : 'text-[var(--icon-color)] opacity-80'
+                          }`}
+                        />
+                        <span>{category.tagline || category.name}</span>
                       </Link>
                     </li>
                   );
@@ -162,15 +171,17 @@ export function MobileProductsMenu({
           ) : (
             categories.map((category) => {
               const href = `/category/${category.slug}`;
+              const Icon = categoryIcon(category.slug);
               return (
                 <Link
                   key={category._id}
                   to={href}
                   onClick={onNavigate}
                   aria-current={pathname === href ? 'page' : undefined}
-                  className={linkClass(pathname === href)}
+                  className={`flex items-center gap-2.5 ${linkClass(pathname === href)}`}
                 >
-                  {category.tagline || category.name}
+                  <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                  <span>{category.tagline || category.name}</span>
                 </Link>
               );
             })

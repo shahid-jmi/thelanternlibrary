@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
@@ -38,6 +38,32 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { itemCount, openDrawer } = useCart();
+  // Bump the cart icon whenever the count goes up, so the eye goes to where
+  // the cart lives. Tracked during render (not in an effect) per React's
+  // "storing information from previous renders" pattern.
+  const [prevItemCount, setPrevItemCount] = useState(itemCount);
+  const [cartBumps, setCartBumps] = useState(0);
+  if (itemCount !== prevItemCount) {
+    setPrevItemCount(itemCount);
+    if (itemCount > prevItemCount) setCartBumps((count) => count + 1);
+  }
+
+  // Publish the sticky header's height as --header-h, so things that sit just
+  // under it (the toasts) follow the banner and nav as they change size.
+  const headerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--header-h', `${header.offsetHeight}px`);
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--header-h');
+    };
+  }, []);
   const [activeSection, setActiveSection] = useState<HomeSection>('home');
   const isAdmin = pathname.startsWith('/admin');
   const isHome = pathname === '/';
@@ -86,7 +112,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       />
       <GrainTexture />
       <div className="relative z-10">
-        <div className="sticky top-0 z-40">
+        <div ref={headerRef} className="sticky top-0 z-40">
           <OfflineBanner />
           {!isAdmin && !isComingSoon && <FreeDeliveryBanner />}
           <nav className="border-b border-border/80 bg-background/80 backdrop-blur-md">
@@ -168,9 +194,16 @@ export default function Shell({ children }: { children: ReactNode }) {
                     aria-label={t('cart.openCart', { count: itemCount })}
                     aria-haspopup="dialog"
                   >
-                    <ShoppingBag className="h-4 w-4 text-[var(--icon-color)]" />
+                    {/* Keyed on the bump count so the animation replays on every add. */}
+                    <ShoppingBag
+                      key={`icon-${cartBumps}`}
+                      className={`h-4 w-4 text-[var(--icon-color)] ${cartBumps ? 'cart-bump' : ''}`}
+                    />
                     {itemCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground">
+                      <span
+                        key={`badge-${cartBumps}`}
+                        className={`absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
+                      >
                         {itemCount > 99 ? '99+' : itemCount}
                       </span>
                     )}

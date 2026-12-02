@@ -9,6 +9,9 @@ import i18n from '@/i18n';
  * One MutationCache handler (see App.tsx) shows it, so call sites stay as
  * they are. Errors are not toasted: forms and panels already show them inline.
  */
+/** The admin toaster's id: pass as `toasterId` to show a toast there. */
+export const ADMIN_TOASTER_ID = 'admin';
+
 export type ToastMeta = string | ((variables: never) => string | null);
 
 declare module '@tanstack/react-query' {
@@ -27,7 +30,11 @@ export function toastMutationSuccess(
   if (!meta) return;
   const key =
     typeof meta === 'function' ? (meta as (v: unknown) => string | null)(variables) : meta;
-  if (key) toast.success(i18n.t(key));
+  if (!key) return;
+  // Admin results go to the larger, top-centre toaster (see AppToaster);
+  // storefront ones (account details, addresses) to the compact default.
+  const onAdmin = window.location.pathname.startsWith('/admin');
+  toast.success(i18n.t(key), onAdmin ? { toasterId: ADMIN_TOASTER_ID } : undefined);
 }
 
 export { toast };

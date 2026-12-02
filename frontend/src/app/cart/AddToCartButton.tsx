@@ -3,6 +3,7 @@ import { Check, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
 import { useCart, type CartLine } from '@/app/cart/CartContext';
+import { toast } from '@/app/lib/toast';
 
 export interface CartableItem extends Omit<CartLine, 'quantity'> {
   isAvailable: boolean;
@@ -89,7 +90,12 @@ export default function AddToCartButton({
       type="button"
       onClick={() => {
         cart.add(line);
-        cart.openDrawer(line);
+        // A toast instead of sliding the drawer open, so shoppers can keep
+        // browsing; "View cart" opens it when they want it.
+        toast.success(t('toast.addedToCart'), {
+          description: line.title,
+          action: { label: t('cart.viewCart'), onClick: () => cart.openDrawer() },
+        });
       }}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',

@@ -13,7 +13,8 @@ interface CartActions {
  */
 export function removeWithUndo(cart: CartActions, line: CartLine, title: string, t: TFunction) {
   cart.remove(line.itemType, line.itemId);
-  toast(t('toast.removedFromCart', { title }), {
+  toast(t('toast.removedFromCart'), {
+    description: title,
     action: {
       label: t('toast.undo'),
       onClick: () => cart.add(line, line.quantity),

@@ -21,6 +21,16 @@
   --accent-foreground: #2e1a08;
   --ember: #7a2418;
   --ember-foreground: #fbf3e4;
+  /* Second accent: a deep "Dal Lake" teal that complements the rust ember.
+     Used sparingly (about 10% of accents) so the page stays warm. */
+  --lake: #2f5d62;
+  --lake-foreground: #f4ead6;
+  /* Brighter saffron gold for ornaments only (dividers, quote marks, frames).
+     Too light for small text: small labels keep --accent. */
+  --gold: #b8862b;
+  /* Faint section washes that break up the parchment rhythm. */
+  --tint-lake: rgba(47, 93, 98, 0.07);
+  --tint-rose: rgba(122, 36, 24, 0.05);
   --destructive: #8b3a1f;
   --destructive-foreground: #fff5e1;
   --border: rgba(100, 65, 20, 0.38);
@@ -71,6 +81,11 @@
   --accent-foreground: #e8d5a8;
   --ember: #b5522f;
   --ember-foreground: #f9ead2;
+  --lake: #7fb3ad;
+  --lake-foreground: #2a2018;
+  --gold: #d9a441;
+  --tint-lake: rgba(127, 179, 173, 0.07);
+  --tint-rose: rgba(181, 82, 47, 0.08);
   --destructive: #d45f3f;
   --destructive-foreground: #e8d5a8;
   --border: rgba(200, 160, 80, 0.38);
@@ -116,6 +131,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-ember: var(--ember);
   --color-ember-foreground: var(--ember-foreground);
+  --color-lake: var(--lake);
+  --color-lake-foreground: var(--lake-foreground);
+  --color-gold: var(--gold);
+  --color-tint-lake: var(--tint-lake);
+  --color-tint-rose: var(--tint-rose);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);

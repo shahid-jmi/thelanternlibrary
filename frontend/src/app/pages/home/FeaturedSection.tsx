@@ -108,8 +108,10 @@ export default function FeaturedSection() {
                   onClick={() => setChosenTab(tab.id)}
                   className={`rounded-full px-4 py-1.5 text-sm transition ${
                     selected
-                      ? 'bg-ember text-ember-foreground'
-                      : 'opacity-70 hover:text-ember hover:opacity-100'
+                      ? tab.id === 'new'
+                        ? 'bg-lake text-lake-foreground'
+                        : 'bg-ember text-ember-foreground'
+                      : `opacity-70 hover:opacity-100 ${tab.id === 'new' ? 'hover:text-lake' : 'hover:text-ember'}`
                   }`}
                 >
                   {tab.label}

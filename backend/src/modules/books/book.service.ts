@@ -1,6 +1,5 @@
 import type { FilterQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import logger from '../../common/utils/logger.js';
 import * as bookRepository from './book.repository.js';
 import {
   toAdminBookDto,
@@ -9,12 +8,13 @@ import {
   type PublicBookDto,
 } from './book.mapper.js';
 import {
-  PLACEHOLDER_COVER_URL,
-  uploadCoverImageAsset,
-  deleteCoverImageAsset,
-} from '../../common/services/cover-image.service.js';
+  applyImagePlan,
+  deleteItemImagesQuietly,
+  imagesOf,
+  planImages,
+} from '../../common/services/item-images.service.js';
 import type { TranslationLanguage } from './book.constants.js';
-import type { BookAttrs, CoverImage } from './book.model.js';
+import type { BookAttrs } from './book.model.js';
 import type { ListPublicBooksQuery, UpsertBookInput } from './book.validators.js';
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
@@ -23,6 +23,8 @@ import type { Actor } from '../../common/utils/actor.js';
 interface UploadedFile {
   buffer: Buffer;
 }
+
+const IMAGE_PREFIX = 'books';
 
 const buildPublicBookQuery = ({
   genre,
@@ -94,26 +96,31 @@ const toAdminDto = async (book: Parameters<typeof toAdminBookDto>[0]): Promise<A
 
 export const createBook = async (
   payload: UpsertBookInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock = null, ...fields } = payload;
-  let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
+  const { stock = null, imageOrder, ...fields } = payload;
+  const { images, uploaded } = await applyImagePlan(
+    planImages([], files.length, imageOrder),
+    files,
+    IMAGE_PREFIX
+  );
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+  let book;
+  try {
+    book = await bookRepository.createBook({
+      ...fields,
+      lowStockThreshold: fields.lowStockThreshold ?? null,
+      shippingClass: fields.shippingClass ?? null,
+      stock: null,
+      isAvailable: fields.isAvailable ?? true,
+      isFeatured: fields.isFeatured ?? false,
+      images,
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
-
-  const book = await bookRepository.createBook({
-    ...fields,
-    lowStockThreshold: fields.lowStockThreshold ?? null,
-    shippingClass: fields.shippingClass ?? null,
-    stock: null,
-    isAvailable: fields.isAvailable ?? true,
-    isFeatured: fields.isFeatured ?? false,
-    coverImage,
-  });
 
   if (stock !== null) {
     await applyStockFromForm(
@@ -131,34 +138,39 @@ export const createBook = async (
 export const updateBook = async (
   id: string,
   payload: UpsertBookInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock, ...fields } = payload;
+  const { stock, imageOrder, ...fields } = payload;
   const existingBook = await bookRepository.findById(id);
 
   if (!existingBook) {
     throw new NotFoundError('Book not found');
   }
 
-  const updatePayload: Partial<BookAttrs> = { ...fields };
-  let previousKey: string | null = null;
+  const plan = planImages(imagesOf(existingBook), files.length, imageOrder);
+  const { images, uploaded } = await applyImagePlan(plan, files, IMAGE_PREFIX);
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingBook.coverImage?.key ?? null;
+  let updatedBook;
+  try {
+    updatedBook = await bookRepository.updateBookById(id, {
+      ...fields,
+      images,
+      $unset: { coverImage: 1 },
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
 
-  const updatedBook = await bookRepository.updateBookById(id, updatePayload);
-
   if (!updatedBook) {
+    await deleteItemImagesQuietly(uploaded);
     throw new NotFoundError('Book not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
-  }
+  // Only now that the book points at its new images is it safe to delete
+  // the ones it dropped.
+  await deleteItemImagesQuietly(plan.removed);
 
   // Stock goes through the inventory service so the change is recorded in
   // the item's stock history. Left out of the form = unchanged.
@@ -182,15 +194,7 @@ export const deleteBook = async (id: string): Promise<void> => {
     throw new NotFoundError('Book not found');
   }
 
-  const key = deletedBook.coverImage?.key;
-
-  if (key) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error({ key, err: error }, 'Failed to delete R2 cover image object for deleted book');
-    }
-  }
+  await deleteItemImagesQuietly(imagesOf(deletedBook));
 };
 
 export const updateAvailability = async (

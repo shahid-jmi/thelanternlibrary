@@ -39,7 +39,8 @@ export const createBook = async (payload: BookAttrs): Promise<BookLean> => {
 
 export const updateBookById = async (
   id: string,
-  payload: Partial<BookAttrs>
+  // $unset clears the legacy single coverImage once images are written.
+  payload: Partial<BookAttrs> & { $unset?: Record<string, 1> }
 ): Promise<BookLean | null> =>
   Book.findByIdAndUpdate(id, payload, {
     new: true,

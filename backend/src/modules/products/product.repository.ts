@@ -1,6 +1,6 @@
 import type { FilterQuery } from 'mongoose';
 import Product, { type ProductAttrs, type ProductLean } from './product.model.js';
-import type { CoverImage } from '../../common/models/coverImage.js';
+import type { ItemImage } from '../../common/models/itemImage.js';
 import type { LocalizedText } from '../../common/models/localizedText.js';
 import type { ShippingClass } from '../../common/constants/catalog.js';
 
@@ -9,7 +9,7 @@ export interface CreateProductPayload {
   description: LocalizedText;
   category: string;
   price: number;
-  coverImage: CoverImage;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stock?: number | null;
@@ -17,7 +17,10 @@ export interface CreateProductPayload {
   shippingClass?: ShippingClass | null;
 }
 
-export type UpdateProductPayload = Partial<CreateProductPayload>;
+// $unset clears the legacy single coverImage once images are written.
+export type UpdateProductPayload = Partial<CreateProductPayload> & {
+  $unset?: Record<string, 1>;
+};
 
 export const findPublicProducts = async (
   query: FilterQuery<ProductAttrs>

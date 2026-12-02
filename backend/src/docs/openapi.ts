@@ -267,6 +267,25 @@ const openApiDocument = {
         },
         required: ['url'],
       },
+      ItemCover: {
+        type: 'object',
+        description: 'First image of a book/product (or the placeholder when it has none)',
+        properties: {
+          url: { type: 'string', description: 'Large copy, 1200px wide' },
+          thumbUrl: { type: 'string', description: 'Small copy, 480px wide' },
+          key: { type: 'string', nullable: true },
+        },
+        required: ['url', 'thumbUrl'],
+      },
+      ItemImage: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', description: 'Use in imageOrder as "existing:<_id>"' },
+          url: { type: 'string', description: 'Large copy, 1200px wide' },
+          thumbUrl: { type: 'string', description: 'Small copy, 480px wide' },
+        },
+        required: ['_id', 'url', 'thumbUrl'],
+      },
       PublicBook: {
         type: 'object',
         properties: {
@@ -277,7 +296,13 @@ const openApiDocument = {
           price: { type: 'integer', minimum: 0 },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
-          coverImage: { $ref: '#/components/schemas/CoverImage' },
+          coverImage: { $ref: '#/components/schemas/ItemCover' },
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { $ref: '#/components/schemas/ItemImage' },
+            description: 'Up to 5 photos; the first is the cover',
+          },
           isAvailable: { type: 'boolean' },
           isFeatured: { type: 'boolean' },
           ...stockStatusProps,
@@ -295,7 +320,13 @@ const openApiDocument = {
           price: { type: 'integer', minimum: 0 },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
-          coverImage: { $ref: '#/components/schemas/CoverImage' },
+          coverImage: { $ref: '#/components/schemas/ItemCover' },
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { $ref: '#/components/schemas/ItemImage' },
+            description: 'Up to 5 photos; the first is the cover',
+          },
           isAvailable: { type: 'boolean' },
           isFeatured: { type: 'boolean' },
           ...adminStockProps,
@@ -595,7 +626,13 @@ const openApiDocument = {
               slug: { type: 'string' },
             },
           },
-          coverImage: { $ref: '#/components/schemas/CoverImage' },
+          coverImage: { $ref: '#/components/schemas/ItemCover' },
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { $ref: '#/components/schemas/ItemImage' },
+            description: 'Up to 5 photos; the first is the cover',
+          },
           isAvailable: { type: 'boolean' },
           isFeatured: { type: 'boolean' },
           ...stockStatusProps,
@@ -623,7 +660,13 @@ const openApiDocument = {
               isActive: { type: 'boolean' },
             },
           },
-          coverImage: { $ref: '#/components/schemas/CoverImage' },
+          coverImage: { $ref: '#/components/schemas/ItemCover' },
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { $ref: '#/components/schemas/ItemImage' },
+            description: 'Up to 5 photos; the first is the cover',
+          },
           isAvailable: { type: 'boolean' },
           isFeatured: { type: 'boolean' },
           ...adminStockProps,
@@ -647,10 +690,17 @@ const openApiDocument = {
           isAvailable: { type: 'string', enum: ['true', 'false'] },
           isFeatured: { type: 'string', enum: ['true', 'false'] },
           ...stockFormProps,
-          coverImage: {
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { type: 'string', format: 'binary' },
+            description:
+              'Up to 5 photos (JPG, PNG or WEBP, 2MB each). Each is saved as a 1200px and a 480px WebP.',
+          },
+          imageOrder: {
             type: 'string',
-            format: 'binary',
-            description: 'JPG, PNG, or WEBP up to 2MB',
+            description:
+              'JSON array setting the final order: "existing:<image _id>" keeps a current image, "new:<n>" is the n-th file in images. Leave out to keep current images and append new ones.',
           },
         },
         required: ['name', 'description', 'category', 'price'],
@@ -669,10 +719,17 @@ const openApiDocument = {
           isAvailable: { type: 'string', enum: ['true', 'false'] },
           isFeatured: { type: 'string', enum: ['true', 'false'] },
           ...stockFormProps,
-          coverImage: {
+          images: {
+            type: 'array',
+            maxItems: 5,
+            items: { type: 'string', format: 'binary' },
+            description:
+              'Up to 5 photos (JPG, PNG or WEBP, 2MB each). Each is saved as a 1200px and a 480px WebP.',
+          },
+          imageOrder: {
             type: 'string',
-            format: 'binary',
-            description: 'JPG, PNG, or WEBP up to 2MB',
+            description:
+              'JSON array setting the final order: "existing:<image _id>" keeps a current image, "new:<n>" is the n-th file in images. Leave out to keep current images and append new ones.',
           },
         },
         required: ['title', 'description', 'author', 'price', 'genre', 'language'],

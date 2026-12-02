@@ -1,4 +1,7 @@
 import type { Request, Response } from 'express';
+
+// Photos from the multipart "images" field (see uploadItemImages).
+const filesOf = (req: Request) => (req.files as Express.Multer.File[] | undefined) ?? [];
 import * as productService from './product.service.js';
 import { actorOf } from '../../common/utils/actor.js';
 import type {
@@ -29,7 +32,7 @@ export const listAdminProducts = async (req: Request, res: Response): Promise<vo
 export const createProduct = async (req: Request, res: Response): Promise<void> => {
   const product = await productService.createProduct(
     req.body as UpsertProductInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.status(201).json(product);
@@ -39,7 +42,7 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
   const product = await productService.updateProduct(
     req.params.id as string,
     req.body as UpsertProductInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.json(product);

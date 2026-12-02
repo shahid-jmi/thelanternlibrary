@@ -21,6 +21,33 @@ export interface CoverImage {
   key: string | null;
 }
 
+// Books and products hold up to this many photos (mirrors MAX_ITEM_IMAGES
+// in backend/src/common/models/itemImage.ts). The first is the cover.
+export const MAX_ITEM_IMAGES = 5;
+
+/**
+ * A book/product photo, stored in two sizes: `url` is the large copy
+ * (1200px, detail-page gallery), `thumbUrl` the small one (480px, cards,
+ * thumbnails, cart).
+ */
+export interface ItemImage {
+  _id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** The first image (or the placeholder), in both sizes. */
+export interface ItemCover extends CoverImage {
+  thumbUrl: string;
+}
+
+/** What the admin form sends: new files plus the final order. */
+export interface ImageUpload {
+  files: File[];
+  /** "existing:<image _id>" or "new:<index into files>". */
+  order: string[];
+}
+
 export interface PublicBook {
   _id: string;
   title: string;
@@ -29,7 +56,8 @@ export interface PublicBook {
   price: number;
   genre: BookGenre;
   language: BookLanguage;
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
@@ -116,7 +144,8 @@ export interface PublicProduct {
     name: string;
     slug: string;
   };
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;

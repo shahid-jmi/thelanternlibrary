@@ -6,7 +6,9 @@ import { PLACEHOLDER_COVER_URL } from '../common/services/cover-image.service.js
 const placeholderCover = { url: PLACEHOLDER_COVER_URL, key: null };
 
 // Stock fields are left to their schema defaults (untracked).
-const sampleBooks: Array<Omit<BookAttrs, 'stock' | 'lowStockThreshold' | 'shippingClass'>> = [
+const sampleBooks: Array<
+  Omit<BookAttrs, 'stock' | 'lowStockThreshold' | 'shippingClass' | 'images'>
+> = [
   {
     title: { en: 'The Alchemist', ur: 'کیمیا گر' },
     description: {

@@ -1,7 +1,7 @@
 import express, { type Router } from 'express';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
-import uploadCoverImage from '../../common/middleware/uploadCoverImage.js';
+import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   bookIdParamsSchema,
@@ -41,15 +41,15 @@ export const createAdminBookRouter = (): Router => {
   router.get('/', asyncHandler(listAdminBooks));
   router.post(
     '/',
-    uploadCoverImage,
-    parseJsonFormFields(['title', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['title', 'description', 'imageOrder']),
     validate({ body: upsertBookBodySchema }),
     asyncHandler(createBook)
   );
   router.put(
     '/:id',
-    uploadCoverImage,
-    parseJsonFormFields(['title', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['title', 'description', 'imageOrder']),
     validate({ params: bookIdParamsSchema, body: upsertBookBodySchema }),
     asyncHandler(updateBook)
   );

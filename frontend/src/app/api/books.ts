@@ -1,5 +1,5 @@
 import { api } from '@/app/api/client';
-import type { AdminBook, BookFilters, BookPayload, PublicBook } from '@/app/api/types';
+import type { ImageUpload, AdminBook, BookFilters, BookPayload, PublicBook } from '@/app/api/types';
 
 function compactParams(params: BookFilters) {
   return Object.fromEntries(
@@ -37,7 +37,7 @@ export async function getAdminBooks(): Promise<AdminBook[]> {
   return data;
 }
 
-function buildBookFormData(payload: BookPayload, coverImageFile: File | null): FormData {
+function buildBookFormData(payload: BookPayload, images: ImageUpload): FormData {
   const formData = new FormData();
   formData.append('title', JSON.stringify(payload.title));
   formData.append('description', JSON.stringify(payload.description));
@@ -53,31 +53,27 @@ function buildBookFormData(payload: BookPayload, coverImageFile: File | null): F
     payload.lowStockThreshold === null ? '' : String(payload.lowStockThreshold)
   );
   formData.append('shippingClass', payload.shippingClass ?? '');
-  if (coverImageFile) {
-    formData.append('coverImage', coverImageFile);
+  // Always sent, so removing or reordering photos is saved too.
+  formData.append('imageOrder', JSON.stringify(images.order));
+  for (const file of images.files) {
+    formData.append('images', file);
   }
   return formData;
 }
 
-export async function createBook(
-  payload: BookPayload,
-  coverImageFile: File | null
-): Promise<AdminBook> {
-  const { data } = await api.post<AdminBook>(
-    '/admin/books',
-    buildBookFormData(payload, coverImageFile)
-  );
+export async function createBook(payload: BookPayload, images: ImageUpload): Promise<AdminBook> {
+  const { data } = await api.post<AdminBook>('/admin/books', buildBookFormData(payload, images));
   return data;
 }
 
 export async function updateBook(
   id: string,
   payload: BookPayload,
-  coverImageFile: File | null
+  images: ImageUpload
 ): Promise<AdminBook> {
   const { data } = await api.put<AdminBook>(
     `/admin/books/${id}`,
-    buildBookFormData(payload, coverImageFile)
+    buildBookFormData(payload, images)
   );
   return data;
 }

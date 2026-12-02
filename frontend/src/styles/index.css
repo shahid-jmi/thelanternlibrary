@@ -375,3 +375,18 @@ input:-webkit-autofill:active {
     opacity: 0.6;
   }
 }
+
+/* Cart drawer: briefly warms the line that was just added. */
+@keyframes cart-flash {
+  from {
+    background-color: color-mix(in oklab, var(--ember) 18%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[cart-flash_1\.2s_ease-out\] {
+    animation: none;
+  }
+}

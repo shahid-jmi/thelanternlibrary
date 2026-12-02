@@ -18,7 +18,11 @@ export default function ProductCard({
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3">
+    <div
+      className={`flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md transition sm:p-3 ${
+        product.isAvailable ? '' : 'opacity-60 grayscale'
+      }`}
+    >
       <div className={`relative ${aspect} overflow-hidden rounded-sm bg-background`}>
         {product.coverImage?.url ? (
           <img
@@ -33,9 +37,7 @@ export default function ProductCard({
           </div>
         )}
         {!product.isAvailable && (
-          <span className="absolute left-1.5 top-1.5 rounded-sm bg-destructive px-1.5 py-0.5 text-[9px] sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
-            {t('admin.dashboard.unavailable')}
-          </span>
+          <span className="sr-only">{t('admin.dashboard.unavailable')}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col items-start px-0.5 pb-0.5 pt-3 sm:px-1 sm:pb-1 sm:pt-4">

@@ -50,6 +50,7 @@ interface SaveProductInput {
 export function useSaveProduct() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: (v: { id?: string }) => (v.id ? 'toast.productUpdated' : 'toast.productAdded') },
     mutationFn: ({ id, payload, images }: SaveProductInput) =>
       id ? updateProduct(id, payload, images) : createProduct(payload, images),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
@@ -59,6 +60,7 @@ export function useSaveProduct() {
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.productDeleted' },
     mutationFn: deleteProduct,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
   });
@@ -67,6 +69,10 @@ export function useDeleteProduct() {
 export function useToggleProductAvailability() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isAvailable: boolean }) =>
+        v.isAvailable ? 'toast.markedAvailable' : 'toast.markedUnavailable',
+    },
     mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
       toggleProductAvailability(id, isAvailable),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),
@@ -76,6 +82,10 @@ export function useToggleProductAvailability() {
 export function useToggleProductFeatured() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isFeatured: boolean }) =>
+        v.isFeatured ? 'toast.featuredOn' : 'toast.featuredOff',
+    },
     mutationFn: ({ id, isFeatured }: { id: string; isFeatured: boolean }) =>
       toggleProductFeatured(id, isFeatured),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.all }),

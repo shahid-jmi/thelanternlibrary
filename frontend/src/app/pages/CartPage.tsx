@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { useOrderQuote, usePublicSettings } from '@/app/queries/orders';
@@ -128,7 +129,7 @@ export default function CartPage() {
                     <p className="text-sm">{formatPrice(unitPrice * line.quantity)}</p>
                     <button
                       type="button"
-                      onClick={() => cart.remove(line.itemType, line.itemId)}
+                      onClick={() => removeWithUndo(cart, line, title, t)}
                       className="inline-flex items-center gap-1 text-xs text-destructive opacity-80 transition hover:opacity-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

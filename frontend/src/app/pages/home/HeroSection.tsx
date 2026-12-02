@@ -44,13 +44,19 @@ export default function HeroSection() {
               {t('hero.browse')}
             </Link>
             <a
-              href="#contact"
-              className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+              href="#offer"
+              className="rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
             >
-              <MessageCircle className="h-4 w-4" />
-              {t('hero.orderDirectly')}
+              {t('hero.browseKeepsakes')}
             </a>
           </div>
+          <a
+            href="#contact"
+            className="mt-5 inline-flex items-center gap-2 text-xs uppercase tracking-label opacity-70 transition hover:text-ember hover:opacity-100"
+          >
+            <MessageCircle className="h-4 w-4" />
+            {t('hero.orderDirectly')}
+          </a>
           <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 text-xs uppercase tracking-label opacity-70 lg:justify-start">
             <span className="inline-flex items-center gap-2">
               <Truck className="h-4 w-4 text-accent" strokeWidth={1.5} />

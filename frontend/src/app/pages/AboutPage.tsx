@@ -221,6 +221,12 @@ function Closing() {
           >
             {t('aboutPage.closing.browse')}
           </Link>
+          <Link
+            to="/#offer"
+            className="rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+          >
+            {t('aboutPage.closing.browseKeepsakes')}
+          </Link>
           <a
             href={WHATSAPP_URL}
             target="_blank"

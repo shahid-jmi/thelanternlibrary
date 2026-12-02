@@ -23,12 +23,20 @@ export default function CartPage() {
           <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
           <h1 className="text-3xl tracking-[0.05em]">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
-          <Link
-            to="/catalog"
-            className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-          >
-            {t('cart.browse')}
-          </Link>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              to="/catalog"
+              className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+            >
+              {t('cart.browse')}
+            </Link>
+            <Link
+              to="/#offer"
+              className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+            >
+              {t('cart.browseKeepsakes')}
+            </Link>
+          </div>
         </div>
       </PageFrame>
     );

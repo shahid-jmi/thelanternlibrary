@@ -101,12 +101,22 @@ export default function CartDrawer() {
             <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
             <p className="text-lg">{t('cart.emptyTitle')}</p>
             <p className="text-sm opacity-70">{t('cart.emptyText')}</p>
-            <Link
-              to="/catalog"
-              className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-            >
-              {t('cart.browse')}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                to="/catalog"
+                onClick={closeDrawer}
+                className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+              >
+                {t('cart.browse')}
+              </Link>
+              <Link
+                to="/#offer"
+                onClick={closeDrawer}
+                className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+              >
+                {t('cart.browseKeepsakes')}
+              </Link>
+            </div>
           </div>
         ) : (
           <>

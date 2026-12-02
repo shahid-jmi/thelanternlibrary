@@ -16,7 +16,7 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12 pb-20 sm:px-6 lg:px-8"
+      className="mx-auto max-w-6xl scroll-mt-32 px-4 py-12 pb-20 sm:px-6 lg:px-8"
     >
       <Reveal>
         <div className="mb-12 text-center">

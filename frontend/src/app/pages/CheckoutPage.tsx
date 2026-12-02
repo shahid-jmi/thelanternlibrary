@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CheckCircle2, ExternalLink } from 'lucide-react';
 import type { PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useOrderQuote, usePublicSettings } from '@/app/queries/orders';
+import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import { scrollIntoViewCentered } from '@/app/lib/scroll';
 import { WHATSAPP_NUMBER } from '@/app/lib/site';
@@ -13,13 +13,14 @@ import StatusMessage from '@/app/components/StatusMessage';
 import { useCart } from '@/app/cart/CartContext';
 import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
+import { useCartQuote } from '@/app/cart/useCartQuote';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const [state, setState] = useState('');
   const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string } | null>(null);
-  const quoteQuery = useOrderQuote(cart.toOrderLines(), state || undefined);
+  const { quoteQuery, quote } = useCartQuote({ state: state || undefined });
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);
 
@@ -87,8 +88,6 @@ export default function CheckoutPage() {
       </PageFrame>
     );
   }
-
-  const quote = quoteQuery.data;
 
   return (
     <PageFrame>

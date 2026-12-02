@@ -7,6 +7,7 @@ import {
   updateGalleryPhoto,
 } from '@/app/api/gallery';
 import type { GalleryPhotoPayload } from '@/app/api/types';
+import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const galleryKeys = {
   all: ['gallery'] as const,
@@ -18,6 +19,7 @@ export function useGalleryPhotos(lang: string) {
   return useQuery({
     queryKey: galleryKeys.public(lang),
     queryFn: () => getGalleryPhotos(lang),
+    staleTime: CONTENT_STALE_TIME,
   });
 }
 

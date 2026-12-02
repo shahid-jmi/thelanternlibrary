@@ -26,7 +26,7 @@ describe('CartContext', () => {
     expect(result.current.lines).toHaveLength(2);
     expect(result.current.lines[0]?.quantity).toBe(3);
     expect(result.current.itemCount).toBe(4);
-    expect(result.current.toOrderLines()).toEqual([
+    expect(result.current.orderLines).toEqual([
       { itemType: 'book', itemId: 'b1', quantity: 3 },
       { itemType: 'product', itemId: 'p1', quantity: 1 },
     ]);

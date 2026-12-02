@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronRight,
@@ -193,6 +193,8 @@ function OrdersTab() {
   const ordersQuery = useQuery({
     queryKey: customerKeys.orders(page),
     queryFn: () => getMyOrders(page),
+    // Keep the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
   });
 
   if (ordersQuery.isPending) return <Loader />;

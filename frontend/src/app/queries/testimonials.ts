@@ -7,6 +7,7 @@ import {
   updateTestimonial,
 } from '@/app/api/testimonials';
 import type { TestimonialPayload } from '@/app/api/types';
+import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const testimonialKeys = {
   all: ['testimonials'] as const,
@@ -18,6 +19,7 @@ export function useTestimonials(lang: string) {
   return useQuery({
     queryKey: testimonialKeys.public(lang),
     queryFn: () => getTestimonials(lang),
+    staleTime: CONTENT_STALE_TIME,
   });
 }
 

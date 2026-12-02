@@ -679,3 +679,61 @@ export interface TestimonialPayload {
   city?: LocalizedText;
   isPublished: boolean;
 }
+
+// ── Chai Khana gatherings ──
+
+// Mirrors GATHERING_MAX_SEATS_PER_REGISTRATION on the backend.
+export const GATHERING_MAX_SEATS_PER_REGISTRATION = 4;
+
+export interface PublicGathering {
+  _id: string;
+  title: string;
+  description: string | null;
+  venue: string;
+  startsAt: string;
+  capacity: number | null;
+  /** null when there is no seat limit. */
+  seatsLeft: number | null;
+  registrationOpen: boolean;
+}
+
+export interface AdminGathering {
+  _id: string;
+  title: LocalizedText;
+  description: LocalizedText | null;
+  venue: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+  registrationCount: number;
+  seatsTaken: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GatheringPayload {
+  title: LocalizedText;
+  venue: LocalizedText;
+  description?: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+}
+
+export interface GatheringRegistrationPayload {
+  name: string;
+  phone: string;
+  email?: string;
+  seats: number;
+  note?: string;
+}
+
+export interface AdminGatheringRegistration {
+  _id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  seats: number;
+  note: string | null;
+  createdAt: string;
+}

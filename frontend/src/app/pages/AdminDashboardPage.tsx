@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
+  CalendarHeart,
   Boxes,
   ClipboardList,
   Images,
@@ -24,6 +25,7 @@ import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
 import OrdersPanel from '@/app/components/admin/OrdersPanel';
 import GalleryPanel from '@/app/components/admin/GalleryPanel';
 import TestimonialsPanel from '@/app/components/admin/TestimonialsPanel';
+import GatheringsPanel from '@/app/components/admin/GatheringsPanel';
 import DashboardStats from '@/app/components/admin/DashboardStats';
 import StockPanel from '@/app/components/admin/StockPanel';
 import CustomersPanel from '@/app/components/admin/CustomersPanel';
@@ -38,6 +40,7 @@ const DASHBOARD_TABS = [
   'customers',
   'gallery',
   'testimonials',
+  'gatherings',
   'settings',
 ] as const;
 type DashboardTab = (typeof DASHBOARD_TABS)[number];
@@ -54,6 +57,7 @@ const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   customers: UserRound,
   gallery: Images,
   testimonials: MessageSquareQuote,
+  gatherings: CalendarHeart,
   settings: Settings,
 };
 
@@ -61,7 +65,7 @@ const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
 const NAV_GROUPS: { labelKey: string; tabs: DashboardTab[] }[] = [
   { labelKey: 'admin.nav.group.sales', tabs: ['orders', 'customers'] },
   { labelKey: 'admin.nav.group.catalog', tabs: ['books', 'products', 'categories', 'stock'] },
-  { labelKey: 'admin.nav.group.content', tabs: ['testimonials', 'gallery'] },
+  { labelKey: 'admin.nav.group.content', tabs: ['gatherings', 'testimonials', 'gallery'] },
   { labelKey: 'admin.nav.group.store', tabs: ['settings'] },
 ];
 
@@ -74,6 +78,7 @@ const PANELS: Record<DashboardTab, () => ReactNode> = {
   customers: () => <CustomersPanel />,
   gallery: () => <GalleryPanel />,
   testimonials: () => <TestimonialsPanel />,
+  gatherings: () => <GatheringsPanel />,
   settings: () => <SettingsPanel />,
 };
 

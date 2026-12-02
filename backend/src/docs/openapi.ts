@@ -24,6 +24,10 @@ import {
   TESTIMONIAL_QUOTE_MAX_LENGTH,
   TESTIMONIALS_PUBLIC_LIMIT,
 } from '../modules/testimonials/testimonial.constants.js';
+import {
+  GATHERING_MAX_CAPACITY,
+  GATHERING_MAX_SEATS_PER_REGISTRATION,
+} from '../modules/gatherings/gathering.constants.js';
 
 const errorResponse = (description: string) => ({
   description,
@@ -83,6 +87,11 @@ const boundedLocalizedTextSchema = (max: number) => ({
   },
   required: ['en'],
 });
+
+const gatheringIdParam = {
+  ...bookIdParam,
+  description: 'MongoDB ObjectId of the gathering',
+};
 
 const orderIdParam = {
   ...bookIdParam,
@@ -184,6 +193,7 @@ const openApiDocument = {
     { name: 'Instagram', description: "Recent posts from the shop's Instagram account" },
     { name: 'Gallery', description: 'Event photos shown on the About page' },
     { name: 'Testimonials', description: 'Published reader notes shown on the homepage' },
+    { name: 'Gatherings', description: 'The live Chai Khana gathering and guest registration' },
     { name: 'Auth', description: 'Admin authentication' },
     { name: 'Admin Books', description: 'Book management (admin token required)' },
     { name: 'Admin Products', description: 'Product management (admin token required)' },
@@ -210,6 +220,10 @@ const openApiDocument = {
     },
     { name: 'Admin Customers', description: 'Read-only customer list for the shop' },
     { name: 'Admin Gallery', description: 'About-page event photos (admin token required)' },
+    {
+      name: 'Admin Gatherings',
+      description: 'Chai Khana gatherings and their guest lists (admin token required)',
+    },
     {
       name: 'Admin Testimonials',
       description: 'Reader notes for the homepage, published or draft (admin token required)',
@@ -350,6 +364,82 @@ const openApiDocument = {
               'Longer copy for the category detail page, localized to the requested lang',
           },
           coverImage: { $ref: '#/components/schemas/CoverImage' },
+        },
+      },
+      PublicGathering: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string', nullable: true },
+          venue: { type: 'string' },
+          startsAt: { type: 'string', format: 'date-time' },
+          capacity: { type: 'integer', nullable: true },
+          seatsLeft: { type: 'integer', nullable: true, description: 'null = no seat limit' },
+          registrationOpen: { type: 'boolean' },
+        },
+      },
+      AdminGathering: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          title: { $ref: '#/components/schemas/LocalizedText' },
+          description: {
+            allOf: [{ $ref: '#/components/schemas/LocalizedText' }],
+            nullable: true,
+          },
+          venue: { $ref: '#/components/schemas/LocalizedText' },
+          startsAt: { type: 'string', format: 'date-time' },
+          capacity: { type: 'integer', nullable: true },
+          isLive: { type: 'boolean' },
+          registrationCount: { type: 'integer' },
+          seatsTaken: { type: 'integer' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      GatheringPayload: {
+        type: 'object',
+        properties: {
+          title: { $ref: '#/components/schemas/LocalizedText' },
+          venue: { $ref: '#/components/schemas/LocalizedText' },
+          description: { $ref: '#/components/schemas/LocalizedText' },
+          startsAt: { type: 'string', format: 'date-time' },
+          capacity: {
+            type: 'integer',
+            minimum: 1,
+            maximum: GATHERING_MAX_CAPACITY,
+            nullable: true,
+            description: 'Total seats; null = no limit',
+          },
+          isLive: {
+            type: 'boolean',
+            description: 'Making one gathering live takes any other offline',
+          },
+        },
+        required: ['title', 'venue', 'startsAt', 'capacity', 'isLive'],
+      },
+      GatheringRegistrationPayload: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', maxLength: 80 },
+          phone: { type: 'string', description: '7–15 digits; spaces, dashes and + allowed' },
+          email: { type: 'string', format: 'email' },
+          seats: { type: 'integer', minimum: 1, maximum: GATHERING_MAX_SEATS_PER_REGISTRATION },
+          note: { type: 'string', maxLength: 300 },
+        },
+        required: ['name', 'phone', 'seats'],
+      },
+      AdminGatheringRegistration: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          name: { type: 'string' },
+          phone: { type: 'string' },
+          email: { type: 'string', nullable: true },
+          seats: { type: 'integer' },
+          note: { type: 'string', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
         },
       },
       PublicTestimonial: {
@@ -1199,6 +1289,56 @@ const openApiDocument = {
         },
       },
     },
+    '/gatherings/live': {
+      get: {
+        tags: ['Gatherings'],
+        summary: 'The gathering currently live on the homepage, or null',
+        parameters: [langQueryParam],
+        responses: {
+          200: {
+            description: 'The live gathering, or null when none is live',
+            content: {
+              'application/json': {
+                schema: {
+                  allOf: [{ $ref: '#/components/schemas/PublicGathering' }],
+                  nullable: true,
+                },
+              },
+            },
+          },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/gatherings/{id}/registrations': {
+      post: {
+        tags: ['Gatherings'],
+        summary: 'Register (RSVP) for the live gathering — rate limited',
+        parameters: [gatheringIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/GatheringRegistrationPayload' },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Registered',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { seats: { type: 'integer' } } },
+              },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Gathering not live'),
+          409: errorResponse('Full, closed, or phone number already registered'),
+          429: errorResponse('Too many registrations'),
+        },
+      },
+    },
     '/testimonials': {
       get: {
         tags: ['Testimonials'],
@@ -1886,6 +2026,169 @@ const openApiDocument = {
           },
           401: errorResponse('Missing or invalid token'),
           404: errorResponse('Photo not found'),
+        },
+      },
+    },
+    '/admin/gatherings': {
+      get: {
+        tags: ['Admin Gatherings'],
+        summary: 'List gatherings with registration totals, newest date first',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'All gatherings',
+            content: {
+              'application/json': {
+                schema: { type: 'array', items: { $ref: '#/components/schemas/AdminGathering' } },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+      post: {
+        tags: ['Admin Gatherings'],
+        summary: 'Create a gathering',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/GatheringPayload' } },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Created gathering',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminGathering' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+    },
+    '/admin/gatherings/{id}': {
+      put: {
+        tags: ['Admin Gatherings'],
+        summary: 'Update a gathering',
+        security: [{ bearerAuth: [] }],
+        parameters: [gatheringIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/GatheringPayload' } },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Updated gathering',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminGathering' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Gathering not found'),
+        },
+      },
+      delete: {
+        tags: ['Admin Gatherings'],
+        summary: 'Delete a gathering and its registrations',
+        security: [{ bearerAuth: [] }],
+        parameters: [gatheringIdParam],
+        responses: {
+          200: {
+            description: 'Deletion confirmation',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { message: { type: 'string' } } },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Gathering not found'),
+        },
+      },
+    },
+    '/admin/gatherings/{id}/live': {
+      patch: {
+        tags: ['Admin Gatherings'],
+        summary: 'Put a gathering live (others go offline) or take it offline',
+        security: [{ bearerAuth: [] }],
+        parameters: [gatheringIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { isLive: { type: 'boolean' } },
+                required: ['isLive'],
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Updated gathering',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminGathering' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Gathering not found'),
+        },
+      },
+    },
+    '/admin/gatherings/{id}/registrations': {
+      get: {
+        tags: ['Admin Gatherings'],
+        summary: 'Guest list for a gathering, newest first',
+        security: [{ bearerAuth: [] }],
+        parameters: [gatheringIdParam],
+        responses: {
+          200: {
+            description: 'Registrations',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/AdminGatheringRegistration' },
+                },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Gathering not found'),
+        },
+      },
+    },
+    '/admin/gatherings/{id}/registrations/{registrationId}': {
+      delete: {
+        tags: ['Admin Gatherings'],
+        summary: 'Remove a guest (e.g. a cancellation)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          gatheringIdParam,
+          {
+            ...bookIdParam,
+            name: 'registrationId',
+            description: 'MongoDB ObjectId of the registration',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Deletion confirmation',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { message: { type: 'string' } } },
+              },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          404: errorResponse('Registration not found'),
         },
       },
     },

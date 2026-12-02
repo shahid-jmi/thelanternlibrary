@@ -4,7 +4,10 @@ import i18n from '@/i18n';
 import PageFrame from '@/app/components/PageFrame';
 import { Button } from '@/app/components/ui';
 
-export default class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+export default class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
   state = { hasError: false };
 
   static getDerivedStateFromError() {

@@ -1,3 +1,5 @@
+import { SelectControl, fieldClass } from '@/app/components/FormField';
+
 export function FilterSelect({
   label,
   allLabel,
@@ -15,11 +17,11 @@ export function FilterSelect({
   formatLabel?: (item: string) => string;
 }) {
   return (
-    <select
+    <SelectControl
       value={value}
       aria-label={label}
       onChange={(event) => onChange(event.target.value)}
-      className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+      className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
     >
       <option value="">{allLabel}</option>
       {values.map((item) => (
@@ -27,6 +29,6 @@ export function FilterSelect({
           {formatLabel(item)}
         </option>
       ))}
-    </select>
+    </SelectControl>
   );
 }

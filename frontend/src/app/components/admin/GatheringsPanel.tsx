@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarPlus, Edit, Radio, Trash2, Users } from 'lucide-react';
+import { CalendarPlus, Radio, Trash2, Users } from 'lucide-react';
 import type { AdminGathering } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -14,7 +14,7 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { formatEventDate } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
-import { Button } from '@/app/components/ui';
+import { Button, EditLink } from '@/app/components/ui';
 
 /**
  * Chai Khana gatherings. One can be live at a time: it replaces the homepage
@@ -147,13 +147,7 @@ export default function GatheringsPanel() {
                     <Users className="h-4 w-4" />
                     {t('admin.gatherings.guestList')}
                   </Link>
-                  <Link
-                    to={`/admin/gatherings/${item._id}/edit`}
-                    className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                  >
-                    <Edit className="h-4 w-4" />
-                    {t('admin.dashboard.edit')}
-                  </Link>
+                  <EditLink to={`/admin/gatherings/${item._id}/edit`} />
                   <Button variant="destructive-outline" size="sm" onClick={() => remove(item)}>
                     <Trash2 className="h-4 w-4" />
                     {t('admin.dashboard.delete')}

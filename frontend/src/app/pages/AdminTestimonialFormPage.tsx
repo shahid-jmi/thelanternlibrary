@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { Eye, MessageSquareQuote, UserRound } from 'lucide-react';
 import { TESTIMONIAL_QUOTE_MAX_LENGTH, type TestimonialPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminTestimonials, useSaveTestimonial } from '@/app/queries/testimonials';
 import { validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
@@ -57,19 +58,15 @@ export default function AdminTestimonialFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to={BACK_TO}
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-3 text-3xl tracking-[0.05em]">
-        {testimonial ? t('admin.testimonials.editHeading') : t('admin.testimonials.addHeading')}
-      </h1>
-      <p className="mb-8 max-w-2xl text-sm italic opacity-70">
-        {t('admin.testimonials.consentHint')}
-      </p>
+      <AdminFormHeader
+        backTo={BACK_TO}
+        icon={MessageSquareQuote}
+        tone="gold"
+        title={
+          testimonial ? t('admin.testimonials.editHeading') : t('admin.testimonials.addHeading')
+        }
+        intro={t('admin.testimonials.consentHint')}
+      />
       <TestimonialForm
         key={testimonial?._id ?? 'new'}
         initial={{
@@ -144,8 +141,12 @@ function TestimonialForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={MessageSquareQuote}
+        title={t('admin.form.section.quote')}
+        description={t('admin.form.section.quoteHint')}
+      >
         <FieldTextArea
           id="testimonial-quote-en"
           label={t('admin.testimonials.quoteEn')}
@@ -168,6 +169,12 @@ function TestimonialForm({
           value={quoteUr}
           onChange={setQuoteUr}
         />
+      </FormSection>
+      <FormSection
+        icon={UserRound}
+        title={t('admin.form.section.author')}
+        description={t('admin.form.section.authorHint')}
+      >
         <FieldInput
           id="testimonial-name-en"
           label={t('admin.testimonials.nameEn')}
@@ -202,24 +209,29 @@ function TestimonialForm({
           value={cityUr}
           onChange={setCityUr}
         />
-      </div>
-      <div className="mt-2">
-        <Toggle
-          id="testimonial-published"
-          checked={isPublished}
-          onChange={setIsPublished}
-          label={t('admin.testimonials.publishToggle')}
-        />
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-6 flex gap-3">
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.testimonialVisibilityHint')}
+      >
+        <div className="md:col-span-2">
+          <Toggle
+            id="testimonial-published"
+            checked={isPublished}
+            onChange={setIsPublished}
+            label={t('admin.testimonials.publishToggle')}
+          />
+        </div>
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.testimonials.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

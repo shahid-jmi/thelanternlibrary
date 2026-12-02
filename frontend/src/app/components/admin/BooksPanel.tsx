@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminBook } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -17,7 +17,6 @@ import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import {
-  Badge,
   Button,
   EmptyTableRow,
   Table,
@@ -25,6 +24,9 @@ import {
   TableRow,
   Td,
   Th,
+  EditLink,
+  ItemThumb,
+  StatusToggle,
 } from '@/app/components/ui';
 
 export default function BooksPanel() {
@@ -117,39 +119,32 @@ export default function BooksPanel() {
           )}
           {filteredBooks.map((book) => (
             <TableRow key={book._id}>
-              <Td>{book.title.en}</Td>
+              <Td>
+                <div className="flex items-center gap-3">
+                  <ItemThumb src={book.coverImage?.thumbUrl} icon={BookOpen} />
+                  <span className="font-medium leading-snug">{book.title.en}</span>
+                </div>
+              </Td>
               <Td>{book.author}</Td>
-              <Td>{formatPrice(book.price)}</Td>
+              <Td className="tabular-nums">{formatPrice(book.price)}</Td>
               <Td>{t(`genre.${book.genre}`)}</Td>
               <Td>
-                <button onClick={() => flipAvailability(book)}>
-                  <Badge active={book.isAvailable} className="inline-flex items-center gap-2">
-                    {book.isAvailable && <Check className="h-3.5 w-3.5" />}
-                    {book.isAvailable
-                      ? t('admin.dashboard.available')
-                      : t('admin.dashboard.unavailable')}
-                  </Badge>
-                </button>
+                <StatusToggle on={book.isAvailable} onClick={() => flipAvailability(book)}>
+                  {book.isAvailable
+                    ? t('admin.dashboard.available')
+                    : t('admin.dashboard.unavailable')}
+                </StatusToggle>
               </Td>
               <Td>
-                <button onClick={() => flipFeatured(book)}>
-                  <Badge active={book.isFeatured} className="inline-flex items-center gap-2">
-                    {book.isFeatured && <Check className="h-3.5 w-3.5" />}
-                    {book.isFeatured
-                      ? t('admin.dashboard.featured')
-                      : t('admin.dashboard.notFeatured')}
-                  </Badge>
-                </button>
+                <StatusToggle on={book.isFeatured} onTone="gold" onClick={() => flipFeatured(book)}>
+                  {book.isFeatured
+                    ? t('admin.dashboard.featured')
+                    : t('admin.dashboard.notFeatured')}
+                </StatusToggle>
               </Td>
               <Td>
                 <div className="flex gap-2">
-                  <Link
-                    to={`/admin/books/${book._id}/edit`}
-                    className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                  >
-                    <Edit className="h-4 w-4" />
-                    {t('admin.dashboard.edit')}
-                  </Link>
+                  <EditLink to={`/admin/books/${book._id}/edit`} />
                   <Button variant="destructive-outline" size="sm" onClick={() => removeBook(book)}>
                     <Trash2 className="h-4 w-4" />
                     {t('admin.dashboard.delete')}

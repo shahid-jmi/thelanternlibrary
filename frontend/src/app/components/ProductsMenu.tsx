@@ -119,13 +119,13 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
               </ul>
             )}
             <div className="mt-1 border-t border-border/70 pt-1">
-              <a
-                href="/#offer"
+              <Link
+                to="/#offer"
                 onClick={() => setOpen(false)}
                 className="block rounded-sm px-3 py-2 text-xs italic opacity-70 transition hover:bg-secondary hover:text-ember hover:opacity-100"
               >
                 {t('nav.viewAllProducts')}
-              </a>
+              </Link>
             </div>
           </div>
         </div>

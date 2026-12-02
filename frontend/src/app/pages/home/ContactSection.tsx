@@ -16,7 +16,7 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12 pb-20 sm:px-6 lg:px-8"
+      className="mx-auto max-w-6xl scroll-mt-32 px-4 py-12 pb-20 sm:px-6 lg:px-8"
     >
       <Reveal>
         <div className="mb-12 text-center">
@@ -114,19 +114,19 @@ function ContactRow({
 }) {
   const content = (
     <>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-ember/30 text-ember transition group-hover:border-ember group-hover:bg-ember group-hover:text-ember-foreground">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-ember/30 text-ember transition group-hover:border-lake group-hover:bg-lake group-hover:text-lake-foreground">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] uppercase tracking-[0.2em] opacity-60">{label}</span>
-        <span className="mt-0.5 block truncate text-lg transition group-hover:text-ember">
+        <span className="mt-0.5 block truncate text-lg transition group-hover:text-lake">
           {detail}
         </span>
       </span>
       {href && (
         <ArrowUpRight
           aria-hidden="true"
-          className="h-5 w-5 shrink-0 opacity-40 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ember group-hover:opacity-100 rtl:-scale-x-100"
+          className="h-5 w-5 shrink-0 opacity-40 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lake group-hover:opacity-100 rtl:-scale-x-100"
         />
       )}
     </>

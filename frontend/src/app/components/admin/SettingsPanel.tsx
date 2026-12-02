@@ -108,12 +108,12 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [showErrors, setShowErrors] = useState(false);
   const [message, setMessage] = useState('');
   const save = useMutation({
+    meta: { toast: 'admin.settings.saved' },
     mutationFn: saveSettings,
     onSuccess: (saved) => {
       queryClient.setQueryData(settingsKey, saved);
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
-      setMessage(t('admin.settings.saved'));
     },
     onError: (error) => setMessage(getErrorMessage(error)),
   });

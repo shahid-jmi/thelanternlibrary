@@ -36,7 +36,7 @@ export default function GallerySection() {
         : 'columns-2 md:columns-3';
 
   return (
-    <section className="relative border-t border-border/60 py-20 lg:py-28">
+    <section className="relative py-20 lg:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mb-16 grid gap-6 lg:mb-20 lg:grid-cols-[3fr_2fr] lg:items-end lg:gap-16">

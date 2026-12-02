@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Check, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { removeWithUndo } from '@/app/cart/removeWithUndo';
+import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useOrderQuote } from '@/app/queries/orders';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
@@ -101,22 +102,25 @@ export default function CartDrawer() {
             <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
             <p className="text-lg">{t('cart.emptyTitle')}</p>
             <p className="text-sm opacity-70">{t('cart.emptyText')}</p>
-            <Link
-              to="/catalog"
-              className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-            >
-              {t('cart.browse')}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                to="/catalog"
+                onClick={closeDrawer}
+                className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+              >
+                {t('cart.browse')}
+              </Link>
+              <Link
+                to="/#offer"
+                onClick={closeDrawer}
+                className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+              >
+                {t('cart.browseKeepsakes')}
+              </Link>
+            </div>
           </div>
         ) : (
           <>
-            {cart.justAdded &&
-              cart.lines.some((l) => `${l.itemType}:${l.itemId}` === cart.justAdded) && (
-                <p className="flex items-center gap-2 border-b border-border/60 bg-ember/10 px-5 py-2.5 text-sm text-ember">
-                  <Check className="h-4 w-4" />
-                  {t('cart.added')}
-                </p>
-              )}
             <ul className="flex-1 divide-y divide-border/70 overflow-y-auto overscroll-contain px-5">
               {cart.lines.map((line) => {
                 const key = `${line.itemType}:${line.itemId}`;
@@ -130,10 +134,7 @@ export default function CartDrawer() {
                 const href = line.itemType === 'book' ? `/book/${line.itemId}` : null;
 
                 return (
-                  <li
-                    key={key}
-                    className={`flex gap-3 py-4 ${key === cart.justAdded ? 'animate-[cart-flash_1.2s_ease-out]' : ''}`}
-                  >
+                  <li key={key} className="flex gap-3 py-4">
                     <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-card">
                       {line.coverImageUrl ? (
                         <img
@@ -167,7 +168,7 @@ export default function CartDrawer() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => cart.remove(line.itemType, line.itemId)}
+                          onClick={() => removeWithUndo(cart, line, title, t)}
                           aria-label={`${t('cart.remove')}: ${title}`}
                           className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-destructive opacity-60 transition hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
                         >

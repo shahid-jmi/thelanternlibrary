@@ -50,6 +50,7 @@ interface SaveBookInput {
 export function useSaveBook() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: (v: { id?: string }) => (v.id ? 'toast.bookUpdated' : 'toast.bookAdded') },
     mutationFn: ({ id, payload, images }: SaveBookInput) =>
       id ? updateBook(id, payload, images) : createBook(payload, images),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
@@ -59,6 +60,7 @@ export function useSaveBook() {
 export function useDeleteBook() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.bookDeleted' },
     mutationFn: deleteBook,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
   });
@@ -67,6 +69,10 @@ export function useDeleteBook() {
 export function useToggleAvailability() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isAvailable: boolean }) =>
+        v.isAvailable ? 'toast.markedAvailable' : 'toast.markedUnavailable',
+    },
     mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
       toggleAvailability(id, isAvailable),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
@@ -76,6 +82,10 @@ export function useToggleAvailability() {
 export function useToggleBookFeatured() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isFeatured: boolean }) =>
+        v.isFeatured ? 'toast.featuredOn' : 'toast.featuredOff',
+    },
     mutationFn: ({ id, isFeatured }: { id: string; isFeatured: boolean }) =>
       toggleFeatured(id, isFeatured),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { BookOpen, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { useOrderQuote, usePublicSettings } from '@/app/queries/orders';
@@ -23,12 +24,20 @@ export default function CartPage() {
           <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
           <h1 className="text-3xl tracking-[0.05em]">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
-          <Link
-            to="/catalog"
-            className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-          >
-            {t('cart.browse')}
-          </Link>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              to="/catalog"
+              className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+            >
+              {t('cart.browse')}
+            </Link>
+            <Link
+              to="/#offer"
+              className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+            >
+              {t('cart.browseKeepsakes')}
+            </Link>
+          </div>
         </div>
       </PageFrame>
     );
@@ -120,7 +129,7 @@ export default function CartPage() {
                     <p className="text-sm">{formatPrice(unitPrice * line.quantity)}</p>
                     <button
                       type="button"
-                      onClick={() => cart.remove(line.itemType, line.itemId)}
+                      onClick={() => removeWithUndo(cart, line, title, t)}
                       className="inline-flex items-center gap-1 text-xs text-destructive opacity-80 transition hover:opacity-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

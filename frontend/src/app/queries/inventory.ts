@@ -32,6 +32,7 @@ export function useStockMovements(itemType: ItemType, id: string | null) {
 export function useAdjustStock() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.stockUpdated' },
     mutationFn: ({
       itemType,
       id,

@@ -1,3 +1,4 @@
+import type { ToastMeta } from '@/app/lib/toast';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createOrder,
@@ -66,9 +67,13 @@ export function useAdminDashboard() {
 
 // Every order action can change counts, stock and the dashboard, so refresh
 // everything order-related (and the catalog, whose stock may have moved).
-function useOrderMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>) {
+function useOrderMutation<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<unknown>,
+  toast?: ToastMeta
+) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast },
     mutationFn,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });
@@ -79,26 +84,32 @@ function useOrderMutation<TVariables>(mutationFn: (variables: TVariables) => Pro
 }
 
 export function useUpdateOrderStatus() {
-  return useOrderMutation(({ id, ...body }: { id: string } & OrderStatusUpdate) =>
-    updateOrderStatus(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string } & OrderStatusUpdate) => updateOrderStatus(id, body),
+    'toast.orderStatusUpdated'
   );
 }
 
 export function useUpdatePayment() {
-  return useOrderMutation(({ id, ...body }: { id: string } & PaymentUpdate) =>
-    updatePayment(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string } & PaymentUpdate) => updatePayment(id, body),
+    'toast.paymentUpdated'
   );
 }
 
 export function useUpdateDeliveryCharge() {
   return useOrderMutation(({ id, deliveryCharge }: { id: string; deliveryCharge: number }) =>
+    // No toast of its own: it only runs just before recording a payment,
+    // which shows the toast for both.
     updateDeliveryCharge(id, deliveryCharge)
   );
 }
 
 export function useResolveAttention() {
-  return useOrderMutation(({ id, ...body }: { id: string; skipStock?: boolean; note?: string }) =>
-    resolveAttention(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string; skipStock?: boolean; note?: string }) =>
+      resolveAttention(id, body),
+    'toast.attentionResolved'
   );
 }
 

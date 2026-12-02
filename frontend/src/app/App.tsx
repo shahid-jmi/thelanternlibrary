@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '@/app/auth/AuthContext';
@@ -10,6 +10,8 @@ import Shell from '@/app/components/Shell';
 import ScrollToTop from '@/app/components/ScrollToTop';
 import ErrorBoundary from '@/app/components/ErrorBoundary';
 import Loader from '@/app/components/Loader';
+import AppToaster from '@/app/components/AppToaster';
+import { toastMutationSuccess } from '@/app/lib/toast';
 import HomePage from '@/app/pages/HomePage';
 import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
@@ -60,6 +62,9 @@ const AccountPage = lazy(() => import('@/app/pages/account/AccountPage'));
 const AccountOrderPage = lazy(() => import('@/app/pages/account/AccountOrderPage'));
 
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSuccess: (_data, variables, _result, mutation) => toastMutationSuccess(variables, mutation),
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -85,6 +90,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <AppToaster />
         <BrowserRouter>
           <ScrollToTop />
           <AuthProvider>

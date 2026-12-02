@@ -48,6 +48,9 @@ interface SaveCategoryInput {
 export function useSaveCategory() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { id?: string }) => (v.id ? 'toast.categoryUpdated' : 'toast.categoryAdded'),
+    },
     mutationFn: ({ id, payload, coverImageFile }: SaveCategoryInput) =>
       id ? updateCategory(id, payload, coverImageFile) : createCategory(payload, coverImageFile),
     onSuccess: () => {
@@ -61,6 +64,7 @@ export function useSaveCategory() {
 export function useDeleteCategory() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.categoryDeleted' },
     mutationFn: deleteCategory,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
   });

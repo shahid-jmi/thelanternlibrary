@@ -404,6 +404,7 @@
   "account.addressLabelHint": "e.g. Home, Office",
   "account.useAsDefault": "Use as my default address",
   "account.details": "Your details",
+  "account.save": "Save",
   "account.saved": "Saved.",
   "account.changePassword": "Change password",
   "account.passwordChanged": "Password changed. Other devices have been signed out.",

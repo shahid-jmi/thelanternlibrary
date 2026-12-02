@@ -1,18 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { resetPassword } from '@/app/api/auth';
 import { getErrorMessage } from '@/app/api/client';
 import { validateConfirmPassword, validatePassword } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
-import PageFrame from '@/app/components/PageFrame';
-import Reveal from '@/app/components/Reveal';
+import AuthSplitFrame from '@/app/components/AuthSplitFrame';
+import { useAdminAuthPanel } from '@/app/components/admin/useAdminAuthPanel';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
 
 export default function AdminResetPasswordPage() {
   const { t } = useTranslation();
+  const panel = useAdminAuthPanel();
   const [searchParams, setSearchParams] = useSearchParams();
   // Captured once, then scrubbed from the address bar so the token doesn't
   // linger in browser history or leak via the Referer header.
@@ -50,83 +51,70 @@ export default function AdminResetPasswordPage() {
   };
 
   return (
-    <PageFrame compact>
-      <Reveal className="mx-auto max-w-md">
-        <div className="rounded-sm border border-border bg-card p-8 transition-shadow focus-within:shadow-[0_0_0_1px_var(--ember)]">
-          <div className="flex items-center gap-3">
-            <KeyRound className="h-5 w-5 text-[var(--icon-color)]" />
-            <h1 className="text-3xl tracking-[0.05em]">{t('admin.resetPassword.title')}</h1>
-          </div>
+    <AuthSplitFrame panel={panel} title={t('admin.resetPassword.title')}>
+      <div>
+        {!token ? (
+          <>
+            <StatusMessage tone="error">{t('admin.resetPassword.invalidLink')}</StatusMessage>
+            <Link
+              to="/admin/forgot-password"
+              className="mt-6 inline-block text-sm text-ember transition hover:opacity-80"
+            >
+              {t('admin.resetPassword.requestNewLink')}
+            </Link>
+          </>
+        ) : submitted ? (
+          <>
+            <StatusMessage>{t('admin.resetPassword.success')}</StatusMessage>
+            <Link
+              to="/admin"
+              className="mt-6 inline-block text-sm text-ember transition hover:opacity-80"
+            >
+              {t('admin.resetPassword.goToLogin')}
+            </Link>
+          </>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <FieldInput
+              id="reset-password-new"
+              type="password"
+              autoComplete="new-password"
+              label={t('admin.resetPassword.newPassword')}
+              value={newPassword.value}
+              onChange={newPassword.onChange}
+              onBlur={newPassword.onBlur}
+              error={newPassword.error ? t(newPassword.error) : undefined}
+            />
 
-          <div className="my-6 flex items-center gap-3 opacity-40" aria-hidden="true">
-            <span className="h-px flex-1 bg-border" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-border" />
-            <span className="h-px flex-1 bg-border" />
-          </div>
-
-          {!token ? (
-            <>
-              <StatusMessage tone="error">{t('admin.resetPassword.invalidLink')}</StatusMessage>
-              <Link
-                to="/admin/forgot-password"
-                className="mt-6 inline-block text-sm text-ember transition hover:opacity-80"
-              >
-                {t('admin.resetPassword.requestNewLink')}
-              </Link>
-            </>
-          ) : submitted ? (
-            <>
-              <StatusMessage>{t('admin.resetPassword.success')}</StatusMessage>
-              <Link
-                to="/admin"
-                className="mt-6 inline-block text-sm text-ember transition hover:opacity-80"
-              >
-                {t('admin.resetPassword.goToLogin')}
-              </Link>
-            </>
-          ) : (
-            <form onSubmit={submit} noValidate>
+            <div className="mt-4">
               <FieldInput
-                id="reset-password-new"
+                id="reset-password-confirm"
                 type="password"
                 autoComplete="new-password"
-                label={t('admin.resetPassword.newPassword')}
-                value={newPassword.value}
-                onChange={newPassword.onChange}
-                onBlur={newPassword.onBlur}
-                error={newPassword.error ? t(newPassword.error) : undefined}
+                label={t('admin.resetPassword.confirmPassword')}
+                value={confirmPassword.value}
+                onChange={confirmPassword.onChange}
+                onBlur={confirmPassword.onBlur}
+                error={confirmPassword.error ? t(confirmPassword.error) : undefined}
               />
+            </div>
 
+            {error && (
               <div className="mt-4">
-                <FieldInput
-                  id="reset-password-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('admin.resetPassword.confirmPassword')}
-                  value={confirmPassword.value}
-                  onChange={confirmPassword.onChange}
-                  onBlur={confirmPassword.onBlur}
-                  error={confirmPassword.error ? t(confirmPassword.error) : undefined}
-                />
+                <StatusMessage tone="error">{error}</StatusMessage>
               </div>
+            )}
 
-              {error && (
-                <div className="mt-4">
-                  <StatusMessage tone="error">{error}</StatusMessage>
-                </div>
-              )}
-
-              <button
-                disabled={submitting}
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {t('admin.resetPassword.submit')}
-              </button>
-            </form>
-          )}
-        </div>
-      </Reveal>
-    </PageFrame>
+            <button
+              disabled={submitting}
+              className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t('admin.resetPassword.submit')}
+            </button>
+          </form>
+        )}
+      </div>
+    </AuthSplitFrame>
   );
 }

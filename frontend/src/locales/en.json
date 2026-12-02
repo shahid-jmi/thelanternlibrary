@@ -461,6 +461,8 @@
   "nav.about": "About",
   "nav.contact": "Contact",
   "nav.library": "Library",
+  "nav.products": "Products",
+  "nav.viewAllProducts": "View all on the homepage",
   "nav.toggleMenu": "Toggle menu",
   "nav.breadcrumb": "Breadcrumb",
   "theme.toLight": "Switch to light mode",

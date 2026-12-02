@@ -10,6 +10,7 @@ import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
+import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 
@@ -112,6 +113,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {t('nav.catalog')}
                     </Link>
+                    <ProductsMenu linkClass={navLinkClass} />
                     <Link
                       className={`hidden lg:inline ${navLinkClass(isAbout)}`}
                       to="/about"
@@ -212,6 +214,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   >
                     {t('nav.catalog')}
                   </Link>
+                  <MobileProductsMenu linkClass={mobileNavLinkClass} onNavigate={closeMenu} />
                   <Link
                     className={mobileNavLinkClass(isAbout)}
                     to="/about"

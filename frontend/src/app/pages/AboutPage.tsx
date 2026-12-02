@@ -9,7 +9,6 @@ import { BotanicalCorner } from '@/app/components/Botanicals';
 import { Eyebrow } from '@/app/components/ui';
 import { WHATSAPP_URL } from '@/app/lib/site';
 import { useCategories } from '@/app/queries/categories';
-import ContentsSection from './about/ContentsSection';
 import GallerySection from './about/GallerySection';
 
 // Stand-ins until the shop's own photography is ready — swap for real shots of
@@ -30,9 +29,8 @@ export default function AboutPage() {
     <main className="overflow-x-clip">
       <Opening />
       <QuoteBand />
-      <Principles />
-      <ContentsSection />
       <GallerySection />
+      <Principles />
       <Closing />
     </main>
   );

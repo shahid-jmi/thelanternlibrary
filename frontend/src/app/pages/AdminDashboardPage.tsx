@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/app/auth/AuthContext';
 import { useAdminDashboard } from '@/app/queries/orders';
+import LanternMark from '@/app/components/LanternMark';
 import BooksPanel from '@/app/components/admin/BooksPanel';
 import ProductsPanel from '@/app/components/admin/ProductsPanel';
 import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
@@ -61,13 +62,38 @@ const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   settings: Settings,
 };
 
+// Each sidebar group has a brand colour for its icons and the page header,
+// so the sections are told apart at a glance.
+const GROUP_TONES = {
+  sales: { text: 'text-ember', tile: 'bg-ember/10 text-ember', dot: 'bg-ember' },
+  catalog: { text: 'text-lake', tile: 'bg-lake/12 text-lake', dot: 'bg-lake' },
+  content: { text: 'text-accent', tile: 'bg-gold/15 text-accent', dot: 'bg-gold' },
+  store: {
+    text: 'text-[var(--icon-color)]',
+    tile: 'bg-primary/10 text-primary',
+    dot: 'bg-primary',
+  },
+} as const;
+type GroupTone = (typeof GROUP_TONES)[keyof typeof GROUP_TONES];
+
 // Sidebar sections, in display order.
-const NAV_GROUPS: { labelKey: string; tabs: DashboardTab[] }[] = [
-  { labelKey: 'admin.nav.group.sales', tabs: ['orders', 'customers'] },
-  { labelKey: 'admin.nav.group.catalog', tabs: ['books', 'products', 'categories', 'stock'] },
-  { labelKey: 'admin.nav.group.content', tabs: ['gatherings', 'testimonials', 'gallery'] },
-  { labelKey: 'admin.nav.group.store', tabs: ['settings'] },
+const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab[] }[] = [
+  { labelKey: 'admin.nav.group.sales', tone: GROUP_TONES.sales, tabs: ['orders', 'customers'] },
+  {
+    labelKey: 'admin.nav.group.catalog',
+    tone: GROUP_TONES.catalog,
+    tabs: ['books', 'products', 'categories', 'stock'],
+  },
+  {
+    labelKey: 'admin.nav.group.content',
+    tone: GROUP_TONES.content,
+    tabs: ['gatherings', 'testimonials', 'gallery'],
+  },
+  { labelKey: 'admin.nav.group.store', tone: GROUP_TONES.store, tabs: ['settings'] },
 ];
+
+const toneOf = (id: DashboardTab) =>
+  NAV_GROUPS.find((group) => group.tabs.includes(id))?.tone ?? GROUP_TONES.store;
 
 const PANELS: Record<DashboardTab, () => ReactNode> = {
   books: () => <BooksPanel />,
@@ -89,7 +115,7 @@ const PANELS: Record<DashboardTab, () => ReactNode> = {
  * on plain, dense admin conventions rather than the storefront's styling.
  */
 export default function AdminDashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isSuperAdmin, logout } = useAuth();
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
@@ -110,26 +136,49 @@ export default function AdminDashboardPage() {
   };
 
   const label = (id: DashboardTab) => t(`admin.dashboard.tab.${id}`);
+  const TabIcon = TAB_ICONS[tab];
+  const tabTone = toneOf(tab);
+  const today = new Date().toLocaleDateString(i18n.language, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 
   return (
     <main className="mx-auto max-w-[96rem] px-4 py-8 sm:px-6 lg:px-8">
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
         {/* Sidebar (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3">
-            <p className="px-3 pb-3 pt-1 text-xs uppercase tracking-[0.18em] opacity-50">
-              {t('admin.nav.adminPanel')}
-            </p>
+          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+            <div className="mb-4 flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
+              <LanternMark className="h-9 w-auto shrink-0 text-ember" />
+              <div className="min-w-0">
+                <p className="truncate text-sm leading-tight">{t('admin.nav.brand')}</p>
+                <p className="text-[11px] uppercase tracking-[0.18em] opacity-55">
+                  {t('admin.nav.adminPanel')}
+                </p>
+              </div>
+            </div>
             <nav aria-label={t('admin.nav.adminPanel')} className="flex flex-col gap-5">
               {NAV_GROUPS.map((group) => (
                 <div key={group.labelKey}>
-                  <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-[0.12em] opacity-45">
-                    {t(group.labelKey)}
+                  <p className="mb-1 flex items-center gap-2 px-3 text-[11px] font-medium uppercase tracking-[0.12em]">
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${group.tone.dot}`}
+                    />
+                    <span className="opacity-50">{t(group.labelKey)}</span>
                   </p>
                   <ul className="flex flex-col gap-0.5">
                     {group.tabs.map((id) => (
                       <li key={id}>
-                        <NavItem id={id} label={label(id)} active={tab === id} badge={badges[id]} />
+                        <NavItem
+                          id={id}
+                          label={label(id)}
+                          active={tab === id}
+                          badge={badges[id]}
+                          iconClass={group.tone.text}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -205,11 +254,21 @@ export default function AdminDashboardPage() {
             </nav>
           </div>
 
-          <header className="mb-6">
-            <p className="text-xs uppercase tracking-[0.18em] opacity-50">
-              {t('admin.dashboard.heading')}
-            </p>
-            <h1 className="mt-1 text-3xl tracking-[0.02em]">{label(tab)}</h1>
+          <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ${tabTone.tile}`}
+              >
+                <TabIcon className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-[0.18em] opacity-50">
+                  {t('admin.dashboard.heading')}
+                </p>
+                <h1 className="mt-1 text-3xl leading-none tracking-[0.02em]">{label(tab)}</h1>
+              </div>
+            </div>
+            <p className="text-sm italic opacity-60">{today}</p>
           </header>
 
           <DashboardStats />
@@ -226,11 +285,14 @@ function NavItem({
   label,
   active,
   badge,
+  iconClass,
 }: {
   id: DashboardTab;
   label: string;
   active: boolean;
   badge?: { count: number; urgent: boolean };
+  /** The group's colour, for the icon when the item isn't selected. */
+  iconClass: string;
 }) {
   const Icon = TAB_ICONS[id];
   return (
@@ -239,11 +301,11 @@ function NavItem({
       aria-current={active ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
         active
-          ? 'bg-primary text-primary-foreground'
-          : 'opacity-80 hover:bg-secondary hover:opacity-100'
+          ? 'bg-primary text-primary-foreground shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]'
+          : 'hover:bg-secondary hover:translate-x-0.5 rtl:hover:-translate-x-0.5'
       }`}
     >
-      <Icon className="h-4 w-4 shrink-0" />
+      <Icon className={`h-4 w-4 shrink-0 ${active ? '' : iconClass}`} />
       <span className="flex-1 truncate">{label}</span>
       {badge && badge.count > 0 && (
         <span

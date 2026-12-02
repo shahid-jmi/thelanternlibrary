@@ -10,9 +10,10 @@ const base =
   'inline-flex shrink-0 items-center justify-center gap-2 rounded-sm text-sm transition disabled:cursor-not-allowed disabled:opacity-60';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground',
-  outline: 'border border-border hover:bg-secondary',
-  'destructive-outline': 'border border-border text-destructive hover:bg-secondary',
+  primary: 'bg-primary text-primary-foreground hover:opacity-90',
+  outline: 'border border-border hover:border-ember/60 hover:bg-ember/5 hover:text-ember',
+  'destructive-outline':
+    'border border-destructive/35 text-destructive hover:border-destructive/70 hover:bg-destructive/10',
   ghost: 'hover:bg-secondary',
 };
 
@@ -36,7 +37,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'primary', size = 'md', loading = false, disabled, className, children, ...props },
-  ref,
+  ref
 ) {
   return (
     <button

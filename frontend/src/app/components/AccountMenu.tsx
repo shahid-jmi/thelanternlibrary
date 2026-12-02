@@ -74,7 +74,8 @@ export default function AccountMenu({ onOpen }: { onOpen?: () => void }) {
     closeTimer.current = window.setTimeout(() => setOpen(false), 150);
   };
 
-  const activeTab = pathname === '/account' ? new URLSearchParams(search).get('tab') ?? 'orders' : null;
+  const activeTab =
+    pathname === '/account' ? (new URLSearchParams(search).get('tab') ?? 'orders') : null;
 
   return (
     <div

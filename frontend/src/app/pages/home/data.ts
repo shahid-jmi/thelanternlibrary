@@ -77,9 +77,3 @@ export const INSTAGRAM_POSTS = [
       'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?cs=tinysrgb&w=600',
   },
 ];
-
-export const STEP_COLORS: Record<string, string> = {
-  blue: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  green: 'bg-green-500/15 text-green-600 dark:text-green-400',
-  amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-};

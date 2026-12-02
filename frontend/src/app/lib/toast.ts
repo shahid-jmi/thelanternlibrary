@@ -2,13 +2,6 @@ import type { Mutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '@/i18n';
 
-/**
- * Success toasts for mutations. A mutation opts in with `meta: { toast }`:
- * either an i18n key, or a function of the mutation's variables that returns
- * one (e.g. "added" vs "updated", "shown" vs "hidden"), or null for none.
- * One MutationCache handler (see App.tsx) shows it, so call sites stay as
- * they are. Errors are not toasted: forms and panels already show them inline.
- */
 /** The admin toaster's id: pass as `toasterId` to show a toast there. */
 export const ADMIN_TOASTER_ID = 'admin';
 
@@ -22,6 +15,13 @@ declare module '@tanstack/react-query' {
   }
 }
 
+/**
+ * Success toasts for mutations. A mutation opts in with `meta: { toast }`:
+ * either an i18n key, or a function of the mutation's variables that returns
+ * one (e.g. "added" vs "updated", "shown" vs "hidden"), or null for none.
+ * One MutationCache handler (see App.tsx) shows it, so call sites stay as
+ * they are. Errors are not toasted: forms and panels already show them inline.
+ */
 export function toastMutationSuccess(
   variables: unknown,
   mutation: Mutation<unknown, unknown, unknown>

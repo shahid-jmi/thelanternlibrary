@@ -10,6 +10,7 @@ import {
   updateBook,
 } from '@/app/api/books';
 import type { ImageUpload, BookFilters, BookPayload } from '@/app/api/types';
+import { CATALOG_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const bookKeys = {
   all: ['books'] as const,
@@ -23,6 +24,7 @@ export function useBooks(filters: BookFilters) {
     queryKey: bookKeys.public(filters),
     queryFn: () => getBooks(filters),
     placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 
@@ -31,6 +33,7 @@ export function useBook(id: string | undefined, lang: string) {
     queryKey: bookKeys.detail(id ?? '', lang),
     queryFn: () => getBook(id!, lang),
     enabled: Boolean(id),
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 

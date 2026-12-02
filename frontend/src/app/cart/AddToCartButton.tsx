@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
-import { useCart, type CartLine } from '@/app/cart/CartContext';
+import { useCart, useCartDrawer, type CartLine } from '@/app/cart/CartContext';
 import { toast } from '@/app/lib/toast';
 
 export interface CartableItem extends Omit<CartLine, 'quantity'> {
@@ -48,6 +48,7 @@ export default function AddToCartButton({
 }) {
   const { t } = useTranslation();
   const cart = useCart();
+  const { openDrawer } = useCartDrawer();
   const inCart = cart.has(item.itemType as ItemType, item.itemId);
   const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-9 px-3 text-xs';
 
@@ -71,7 +72,7 @@ export default function AddToCartButton({
     return (
       <button
         type="button"
-        onClick={() => cart.openDrawer()}
+        onClick={() => openDrawer()}
         className={cn(
           'inline-flex items-center justify-center gap-2 rounded-sm border border-ember text-ember transition hover:bg-ember/10',
           sizing,
@@ -94,7 +95,7 @@ export default function AddToCartButton({
         // browsing; "View cart" opens it when they want it.
         toast.success(t('toast.addedToCart'), {
           description: line.title,
-          action: { label: t('cart.viewCart'), onClick: () => cart.openDrawer() },
+          action: { label: t('cart.viewCart'), onClick: () => openDrawer() },
         });
       }}
       className={cn(

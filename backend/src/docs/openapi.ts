@@ -173,7 +173,7 @@ const openApiDocument = {
     title: 'The Lantern Library API',
     version: '1.0.0',
     description:
-      'REST API for The Lantern Library bookstore. Public endpoints serve the storefront; admin endpoints require a bearer token obtained via the login endpoint.',
+      'REST API for The Lantern Library (books and keepsakes). Public endpoints serve the storefront; admin endpoints require a bearer token obtained via the login endpoint.',
   },
   servers: [{ url: '/api/v1' }],
   tags: [

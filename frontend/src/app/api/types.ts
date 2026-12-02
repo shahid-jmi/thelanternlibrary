@@ -652,7 +652,7 @@ export interface GalleryPhotoPayload {
 
 // Mirrors TESTIMONIAL_QUOTE_MAX_LENGTH on the backend (testimonial.constants.ts).
 export const TESTIMONIAL_QUOTE_MAX_LENGTH = 400;
-// The homepage hides "From Our Readers" until at least this many are published.
+// The homepage hides its reader-notes section until at least this many are published.
 export const TESTIMONIALS_MIN_TO_SHOW = 3;
 
 export interface PublicTestimonial {

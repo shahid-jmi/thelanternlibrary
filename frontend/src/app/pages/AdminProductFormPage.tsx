@@ -222,7 +222,9 @@ function ProductForm({
         >
           {categories.map((item) => (
             <option key={item._id} value={item._id} disabled={!item.isActive}>
-              {item.name.en}
+              {/* The tagline ("Phone covers") says what the category holds;
+                  the name ("Kashmir in Your Palm") is the storefront title. */}
+              {item.tagline?.en?.trim() || item.name.en}
               {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
             </option>
           ))}

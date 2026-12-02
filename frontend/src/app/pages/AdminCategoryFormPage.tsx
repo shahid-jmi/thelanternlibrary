@@ -110,12 +110,10 @@ function formToPayload(
   const payload: CategoryPayload = {
     name: { en: nameEn, ur: nameUr || undefined },
     slug: slug.trim().toLowerCase(),
+    tagline: { en: taglineEn, ur: taglineUr || undefined },
     isActive,
     shippingClass,
   };
-  if (taglineEn.trim()) {
-    payload.tagline = { en: taglineEn, ur: taglineUr || undefined };
-  }
   if (descriptionEn.trim()) {
     payload.description = { en: descriptionEn, ur: descriptionUr || undefined };
   }
@@ -137,7 +135,7 @@ function CategoryForm({
   const nameEn = useValidatedField(validateRequired, initial.nameEn);
   const [nameUr, setNameUr] = useState(initial.nameUr);
   const slug = useValidatedField(validateSlug, initial.slug);
-  const [taglineEn, setTaglineEn] = useState(initial.taglineEn);
+  const taglineEn = useValidatedField(validateRequired, initial.taglineEn);
   const [taglineUr, setTaglineUr] = useState(initial.taglineUr);
   const [descriptionEn, setDescriptionEn] = useState(initial.descriptionEn);
   const [descriptionUr, setDescriptionUr] = useState(initial.descriptionUr);
@@ -150,7 +148,7 @@ function CategoryForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const errors = [nameEn.validateNow(), slug.validateNow()];
+    const errors = [nameEn.validateNow(), taglineEn.validateNow(), slug.validateNow()];
     if (errors.some(Boolean)) {
       focusFirstInvalid(event.currentTarget);
       return;
@@ -164,7 +162,7 @@ function CategoryForm({
           nameEn.value,
           nameUr,
           slug.value,
-          taglineEn,
+          taglineEn.value,
           taglineUr,
           descriptionEn,
           descriptionUr,
@@ -203,8 +201,10 @@ function CategoryForm({
           id="category-tagline-en"
           label={t('admin.form.taglineEn')}
           dir="ltr"
-          value={taglineEn}
-          onChange={setTaglineEn}
+          value={taglineEn.value}
+          onChange={taglineEn.onChange}
+          onBlur={taglineEn.onBlur}
+          error={taglineEn.error ? t(taglineEn.error) : undefined}
         />
         <FieldInput
           id="category-tagline-ur"

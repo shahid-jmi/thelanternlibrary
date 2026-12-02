@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Check, Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useOrderQuote } from '@/app/queries/orders';
+import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
 import { MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
 
@@ -41,11 +42,10 @@ export default function CartDrawer() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeDrawer();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     document.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       document.removeEventListener('keydown', onKey);
       returnFocusRef.current?.focus?.();
     };

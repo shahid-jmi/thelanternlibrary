@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { PublicGalleryPhoto } from '@/app/api/types';
+import { lockPageScroll } from '@/app/lib/scrollLock';
 
 const SWIPE_THRESHOLD_PX = 50;
 
@@ -40,8 +41,7 @@ export default function GalleryLightbox({
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     closeRef.current?.focus();
 
     const onKey = (event: KeyboardEvent) => {
@@ -54,7 +54,7 @@ export default function GalleryLightbox({
 
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       opener?.focus();
     };
   }, []);

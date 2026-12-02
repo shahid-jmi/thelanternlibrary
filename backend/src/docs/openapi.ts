@@ -416,7 +416,7 @@ const openApiDocument = {
             maxLength: 60,
             description: 'Stable machine-safe identifier used for filtering',
           },
-          tagline: { type: 'string', description: 'JSON-encoded LocalizedText, optional' },
+          tagline: { type: 'string', description: 'JSON-encoded LocalizedText' },
           description: { type: 'string', description: 'JSON-encoded LocalizedText, optional' },
           isActive: { type: 'string', enum: ['true', 'false'] },
           coverImage: {
@@ -425,7 +425,7 @@ const openApiDocument = {
             description: 'JPG, PNG, or WEBP up to 2MB. Optional — falls back to a placeholder.',
           },
         },
-        required: ['name', 'slug'],
+        required: ['name', 'slug', 'tagline'],
       },
       PublicProduct: {
         type: 'object',
@@ -462,6 +462,10 @@ const openApiDocument = {
             properties: {
               _id: { type: 'string' },
               name: { $ref: '#/components/schemas/LocalizedText' },
+              tagline: {
+                allOf: [{ $ref: '#/components/schemas/LocalizedText' }],
+                nullable: true,
+              },
               slug: { type: 'string' },
               isActive: { type: 'boolean' },
             },

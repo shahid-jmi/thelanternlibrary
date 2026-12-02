@@ -100,7 +100,7 @@ export interface AdminCategory {
 export interface CategoryPayload {
   name: LocalizedText;
   slug: string;
-  tagline?: LocalizedText;
+  tagline: LocalizedText;
   description?: LocalizedText;
   isActive: boolean;
   shippingClass: ShippingClass;
@@ -132,6 +132,7 @@ export interface AdminProduct extends Omit<PublicProduct, 'name' | 'description'
   category: {
     _id: string;
     name: LocalizedText;
+    tagline: LocalizedText | null;
     slug: string;
     isActive: boolean;
   };

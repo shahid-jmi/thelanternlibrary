@@ -11,6 +11,7 @@ import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
+import FreeDeliveryBanner from '@/app/components/FreeDeliveryBanner';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
@@ -88,6 +89,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <div className="relative z-10">
         <div className="sticky top-0 z-40">
           <OfflineBanner />
+          {!isAdmin && !isComingSoon && <FreeDeliveryBanner />}
           <nav className="border-b border-border/80 bg-background/80 backdrop-blur-md">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:h-20 px-3 sm:px-6 lg:px-8">
               <Link to="/" className="min-w-0" onClick={closeMenu}>

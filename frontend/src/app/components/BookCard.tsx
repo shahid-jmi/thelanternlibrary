@@ -13,11 +13,15 @@ export default function BookCard({
   aspect?: string;
 }) {
   const { t } = useTranslation();
+  const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
+  const isMuted = !book.isAvailable || isOutOfStock;
 
   return (
     <Link
       to={`/book/${book._id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)]"
+      className={`group flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] ${
+        isMuted ? 'opacity-60 grayscale hover:opacity-80' : ''
+      }`}
     >
       <div className={`relative ${aspect} overflow-hidden rounded-sm bg-background`}>
         {book.coverImage?.url ? (
@@ -32,9 +36,10 @@ export default function BookCard({
             <span className="line-clamp-3 text-xs sm:text-sm">{book.title}</span>
           </div>
         )}
-        {(!book.isAvailable || book.stockStatus === 'out_of_stock') && (
-          <span className="absolute left-1.5 top-1.5 rounded-sm bg-destructive px-1.5 py-0.5 text-[9px] sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
-            {book.isAvailable ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
+        {/* Unavailable cards are greyed out; screen readers still get the reason. */}
+        {isMuted && (
+          <span className="sr-only">
+            {isOutOfStock ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
           </span>
         )}
       </div>

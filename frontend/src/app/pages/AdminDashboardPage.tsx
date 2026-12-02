@@ -5,6 +5,7 @@ import {
   BookOpen,
   Boxes,
   ClipboardList,
+  Images,
   KeyRound,
   LogOut,
   Package,
@@ -19,6 +20,7 @@ import BooksPanel from '@/app/components/admin/BooksPanel';
 import ProductsPanel from '@/app/components/admin/ProductsPanel';
 import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
 import OrdersPanel from '@/app/components/admin/OrdersPanel';
+import GalleryPanel from '@/app/components/admin/GalleryPanel';
 import DashboardStats from '@/app/components/admin/DashboardStats';
 import StockPanel from '@/app/components/admin/StockPanel';
 import CustomersPanel from '@/app/components/admin/CustomersPanel';
@@ -31,6 +33,7 @@ const DASHBOARD_TABS = [
   'orders',
   'stock',
   'customers',
+  'gallery',
   'settings',
 ] as const;
 type DashboardTab = (typeof DASHBOARD_TABS)[number];
@@ -66,6 +69,10 @@ const TAB_STYLES: Record<
     icon: UserRound,
     active: 'border-transparent bg-rose-500/15 text-rose-600 dark:text-rose-400',
   },
+  gallery: {
+    icon: Images,
+    active: 'border-transparent bg-orange-500/15 text-orange-600 dark:text-orange-400',
+  },
   settings: {
     icon: Settings,
     active: 'border-transparent bg-slate-500/15 text-slate-700 dark:text-slate-300',
@@ -86,6 +93,7 @@ export default function AdminDashboardPage() {
     { id: 'orders', label: t('admin.dashboard.tab.orders') },
     { id: 'stock', label: t('admin.dashboard.tab.stock') },
     { id: 'customers', label: t('admin.dashboard.tab.customers') },
+    { id: 'gallery', label: t('admin.dashboard.tab.gallery') },
     { id: 'settings', label: t('admin.dashboard.tab.settings') },
   ];
 
@@ -149,6 +157,7 @@ export default function AdminDashboardPage() {
       {tab === 'orders' && <OrdersPanel />}
       {tab === 'stock' && <StockPanel />}
       {tab === 'customers' && <CustomersPanel />}
+      {tab === 'gallery' && <GalleryPanel />}
       {tab === 'settings' && <SettingsPanel />}
     </PageFrame>
   );

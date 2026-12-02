@@ -15,7 +15,7 @@ export default function ContactSection() {
       className="mx-auto scroll-mt-24 max-w-4xl px-4 py-12 pb-20 sm:px-6 lg:px-8"
     >
       <Reveal>
-        <Eyebrow className="mb-3 text-center">ix.</Eyebrow>
+        <Eyebrow className="mb-3 text-center">viii.</Eyebrow>
         <h2 className="mb-4 text-center text-4xl tracking-snug">{t('contact.title')}</h2>
         <p className="mx-auto mb-10 max-w-xl text-center leading-8 opacity-80">
           {t('contact.subtitle')}

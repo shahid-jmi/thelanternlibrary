@@ -175,6 +175,143 @@ input:-webkit-autofill:active {
   animation: shimmer-sweep 1.6s infinite;
 }
 
+/* About page — photo prints. Paper and shadows tuned per theme so a print
+   reads as a physical object on both the parchment and Midnight Ink grounds. */
+:root {
+  --print-paper: #fbf6ec;
+  --print-shadow: 0 1px 2px rgba(46, 26, 8, 0.1), 0 10px 24px rgba(46, 26, 8, 0.14);
+  --print-shadow-hover: 0 2px 6px rgba(46, 26, 8, 0.14), 0 24px 48px rgba(46, 26, 8, 0.24);
+}
+
+.dark {
+  --print-paper: #3a2d20;
+  --print-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px rgba(0, 0, 0, 0.35);
+  --print-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* Gallery prints are dealt onto the table: each drops in from a steeper
+   angle and settles at its own tilt (--tilt), then straightens and lifts on
+   hover. Individual rotate/translate/scale properties compose with the
+   Reveal wrapper's transform instead of fighting it. */
+.gallery-print {
+  background: var(--print-paper);
+  box-shadow: var(--print-shadow);
+  rotate: var(--tilt, 0deg);
+  transition:
+    rotate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s ease;
+}
+
+.reveal:not(.is-visible) .gallery-print {
+  rotate: calc(var(--tilt, 0deg) * 4);
+  translate: 0 28px;
+}
+
+.gallery-print:hover,
+.gallery-print:focus-visible {
+  rotate: 0deg;
+  translate: 0 -6px;
+  scale: 1.015;
+  box-shadow: var(--print-shadow-hover);
+}
+
+/* The photo "develops" once its print is in view: blur and heavy sepia
+   clear to the site's standard duotone. */
+.gallery-print-photo {
+  opacity: 0.35;
+  filter: sepia(0.9) brightness(1.2) blur(6px);
+  transition:
+    opacity 1.2s ease-out var(--develop-delay, 0ms),
+    filter 1.8s ease-out var(--develop-delay, 0ms),
+    transform 6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.is-visible .gallery-print-photo {
+  opacity: 1;
+  filter: sepia(0.25) saturate(0.85) brightness(0.95) contrast(1.05);
+}
+
+/* Slow push-in while hovered, like a hand-held loupe. */
+.gallery-print:hover .gallery-print-photo {
+  transform: scale(1.07);
+}
+
+@keyframes lightbox-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lightbox-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.lightbox-backdrop {
+  animation: lightbox-fade 0.3s ease-out;
+}
+
+.lightbox-photo {
+  animation: lightbox-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Chai Khana invitation — the card sits slightly askew and straightens on
+   hover; the "coming soon" stamp thuds down once the card is in view; steam
+   drifts up from the cup. */
+.chai-card {
+  rotate: 1.5deg;
+  transition: rotate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.chai-card:hover {
+  rotate: 0deg;
+}
+
+.chai-stamp {
+  rotate: -11deg;
+  opacity: 0;
+  scale: 1.8;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  transition:
+    opacity 0.25s ease-in 0.5s,
+    scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.5s;
+}
+
+.is-visible .chai-stamp {
+  opacity: 0.9;
+  scale: 1;
+}
+
+@keyframes chai-steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.chai-steam path {
+  animation: chai-steam-rise 3.6s ease-in-out infinite;
+}
+
+.chai-steam path:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.chai-steam path:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
@@ -197,5 +334,44 @@ input:-webkit-autofill:active {
 
   .shimmer::after {
     animation: none;
+  }
+
+  .gallery-print,
+  .gallery-print-photo {
+    transition: none;
+  }
+
+  .reveal:not(.is-visible) .gallery-print {
+    rotate: var(--tilt, 0deg);
+    translate: none;
+  }
+
+  .gallery-print-photo {
+    opacity: 1;
+    filter: sepia(0.25) saturate(0.85) brightness(0.95) contrast(1.05);
+  }
+
+  .gallery-print:hover .gallery-print-photo {
+    transform: none;
+  }
+
+  .lightbox-backdrop,
+  .lightbox-photo {
+    animation: none;
+  }
+
+  .chai-card,
+  .chai-stamp {
+    transition: none;
+  }
+
+  .chai-stamp {
+    opacity: 0.9;
+    scale: 1;
+  }
+
+  .chai-steam path {
+    animation: none;
+    opacity: 0.6;
   }
 }

@@ -36,13 +36,15 @@ export const MOSAIC: { numeral: string; labelKey: string; icon: LucideIcon; imag
   },
 ];
 
-// Quote, name and city live in the locale files under testimonials.<id>.*
-// `tilt` gives each postcard a slightly different resting angle.
-export const TESTIMONIALS = [
-  { id: 'mehak', numeral: 'i', tilt: 'md:-rotate-[1.25deg]' },
-  { id: 'arjun', numeral: 'ii', tilt: 'md:rotate-[0.75deg] md:translate-y-3' },
-  { id: 'zoya', numeral: 'iii', tilt: 'md:-rotate-[0.5deg]' },
+// Resting angles for the reader postcards, cycled across however many are
+// published so neighbouring cards never sit at the same tilt.
+export const POSTCARD_TILTS = [
+  'md:-rotate-[1.25deg]',
+  'md:rotate-[0.75deg] md:translate-y-3',
+  'md:-rotate-[0.5deg]',
 ];
+
+export const ROMAN_NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
 
 // Fallback tiles for the Instagram section, shown when the live feed
 // (GET /instagram) is unavailable or returns nothing — e.g. before

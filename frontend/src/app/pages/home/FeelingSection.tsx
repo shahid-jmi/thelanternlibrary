@@ -4,10 +4,21 @@ import ImageTile from '@/app/components/ImageTile';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
+import { useGalleryPhotos } from '@/app/queries/gallery';
 import { MOSAIC } from './data';
 
 export default function FeelingSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // The four newest gallery photos (the API returns newest first) fill the
+  // mosaic; any slot without one keeps its stock photo, so the band never has
+  // gaps while the gallery is small, loading or unavailable.
+  const { data: gallery = [] } = useGalleryPhotos(i18n.language);
+  const tiles = MOSAIC.map((tile, index) => {
+    const photo = gallery[index];
+    return photo
+      ? { ...tile, key: photo._id, image: photo.image.url, alt: photo.caption || t(tile.labelKey) }
+      : { ...tile, key: tile.labelKey, alt: t(tile.labelKey) };
+  });
 
   return (
     <section className="dark relative mt-12 w-full overflow-hidden border-y border-border bg-background py-20 text-foreground">
@@ -31,12 +42,12 @@ export default function FeelingSection() {
           </Link>
         </Reveal>
         <div className="grid grid-cols-2 gap-4">
-          {MOSAIC.map((tile, index) => (
-            <Reveal key={tile.labelKey} delay={index * 80}>
+          {tiles.map((tile, index) => (
+            <Reveal key={tile.key} delay={index * 80}>
               <ImageTile
                 className="aspect-square"
                 src={tile.image}
-                alt={t(tile.labelKey)}
+                alt={tile.alt}
                 placeholder={
                   <div className="flex flex-col items-center gap-3 text-tile-foreground">
                     <tile.icon className="h-8 w-8 text-tile-accent" strokeWidth={1.25} />

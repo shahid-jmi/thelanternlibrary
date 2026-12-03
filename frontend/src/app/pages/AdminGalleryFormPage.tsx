@@ -46,7 +46,6 @@ export default function AdminGalleryFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo={BACK_TO}
         icon={Images}
         tone="gold"
         title={photo ? t('admin.gallery.editHeading') : t('admin.gallery.addHeading')}

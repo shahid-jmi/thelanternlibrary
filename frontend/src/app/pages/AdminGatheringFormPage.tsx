@@ -60,7 +60,6 @@ export default function AdminGatheringFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo={BACK_TO}
         icon={CalendarHeart}
         tone="gold"
         title={gathering ? t('admin.gatherings.editHeading') : t('admin.gatherings.addHeading')}

@@ -67,7 +67,6 @@ export default function AdminBookFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo="/admin/dashboard?tab=books"
         icon={BookOpen}
         tone="lake"
         title={book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}

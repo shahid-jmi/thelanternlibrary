@@ -15,7 +15,7 @@ export interface AuthPanelContent {
  * Split card used by every sign-in style page (customer and admin). On
  * desktop: a dark welcome panel — the shop logo, botanical sprigs, a heading
  * and a few points — beside the form. On small screens only the form shows,
- * with the logo above it.
+ * framed like the Chai Khana invitation card, with the logo above it.
  */
 export default function AuthSplitFrame({
   panel,
@@ -63,19 +63,47 @@ export default function AuthSplitFrame({
           </div>
         </aside>
 
-        {/* Form panel */}
-        <div className="flex flex-col bg-card px-6 py-10 sm:px-10">
-          <Logo variant="mark" className="mx-auto mb-6 h-20! lg:hidden" />
-          <h1 className="text-center text-3xl tracking-[0.03em] lg:text-start">{title}</h1>
-          {subtitle && (
-            <p className="mt-2 text-center text-sm italic opacity-70 lg:text-start">{subtitle}</p>
-          )}
-          <div className="mt-7">{children}</div>
-          {footer && (
-            <div className="mt-8 border-t border-border pt-5 text-center text-sm opacity-80">
-              {footer}
+        {/* Form panel, framed like a letterpress invitation (the Chai Khana
+            card): an inner hairline rule with botanical sprigs in the corners.
+            Small screens, where the welcome panel is hidden, also get a
+            diamond rule under the heading. */}
+        <div className="flex flex-col bg-card p-2.5 lg:p-3">
+          <div className="relative flex flex-1 flex-col border border-accent/50 px-5 pb-9 pt-8 sm:px-10 lg:px-12 lg:py-10">
+            <BotanicalCorner className="pointer-events-none absolute -left-2 -top-2 h-20 w-20 rotate-90 text-accent opacity-35" />
+            <BotanicalCorner
+              flip
+              className="pointer-events-none absolute -right-2 -top-2 h-20 w-20 -rotate-90 text-accent opacity-35"
+            />
+            <BotanicalCorner className="pointer-events-none absolute -bottom-2 -left-2 h-16 w-16 text-accent opacity-25" />
+            <BotanicalCorner
+              flip
+              className="pointer-events-none absolute -bottom-2 -right-2 h-16 w-16 text-accent opacity-25"
+            />
+
+            <div className="relative flex flex-1 flex-col">
+              <Logo variant="mark" className="mx-auto mb-6 h-20! lg:hidden" />
+              <h1 className="text-center text-3xl tracking-[0.03em] lg:text-start">{title}</h1>
+              {subtitle && (
+                <p className="mt-2 text-center text-sm italic opacity-70 lg:text-start">
+                  {subtitle}
+                </p>
+              )}
+              <div
+                className="mt-6 flex items-center justify-center gap-3 lg:hidden"
+                aria-hidden="true"
+              >
+                <span className="h-px w-12 bg-accent/50" />
+                <span className="h-1.5 w-1.5 rotate-45 bg-accent/70" />
+                <span className="h-px w-12 bg-accent/50" />
+              </div>
+              <div className="mt-7">{children}</div>
+              {footer && (
+                <div className="mt-8 border-t border-border pt-5 text-center text-sm opacity-80">
+                  {footer}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </PageFrame>

@@ -1,0 +1,30 @@
+import { Link, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { UserRound } from 'lucide-react';
+import { useCustomer } from '@/app/auth/CustomerContext';
+
+/**
+ * Header account icon: a plain link, the same on every screen size. Signed in
+ * it opens /account (where the sections and Sign Out live); signed out it goes
+ * to sign-in, which comes back to /account afterwards.
+ */
+export default function AccountLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation();
+  const { isSignedIn } = useCustomer();
+  const { pathname } = useLocation();
+  const onAccount = pathname === '/account' || pathname.startsWith('/account/orders');
+
+  return (
+    <Link
+      to={isSignedIn ? '/account' : '/account/login'}
+      onClick={onNavigate}
+      aria-label={t(isSignedIn ? 'account.title' : 'account.signIn')}
+      aria-current={onAccount ? 'page' : undefined}
+      className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
+        isSignedIn ? 'border-ember' : 'border-border'
+      }`}
+    >
+      <UserRound className="h-4 w-4 text-[var(--icon-color)]" />
+    </Link>
+  );
+}

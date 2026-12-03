@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
-import AccountMenu from '@/app/components/AccountMenu';
+import AccountLink from '@/app/components/AccountLink';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import CartDrawer from '@/app/cart/CartDrawer';
 import { useWishlist } from '@/app/wishlist/WishlistContext';
@@ -182,7 +182,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
-                {!isComingSoon && <AccountMenu onOpen={closeMenu} />}
+                {!isComingSoon && <AccountLink onNavigate={closeMenu} />}
                 {!isComingSoon && (
                   <Link
                     to="/wishlist"

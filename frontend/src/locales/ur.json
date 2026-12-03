@@ -914,5 +914,17 @@
   "admin.admins.sectionAccountHint": "وہ ای میل جس سے وہ سائن ان کریں گے، اور وہ کیا سنبھال سکتے ہیں۔",
   "admin.admins.sectionPassword": "پہلا پاس ورڈ",
   "admin.admins.sectionPasswordHint": "پہلی بار سائن ان کرنے پر انہیں اسے بدلنے کو کہا جائے گا۔",
-  "banner.worldwide": "دنیا بھر میں ترسیل"
+  "banner.worldwide": "دنیا بھر میں ترسیل",
+  "catalog.resultCount": "{{count}} کتابیں",
+  "catalog.resultCount_one": "{{count}} کتاب",
+  "catalog.filters": "فلٹر",
+  "catalog.filtersTitle": "کتابیں فلٹر کریں",
+  "catalog.closeFilters": "فلٹر بند کریں",
+  "catalog.removeFilter": "فلٹر ہٹائیں: {{label}}",
+  "catalog.clearFilters": "فلٹر صاف کریں",
+  "catalog.clearAll": "سب صاف کریں",
+  "catalog.showBooks": "{{count}} کتابیں دکھائیں",
+  "catalog.showBooks_one": "{{count}} کتاب دکھائیں",
+  "catalog.showBooksLoading": "کتابیں تلاش ہو رہی ہیں…",
+  "catalog.filter.availability": "دستیابی"
 }

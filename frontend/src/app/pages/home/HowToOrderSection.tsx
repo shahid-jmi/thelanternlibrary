@@ -21,7 +21,7 @@ export default function HowToOrderSection() {
       <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mb-14 text-center">
-            <Eyebrow className="mb-3">vi.</Eyebrow>
+            <Eyebrow className="mb-3">v.</Eyebrow>
             <h2 className="mb-4 text-3xl tracking-tight">{t('howToOrder.title')}</h2>
             <p className="mx-auto max-w-2xl leading-8 opacity-80">{t('howToOrder.subtitle')}</p>
           </div>

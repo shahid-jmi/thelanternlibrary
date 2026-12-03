@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
-  Heart,
   KeyRound,
-  LogOut,
   MailWarning,
   MapPin,
   Package,
@@ -46,208 +44,57 @@ import {
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
-import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import { FormActions, FormCard } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
-import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
-import { useWishlist } from '@/app/wishlist/WishlistContext';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
-
-const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
-type AccountTab = (typeof TABS)[number];
-
-export default function AccountPage() {
-  const { t } = useTranslation();
-  const { customer, logout } = useCustomer();
-  const { count: wishlistCount } = useWishlist();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab') as AccountTab | null;
-  const tab: AccountTab = tabParam && TABS.includes(tabParam) ? tabParam : 'orders';
-
-  if (!customer) return null;
-
-  const select = (item: AccountTab) => setSearchParams({ tab: item });
-
-  return (
-    <PageFrame>
-      {/* Small screens: the icon rail runs down the page edge beside the
-          content (pulled out of the frame's padding), sticky under the header,
-          and stops where the account content ends so it never covers the
-          footer. */}
-      <div className="-my-10 -ms-4 flex sm:-ms-6 lg:m-0 lg:block">
-        <SideRail
-          label={t('account.title')}
-          expandLabel={t('account.menu')}
-          expanded={menuOpen}
-          onExpand={() => setMenuOpen(true)}
-          className="sticky top-[var(--header-h,4rem)] h-[calc(100dvh-var(--header-h,4rem))] shrink-0 self-start"
-          footer={
-            <RailItem icon={LogOut} onClick={logout} label={t('account.signOut')} destructive />
-          }
-        >
-          <RailDivider className="bg-ember" />
-          <div className="flex flex-col items-center gap-1">
-            {TABS.map((item) => (
-              <RailItem
-                key={item}
-                icon={TAB_ICONS[item]}
-                label={t(`account.tab.${item}`)}
-                onClick={() => select(item)}
-                active={tab === item}
-                activeClass={RAIL_ACTIVE}
-                toneClass={TAB_TONES[item].text}
-              />
-            ))}
-          </div>
-          <RailDivider className="bg-border" />
-          <RailItem
-            icon={Heart}
-            to="/wishlist"
-            label={t('account.tab.wishlist')}
-            toneClass="text-ember"
-            dot={wishlistCount > 0 ? 'info' : null}
-          />
-        </SideRail>
-        <SideDrawer
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          label={t('account.title')}
-          closeLabel={t('account.closeMenu')}
-        >
-          <AccountSidebarContent tab={tab} onSelect={select} />
-        </SideDrawer>
-
-        <div className="min-w-0 flex-1 py-10 ps-4 sm:ps-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:p-0">
-          {/* Sidebar (desktop) */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
-              <AccountSidebarContent tab={tab} onSelect={select} />
-            </div>
-          </aside>
-
-          <div className="min-w-0">
-            {/* Who's signed in (mobile / tablet); sections live in the rail. */}
-            <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
-              <Avatar name={customer.name} />
-              <div className="min-w-0">
-                <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
-                <p className="truncate text-sm opacity-70">
-                  {customer.name} · {customer.email}
-                </p>
-              </div>
-            </div>
-
-            <SectionHeading tab={tab} />
-
-            {!customer.emailVerified && <VerifyBanner />}
-
-            {tab === 'orders' && <OrdersTab />}
-            {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
-            {tab === 'profile' && <ProfileTab />}
-            {tab === 'security' && <SecurityTab />}
-          </div>
-        </div>
-      </div>
-    </PageFrame>
-  );
-}
-
-const TAB_ICONS = {
-  orders: Package,
-  addresses: MapPin,
-  profile: UserRound,
-  security: ShieldCheck,
-};
-
-// The rail's selected section: the same ember tint as the desktop sidebar.
-const RAIL_ACTIVE =
-  'bg-ember/10 text-ember shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]';
+import {
+  Avatar,
+  TAB_ICONS,
+  TAB_TONES,
+  accountTabOf,
+  type AccountTab,
+} from '@/app/pages/account/AccountLayout';
 
 /**
- * The account sidebar: who's signed in, the sections, the wishlist and Sign
- * Out. Shown beside the page on desktop and in the rail's slide-out panel on
- * small screens.
+ * The account's sections. The rail / sidebar around it (and the tab links in
+ * them) come from AccountLayout.
  */
-function AccountSidebarContent({
-  tab,
-  onSelect,
-}: {
-  tab: AccountTab;
-  onSelect: (tab: AccountTab) => void;
-}) {
+export default function AccountPage() {
   const { t } = useTranslation();
-  const { customer, logout } = useCustomer();
-  const { count: wishlistCount } = useWishlist();
+  const { customer } = useCustomer();
+  const [searchParams] = useSearchParams();
+  const tab = accountTabOf(searchParams.get('tab'));
+
   if (!customer) return null;
+
   return (
     <>
-      <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
+      {/* Who's signed in (mobile / tablet); sections live in the rail. */}
+      <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
-          <p className="mt-0.5 truncate">{customer.name}</p>
-          <p className="truncate text-xs opacity-60">{customer.email}</p>
+          <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
+          <p className="truncate text-sm opacity-70">
+            {customer.name} · {customer.email}
+          </p>
         </div>
       </div>
-      <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
-        {TABS.map((item) => {
-          const Icon = TAB_ICONS[item];
-          const active = tab === item;
-          return (
-            <button
-              key={item}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onSelect(item)}
-              className={cn(
-                'flex items-center gap-3 rounded-sm px-3 py-2.5 text-start text-sm transition',
-                active ? RAIL_ACTIVE : 'hover:bg-secondary'
-              )}
-            >
-              <Icon className={cn('h-4 w-4 shrink-0', !active && TAB_TONES[item].text)} />
-              {t(`account.tab.${item}`)}
-            </button>
-          );
-        })}
-        <Link
-          to="/wishlist"
-          className="mt-2 flex items-center gap-3 rounded-sm border-t border-border/70 px-3 pb-2.5 pt-4 text-sm transition hover:bg-secondary"
-        >
-          <Heart className="h-4 w-4 shrink-0 text-ember" />
-          <span className="flex-1">{t('account.tab.wishlist')}</span>
-          {wishlistCount > 0 && (
-            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[11px] leading-none">
-              {wishlistCount > 99 ? '99+' : wishlistCount}
-            </span>
-          )}
-        </Link>
-      </nav>
-      <div className="mt-3 border-t border-border pt-3">
-        <button
-          type="button"
-          onClick={logout}
-          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {t('account.signOut')}
-        </button>
-      </div>
+
+      <SectionHeading tab={tab} />
+
+      {!customer.emailVerified && <VerifyBanner />}
+
+      {tab === 'orders' && <OrdersTab />}
+      {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
+      {tab === 'profile' && <ProfileTab />}
+      {tab === 'security' && <SecurityTab />}
     </>
   );
 }
-
-// One brand colour per section, like the admin sidebar groups.
-const TAB_TONES: Record<AccountTab, { text: string; tile: string }> = {
-  orders: { text: 'text-ember', tile: 'bg-ember/10 text-ember' },
-  addresses: { text: 'text-lake', tile: 'bg-lake/12 text-lake' },
-  profile: { text: 'text-accent', tile: 'bg-gold/15 text-accent' },
-  security: { text: 'text-[var(--icon-color)]', tile: 'bg-primary/10 text-primary' },
-};
 
 function SectionHeading({ tab }: { tab: AccountTab }) {
   const { t } = useTranslation();
@@ -264,25 +111,6 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
       </div>
       <h2 className="text-3xl leading-none tracking-[0.03em]">{t(`account.tab.${tab}`)}</h2>
     </div>
-  );
-}
-
-/** Initials in an ember disc — a little warmth beside the customer's name. */
-function Avatar({ name }: { name: string }) {
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || '?';
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ember text-base tracking-wide text-ember-foreground shadow-[inset_0_0_0_2px_rgba(255,255,255,0.15)]"
-    >
-      {initials}
-    </span>
   );
 }
 
@@ -347,20 +175,51 @@ function OrdersTab() {
       <ul className="divide-y divide-border/70 rounded-sm border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
         {orders.map((order) => (
           <li key={order._id}>
+            {/* Phones: a small card — number and status, covers and items,
+                then date and total. */}
             <Link
               to={`/account/orders/${order._id}`}
-              className="group flex items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035]"
+              className="group block p-4 transition hover:bg-ember/[0.035] sm:hidden"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate">{order.orderNumber}</p>
+                  <p className="text-xs opacity-60">{formatOrderDate(order.createdAt)}</p>
+                </div>
+                <Badge tone={orderStatusTone(order.status)} className="shrink-0">
+                  {t(`account.orderStatus.${order.status}`)}
+                </Badge>
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <OrderThumbs items={order.items} />
+                <p className="line-clamp-2 min-w-0 flex-1 text-sm opacity-70">
+                  {order.items.map((item) => `${item.quantity} × ${item.title}`).join(', ')}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+                <span className="text-xs opacity-60">
+                  {t('cart.itemCount', {
+                    count: order.items.reduce((sum, item) => sum + item.quantity, 0),
+                  })}
+                </span>
+                <span className="flex items-center gap-1.5 text-ember tabular-nums">
+                  {formatPrice(order.total)}
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-60 rtl:rotate-180" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Tablet and up: one row. */}
+            <Link
+              to={`/account/orders/${order._id}`}
+              className="group hidden items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035] sm:flex"
             >
               <OrderThumbs items={order.items} />
               <div className="min-w-0 flex-1">
                 <p>
                   {order.orderNumber}
                   <span className="ms-2 text-sm opacity-60">
-                    {new Date(order.createdAt).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    {formatOrderDate(order.createdAt)}
                   </span>
                 </p>
                 <p className="truncate text-sm opacity-70">
@@ -381,34 +240,46 @@ function OrdersTab() {
         ))}
       </ul>
       {total > pageSize && (
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            {t('admin.orders.previous')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page * pageSize >= total}
-            onClick={() => setPage(page + 1)}
-          >
-            {t('admin.orders.next')}
-          </Button>
+        <div className="mt-4 flex items-center justify-between gap-2 sm:justify-end">
+          <span className="text-xs opacity-60 sm:me-2">
+            {t('account.pageOf', { page, pages: Math.ceil(total / pageSize) })}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              {t('admin.orders.previous')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page * pageSize >= total}
+              onClick={() => setPage(page + 1)}
+            >
+              {t('admin.orders.next')}
+            </Button>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
+const formatOrderDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
 /** Up to three item covers, overlapped like a small stack of books. */
 function OrderThumbs({ items }: { items: CustomerOrder['items'] }) {
   const shown = items.slice(0, 3);
   return (
-    <div className="hidden shrink-0 sm:flex" aria-hidden="true">
+    <div className="flex shrink-0" aria-hidden="true">
       {shown.map((item, index) => (
         <ItemThumb
           key={`${item.itemType}-${item.itemId}`}

@@ -61,6 +61,7 @@ const CustomerResetPasswordPage = lazy(() =>
 );
 const VerifyEmailPage = lazy(() => accountAuth().then((m) => ({ default: m.VerifyEmailPage })));
 const FacebookCallbackPage = lazy(() => import('@/app/pages/account/FacebookCallbackPage'));
+const AccountLayout = lazy(() => import('@/app/pages/account/AccountLayout'));
 const AccountPage = lazy(() => import('@/app/pages/account/AccountPage'));
 const AccountOrderPage = lazy(() => import('@/app/pages/account/AccountOrderPage'));
 
@@ -138,8 +139,14 @@ export default function App() {
                                 element={<FacebookCallbackPage />}
                               />
                               <Route element={<RequireCustomer />}>
-                                <Route path="/account" element={<AccountPage />} />
-                                <Route path="/account/orders/:id" element={<AccountOrderPage />} />
+                                {/* The account rail / sidebar around both pages. */}
+                                <Route element={<AccountLayout />}>
+                                  <Route path="/account" element={<AccountPage />} />
+                                  <Route
+                                    path="/account/orders/:id"
+                                    element={<AccountOrderPage />}
+                                  />
+                                </Route>
                               </Route>
                             </>
                           )}

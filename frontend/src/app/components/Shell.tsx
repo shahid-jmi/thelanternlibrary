@@ -42,7 +42,7 @@ const navLinkClass = (active: boolean) =>
   }`;
 
 const mobileNavLinkClass = (active: boolean) =>
-  `rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
+  `rounded-sm px-3 py-2.5 text-[15px] transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
     active ? 'bg-secondary text-ember opacity-100' : 'opacity-80'
   }`;
 
@@ -93,8 +93,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     ACCOUNT_FORM_PAGES.includes(pathname) ||
     (pathname === '/account' &&
       ACCOUNT_FORM_TABS.includes(new URLSearchParams(search).get('tab') ?? ''));
-  // Book/product pages pin a buy bar to the bottom of phone screens.
-  const hasBuyBar = /^\/(book|product)\/[^/]+$/.test(pathname);
+  // Pages that pin a bar to the bottom of phone screens: the buy bar on a
+  // book/product page, "Add all to cart" on the wishlist, Checkout on the cart.
+  const hasBottomBar =
+    /^\/(book|product)\/[^/]+$/.test(pathname) || pathname === '/wishlist' || pathname === '/cart';
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
@@ -179,7 +181,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </Link>
                   </>
                 )}
-                <div className="flex rounded-sm border border-border bg-card p-0.5">
+                {/* Phones: language and theme move into the menu, so the bar keeps
+                    just the shopping icons. (The coming-soon page has no menu.) */}
+                <div
+                  className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} rounded-sm border border-border bg-card p-0.5`}
+                >
                   {(['en', 'ur'] as const).map((language) => (
                     <button
                       key={language}
@@ -198,7 +204,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
+                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
                   aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                 >
                   {theme === 'dark' ? (
@@ -305,6 +311,43 @@ export default function Shell({ children }: { children: ReactNode }) {
                     {t('nav.contact')}
                   </Link>
                 </div>
+
+                {/* Phones: the display settings taken out of the bar. */}
+                <div className="mt-3 flex items-center gap-3 border-t border-border/70 pt-3 sm:hidden">
+                  <div
+                    role="group"
+                    aria-label={t('nav.language')}
+                    className="flex flex-1 rounded-sm border border-border bg-card p-0.5"
+                  >
+                    {(['en', 'ur'] as const).map((language) => (
+                      <button
+                        key={language}
+                        type="button"
+                        aria-pressed={i18n.language === language}
+                        onClick={() => void setLanguage(language)}
+                        className={`h-10 flex-1 text-sm transition ${
+                          i18n.language === language
+                            ? 'bg-primary text-primary-foreground'
+                            : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {language === 'en' ? 'English' : 'اردو'}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
+                  >
+                    {theme === 'dark' ? (
+                      <Sun aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
+                    ) : (
+                      <Moon aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
+                    )}
+                    {theme === 'dark' ? t('theme.lightMode') : t('theme.darkMode')}
+                  </button>
+                </div>
               </div>
             )}
           </nav>
@@ -321,7 +364,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         // clicks itself; only the buttons inside take them.
         <div
           className={`pointer-events-none fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 rtl:left-5 rtl:right-auto ${
-            hasBuyBar ? 'max-lg:hidden' : ''
+            hasBottomBar ? 'max-lg:hidden' : ''
           }`}
         >
           {!isComingSoon && <BackToTop />}

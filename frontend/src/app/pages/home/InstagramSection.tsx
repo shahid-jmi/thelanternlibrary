@@ -55,15 +55,15 @@ export default function InstagramSection() {
   const tiles = useFeedTiles(t);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Reveal>
-        <Eyebrow className="mb-3 text-center">vii.</Eyebrow>
+        <Eyebrow className="mb-3 text-center">vi.</Eyebrow>
         <h2 className="mb-4 text-center text-3xl tracking-tight">{t('instagram.title')}</h2>
-        <p className="mx-auto mb-12 max-w-xl text-center italic leading-7 opacity-70">
+        <p className="mx-auto mb-8 max-w-xl text-center italic leading-7 opacity-70 sm:mb-12">
           {t('instagram.subtitle', { handle: INSTAGRAM_HANDLE })}
         </p>
       </Reveal>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {tiles.map((tile, index) => (
           <Reveal key={tile.id} delay={index * 70}>
             <a
@@ -80,12 +80,14 @@ export default function InstagramSection() {
                 placeholder={<Instagram className="h-8 w-8 text-tile-accent" strokeWidth={1.25} />}
                 overlay={
                   tile.caption || tile.likes !== null ? (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 text-white opacity-0 transition group-hover/tile:opacity-100">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 text-white opacity-0 transition group-hover/tile:opacity-100 pointer-coarse:bg-none pointer-coarse:p-2 pointer-coarse:opacity-100">
                       {tile.caption && (
-                        <p className="mb-1 line-clamp-3 text-xs leading-4">{tile.caption}</p>
+                        <p className="mb-1 line-clamp-3 text-xs leading-4 pointer-coarse:hidden">
+                          {tile.caption}
+                        </p>
                       )}
                       {tile.likes !== null && (
-                        <span className="inline-flex items-center gap-1 text-xs">
+                        <span className="inline-flex items-center gap-1 text-xs pointer-coarse:rounded-full pointer-coarse:bg-black/55 pointer-coarse:px-2 pointer-coarse:py-0.5">
                           <Heart className="h-3.5 w-3.5" />
                           {tile.likes}
                         </span>
@@ -98,7 +100,7 @@ export default function InstagramSection() {
           </Reveal>
         ))}
       </div>
-      <div className="mt-10 text-center">
+      <div className="mt-8 text-center sm:mt-10">
         <a
           href={INSTAGRAM_URL}
           target="_blank"

@@ -32,7 +32,7 @@ export default function TestimonialsSection() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mb-12 text-center">
-            <Eyebrow className="mb-3">v.</Eyebrow>
+            <Eyebrow className="mb-3">iv.</Eyebrow>
             <h2 className="text-3xl tracking-tight">{t('testimonials.title')}</h2>
             <p className="mt-2 italic opacity-70">{t('testimonials.subtitle')}</p>
           </div>

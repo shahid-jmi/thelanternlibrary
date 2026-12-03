@@ -31,19 +31,19 @@ export function AdminFormHeader({
   intro?: ReactNode;
 }) {
   return (
-    <header className="mb-8">
+    <header className="mb-5 sm:mb-8">
       <div className="flex items-center gap-4">
         <div
           className={cn(
-            'flex h-12 w-12 shrink-0 items-center justify-center rounded-md',
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-md sm:h-12 sm:w-12',
             TONE_TILES[tone]
           )}
         >
-          <Icon className="h-6 w-6" />
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
         </div>
-        <h1 className="text-3xl leading-tight tracking-[0.02em]">{title}</h1>
+        <h1 className="text-2xl leading-tight tracking-[0.02em] sm:text-3xl">{title}</h1>
       </div>
-      {intro && <p className="mt-4 max-w-2xl text-sm italic opacity-70">{intro}</p>}
+      {intro && <p className="mt-3 max-w-2xl text-sm italic opacity-70 sm:mt-4">{intro}</p>}
     </header>
   );
 }

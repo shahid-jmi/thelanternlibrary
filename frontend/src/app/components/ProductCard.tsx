@@ -77,7 +77,7 @@ export default function ProductCard({
             <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">
               {product.category.name}
             </p>
-            <p className="mt-auto pt-1.5 text-sm sm:pt-2 sm:text-base">
+            <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
               {formatPrice(product.price)}
             </p>
           </>
@@ -89,7 +89,7 @@ export default function ProductCard({
             <h2 className="mt-2 line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:text-lg">
               <ProductLink id={product._id}>{product.name}</ProductLink>
             </h2>
-            <p className="mt-auto pt-1.5 text-sm sm:pt-2 sm:text-base">
+            <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
               {formatPrice(product.price)}
             </p>
             <StockLabel

@@ -547,6 +547,25 @@ export interface SavedCart {
   items: SavedCartItem[];
 }
 
+export interface WishlistItemRef {
+  itemType: ItemType;
+  itemId: string;
+}
+
+export interface SavedWishlistItem extends WishlistItemRef {
+  title: string;
+  subtitle: string;
+  price: number;
+  coverImageUrl: string | null;
+  isAvailable: boolean;
+  stockStatus: StockStatus;
+  addedAt: string;
+}
+
+export interface SavedWishlist {
+  items: SavedWishlistItem[];
+}
+
 export interface Customer {
   _id: string;
   email: string;

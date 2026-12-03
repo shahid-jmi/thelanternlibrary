@@ -122,7 +122,9 @@ export default function MultiImageField({
         {t('admin.images.hint', { max: MAX_ITEM_IMAGES })}
       </p>
 
-      <ul className="flex flex-wrap gap-3">
+      {/* Phones: three even columns with thumb-sized controls (no drag on
+          touch, so the arrows do the reordering). Larger screens: fixed tiles. */}
+      <ul className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap">
         {slots.map((slot, index) => {
           const src = slot.kind === 'existing' ? slot.image.thumbUrl : slot.previewUrl;
           return (
@@ -136,14 +138,14 @@ export default function MultiImageField({
                 setDragIndex(null);
               }}
               onDragEnd={() => setDragIndex(null)}
-              className={`group relative w-24 cursor-grab active:cursor-grabbing ${
+              className={`group relative w-full cursor-grab active:cursor-grabbing sm:w-24 ${
                 dragIndex === index ? 'opacity-40' : ''
               }`}
             >
               <img
                 src={src}
                 alt=""
-                className={`aspect-[3/4] w-24 rounded-sm border object-cover ${
+                className={`aspect-[3/4] w-full rounded-sm border object-cover sm:w-24 ${
                   index === 0 ? 'border-ember ring-1 ring-ember' : 'border-border'
                 }`}
               />
@@ -156,7 +158,7 @@ export default function MultiImageField({
                 type="button"
                 onClick={() => remove(index)}
                 aria-label={t('admin.images.remove', { number: index + 1 })}
-                className="absolute -end-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card transition hover:border-destructive hover:text-destructive"
+                className="absolute -end-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card shadow-sm transition hover:border-destructive hover:text-destructive sm:h-6 sm:w-6"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -166,7 +168,7 @@ export default function MultiImageField({
                   onClick={() => move(index, index - 1)}
                   disabled={index === 0}
                   aria-label={t('admin.images.moveEarlier', { number: index + 1 })}
-                  className="flex h-7 w-7 items-center justify-center rounded-sm border border-border transition hover:bg-secondary disabled:opacity-30"
+                  className="flex h-9 w-9 items-center justify-center rounded-sm border border-border transition hover:bg-secondary disabled:opacity-30 sm:h-7 sm:w-7"
                 >
                   <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                 </button>
@@ -175,7 +177,7 @@ export default function MultiImageField({
                   onClick={() => move(index, index + 1)}
                   disabled={index === slots.length - 1}
                   aria-label={t('admin.images.moveLater', { number: index + 1 })}
-                  className="flex h-7 w-7 items-center justify-center rounded-sm border border-border transition hover:bg-secondary disabled:opacity-30"
+                  className="flex h-9 w-9 items-center justify-center rounded-sm border border-border transition hover:bg-secondary disabled:opacity-30 sm:h-7 sm:w-7"
                 >
                   <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </button>
@@ -187,7 +189,7 @@ export default function MultiImageField({
         {Array.from({ length: preparingCount }, (_, index) => (
           <li
             key={`preparing-${index}`}
-            className="flex aspect-[3/4] w-24 items-center justify-center rounded-sm border border-border bg-input-background"
+            className="flex aspect-[3/4] w-full items-center justify-center rounded-sm border border-border bg-input-background sm:w-24"
           >
             <Loader2 className="h-5 w-5 animate-spin opacity-60" />
           </li>
@@ -198,7 +200,7 @@ export default function MultiImageField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-[3/4] w-24 flex-col items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-xs opacity-70 transition hover:border-ember hover:text-ember hover:opacity-100"
+              className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-xs opacity-70 transition hover:border-ember hover:text-ember hover:opacity-100 sm:w-24"
             >
               <ImagePlus className="h-5 w-5" />
               {t('admin.images.add')}

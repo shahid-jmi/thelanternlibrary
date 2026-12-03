@@ -10,6 +10,7 @@ import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { useAdminAuthPanel } from '@/app/components/admin/useAdminAuthPanel';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 export default function AdminForgotPasswordPage() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export default function AdminForgotPasswordPage() {
         {submitted ? (
           <StatusMessage>{t('admin.forgotPassword.success')}</StatusMessage>
         ) : (
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
             <p className="mb-5 text-sm opacity-75">{t('admin.forgotPassword.intro')}</p>
             <FieldInput
               id="forgot-password-email"

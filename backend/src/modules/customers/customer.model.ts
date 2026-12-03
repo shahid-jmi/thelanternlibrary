@@ -27,6 +27,14 @@ export interface CustomerCartLine {
   quantity: number;
 }
 
+// A wishlisted book or product. Like cart lines, display details are looked
+// up fresh on every read.
+export interface CustomerWishlistEntry {
+  itemType: ItemType;
+  item: Types.ObjectId;
+  addedAt: Date;
+}
+
 export interface CustomerAttrs {
   email: string;
   // null for accounts created with Google that never set a password.
@@ -49,6 +57,8 @@ export interface CustomerAttrs {
   addresses: CustomerAddress[];
   // The signed-in cart, so it follows the customer between browsers.
   cart: CustomerCartLine[];
+  // Saved-for-later items, newest first.
+  wishlist: CustomerWishlistEntry[];
 }
 
 export interface CustomerLean extends CustomerAttrs {
@@ -81,6 +91,15 @@ const cartLineSchema = new Schema<CustomerCartLine>(
   { _id: false }
 );
 
+const wishlistEntrySchema = new Schema<CustomerWishlistEntry>(
+  {
+    itemType: { type: String, enum: ITEM_TYPES, required: true },
+    item: { type: Schema.Types.ObjectId, required: true },
+    addedAt: { type: Date, required: true },
+  },
+  { _id: false }
+);
+
 const customerSchema = new Schema<CustomerAttrs>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -99,6 +118,7 @@ const customerSchema = new Schema<CustomerAttrs>(
     lastLoginAt: { type: Date, default: null },
     addresses: { type: [addressSchema], default: [] },
     cart: { type: [cartLineSchema], default: [] },
+    wishlist: { type: [wishlistEntrySchema], default: [] },
   },
   { timestamps: true, versionKey: false }
 );

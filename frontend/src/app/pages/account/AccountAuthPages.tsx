@@ -22,6 +22,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 /** Customer auth pages share the split frame with a customer welcome panel. */
 function AuthCard({
@@ -120,7 +121,7 @@ export function CustomerLoginPage() {
         </>
       }
     >
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
         <FieldInput
           id="customer-email"
           type="email"
@@ -208,7 +209,7 @@ export function CustomerRegisterPage() {
       }
     >
       <p className="-mt-2 mb-5 text-sm opacity-70">{t('account.registerIntro')}</p>
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
         <FieldInput
           id="register-name"
           autoComplete="name"
@@ -230,6 +231,7 @@ export function CustomerRegisterPage() {
         />
         <FieldInput
           id="register-phone"
+          type="tel"
           autoComplete="tel"
           label={t('account.phoneOptional')}
           value={phone}
@@ -292,7 +294,7 @@ export function CustomerForgotPasswordPage() {
       {sent ? (
         <StatusMessage>{t('account.resetSent')}</StatusMessage>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
           <p className="-mt-2 mb-5 text-sm opacity-70">{t('account.forgotIntro')}</p>
           <FieldInput
             id="forgot-email"
@@ -361,7 +363,7 @@ export function CustomerResetPasswordPage() {
       ) : done ? (
         <StatusMessage>{t('account.passwordUpdated')}</StatusMessage>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
           <FieldInput
             id="reset-password"
             type="password"

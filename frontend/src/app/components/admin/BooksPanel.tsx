@@ -86,12 +86,12 @@ export default function BooksPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchBooks')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         <Link
           to="/admin/books/new"
-          className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
         >
           <Plus className="h-4 w-4" />
           {t('admin.dashboard.addBook')}
@@ -119,30 +119,32 @@ export default function BooksPanel() {
           )}
           {filteredBooks.map((book) => (
             <TableRow key={book._id}>
-              <Td>
+              <Td primary>
                 <div className="flex items-center gap-3">
                   <ItemThumb src={book.coverImage?.thumbUrl} icon={BookOpen} />
                   <span className="font-medium leading-snug">{book.title.en}</span>
                 </div>
               </Td>
-              <Td>{book.author}</Td>
-              <Td className="tabular-nums">{formatPrice(book.price)}</Td>
-              <Td>{t(`genre.${book.genre}`)}</Td>
-              <Td>
+              <Td label={t('book.author')}>{book.author}</Td>
+              <Td label={t('book.price')} className="tabular-nums">
+                {formatPrice(book.price)}
+              </Td>
+              <Td label={t('book.genre')}>{t(`genre.${book.genre}`)}</Td>
+              <Td label={t('admin.admins.status')}>
                 <StatusToggle on={book.isAvailable} onClick={() => flipAvailability(book)}>
                   {book.isAvailable
                     ? t('admin.dashboard.available')
                     : t('admin.dashboard.unavailable')}
                 </StatusToggle>
               </Td>
-              <Td>
+              <Td label={t('admin.dashboard.featured')}>
                 <StatusToggle on={book.isFeatured} onTone="gold" onClick={() => flipFeatured(book)}>
                   {book.isFeatured
                     ? t('admin.dashboard.featured')
                     : t('admin.dashboard.notFeatured')}
                 </StatusToggle>
               </Td>
-              <Td>
+              <Td actions>
                 <div className="flex gap-2">
                   <EditLink to={`/admin/books/${book._id}/edit`} />
                   <Button variant="destructive-outline" size="sm" onClick={() => removeBook(book)}>

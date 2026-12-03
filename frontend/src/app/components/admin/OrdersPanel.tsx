@@ -207,7 +207,7 @@ export default function OrdersPanel() {
 
   return (
     <section>
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
+      <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {ORDER_VIEWS.map((item) => {
           const count = countsQuery.data?.[item];
           return (
@@ -242,7 +242,7 @@ export default function OrdersPanel() {
               setPage(1);
             }}
             placeholder={t('admin.orders.search')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         <SelectControl
@@ -280,7 +280,7 @@ export default function OrdersPanel() {
               return (
                 <Fragment key={order._id}>
                   <TableRow className={cn(order.needsAttention && 'bg-destructive/5')}>
-                    <Td>
+                    <Td primary>
                       <button
                         type="button"
                         onClick={() => setExpandedId(expanded ? null : order._id)}
@@ -299,8 +299,8 @@ export default function OrdersPanel() {
                         <div className="text-xs italic opacity-60">{t('admin.orders.legacy')}</div>
                       )}
                     </Td>
-                    <Td>
-                      <div className="max-w-[220px] truncate">
+                    <Td label={t('admin.orders.items')}>
+                      <div className="max-w-[220px] truncate max-md:max-w-[180px]">
                         {firstItem && `${firstItem.quantity} × ${firstItem.title}`}
                       </div>
                       {otherItems.length > 0 && (
@@ -309,14 +309,14 @@ export default function OrdersPanel() {
                         </div>
                       )}
                     </Td>
-                    <Td>
+                    <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
                       <div className="text-xs opacity-60">{order.customerPhone}</div>
                       <div className="text-xs opacity-60">
                         {order.city}, {order.state}
                       </div>
                     </Td>
-                    <Td>
+                    <Td label={t('admin.orders.orderTotal')}>
                       <div>{formatPrice(order.total)}</div>
                       <div className="text-xs opacity-60">
                         {order.deliveryCharge === 0
@@ -324,8 +324,8 @@ export default function OrdersPanel() {
                           : `${t('admin.orders.delivery')} ${formatPrice(order.deliveryCharge)}`}
                       </div>
                     </Td>
-                    <Td>
-                      <div className="flex flex-col items-start gap-1.5">
+                    <Td label={t('admin.admins.status')}>
+                      <div className="flex flex-col items-start gap-1.5 max-md:items-end">
                         <Badge tone={orderStatusTone(order.status)}>
                           {t(`admin.orders.status.${order.status}`)}
                         </Badge>
@@ -345,7 +345,7 @@ export default function OrdersPanel() {
                         )}
                       </div>
                     </Td>
-                    <Td>{rowActions(order)}</Td>
+                    <Td actions>{rowActions(order)}</Td>
                   </TableRow>
                   {expanded && (
                     <tr className="border-b border-border/70 bg-secondary/40">

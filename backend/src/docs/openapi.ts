@@ -2976,6 +2976,29 @@ const openApiDocument = {
         },
       },
     },
+    '/customer/wishlist': {
+      get: {
+        tags: ['Customer Account'],
+        summary: "The signed-in customer's wishlist, newest first (deleted items are left out)",
+        security: bearer,
+        responses: {
+          200: {
+            description:
+              '{ items: { itemType, itemId, title, subtitle, price, coverImageUrl, isAvailable, stockStatus, addedAt }[] }',
+          },
+        },
+      },
+      put: {
+        tags: ['Customer Account'],
+        summary:
+          'Replace the wishlist. Body: { items: { itemType, itemId }[] }, newest first — up to 100 items; an empty list clears it. Items already saved keep their original addedAt.',
+        security: bearer,
+        responses: {
+          200: { description: 'The wishlist, same shape as GET' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
     '/customer/orders': {
       get: {
         tags: ['Customer Account'],

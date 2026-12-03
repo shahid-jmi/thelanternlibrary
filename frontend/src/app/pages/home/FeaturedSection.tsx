@@ -81,7 +81,7 @@ export default function FeaturedSection() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Reveal>
         <div className="mb-8">
           <Eyebrow className="mb-3">ii.</Eyebrow>
@@ -122,8 +122,9 @@ export default function FeaturedSection() {
         )}
         <div className="hidden h-px flex-1 bg-border sm:block" aria-hidden="true" />
         <div className="ms-auto flex shrink-0 items-center gap-3 sm:ms-0">
+          {/* Touch screens swipe the row, so the arrows are for mouse users. */}
           {carousel.overflowing && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pointer-coarse:hidden">
               <button
                 type="button"
                 onClick={() => carousel.scrollBy(-1)}

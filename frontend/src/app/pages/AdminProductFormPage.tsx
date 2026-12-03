@@ -26,7 +26,6 @@ import StockFormFields, {
   validateStockForm,
   type StockFormValues,
 } from '@/app/components/admin/StockFormFields';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminProductFormPage() {
   const { t } = useTranslation();
@@ -62,7 +61,6 @@ export default function AdminProductFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo="/admin/dashboard?tab=products"
         icon={Package}
         tone="lake"
         title={product ? t('admin.form.editProductHeading') : t('admin.form.addProductHeading')}
@@ -155,7 +153,7 @@ function ProductForm({
       stockErrors.lowStockThreshold,
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

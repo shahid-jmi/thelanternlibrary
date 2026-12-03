@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useBooks } from '@/app/queries/books';
@@ -10,16 +9,33 @@ import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import PageFrame from '@/app/components/PageFrame';
 import LanternMark from '@/app/components/LanternMark';
+import {
+  ChoiceGroup,
+  FilterSheet,
+  MobileFilterBar,
+  SearchBox,
+  type ActiveFilter,
+} from '@/app/components/ListFilters';
 import { FilterSelect } from '@/app/components/FormControls';
-import { Eyebrow } from '@/app/components/ui';
+import { Button, Eyebrow } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 
+const AVAILABILITY = ['true', 'false'] as const;
+
+/**
+ * The book catalogue. Desktop/tablet: search and three dropdowns beside the
+ * title. Phones: a sticky search row with a Filters button that opens a
+ * bottom sheet of tap-able choices, and the active filters as removable chips
+ * — so the books start near the top of the screen instead of under four
+ * stacked controls.
+ */
 export default function CatalogPage() {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [language, setLanguage] = useState('');
   const [available, setAvailable] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
 
   const booksQuery = useBooks({
@@ -34,24 +50,52 @@ export default function CatalogPage() {
   const loading = booksQuery.isPending;
   const error = booksQuery.isError ? getErrorMessage(booksQuery.error) : '';
 
+  const availabilityLabel = (value: string) =>
+    value === 'true' ? t('admin.dashboard.available') : t('admin.dashboard.unavailable');
+
+  // What's applied, as chips (phones) — each knows how to remove itself.
+  const activeFilters = [
+    genre && { key: 'genre', label: t(`genre.${genre}`), clear: () => setGenre('') },
+    language && {
+      key: 'language',
+      label: t(`bookLanguage.${language}`),
+      clear: () => setLanguage(''),
+    },
+    available && {
+      key: 'available',
+      label: availabilityLabel(available),
+      clear: () => setAvailable(''),
+    },
+  ].filter(Boolean) as ActiveFilter[];
+
+  const clearAll = () => {
+    setGenre('');
+    setLanguage('');
+    setAvailable('');
+    setSearch('');
+  };
+
+  const searchBox = (
+    <SearchBox value={search} onChange={setSearch} placeholder={t('catalog.search')} />
+  );
+
   return (
     <PageFrame>
       <section className="mx-auto max-w-7xl">
-        <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="mb-6 flex flex-col gap-6 md:mb-10 md:flex-row md:items-end md:justify-between">
           <div>
             <Eyebrow className="mb-2">{t('catalog.eyebrow')}</Eyebrow>
-            <h1 className="text-4xl tracking-snug sm:text-5xl">{t('catalog.title')}</h1>
+            <h1 className="text-3xl tracking-snug sm:text-5xl">{t('catalog.title')}</h1>
+            {!loading && !error && (
+              <p className="mt-2 text-sm italic opacity-60">
+                {t('catalog.resultCount', { count: books.length })}
+              </p>
+            )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t('catalog.search')}
-                className="h-11 w-full min-w-48 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-              />
-            </label>
+
+          {/* Tablet and up: search and the three dropdowns. */}
+          <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
+            {searchBox}
             <FilterSelect
               label={t('catalog.filter.genre')}
               allLabel={t('catalog.filter.allGenres')}
@@ -81,11 +125,24 @@ export default function CatalogPage() {
           </div>
         </div>
 
+        {/* Phones: search + Filters, kept in reach under the header. */}
+        <MobileFilterBar
+          search={searchBox}
+          activeFilters={activeFilters}
+          filtersOpen={filtersOpen}
+          onOpenFilters={() => setFiltersOpen(true)}
+        />
+
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
         {!loading && !error && books.length === 0 && (
           <div className="py-16 text-center">
             <LanternMark className="mx-auto mb-6 h-20 w-auto text-accent opacity-70" />
             <p className="italic opacity-70">{t('catalog.noResults')}</p>
+            {(activeFilters.length > 0 || search) && (
+              <Button variant="outline" className="mt-6" onClick={clearAll}>
+                {t('catalog.clearFilters')}
+              </Button>
+            )}
           </div>
         )}
 
@@ -95,6 +152,48 @@ export default function CatalogPage() {
             : books.map((book) => <BookCard key={book._id} book={book} />)}
         </div>
       </section>
+
+      <FilterSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        canClear={activeFilters.length > 0}
+        onClearAll={() => {
+          setGenre('');
+          setLanguage('');
+          setAvailable('');
+        }}
+        resultLabel={
+          loading ? t('catalog.showBooksLoading') : t('catalog.showBooks', { count: books.length })
+        }
+      >
+        <ChoiceGroup
+          title={t('catalog.filter.genre')}
+          value={genre}
+          onChange={setGenre}
+          options={[
+            { value: '', label: t('catalog.filter.allGenres') },
+            ...BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) })),
+          ]}
+        />
+        <ChoiceGroup
+          title={t('catalog.filter.language')}
+          value={language}
+          onChange={setLanguage}
+          options={[
+            { value: '', label: t('catalog.filter.allLanguages') },
+            ...BOOK_LANGUAGES.map((item) => ({ value: item, label: t(`bookLanguage.${item}`) })),
+          ]}
+        />
+        <ChoiceGroup
+          title={t('catalog.filter.availability')}
+          value={available}
+          onChange={setAvailable}
+          options={[
+            { value: '', label: t('catalog.filter.allAvailability') },
+            ...AVAILABILITY.map((item) => ({ value: item, label: availabilityLabel(item) })),
+          ]}
+        />
+      </FilterSheet>
     </PageFrame>
   );
 }

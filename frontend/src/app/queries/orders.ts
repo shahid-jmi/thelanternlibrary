@@ -73,8 +73,8 @@ export function useOrderViewCounts() {
   return useQuery({ queryKey: orderKeys.counts, queryFn: getOrderViewCounts });
 }
 
-export function useAdminDashboard() {
-  return useQuery({ queryKey: orderKeys.dashboard, queryFn: getAdminDashboard });
+export function useAdminDashboard({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: orderKeys.dashboard, queryFn: getAdminDashboard, enabled });
 }
 
 // Every order action can change counts, stock and the dashboard, so refresh

@@ -93,6 +93,8 @@ export default function Shell({ children }: { children: ReactNode }) {
     ACCOUNT_FORM_PAGES.includes(pathname) ||
     (pathname === '/account' &&
       ACCOUNT_FORM_TABS.includes(new URLSearchParams(search).get('tab') ?? ''));
+  // Book/product pages pin a buy bar to the bottom of phone screens.
+  const hasBuyBar = /^\/(book|product)\/[^/]+$/.test(pathname);
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
@@ -317,7 +319,11 @@ export default function Shell({ children }: { children: ReactNode }) {
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores
         // clicks itself; only the buttons inside take them.
-        <div className="pointer-events-none fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 rtl:left-5 rtl:right-auto">
+        <div
+          className={`pointer-events-none fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 rtl:left-5 rtl:right-auto ${
+            hasBuyBar ? 'max-lg:hidden' : ''
+          }`}
+        >
           {!isComingSoon && <BackToTop />}
           <a
             href={WHATSAPP_URL}

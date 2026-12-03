@@ -10,6 +10,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
 import { validateEmail, validatePassword } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 export default function AdminLoginPage() {
   const { t } = useTranslation();
@@ -48,7 +49,7 @@ export default function AdminLoginPage() {
       title={t('admin.login.title')}
       subtitle={t('admin.login.subtitle')}
     >
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
         <FieldInput
           id="admin-email"
           type="email"

@@ -14,7 +14,6 @@ import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import Toggle from '@/app/components/ui/Toggle';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 const BACK_TO = '/admin/dashboard?tab=testimonials';
 
@@ -120,7 +119,7 @@ function TestimonialForm({
     event.preventDefault();
     const errors = [quoteEn.validateNow(), nameEn.validateNow()];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

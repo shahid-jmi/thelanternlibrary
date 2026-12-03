@@ -11,6 +11,7 @@ import PageFrame from '@/app/components/PageFrame';
 import Reveal from '@/app/components/Reveal';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 export default function AdminChangePasswordPage() {
   const { t } = useTranslation();
@@ -66,7 +67,7 @@ export default function AdminChangePasswordPage() {
             </div>
           )}
 
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
             <FieldInput
               id="change-password-current"
               type="password"

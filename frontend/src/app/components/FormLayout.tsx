@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 /**
  * Shared frame for the add/edit forms (admin pages, account), so every form reads the same
@@ -69,7 +70,8 @@ export function FormCard({
 }) {
   return (
     <form
-      onSubmit={onSubmit}
+      // Long forms on phones: jump to the first mistake after a failed save.
+      onSubmit={revealErrorsOnSubmit(onSubmit)}
       noValidate
       className="divide-y divide-border/70 rounded-sm border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.05),0_10px_28px_rgba(46,26,8,0.07)]"
     >
@@ -88,6 +90,7 @@ export function FormSection({
   description,
   children,
   single = false,
+  stacked = false,
   className,
 }: {
   icon: LucideIcon;
@@ -96,10 +99,17 @@ export function FormSection({
   children: ReactNode;
   /** One column of fields (e.g. a photo picker) instead of two side by side. */
   single?: boolean;
+  /** Title always above the fields, for forms in a narrow column (checkout). */
+  stacked?: boolean;
   className?: string;
 }) {
   return (
-    <section className="grid gap-x-8 gap-y-4 p-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <section
+      className={cn(
+        'grid gap-x-8 gap-y-4 p-4 sm:p-6',
+        !stacked && 'lg:grid-cols-[14rem_minmax(0,1fr)]'
+      )}
+    >
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ember" aria-hidden="true" />
         <div>
@@ -116,13 +126,20 @@ export function FormSection({
 
 /**
  * Save / cancel row. Sticks to the bottom of the screen while the form is
- * taller than it, so saving never needs a scroll to the end.
+ * taller than it, so saving never needs a scroll to the end. On phones the
+ * buttons (Save first, then Cancel) share the width as large thumb targets.
  */
 export function FormActions({ error, children }: { error?: string; children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 rounded-b-sm bg-card px-6 py-4 dark:bg-background">
-      {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
-      <div className="flex flex-wrap items-center gap-3">{children}</div>
+    <div className="sticky bottom-0 z-10 rounded-b-sm bg-card px-4 py-3 shadow-[0_-6px_16px_-10px_rgba(46,26,8,0.25)] sm:px-6 sm:py-4 sm:shadow-none dark:bg-background">
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center gap-3 max-sm:[&>*]:h-11 max-sm:[&>*]:flex-1 sm:flex-wrap">
+        {children}
+      </div>
     </div>
   );
 }

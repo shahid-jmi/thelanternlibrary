@@ -8,6 +8,7 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
+import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 
 /** A keepsake's own page (/product/:id) — gallery, description, Add to Cart. */
@@ -35,6 +36,16 @@ export default function ProductDetailPage() {
     );
   }
 
+  const item = {
+    itemType: 'product' as const,
+    itemId: product._id,
+    title: product.name,
+    subtitle: product.category.name,
+    price: product.price,
+    coverImageUrl: product.coverImage?.thumbUrl ?? null,
+    isAvailable: product.isAvailable,
+    stockStatus: product.stockStatus,
+  };
   return (
     <PageFrame>
       <Link
@@ -85,18 +96,10 @@ export default function ProductDetailPage() {
 
           <div className="flex flex-wrap items-center gap-8">
             <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(product.price)}</p>
-            <AddToCartButton
-              item={{
-                itemType: 'product',
-                itemId: product._id,
-                title: product.name,
-                subtitle: product.category.name,
-                price: product.price,
-                coverImageUrl: product.coverImage?.thumbUrl ?? null,
-                isAvailable: product.isAvailable,
-                stockStatus: product.stockStatus,
-              }}
-            />
+            <div className="flex items-center gap-3">
+              <AddToCartButton item={item} />
+              <WishlistButton item={item} variant="inline" />
+            </div>
           </div>
           <StockLabel
             stockStatus={product.stockStatus}

@@ -872,5 +872,19 @@
   "toast.defaultAddressSet": "Default address updated",
   "toast.removedFromCart": "Removed from your cart",
   "toast.addedToCart": "Added to your cart",
-  "toast.undo": "Undo"
+  "toast.undo": "Undo",
+  "wishlist.title": "Your Wishlist",
+  "wishlist.open": "Wishlist ({{count}} items)",
+  "wishlist.view": "View wishlist",
+  "wishlist.addItem": "Add {{title}} to your wishlist",
+  "wishlist.removeItem": "Remove {{title}} from your wishlist",
+  "wishlist.addShort": "Add to wishlist",
+  "wishlist.removeShort": "Remove from wishlist",
+  "wishlist.emptyTitle": "Your wishlist is empty",
+  "wishlist.emptyText": "Tap the heart on any book or keepsake to save it for later.",
+  "wishlist.itemCount": "{{count}} saved items",
+  "wishlist.itemCount_one": "{{count}} saved item",
+  "wishlist.signInHint": "to keep your wishlist on every device.",
+  "toast.addedToWishlist": "Added to your wishlist",
+  "toast.removedFromWishlist": "Removed from your wishlist"
 }

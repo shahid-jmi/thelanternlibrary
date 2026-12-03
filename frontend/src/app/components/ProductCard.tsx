@@ -7,6 +7,7 @@ import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
 
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
+import WishlistButton from '@/app/wishlist/WishlistButton';
 
 // Like BookCard: the card is a <div> with the name link stretched over it
 // (after:inset-0), so the whole card opens /product/:id while Add to Cart
@@ -24,6 +25,16 @@ export default function ProductCard({
 }) {
   const { t } = useTranslation();
   const showNew = product.isAvailable && isNewArrival(product.createdAt);
+  const item = {
+    itemType: 'product' as const,
+    itemId: product._id,
+    title: product.name,
+    subtitle: product.category.name,
+    price: product.price,
+    coverImageUrl: product.coverImage?.thumbUrl ?? null,
+    isAvailable: product.isAvailable,
+    stockStatus: product.stockStatus,
+  };
 
   return (
     <div
@@ -50,6 +61,7 @@ export default function ProductCard({
           </div>
         )}
         {showNew && <NewArrivalBadge />}
+        <WishlistButton item={item} />
         {!product.isAvailable && (
           <span className="sr-only">{t('admin.dashboard.unavailable')}</span>
         )}
@@ -87,20 +99,7 @@ export default function ProductCard({
             />
           </>
         )}
-        <AddToCartButton
-          size="sm"
-          className="relative z-10 mt-2 w-full"
-          item={{
-            itemType: 'product',
-            itemId: product._id,
-            title: product.name,
-            subtitle: product.category.name,
-            price: product.price,
-            coverImageUrl: product.coverImage?.thumbUrl ?? null,
-            isAvailable: product.isAvailable,
-            stockStatus: product.stockStatus,
-          }}
-        />
+        <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>
   );

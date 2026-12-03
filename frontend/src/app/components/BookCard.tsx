@@ -6,6 +6,7 @@ import { formatPrice } from '@/app/lib/format';
 import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
 import AddToCartButton from '@/app/cart/AddToCartButton';
+import WishlistButton from '@/app/wishlist/WishlistButton';
 
 export default function BookCard({
   book,
@@ -22,6 +23,16 @@ export default function BookCard({
   const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
   const isMuted = !book.isAvailable || isOutOfStock;
   const showNew = !isMuted && isNewArrival(book.createdAt);
+  const item = {
+    itemType: 'book' as const,
+    itemId: book._id,
+    title: book.title,
+    subtitle: book.author,
+    price: book.price,
+    coverImageUrl: book.coverImage?.thumbUrl ?? null,
+    isAvailable: book.isAvailable,
+    stockStatus: book.stockStatus,
+  };
 
   // The card is a <div>, not one big link, so the Add to Cart button isn't
   // nested inside an <a>. The title link stretches over the whole card
@@ -51,6 +62,7 @@ export default function BookCard({
           </div>
         )}
         {showNew && <NewArrivalBadge />}
+        <WishlistButton item={item} />
         {/* Unavailable cards are greyed out; screen readers still get the reason. */}
         {isMuted && (
           <span className="sr-only">
@@ -83,20 +95,7 @@ export default function BookCard({
         </h2>
         <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">{book.author}</p>
         <p className="mt-auto pt-1.5 text-sm sm:pt-2 sm:text-base">{formatPrice(book.price)}</p>
-        <AddToCartButton
-          size="sm"
-          className="relative z-10 mt-2 w-full"
-          item={{
-            itemType: 'book',
-            itemId: book._id,
-            title: book.title,
-            subtitle: book.author,
-            price: book.price,
-            coverImageUrl: book.coverImage?.thumbUrl ?? null,
-            isAvailable: book.isAvailable,
-            stockStatus: book.stockStatus,
-          }}
-        />
+        <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>
   );

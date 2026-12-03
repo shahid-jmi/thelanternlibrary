@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import BookCard from '@/app/components/BookCard';
 import { CartProvider } from '@/app/cart/CartContext';
+import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 import type { PublicBook } from '@/app/api/types';
 
 const book: PublicBook = {
@@ -34,7 +35,9 @@ function renderCard(overrides: Partial<PublicBook> = {}) {
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
         <CartProvider>
-          <BookCard book={{ ...book, ...overrides }} />
+          <WishlistProvider>
+            <BookCard book={{ ...book, ...overrides }} />
+          </WishlistProvider>
         </CartProvider>
       </MemoryRouter>
     </I18nextProvider>

@@ -375,3 +375,92 @@ describe('saved cart', () => {
     expect((await cartOf(body.token)).body.items).toEqual([]);
   });
 });
+
+describe('wishlist', () => {
+  const wishlistOf = (token: string) =>
+    request(app).get('/api/v1/customer/wishlist').set('Authorization', `Bearer ${token}`);
+  const saveWishlist = (token: string, items: unknown) =>
+    request(app)
+      .put('/api/v1/customer/wishlist')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ items });
+
+  it('needs a signed-in customer', async () => {
+    expect((await request(app).get('/api/v1/customer/wishlist')).status).toBe(401);
+    expect((await request(app).put('/api/v1/customer/wishlist').send({ items: [] })).status).toBe(
+      401
+    );
+  });
+
+  it('starts empty, saves items, and returns them with display details', async () => {
+    const { body } = await register();
+    expect((await wishlistOf(body.token)).body).toEqual({ items: [] });
+
+    const saved = await saveWishlist(body.token, [
+      { itemType: 'book', itemId: book._id.toString() },
+    ]);
+    expect(saved.status).toBe(200);
+
+    const again = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'reader-pass-1' });
+    const list = await wishlistOf(again.body.token);
+    expect(list.body.items).toEqual([
+      {
+        itemType: 'book',
+        itemId: book._id.toString(),
+        title: 'The Alchemist',
+        subtitle: 'Paulo Coelho',
+        price: 400,
+        coverImageUrl: 'https://covers.test.example.com/x.webp',
+        isAvailable: true,
+        stockStatus: expect.any(String),
+        addedAt: expect.any(String),
+      },
+    ]);
+  });
+
+  it('keeps the original added date when the list is saved again', async () => {
+    const { body } = await register();
+    const entry = { itemType: 'book', itemId: book._id.toString() };
+    const first = await saveWishlist(body.token, [entry]);
+    const second = await saveWishlist(body.token, [entry]);
+    expect(second.body.items[0].addedAt).toBe(first.body.items[0].addedAt);
+  });
+
+  it('drops duplicates and unknown items', async () => {
+    const { body } = await register();
+    const id = book._id.toString();
+    const saved = await saveWishlist(body.token, [
+      { itemType: 'book', itemId: id },
+      { itemType: 'book', itemId: id },
+      { itemType: 'product', itemId: '507f1f77bcf86cd799439011' },
+    ]);
+    expect(saved.status).toBe(200);
+    expect(saved.body.items).toHaveLength(1);
+  });
+
+  it('leaves out an item deleted after it was saved', async () => {
+    const { body } = await register();
+    await saveWishlist(body.token, [{ itemType: 'book', itemId: book._id.toString() }]);
+    await Book.deleteMany({});
+    expect((await wishlistOf(body.token)).body.items).toEqual([]);
+  });
+
+  it('rejects bad items and too many items', async () => {
+    const { body } = await register();
+    expect((await saveWishlist(body.token, [{ itemType: 'pen', itemId: 'x' }])).status).toBe(400);
+    const tooMany = Array.from({ length: 101 }, (_, i) => ({
+      itemType: 'book',
+      itemId: `507f1f77bcf86cd799439${String(i).padStart(3, '0')}`,
+    }));
+    expect((await saveWishlist(body.token, tooMany)).status).toBe(400);
+  });
+
+  it('is not emptied when the customer places an order', async () => {
+    const { body } = await register();
+    await saveWishlist(body.token, [{ itemType: 'book', itemId: book._id.toString() }]);
+    expect((await placeOrder(body.token)).status).toBe(201);
+    expect((await wishlistOf(body.token)).body.items).toHaveLength(1);
+  });
+});

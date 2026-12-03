@@ -7,6 +7,7 @@ import { formatPrice } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 import ImageGallery from '@/app/components/ImageGallery';
 
@@ -34,6 +35,16 @@ export default function BookDetailPage() {
     );
   }
 
+  const item = {
+    itemType: 'book' as const,
+    itemId: book._id,
+    title: book.title,
+    subtitle: book.author,
+    price: book.price,
+    coverImageUrl: book.coverImage?.thumbUrl ?? null,
+    isAvailable: book.isAvailable,
+    stockStatus: book.stockStatus,
+  };
   return (
     <PageFrame>
       <Link
@@ -83,18 +94,10 @@ export default function BookDetailPage() {
 
           <div className="flex flex-wrap items-center gap-8">
             <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(book.price)}</p>
-            <AddToCartButton
-              item={{
-                itemType: 'book',
-                itemId: book._id,
-                title: book.title,
-                subtitle: book.author,
-                price: book.price,
-                coverImageUrl: book.coverImage?.thumbUrl ?? null,
-                isAvailable: book.isAvailable,
-                stockStatus: book.stockStatus,
-              }}
-            />
+            <div className="flex items-center gap-3">
+              <AddToCartButton item={item} />
+              <WishlistButton item={item} variant="inline" />
+            </div>
           </div>
           <StockLabel
             stockStatus={book.stockStatus}

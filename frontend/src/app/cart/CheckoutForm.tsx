@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Loader2, MessageCircle } from 'lucide-react';
+import { MapPin, MessageCircle, MessageSquareText, Plus, UserRound } from 'lucide-react';
 import {
   INDIAN_STATES,
   type CustomerAddress,
@@ -16,8 +16,8 @@ import { useCreateOrder } from '@/app/queries/orders';
 import { validatePincode, validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import StatusMessage from '@/app/components/StatusMessage';
-import { focusFirstInvalid } from '@/app/lib/scroll';
+import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
 import { useCart } from '@/app/cart/CartContext';
 
@@ -140,7 +140,7 @@ export default function CheckoutForm({
       pincode.validateNow(),
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
     if (blocked) return;
@@ -216,68 +216,48 @@ export default function CheckoutForm({
     }
   };
 
+  const total = quote?.total ?? null;
+  const editAddress = (field: { onChange: (value: string) => void }) => (value: string) => {
+    field.onChange(value);
+    setSelectedAddressId(null);
+  };
+
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <h2 className="mb-5 text-lg tracking-[0.05em]">{t('order.title')}</h2>
+    <FormCard onSubmit={submit}>
+      <div className="p-4 sm:p-6">
+        <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
+        {!isSignedIn && (
+          <p className="mt-3 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
+            {t('checkout.signInPrompt')}{' '}
+            <Link to="/account/login?next=/checkout" className="text-ember hover:opacity-80">
+              {t('account.signIn')}
+            </Link>
+          </p>
+        )}
+      </div>
 
-      {!isSignedIn && (
-        <p className="mb-5 rounded-sm border border-border bg-background/60 p-3 text-sm">
-          {t('checkout.signInPrompt')}{' '}
-          <Link to="/account/login?next=/checkout" className="text-ember hover:opacity-80">
-            {t('account.signIn')}
-          </Link>
-        </p>
-      )}
-
-      {customer && customer.addresses.length > 0 && (
-        <div className="mb-5">
-          <p className="mb-2 text-sm">{t('checkout.savedAddresses')}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {customer.addresses.map((address) => (
-              <button
-                key={address._id}
-                type="button"
-                onClick={() => fillAddress(address)}
-                className={cn(
-                  'rounded-sm border p-3 text-left text-sm transition rtl:text-right',
-                  selectedAddressId === address._id
-                    ? 'border-ember bg-ember/10'
-                    : 'border-border hover:bg-secondary'
-                )}
-              >
-                <span className="block">{address.label || address.name}</span>
-                <span className="block truncate text-xs opacity-70">
-                  {address.addressLine}, {address.city}
-                </span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={clearAddress}
-              className={cn(
-                'rounded-sm border border-dashed p-3 text-left text-sm transition rtl:text-right',
-                selectedAddressId === null ? 'border-ember' : 'border-border hover:bg-secondary'
-              )}
-            >
-              {t('checkout.newAddress')}
-            </button>
-          </div>
+      <FormSection
+        stacked
+        icon={UserRound}
+        title={t('checkout.section.contact')}
+        description={t('checkout.section.contactHint')}
+      >
+        <div className="md:col-span-2">
+          <FieldInput
+            id="order-name"
+            autoComplete="name"
+            label={t('order.name')}
+            hint={t('order.nameHint')}
+            value={name.value}
+            onChange={name.onChange}
+            onBlur={name.onBlur}
+            error={name.error ? t(name.error) : undefined}
+          />
         </div>
-      )}
-
-      <FieldInput
-        id="order-name"
-        label={t('order.name')}
-        hint={t('order.nameHint')}
-        value={name.value}
-        onChange={name.onChange}
-        onBlur={name.onBlur}
-        error={name.error ? t(name.error) : undefined}
-      />
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <FieldInput
           id="order-phone"
+          type="tel"
+          autoComplete="tel"
           label={t('order.phone')}
           value={phone.value}
           onChange={phone.onChange}
@@ -286,72 +266,121 @@ export default function CheckoutForm({
         />
         <FieldInput
           id="order-alt-phone"
+          type="tel"
           label={t('order.altPhone')}
           value={altPhone}
           onChange={setAltPhone}
         />
-      </div>
+        <div className="md:col-span-2">
+          <FieldInput
+            id="order-email"
+            type="email"
+            autoComplete="email"
+            label={t('order.email')}
+            hint={t('order.emailHint')}
+            value={email}
+            onChange={setEmail}
+          />
+        </div>
+      </FormSection>
 
-      <div className="mt-4">
-        <FieldInput
-          id="order-email"
-          type="email"
-          label={t('order.email')}
-          hint={t('order.emailHint')}
-          value={email}
-          onChange={setEmail}
-        />
-      </div>
+      <FormSection
+        stacked
+        icon={MapPin}
+        title={t('checkout.section.address')}
+        description={t('checkout.section.addressHint')}
+      >
+        {customer && customer.addresses.length > 0 && (
+          <div className="mb-5 md:col-span-2">
+            <p className="mb-2 text-sm opacity-85">{t('checkout.savedAddresses')}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {customer.addresses.map((address) => {
+                const selected = selectedAddressId === address._id;
+                return (
+                  <button
+                    key={address._id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => fillAddress(address)}
+                    className={cn(
+                      'flex items-start gap-2.5 rounded-sm border p-3 text-start text-sm transition',
+                      selected
+                        ? 'border-ember bg-ember/10 shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]'
+                        : 'border-border hover:border-[var(--button-border)] hover:bg-secondary'
+                    )}
+                  >
+                    <MapPin
+                      aria-hidden="true"
+                      className={cn(
+                        'mt-0.5 h-4 w-4 shrink-0',
+                        selected ? 'text-ember' : 'opacity-50'
+                      )}
+                    />
+                    <span className="min-w-0">
+                      <span className="block">{address.label || address.name}</span>
+                      <span className="block truncate text-xs opacity-70">
+                        {address.addressLine}, {address.city}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={selectedAddressId === null}
+                onClick={clearAddress}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-sm border border-dashed p-3 text-start text-sm transition',
+                  selectedAddressId === null
+                    ? 'border-ember text-ember'
+                    : 'border-border hover:bg-secondary'
+                )}
+              >
+                <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {t('checkout.newAddressLabel')}
+              </button>
+            </div>
+          </div>
+        )}
 
-      <div className="mt-4">
-        <FieldTextArea
-          id="order-address-line"
-          label={t('order.addressLine')}
-          hint={t('order.addressLineHint')}
-          value={addressLine.value}
-          onChange={(value) => {
-            addressLine.onChange(value);
-            setSelectedAddressId(null);
-          }}
-          onBlur={addressLine.onBlur}
-          error={addressLine.error ? t(addressLine.error) : undefined}
-        />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="md:col-span-2">
+          <FieldTextArea
+            id="order-address-line"
+            autoComplete="street-address"
+            label={t('order.addressLine')}
+            hint={t('order.addressLineHint')}
+            value={addressLine.value}
+            onChange={editAddress(addressLine)}
+            onBlur={addressLine.onBlur}
+            error={addressLine.error ? t(addressLine.error) : undefined}
+          />
+        </div>
         <FieldInput
           id="order-locality"
+          autoComplete="address-level3"
           label={t('order.locality')}
           hint={t('order.localityHint')}
           value={locality.value}
-          onChange={(value) => {
-            locality.onChange(value);
-            setSelectedAddressId(null);
-          }}
+          onChange={editAddress(locality)}
           onBlur={locality.onBlur}
           error={locality.error ? t(locality.error) : undefined}
         />
         <FieldInput
           id="order-city"
+          autoComplete="address-level2"
           label={t('order.city')}
           value={city.value}
-          onChange={(value) => {
-            city.onChange(value);
-            setSelectedAddressId(null);
-          }}
+          onChange={editAddress(city)}
           onBlur={city.onBlur}
           error={city.error ? t(city.error) : undefined}
         />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <FieldSelect
           id="order-state"
+          autoComplete="address-level1"
           label={t('order.state')}
           value={state.value}
           onChange={(value) => {
-            state.onChange(value);
-            setSelectedAddressId(null);
+            editAddress(state)(value);
             onStateChange(value);
           }}
           error={state.error ? t(state.error) : undefined}
@@ -365,51 +394,55 @@ export default function CheckoutForm({
         </FieldSelect>
         <FieldInput
           id="order-pincode"
+          autoComplete="postal-code"
+          inputMode="numeric"
+          maxLength={6}
           label={t('order.pincode')}
           hint={t('order.pincodeHint')}
           value={pincode.value}
-          onChange={(value) => {
-            pincode.onChange(value);
-            setSelectedAddressId(null);
-          }}
+          onChange={editAddress(pincode)}
           onBlur={pincode.onBlur}
           error={pincode.error ? t(pincode.error) : undefined}
         />
-      </div>
 
-      <div className="mt-4">
-        <FieldInput id="order-note" label={t('order.note')} value={note} onChange={setNote} />
-      </div>
-
-      {isSignedIn && !selectedAddressId && (
-        <label className="mt-1 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={saveAddress}
-            onChange={(event) => setSaveAddress(event.target.checked)}
-          />
-          {t('checkout.saveAddress')}
-        </label>
-      )}
-
-      <p className="mt-2 text-xs italic opacity-60">{t('checkout.whatsappExplain')}</p>
-
-      {error && (
-        <div className="mt-4">
-          <StatusMessage tone="error">{error}</StatusMessage>
-        </div>
-      )}
-      <button
-        disabled={createOrder.isPending || blocked}
-        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90 disabled:opacity-60 sm:w-auto"
-      >
-        {createOrder.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <MessageCircle className="h-4 w-4" />
+        {isSignedIn && !selectedAddressId && (
+          <div className="md:col-span-2">
+            <Toggle
+              id="order-save-address"
+              checked={saveAddress}
+              onChange={setSaveAddress}
+              label={t('checkout.saveAddress')}
+            />
+          </div>
         )}
-        {t('order.submit')}
-      </button>
-    </form>
+      </FormSection>
+
+      <FormSection
+        stacked
+        single
+        icon={MessageSquareText}
+        title={t('checkout.section.note')}
+        description={t('checkout.section.noteHint')}
+      >
+        <FieldInput id="order-note" label={t('order.note')} value={note} onChange={setNote} />
+      </FormSection>
+
+      <FormActions error={error}>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <Button
+            loading={createOrder.isPending}
+            disabled={blocked}
+            className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
+          >
+            {!createOrder.isPending && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
+            {t('order.submit')}
+            {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
+          </Button>
+          <p className="text-center text-xs italic opacity-60 sm:text-start">
+            {t('checkout.whatsappExplain')}
+          </p>
+        </div>
+      </FormActions>
+    </FormCard>
   );
 }

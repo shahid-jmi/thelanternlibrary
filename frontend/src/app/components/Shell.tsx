@@ -74,9 +74,14 @@ export default function Shell({ children }: { children: ReactNode }) {
   const isHome = pathname === '/';
   const isCatalog = pathname === '/catalog';
   const isAbout = pathname === '/about';
+  const isCheckout = pathname === '/checkout';
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
+  // Account, wishlist and cart belong to the shop: admins get their own
+  // account actions in the dashboard sidebar, and the cart drawer isn't
+  // mounted on admin pages.
+  const showShopIcons = !isComingSoon && !isAdmin;
 
   useEffect(() => {
     if (!isHome) return;
@@ -169,8 +174,8 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </button>
                   ))}
                 </div>
-                {/* Display settings (language, theme), then account, then cart last —
-                    the far corner is where shoppers look for the cart. */}
+                {/* Display settings (language, theme), then account, wishlist and cart
+                    last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
@@ -182,8 +187,8 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
-                {!isComingSoon && <AccountLink onNavigate={closeMenu} />}
-                {!isComingSoon && (
+                {showShopIcons && <AccountLink onNavigate={closeMenu} />}
+                {showShopIcons && (
                   <Link
                     to="/wishlist"
                     onClick={closeMenu}
@@ -205,7 +210,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     )}
                   </Link>
                 )}
-                {!isComingSoon && (
+                {showShopIcons && (
                   <button
                     type="button"
                     onClick={() => {
@@ -288,7 +293,9 @@ export default function Shell({ children }: { children: ReactNode }) {
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}
-      {!isAdmin && (
+      {/* Hidden on checkout: its own sticky "Continue to WhatsApp" bar sits in
+          that corner, and the bubble would cover it on phones. */}
+      {!isAdmin && !isCheckout && (
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores
         // clicks itself; only the buttons inside take them.

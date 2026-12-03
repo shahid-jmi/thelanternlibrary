@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useState, type HTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
@@ -15,6 +15,22 @@ export const fieldClass = (hasError: boolean) =>
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
       : 'border-border hover:border-[var(--button-border)] focus:border-ember focus:ring-2 focus:ring-ember/20'
   );
+
+type InputMode = HTMLAttributes<HTMLInputElement>['inputMode'];
+type EnterKeyHint = HTMLAttributes<HTMLInputElement>['enterKeyHint'];
+
+/**
+ * Which on-screen keyboard a phone should show. Phone numbers get the dial
+ * pad; whole-number fields (prices, stock — the validators only allow
+ * integers) get the digit pad, since iOS shows a full symbol keyboard for a
+ * bare type="number".
+ */
+const defaultInputMode = (type: string, step?: string): InputMode | undefined => {
+  if (type === 'tel') return 'tel';
+  if (type === 'email') return 'email';
+  if (type === 'number') return step && step.includes('.') ? 'decimal' : 'numeric';
+  return undefined;
+};
 
 function FieldShell({
   id,
@@ -66,6 +82,10 @@ export function FieldInput({
   min,
   step,
   placeholder,
+  inputMode,
+  enterKeyHint,
+  maxLength,
+  autoCapitalize,
 }: {
   id: string;
   label: string;
@@ -80,6 +100,12 @@ export function FieldInput({
   min?: string;
   step?: string;
   placeholder?: string;
+  /** Override the keyboard picked from `type` (e.g. "numeric" for a pincode). */
+  inputMode?: InputMode;
+  /** Label on the keyboard's return key: "next", "done", "send"… */
+  enterKeyHint?: EnterKeyHint;
+  maxLength?: number;
+  autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
 }) {
   const { t } = useTranslation();
   const isPassword = type === 'password';
@@ -96,6 +122,12 @@ export function FieldInput({
           min={min}
           step={step}
           placeholder={placeholder}
+          inputMode={inputMode ?? defaultInputMode(type, step)}
+          enterKeyHint={enterKeyHint}
+          maxLength={maxLength}
+          // Emails and passwords must never be auto-capitalised on phones.
+          autoCapitalize={autoCapitalize ?? (type === 'email' || isPassword ? 'none' : undefined)}
+          spellCheck={type === 'email' || isPassword ? false : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
@@ -129,6 +161,7 @@ export function FieldTextArea({
   onBlur,
   error,
   dir,
+  autoComplete,
 }: {
   id: string;
   label: string;
@@ -138,12 +171,14 @@ export function FieldTextArea({
   onBlur?: () => void;
   error?: string;
   dir?: 'ltr' | 'rtl';
+  autoComplete?: string;
 }) {
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
       <textarea
         id={id}
         dir={dir}
+        autoComplete={autoComplete}
         rows={4}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -182,6 +217,7 @@ export function FieldSelect({
   value,
   onChange,
   error,
+  autoComplete,
   children,
 }: {
   id: string;
@@ -190,12 +226,14 @@ export function FieldSelect({
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  autoComplete?: string;
   children: ReactNode;
 }) {
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
       <SelectControl
         id={id}
+        autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}

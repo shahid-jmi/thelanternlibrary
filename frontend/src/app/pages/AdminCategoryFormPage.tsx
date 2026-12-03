@@ -15,7 +15,6 @@ import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import ImageUploadField from '@/app/components/ImageUploadField';
 import { Button, Toggle } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminCategoryFormPage() {
   const { t } = useTranslation();
@@ -147,7 +146,7 @@ function CategoryForm({
     event.preventDefault();
     const errors = [nameEn.validateNow(), taglineEn.validateNow(), slug.validateNow()];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
+  Heart,
   KeyRound,
   LogOut,
   MailWarning,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Trash2,
   Plus,
+  ShieldCheck,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -51,13 +53,18 @@ import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormFie
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import { FormActions, FormCard } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
+import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
+import { useWishlist } from '@/app/wishlist/WishlistContext';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
-const TABS = ['orders', 'addresses', 'profile'] as const;
+const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
 type AccountTab = (typeof TABS)[number];
 
 export default function AccountPage() {
   const { t } = useTranslation();
   const { customer, logout } = useCustomer();
+  const { count: wishlistCount } = useWishlist();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as AccountTab | null;
   const tab: AccountTab = tabParam && TABS.includes(tabParam) ? tabParam : 'orders';
@@ -68,129 +75,185 @@ export default function AccountPage() {
 
   return (
     <PageFrame>
-      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-        {/* Sidebar (desktop) */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
-            <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
+      {/* Small screens: the icon rail runs down the page edge beside the
+          content (pulled out of the frame's padding), sticky under the header,
+          and stops where the account content ends so it never covers the
+          footer. */}
+      <div className="-my-10 -ms-4 flex sm:-ms-6 lg:m-0 lg:block">
+        <SideRail
+          label={t('account.title')}
+          expandLabel={t('account.menu')}
+          expanded={menuOpen}
+          onExpand={() => setMenuOpen(true)}
+          className="sticky top-[var(--header-h,4rem)] h-[calc(100dvh-var(--header-h,4rem))] shrink-0 self-start"
+          footer={
+            <RailItem icon={LogOut} onClick={logout} label={t('account.signOut')} destructive />
+          }
+        >
+          <RailDivider className="bg-ember" />
+          <div className="flex flex-col items-center gap-1">
+            {TABS.map((item) => (
+              <RailItem
+                key={item}
+                icon={TAB_ICONS[item]}
+                label={t(`account.tab.${item}`)}
+                onClick={() => select(item)}
+                active={tab === item}
+                activeClass={RAIL_ACTIVE}
+                toneClass={TAB_TONES[item].text}
+              />
+            ))}
+          </div>
+          <RailDivider className="bg-border" />
+          <RailItem
+            icon={Heart}
+            to="/wishlist"
+            label={t('account.tab.wishlist')}
+            toneClass="text-ember"
+            dot={wishlistCount > 0 ? 'info' : null}
+          />
+        </SideRail>
+        <SideDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          label={t('account.title')}
+          closeLabel={t('account.closeMenu')}
+        >
+          <AccountSidebarContent tab={tab} onSelect={select} />
+        </SideDrawer>
+
+        <div className="min-w-0 flex-1 py-10 ps-4 sm:ps-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:p-0">
+          {/* Sidebar (desktop) */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+              <AccountSidebarContent tab={tab} onSelect={select} />
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            {/* Who's signed in (mobile / tablet); sections live in the rail. */}
+            <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
               <Avatar name={customer.name} />
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.18em] opacity-50">
-                  {t('account.title')}
+                <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
+                <p className="truncate text-sm opacity-70">
+                  {customer.name} · {customer.email}
                 </p>
-                <p className="mt-0.5 truncate">{customer.name}</p>
-                <p className="truncate text-xs opacity-60">{customer.email}</p>
               </div>
             </div>
-            <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
-              {TABS.map((item) => {
-                const Icon = TAB_ICONS[item];
-                const active = tab === item;
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => select(item)}
-                    className={cn(
-                      'flex items-center gap-3 rounded-sm px-3 py-2.5 text-start text-sm transition',
-                      active
-                        ? 'bg-ember/10 text-ember shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]'
-                        : 'hover:bg-secondary'
-                    )}
-                  >
-                    <Icon className={cn('h-4 w-4 shrink-0', !active && TAB_TONES[item].text)} />
-                    {t(`account.tab.${item}`)}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="mt-3 border-t border-border pt-3">
-              <button
-                type="button"
-                onClick={logout}
-                className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
-              >
-                <LogOut className="h-4 w-4 shrink-0" />
-                {t('account.signOut')}
-              </button>
-            </div>
+
+            <SectionHeading tab={tab} />
+
+            {!customer.emailVerified && <VerifyBanner />}
+
+            {tab === 'orders' && <OrdersTab />}
+            {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
+            {tab === 'profile' && <ProfileTab />}
+            {tab === 'security' && <SecurityTab />}
           </div>
-        </aside>
-
-        <div className="min-w-0">
-          {/* Header + section switcher (mobile / tablet) */}
-          <div className="mb-6 lg:hidden">
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <Avatar name={customer.name} />
-                <div className="min-w-0">
-                  <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
-                  <p className="truncate text-sm opacity-70">
-                    {customer.name} · {customer.email}
-                  </p>
-                </div>
-              </div>
-              <Button variant="outline" size="sm" onClick={logout}>
-                <LogOut className="h-4 w-4" />
-                {t('account.signOut')}
-              </Button>
-            </div>
-            <nav
-              aria-label={t('account.title')}
-              className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
-            >
-              {TABS.map((item) => {
-                const Icon = TAB_ICONS[item];
-                const active = tab === item;
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => select(item)}
-                    className={cn(
-                      'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition',
-                      active
-                        ? 'border-ember bg-ember/10 text-ember'
-                        : 'border-border opacity-70 hover:opacity-100'
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {t(`account.tab.${item}`)}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <SectionHeading tab={tab} />
-
-          {!customer.emailVerified && <VerifyBanner />}
-
-          {tab === 'orders' && <OrdersTab />}
-          {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
-          {tab === 'profile' && <ProfileTab />}
         </div>
       </div>
     </PageFrame>
   );
 }
 
-const TAB_ICONS = { orders: Package, addresses: MapPin, profile: UserRound };
+const TAB_ICONS = {
+  orders: Package,
+  addresses: MapPin,
+  profile: UserRound,
+  security: ShieldCheck,
+};
+
+// The rail's selected section: the same ember tint as the desktop sidebar.
+const RAIL_ACTIVE =
+  'bg-ember/10 text-ember shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]';
+
+/**
+ * The account sidebar: who's signed in, the sections, the wishlist and Sign
+ * Out. Shown beside the page on desktop and in the rail's slide-out panel on
+ * small screens.
+ */
+function AccountSidebarContent({
+  tab,
+  onSelect,
+}: {
+  tab: AccountTab;
+  onSelect: (tab: AccountTab) => void;
+}) {
+  const { t } = useTranslation();
+  const { customer, logout } = useCustomer();
+  const { count: wishlistCount } = useWishlist();
+  if (!customer) return null;
+  return (
+    <>
+      <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
+        <Avatar name={customer.name} />
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
+          <p className="mt-0.5 truncate">{customer.name}</p>
+          <p className="truncate text-xs opacity-60">{customer.email}</p>
+        </div>
+      </div>
+      <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
+        {TABS.map((item) => {
+          const Icon = TAB_ICONS[item];
+          const active = tab === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => onSelect(item)}
+              className={cn(
+                'flex items-center gap-3 rounded-sm px-3 py-2.5 text-start text-sm transition',
+                active ? RAIL_ACTIVE : 'hover:bg-secondary'
+              )}
+            >
+              <Icon className={cn('h-4 w-4 shrink-0', !active && TAB_TONES[item].text)} />
+              {t(`account.tab.${item}`)}
+            </button>
+          );
+        })}
+        <Link
+          to="/wishlist"
+          className="mt-2 flex items-center gap-3 rounded-sm border-t border-border/70 px-3 pb-2.5 pt-4 text-sm transition hover:bg-secondary"
+        >
+          <Heart className="h-4 w-4 shrink-0 text-ember" />
+          <span className="flex-1">{t('account.tab.wishlist')}</span>
+          {wishlistCount > 0 && (
+            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[11px] leading-none">
+              {wishlistCount > 99 ? '99+' : wishlistCount}
+            </span>
+          )}
+        </Link>
+      </nav>
+      <div className="mt-3 border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={logout}
+          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {t('account.signOut')}
+        </button>
+      </div>
+    </>
+  );
+}
 
 // One brand colour per section, like the admin sidebar groups.
 const TAB_TONES: Record<AccountTab, { text: string; tile: string }> = {
   orders: { text: 'text-ember', tile: 'bg-ember/10 text-ember' },
   addresses: { text: 'text-lake', tile: 'bg-lake/12 text-lake' },
   profile: { text: 'text-accent', tile: 'bg-gold/15 text-accent' },
+  security: { text: 'text-[var(--icon-color)]', tile: 'bg-primary/10 text-primary' },
 };
 
 function SectionHeading({ tab }: { tab: AccountTab }) {
   const { t } = useTranslation();
   const Icon = TAB_ICONS[tab];
   return (
-    <div className="mb-6 hidden items-center gap-4 lg:flex">
+    <div className="mb-6 flex items-center gap-4">
       <div
         className={cn(
           'flex h-12 w-12 shrink-0 items-center justify-center rounded-md',
@@ -529,12 +592,13 @@ function AddressForm({
   return (
     <div className="max-w-2xl">
       <FormCard onSubmit={submit}>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <CardHeading icon={MapPin} tone="addresses">
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
           <FieldInput
             id="address-label"
+            autoComplete="off"
             label={t('account.addressLabel')}
             hint={t('account.addressLabelHint')}
             value={label}
@@ -543,6 +607,7 @@ function AddressForm({
           <div className="grid gap-x-4 sm:grid-cols-2">
             <FieldInput
               id="address-name"
+              autoComplete="name"
               label={t('order.name')}
               value={name.value}
               onChange={name.onChange}
@@ -551,6 +616,8 @@ function AddressForm({
             />
             <FieldInput
               id="address-phone"
+              type="tel"
+              autoComplete="tel"
               label={t('order.phone')}
               value={phone.value}
               onChange={phone.onChange}
@@ -560,12 +627,14 @@ function AddressForm({
           </div>
           <FieldInput
             id="address-alt-phone"
+            type="tel"
             label={t('order.altPhone')}
             value={altPhone}
             onChange={setAltPhone}
           />
           <FieldTextArea
             id="address-line"
+            autoComplete="street-address"
             label={t('order.addressLine')}
             hint={t('order.addressLineHint')}
             value={addressLine.value}
@@ -576,6 +645,7 @@ function AddressForm({
           <div className="grid gap-x-4 sm:grid-cols-2">
             <FieldInput
               id="address-locality"
+              autoComplete="address-level3"
               label={t('order.locality')}
               value={locality.value}
               onChange={locality.onChange}
@@ -584,6 +654,7 @@ function AddressForm({
             />
             <FieldInput
               id="address-city"
+              autoComplete="address-level2"
               label={t('order.city')}
               value={city.value}
               onChange={city.onChange}
@@ -592,6 +663,7 @@ function AddressForm({
             />
             <FieldSelect
               id="address-state"
+              autoComplete="address-level1"
               label={t('order.state')}
               value={state.value}
               onChange={state.onChange}
@@ -606,6 +678,9 @@ function AddressForm({
             </FieldSelect>
             <FieldInput
               id="address-pincode"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              maxLength={6}
               label={t('order.pincode')}
               value={pincode.value}
               onChange={pincode.onChange}
@@ -659,9 +734,10 @@ function CardHeading({
   );
 }
 
+/** Who the customer is: name and phone (email shown, not editable). */
 function ProfileTab() {
   const { t } = useTranslation();
-  const { customer, setCustomer, applySession } = useCustomer();
+  const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
   const [phone, setPhone] = useState(customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
@@ -671,6 +747,55 @@ function ProfileTab() {
     onSuccess: setCustomer,
     onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
   });
+
+  return (
+    <form
+      noValidate
+      onSubmit={revealErrorsOnSubmit((event) => {
+        event.preventDefault();
+        if (name.validateNow()) return;
+        setProfileMessage('');
+        saveProfile.mutate({ name: name.value.trim(), phone: phone.trim() });
+      })}
+      className={cn(PROFILE_CARD, 'max-w-xl')}
+    >
+      <CardHeading icon={UserRound} tone="profile">
+        {t('account.details')}
+      </CardHeading>
+      <FieldInput
+        id="profile-name"
+        autoComplete="name"
+        label={t('order.name')}
+        value={name.value}
+        onChange={name.onChange}
+        onBlur={name.onBlur}
+        error={name.error ? t(name.error) : undefined}
+      />
+      <FieldInput
+        id="profile-phone"
+        type="tel"
+        autoComplete="tel"
+        label={t('order.phone')}
+        value={phone}
+        onChange={setPhone}
+      />
+      <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
+        <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
+        <p className="mt-1 truncate">{customer?.email}</p>
+      </div>
+      {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
+      <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
+    </form>
+  );
+}
+
+/**
+ * How the customer signs in: their password (change it, or set a first one
+ * for a Google-only account) and the Google/Facebook accounts linked to it.
+ */
+function SecurityTab() {
+  const { t } = useTranslation();
+  const { customer, applySession } = useCustomer();
 
   // Google-only accounts have no password yet; they set a first one.
   const hasPassword = customer?.hasPassword ?? true;
@@ -691,58 +816,31 @@ function ProfileTab() {
     onError: (requestError) => setPasswordMessage(getErrorMessage(requestError)),
   });
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.validateNow()) return;
-          setProfileMessage('');
-          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim() });
-        }}
-        className={PROFILE_CARD}
-      >
-        <CardHeading icon={UserRound} tone="profile">
-          {t('account.details')}
-        </CardHeading>
-        <FieldInput
-          id="profile-name"
-          label={t('order.name')}
-          value={name.value}
-          onChange={name.onChange}
-          onBlur={name.onBlur}
-          error={name.error ? t(name.error) : undefined}
-        />
-        <FieldInput id="profile-phone" label={t('order.phone')} value={phone} onChange={setPhone} />
-        <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-          <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
-          <p className="mt-1 truncate">{customer?.email}</p>
-          {(customer?.googleLinked || customer?.facebookLinked) && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {customer.googleLinked && <Badge tone="neutral">{t('account.googleLinked')}</Badge>}
-              {customer.facebookLinked && (
-                <Badge tone="neutral">{t('account.facebookLinked')}</Badge>
-              )}
-            </div>
-          )}
-        </div>
-        {FACEBOOK_APP_ID && customer && !customer.facebookLinked && (
-          <div className="mb-5 max-w-xs">
-            <p className="mb-2 text-sm opacity-70">{t('account.connectFacebookHint')}</p>
+  const methods: { key: string; label: string; linked: boolean; action?: ReactNode }[] = [
+    { key: 'password', label: t('account.methodPassword'), linked: hasPassword },
+    { key: 'google', label: 'Google', linked: Boolean(customer?.googleLinked) },
+    {
+      key: 'facebook',
+      label: 'Facebook',
+      linked: Boolean(customer?.facebookLinked),
+      action:
+        FACEBOOK_APP_ID && customer && !customer.facebookLinked ? (
+          <div className="mt-3 max-w-xs">
+            <p className="mb-2 text-xs opacity-70">{t('account.connectFacebookHint')}</p>
             <FacebookButton
               label={t('account.connectFacebook')}
-              onClick={() => startFacebookLogin('connect', '/account?tab=profile')}
+              onClick={() => startFacebookLogin('connect', '/account?tab=security')}
             />
           </div>
-        )}
-        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
-      </form>
+        ) : undefined,
+    },
+  ];
 
+  return (
+    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <form
         noValidate
-        onSubmit={(event) => {
+        onSubmit={revealErrorsOnSubmit((event) => {
           event.preventDefault();
           const errors = [
             hasPassword ? currentPassword.validateNow() : undefined,
@@ -752,10 +850,10 @@ function ProfileTab() {
           if (errors.some(Boolean)) return;
           setPasswordMessage('');
           changePassword.mutate();
-        }}
+        })}
         className={PROFILE_CARD}
       >
-        <CardHeading icon={KeyRound} tone="profile">
+        <CardHeading icon={KeyRound} tone="security">
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </CardHeading>
         {!hasPassword && (
@@ -763,7 +861,7 @@ function ProfileTab() {
         )}
         {hasPassword && (
           <FieldInput
-            id="profile-current-password"
+            id="security-current-password"
             type="password"
             autoComplete="current-password"
             label={t('account.currentPassword')}
@@ -774,7 +872,7 @@ function ProfileTab() {
           />
         )}
         <FieldInput
-          id="profile-new-password"
+          id="security-new-password"
           type="password"
           autoComplete="new-password"
           label={t('account.newPassword')}
@@ -785,7 +883,7 @@ function ProfileTab() {
           error={newPassword.error ? t(newPassword.error) : undefined}
         />
         <FieldInput
-          id="profile-confirm-password"
+          id="security-confirm-password"
           type="password"
           autoComplete="new-password"
           label={t('account.confirmPassword')}
@@ -799,6 +897,26 @@ function ProfileTab() {
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>
       </form>
+
+      <section className={PROFILE_CARD}>
+        <CardHeading icon={ShieldCheck} tone="security">
+          {t('account.signInMethods')}
+        </CardHeading>
+        <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.signInMethodsHint')}</p>
+        <ul className="divide-y divide-border/70 rounded-sm border border-border/70">
+          {methods.map((method) => (
+            <li key={method.key} className="px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm">{method.label}</span>
+                <Badge tone={method.linked ? 'success' : 'muted'}>
+                  {method.linked ? t('account.methodOn') : t('account.methodOff')}
+                </Badge>
+              </div>
+              {method.action}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

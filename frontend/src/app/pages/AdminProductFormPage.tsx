@@ -26,7 +26,6 @@ import StockFormFields, {
   validateStockForm,
   type StockFormValues,
 } from '@/app/components/admin/StockFormFields';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminProductFormPage() {
   const { t } = useTranslation();
@@ -155,7 +154,7 @@ function ProductForm({
       stockErrors.lowStockThreshold,
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

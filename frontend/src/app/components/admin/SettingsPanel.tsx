@@ -13,6 +13,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { Button, Card } from '@/app/components/ui';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -217,7 +218,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
       {!isSuperAdmin && <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>}
       <fieldset disabled={!isSuperAdmin || save.isPending} className="space-y-6">
         <Card className="p-5">
@@ -233,6 +234,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             />
             <FieldInput
               id="store-phone"
+              type="tel"
               label={t('order.phone')}
               value={draft.storePhone}
               onChange={(value) => update('storePhone', value)}

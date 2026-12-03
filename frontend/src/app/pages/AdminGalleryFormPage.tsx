@@ -14,7 +14,6 @@ import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import ImageUploadField from '@/app/components/ImageUploadField';
 import { Button } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 const BACK_TO = '/admin/dashboard?tab=gallery';
 
@@ -98,7 +97,7 @@ function GalleryPhotoForm({
     setImageError(missingImage ? t('admin.gallery.imageRequired') : '');
     const errors = [captionEn.validateNow(), eventYear.validateNow()];
     if (errors.some(Boolean) || missingImage) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

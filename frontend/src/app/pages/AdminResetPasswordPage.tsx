@@ -10,6 +10,7 @@ import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { useAdminAuthPanel } from '@/app/components/admin/useAdminAuthPanel';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 export default function AdminResetPasswordPage() {
   const { t } = useTranslation();
@@ -74,7 +75,7 @@ export default function AdminResetPasswordPage() {
             </Link>
           </>
         ) : (
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
             <FieldInput
               id="reset-password-new"
               type="password"

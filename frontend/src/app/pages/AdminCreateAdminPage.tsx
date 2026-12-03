@@ -11,6 +11,7 @@ import PageFrame from '@/app/components/PageFrame';
 import Reveal from '@/app/components/Reveal';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 export default function AdminCreateAdminPage() {
   const { t } = useTranslation();
@@ -54,7 +55,7 @@ export default function AdminCreateAdminPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
             <FieldInput
               id="new-admin-email"
               type="email"

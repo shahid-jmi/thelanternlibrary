@@ -38,11 +38,11 @@ function StatCard({
   return (
     <Link
       to={to}
-      className={`group relative flex items-center gap-4 overflow-hidden rounded-sm border border-border bg-card bg-gradient-to-br ${style.glow} to-transparent to-60% p-5 shadow-[0_1px_2px_rgba(46,26,8,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-ember/40 hover:shadow-[0_2px_4px_rgba(46,26,8,0.06),0_12px_26px_rgba(46,26,8,0.1)]`}
+      className={`group relative flex flex-col items-start gap-3 overflow-hidden rounded-sm border border-border bg-card bg-gradient-to-br ${style.glow} to-transparent to-60% p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 shadow-[0_1px_2px_rgba(46,26,8,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-ember/40 hover:shadow-[0_2px_4px_rgba(46,26,8,0.06),0_12px_26px_rgba(46,26,8,0.1)]`}
     >
       <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${style.bar}`} />
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md transition group-hover:scale-105 ${style.icon}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition sm:h-12 sm:w-12 group-hover:scale-105 ${style.icon}`}
       >
         <Icon className="h-5 w-5" />
       </div>
@@ -60,7 +60,9 @@ function StatCard({
             )}
           </p>
         )}
-        <p className="mt-2 truncate text-[11px] uppercase tracking-label opacity-60">{label}</p>
+        <p className="mt-2 text-[11px] uppercase leading-snug tracking-label opacity-60 sm:truncate">
+          {label}
+        </p>
       </div>
     </Link>
   );

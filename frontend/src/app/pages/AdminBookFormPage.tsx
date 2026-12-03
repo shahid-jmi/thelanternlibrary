@@ -19,7 +19,6 @@ import MultiImageField, {
 } from '@/app/components/admin/MultiImageField';
 import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 import StockFormFields, {
   toStockFormValues,
   toStockPayload,
@@ -167,7 +166,7 @@ function BookForm({
       stockErrors.lowStockThreshold,
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

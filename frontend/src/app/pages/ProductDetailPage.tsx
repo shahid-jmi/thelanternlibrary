@@ -8,6 +8,7 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
+import BuyBar from '@/app/cart/BuyBar';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 
@@ -50,13 +51,14 @@ export default function ProductDetailPage() {
     <PageFrame>
       <Link
         to={`/category/${product.category.slug}`}
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
+        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {t('product.backTo', { category: product.category.name })}
       </Link>
-      <section className="grid gap-12 lg:grid-cols-[minmax(260px,420px)_1fr] lg:items-start">
-        <div className="mx-auto w-full max-w-sm lg:max-w-none">
+      <section className="grid gap-8 lg:grid-cols-[minmax(260px,420px)_1fr] lg:items-start lg:gap-12">
+        {/* Phones: a smaller photo, so the name and price fit the first screen. */}
+        <div className="mx-auto w-full max-w-[17rem] sm:max-w-sm lg:max-w-none">
           <ImageGallery
             images={product.images}
             alt={product.name}
@@ -77,37 +79,56 @@ export default function ProductDetailPage() {
           />
         </div>
 
-        <div className="py-2">
-          <Link
-            to={`/category/${product.category.slug}`}
-            className="mb-4 inline-block text-[10px] uppercase tracking-widest text-accent transition hover:text-ember"
-          >
-            · {product.category.name} ·
-          </Link>
-          <h1 className="mb-6 text-4xl leading-tight tracking-[0.04em] sm:text-5xl">
-            {product.name}
-          </h1>
+        <div className="lg:py-2">
+          <div className="text-center lg:text-start">
+            <Link
+              to={`/category/${product.category.slug}`}
+              className="mb-3 inline-block text-[10px] uppercase tracking-widest text-accent transition hover:text-ember lg:mb-4"
+            >
+              · {product.category.name} ·
+            </Link>
+            <h1 className="text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:text-5xl">
+              {product.name}
+            </h1>
+            <p className="mt-4 text-2xl tracking-[0.04em] text-ember lg:hidden">
+              {formatPrice(product.price)}
+            </p>
+          </div>
 
-          <p className="mb-10 max-w-2xl whitespace-pre-line text-base leading-8 opacity-85">
+          <div aria-hidden="true" className="my-6 flex items-center justify-center gap-3 lg:hidden">
+            <span className="h-px w-12 bg-border" />
+            <span className="h-1.5 w-1.5 rotate-45 bg-accent/60" />
+            <span className="h-px w-12 bg-border" />
+          </div>
+
+          <p className="max-w-2xl whitespace-pre-line text-base leading-8 opacity-85 lg:mb-10 lg:mt-6">
             {product.description}
           </p>
 
-          <div className="mb-10 h-px max-w-xs bg-border" />
-
-          <div className="flex flex-wrap items-center gap-8">
-            <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(product.price)}</p>
-            <div className="flex items-center gap-3">
-              <AddToCartButton item={item} />
-              <WishlistButton item={item} variant="inline" />
+          {/* Desktop: price and buttons beside the photo. Phones use the bar below. */}
+          <div className="hidden lg:block">
+            <div className="mb-10 h-px max-w-xs bg-border" />
+            <div className="flex flex-wrap items-center gap-8">
+              <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(product.price)}</p>
+              <div className="flex items-center gap-3">
+                <AddToCartButton item={item} />
+                <WishlistButton item={item} variant="inline" />
+              </div>
             </div>
+            <StockLabel
+              stockStatus={product.stockStatus}
+              stockRemaining={product.stockRemaining}
+              className="mt-4 block text-sm"
+            />
           </div>
-          <StockLabel
-            stockStatus={product.stockStatus}
-            stockRemaining={product.stockRemaining}
-            className="mt-4 block text-sm"
-          />
         </div>
       </section>
+
+      <BuyBar
+        item={item}
+        stockStatus={product.stockStatus}
+        stockRemaining={product.stockRemaining}
+      />
     </PageFrame>
   );
 }

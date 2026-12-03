@@ -36,7 +36,7 @@ export default function ImageGallery({
   return (
     <div>
       <div
-        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card p-3 backdrop-blur-md`}
+        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_14px_30px_rgba(46,26,8,0.12)] backdrop-blur-md sm:p-3`}
         onKeyDown={(event) => {
           if (count < 2) return;
           if (event.key === 'ArrowRight') go(document.dir === 'rtl' ? -1 : 1);
@@ -79,7 +79,7 @@ export default function ImageGallery({
               type="button"
               onClick={() => go(-1)}
               aria-label={t('gallery.previous')}
-              className="absolute start-5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
+              className="absolute start-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
             >
               <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
             </button>
@@ -87,11 +87,11 @@ export default function ImageGallery({
               type="button"
               onClick={() => go(1)}
               aria-label={t('gallery.next')}
-              className="absolute end-5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
+              className="absolute end-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
             >
               <ChevronRight className="h-5 w-5 rtl:rotate-180" />
             </button>
-            <span className="absolute bottom-5 end-5 rounded-full bg-card/90 px-2.5 py-0.5 text-xs shadow-sm">
+            <span className="absolute bottom-3 end-3 rounded-full bg-card/90 px-2.5 py-0.5 text-xs shadow-sm">
               {active + 1} / {count}
             </span>
           </>
@@ -99,7 +99,7 @@ export default function ImageGallery({
       </div>
 
       {count > 1 && (
-        <ul className="mt-3 flex gap-2">
+        <ul className="mt-3 flex justify-center gap-2 lg:justify-start">
           {images.map((image, index) => (
             <li key={image._id} className="w-1/5 max-w-20">
               <button

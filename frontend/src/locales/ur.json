@@ -872,5 +872,19 @@
   "toast.defaultAddressSet": "ڈیفالٹ پتہ اپ ڈیٹ ہو گیا",
   "toast.removedFromCart": "کارٹ سے ہٹا دی گئی",
   "toast.addedToCart": "کارٹ میں شامل ہو گئی",
-  "toast.undo": "واپس کریں"
+  "toast.undo": "واپس کریں",
+  "wishlist.title": "آپ کی پسندیدہ فہرست",
+  "wishlist.open": "پسندیدہ فہرست ({{count}} آئٹمز)",
+  "wishlist.view": "فہرست دیکھیں",
+  "wishlist.addItem": "{{title}} کو پسندیدہ فہرست میں شامل کریں",
+  "wishlist.removeItem": "{{title}} کو پسندیدہ فہرست سے ہٹائیں",
+  "wishlist.addShort": "پسندیدہ فہرست میں شامل کریں",
+  "wishlist.removeShort": "پسندیدہ فہرست سے ہٹائیں",
+  "wishlist.emptyTitle": "آپ کی پسندیدہ فہرست خالی ہے",
+  "wishlist.emptyText": "کسی بھی کتاب یا یادگار پر دل کا نشان دبائیں تاکہ وہ بعد کے لیے محفوظ ہو جائے۔",
+  "wishlist.itemCount": "{{count}} محفوظ آئٹمز",
+  "wishlist.itemCount_one": "{{count}} محفوظ آئٹم",
+  "wishlist.signInHint": "تاکہ آپ کی پسندیدہ فہرست ہر ڈیوائس پر ساتھ رہے۔",
+  "toast.addedToWishlist": "پسندیدہ فہرست میں شامل ہو گئی",
+  "toast.removedFromWishlist": "پسندیدہ فہرست سے ہٹا دی گئی"
 }

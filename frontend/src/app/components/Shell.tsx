@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
+import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
 import AccountMenu from '@/app/components/AccountMenu';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import CartDrawer from '@/app/cart/CartDrawer';
+import { useWishlist } from '@/app/wishlist/WishlistContext';
 import { Logo } from '@/app/components/Logo';
 import GrainTexture from '@/app/components/GrainTexture';
 import Bokeh from '@/app/components/Bokeh';
@@ -40,6 +41,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
+  const { count: wishlistCount } = useWishlist();
+  const isWishlist = pathname === '/wishlist';
   // Bump the cart icon whenever the count goes up, so the eye goes to where
   // the cart lives. Tracked during render (not in an effect) per React's
   // "storing information from previous renders" pattern.
@@ -180,6 +183,28 @@ export default function Shell({ children }: { children: ReactNode }) {
                   )}
                 </button>
                 {!isComingSoon && <AccountMenu onOpen={closeMenu} />}
+                {!isComingSoon && (
+                  <Link
+                    to="/wishlist"
+                    onClick={closeMenu}
+                    className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
+                      isWishlist ? 'border-ember' : 'border-border'
+                    }`}
+                    aria-label={t('wishlist.open', { count: wishlistCount })}
+                    aria-current={isWishlist ? 'page' : undefined}
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${
+                        wishlistCount > 0 ? 'fill-current text-ember' : 'text-[var(--icon-color)]'
+                      }`}
+                    />
+                    {wishlistCount > 0 && (
+                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground">
+                        {wishlistCount > 99 ? '99+' : wishlistCount}
+                      </span>
+                    )}
+                  </Link>
+                )}
                 {!isComingSoon && (
                   <button
                     type="button"

@@ -7,6 +7,7 @@ import { authenticateCustomer } from '../../common/middleware/authenticateCustom
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
 import * as cartService from './customer.cart.js';
+import * as wishlistService from './customer.wishlist.js';
 import {
   addressBodySchema,
   addressIdParamsSchema,
@@ -23,6 +24,7 @@ import {
   resetPasswordBodySchema,
   tokenBodySchema,
   updateProfileBodySchema,
+  wishlistBodySchema,
   type AddressInput,
   type CartInput,
   type ChangePasswordInput,
@@ -31,6 +33,7 @@ import {
   type RegisterInput,
   type SignInIntent,
   type UpdateProfileInput,
+  type WishlistInput,
 } from './customer.validators.js';
 
 const limiter = (limit: number, message: string, skipSuccessfulRequests = false) =>
@@ -225,6 +228,20 @@ export const createCustomerRouter = (): Router => {
     validate({ body: cartBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await cartService.replaceCart(customerId(req), req.body as CartInput));
+    })
+  );
+
+  signedIn.get(
+    '/wishlist',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await wishlistService.getWishlist(customerId(req)));
+    })
+  );
+  signedIn.put(
+    '/wishlist',
+    validate({ body: wishlistBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await wishlistService.replaceWishlist(customerId(req), req.body as WishlistInput));
     })
   );
 

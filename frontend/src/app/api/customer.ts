@@ -10,8 +10,10 @@ import type {
   CustomerSession,
   OrderLineInput,
   SavedCart,
+  SavedWishlist,
   SignInIntent,
   SocialSignInResult,
+  WishlistItemRef,
 } from '@/app/api/types';
 
 export async function registerCustomer(payload: {
@@ -162,5 +164,15 @@ export async function getSavedCart(): Promise<SavedCart> {
 
 export async function saveCart(items: OrderLineInput[]): Promise<SavedCart> {
   const { data } = await api.put<SavedCart>('/customer/cart', { items });
+  return data;
+}
+
+export async function getSavedWishlist(): Promise<SavedWishlist> {
+  const { data } = await api.get<SavedWishlist>('/customer/wishlist');
+  return data;
+}
+
+export async function saveWishlist(items: WishlistItemRef[]): Promise<SavedWishlist> {
+  const { data } = await api.put<SavedWishlist>('/customer/wishlist', { items });
   return data;
 }

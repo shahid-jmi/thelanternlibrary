@@ -914,5 +914,17 @@
   "admin.admins.sectionAccountHint": "The email they sign in with, and what they can manage.",
   "admin.admins.sectionPassword": "First password",
   "admin.admins.sectionPasswordHint": "They'll be asked to change it when they first sign in.",
-  "banner.worldwide": "Delivering all over the world"
+  "banner.worldwide": "Delivering all over the world",
+  "catalog.resultCount": "{{count}} books",
+  "catalog.resultCount_one": "{{count}} book",
+  "catalog.filters": "Filters",
+  "catalog.filtersTitle": "Filter books",
+  "catalog.closeFilters": "Close filters",
+  "catalog.removeFilter": "Remove filter: {{label}}",
+  "catalog.clearFilters": "Clear filters",
+  "catalog.clearAll": "Clear all",
+  "catalog.showBooks": "Show {{count}} books",
+  "catalog.showBooks_one": "Show {{count}} book",
+  "catalog.showBooksLoading": "Finding books…",
+  "catalog.filter.availability": "Availability"
 }

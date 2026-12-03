@@ -11,6 +11,8 @@ import CartDrawer from '@/app/cart/CartDrawer';
 // No server here: the drawer falls back to the cart's own price snapshot.
 vi.mock('@/app/queries/orders', () => ({
   useOrderQuote: () => ({ data: undefined, isFetching: false }),
+  // No free-delivery threshold: the drawer shows its plain delivery note.
+  usePublicSettings: () => ({ data: undefined }),
 }));
 
 const postcard = {

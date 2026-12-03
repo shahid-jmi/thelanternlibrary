@@ -60,13 +60,13 @@ export default function CategoriesPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchCategories')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         {isSuperAdmin && (
           <Link
             to="/admin/categories/new"
-            className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
           >
             <Plus className="h-4 w-4" />
             {t('admin.dashboard.addCategory')}
@@ -99,16 +99,20 @@ export default function CategoriesPanel() {
           )}
           {filteredCategories.map((category) => (
             <TableRow key={category._id}>
-              <Td>{category.name.en}</Td>
-              <Td className="font-mono text-xs">{category.slug}</Td>
-              <Td className="max-w-xs truncate italic opacity-75">{category.tagline?.en || '—'}</Td>
-              <Td>
+              <Td primary>{category.name.en}</Td>
+              <Td label={t('admin.form.slug')} className="font-mono text-xs">
+                {category.slug}
+              </Td>
+              <Td label={t('admin.form.tagline')} className="italic opacity-75">
+                <span className="block max-w-xs truncate">{category.tagline?.en || '—'}</span>
+              </Td>
+              <Td label={t('admin.admins.status')}>
                 <Badge active={category.isActive}>
                   {category.isActive ? t('admin.admins.active') : t('admin.admins.inactive')}
                 </Badge>
               </Td>
               {isSuperAdmin && (
-                <Td>
+                <Td actions>
                   <div className="flex gap-2">
                     <EditLink to={`/admin/categories/${category._id}/edit`} />
                     <Button

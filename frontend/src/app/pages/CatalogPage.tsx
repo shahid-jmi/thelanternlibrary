@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useBooks } from '@/app/queries/books';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
-import { cn } from '@/app/lib/cn';
 import BookCard from '@/app/components/BookCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import PageFrame from '@/app/components/PageFrame';
 import LanternMark from '@/app/components/LanternMark';
-import BottomSheet from '@/app/components/BottomSheet';
+import {
+  ChoiceGroup,
+  FilterSheet,
+  MobileFilterBar,
+  SearchBox,
+  type ActiveFilter,
+} from '@/app/components/ListFilters';
 import { FilterSelect } from '@/app/components/FormControls';
 import { Button, Eyebrow } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
@@ -62,7 +66,7 @@ export default function CatalogPage() {
       label: availabilityLabel(available),
       clear: () => setAvailable(''),
     },
-  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
+  ].filter(Boolean) as ActiveFilter[];
 
   const clearAll = () => {
     setGenre('');
@@ -72,21 +76,7 @@ export default function CatalogPage() {
   };
 
   const searchBox = (
-    <label className="relative block">
-      <span className="sr-only">{t('catalog.search')}</span>
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50"
-      />
-      <input
-        type="search"
-        enterKeyHint="search"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder={t('catalog.search')}
-        className="h-11 w-full min-w-48 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-      />
-    </label>
+    <SearchBox value={search} onChange={setSearch} placeholder={t('catalog.search')} />
   );
 
   return (
@@ -136,47 +126,12 @@ export default function CatalogPage() {
         </div>
 
         {/* Phones: search + Filters, kept in reach under the header. */}
-        <div className="sticky top-[var(--header-h,4rem)] z-20 -mx-4 mb-5 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">{searchBox}</div>
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(true)}
-              aria-haspopup="dialog"
-              aria-expanded={filtersOpen}
-              className={cn(
-                'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-sm transition',
-                activeFilters.length
-                  ? 'border-ember bg-ember/10 text-ember'
-                  : 'border-border bg-card hover:bg-secondary'
-              )}
-            >
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-              {t('catalog.filters')}
-              {activeFilters.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[11px] leading-none text-ember-foreground">
-                  {activeFilters.length}
-                </span>
-              )}
-            </button>
-          </div>
-          {activeFilters.length > 0 && (
-            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4">
-              {activeFilters.map((filter) => (
-                <button
-                  key={filter.key}
-                  type="button"
-                  onClick={filter.clear}
-                  aria-label={t('catalog.removeFilter', { label: filter.label })}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-ember/40 bg-card px-3 text-xs text-ember transition hover:bg-ember/10"
-                >
-                  {filter.label}
-                  <X aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <MobileFilterBar
+          search={searchBox}
+          activeFilters={activeFilters}
+          filtersOpen={filtersOpen}
+          onOpenFilters={() => setFiltersOpen(true)}
+        />
 
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
         {!loading && !error && books.length === 0 && (
@@ -198,107 +153,47 @@ export default function CatalogPage() {
         </div>
       </section>
 
-      <BottomSheet
+      <FilterSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title={t('catalog.filtersTitle')}
-        closeLabel={t('catalog.closeFilters')}
-        className="md:hidden"
-        footer={
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-12"
-              disabled={activeFilters.length === 0}
-              onClick={() => {
-                setGenre('');
-                setLanguage('');
-                setAvailable('');
-              }}
-            >
-              {t('catalog.clearAll')}
-            </Button>
-            {/* Filters apply as they're tapped; this just closes the sheet. */}
-            <Button type="button" className="h-12 flex-1" onClick={() => setFiltersOpen(false)}>
-              {loading
-                ? t('catalog.showBooksLoading')
-                : t('catalog.showBooks', { count: books.length })}
-            </Button>
-          </div>
+        canClear={activeFilters.length > 0}
+        onClearAll={() => {
+          setGenre('');
+          setLanguage('');
+          setAvailable('');
+        }}
+        resultLabel={
+          loading ? t('catalog.showBooksLoading') : t('catalog.showBooks', { count: books.length })
         }
       >
         <ChoiceGroup
           title={t('catalog.filter.genre')}
-          allLabel={t('catalog.filter.allGenres')}
           value={genre}
           onChange={setGenre}
-          options={BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) }))}
+          options={[
+            { value: '', label: t('catalog.filter.allGenres') },
+            ...BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) })),
+          ]}
         />
         <ChoiceGroup
           title={t('catalog.filter.language')}
-          allLabel={t('catalog.filter.allLanguages')}
           value={language}
           onChange={setLanguage}
-          options={BOOK_LANGUAGES.map((item) => ({
-            value: item,
-            label: t(`bookLanguage.${item}`),
-          }))}
+          options={[
+            { value: '', label: t('catalog.filter.allLanguages') },
+            ...BOOK_LANGUAGES.map((item) => ({ value: item, label: t(`bookLanguage.${item}`) })),
+          ]}
         />
         <ChoiceGroup
           title={t('catalog.filter.availability')}
-          allLabel={t('catalog.filter.allAvailability')}
           value={available}
           onChange={setAvailable}
-          options={AVAILABILITY.map((item) => ({ value: item, label: availabilityLabel(item) }))}
+          options={[
+            { value: '', label: t('catalog.filter.allAvailability') },
+            ...AVAILABILITY.map((item) => ({ value: item, label: availabilityLabel(item) })),
+          ]}
         />
-      </BottomSheet>
+      </FilterSheet>
     </PageFrame>
-  );
-}
-
-/** One filter in the sheet: "All" plus each option, as single-choice chips. */
-function ChoiceGroup({
-  title,
-  allLabel,
-  value,
-  onChange,
-  options,
-}: {
-  title: string;
-  allLabel: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const choices = [{ value: '', label: allLabel }, ...options];
-  return (
-    <fieldset className="border-b border-border/70 py-4 last:border-b-0">
-      <legend className="float-start mb-3 w-full text-xs uppercase tracking-[0.16em] opacity-60">
-        {title}
-      </legend>
-      <div className="clear-both flex flex-wrap gap-2">
-        {choices.map((choice) => {
-          const selected = value === choice.value;
-          return (
-            <button
-              key={choice.value || 'all'}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onChange(choice.value)}
-              className={cn(
-                'inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm transition',
-                selected
-                  ? 'border-ember bg-ember/10 text-ember'
-                  : 'border-border bg-card hover:bg-secondary'
-              )}
-            >
-              {selected && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
-              {choice.label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }

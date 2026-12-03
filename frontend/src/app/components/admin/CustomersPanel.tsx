@@ -74,7 +74,7 @@ export default function CustomersPanel() {
               return (
                 <Fragment key={customer._id}>
                   <TableRow>
-                    <Td>
+                    <Td primary>
                       <button
                         type="button"
                         onClick={() => setExpandedId(expanded ? null : customer._id)}
@@ -95,10 +95,10 @@ export default function CustomersPanel() {
                         </span>
                       </button>
                     </Td>
-                    <Td>{customer.phone || '—'}</Td>
-                    <Td>{customer.orderCount}</Td>
-                    <Td>{formatPrice(customer.totalSpent)}</Td>
-                    <Td>{formatDate(customer.createdAt)}</Td>
+                    <Td label={t('order.phone')}>{customer.phone || '—'}</Td>
+                    <Td label={t('admin.customers.orders')}>{customer.orderCount}</Td>
+                    <Td label={t('admin.customers.spent')}>{formatPrice(customer.totalSpent)}</Td>
+                    <Td label={t('admin.customers.joined')}>{formatDate(customer.createdAt)}</Td>
                   </TableRow>
                   {expanded && (
                     <tr className="border-b border-border/70 bg-secondary/40">

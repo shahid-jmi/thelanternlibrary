@@ -75,15 +75,15 @@ export default function AccountOrderPage() {
     <PageFrame>
       <Link
         to="/account"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
+        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 sm:mb-8"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {t('account.backToOrders')}
       </Link>
 
-      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl tracking-[0.05em]">
+          <h1 className="text-2xl tracking-[0.05em] sm:text-3xl">
             {t('account.orderTitle', { number: order.orderNumber })}
           </h1>
           <p className="mt-1 text-sm opacity-70">
@@ -100,33 +100,48 @@ export default function AccountOrderPage() {
       {receiptError && <StatusMessage tone="error">{receiptError}</StatusMessage>}
 
       {/* Progress */}
-      <div className="mb-8 rounded-sm border border-border bg-card p-6">
+      <div className="mb-6 rounded-sm border border-border bg-card p-5 sm:mb-8 sm:p-6">
         {stoppedEarly ? (
           <p className="text-destructive">{t(`account.orderStatus.${order.status}`)}</p>
         ) : (
-          <ol className="grid grid-cols-4 gap-2">
+          // Phones: a vertical timeline with the date beside each step.
+          // Tablet and up: four steps across.
+          <ol className="sm:grid sm:grid-cols-4 sm:gap-2">
             {PROGRESS.map((status, index) => {
               const done = index <= currentIndex;
               const at = reachedAt(status);
               return (
                 <li
                   key={status}
-                  className="flex flex-col items-center text-center text-xs sm:text-sm"
+                  className="relative flex gap-3 pb-5 last:pb-0 sm:flex-col sm:items-center sm:gap-0 sm:pb-0 sm:text-center"
                 >
+                  {index < PROGRESS.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute bottom-0 start-4 top-9 w-px -translate-x-1/2 rtl:translate-x-1/2 sm:hidden',
+                        index < currentIndex ? 'bg-ember' : 'bg-border'
+                      )}
+                    />
+                  )}
                   <span
                     className={cn(
-                      'mb-2 flex h-8 w-8 items-center justify-center rounded-full border',
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs sm:mb-2',
                       done
                         ? 'border-ember bg-ember text-ember-foreground'
-                        : 'border-border opacity-50'
+                        : 'border-border bg-card opacity-50'
                     )}
                   >
                     {done ? <Check className="h-4 w-4" /> : index + 1}
                   </span>
-                  <span className={done ? '' : 'opacity-50'}>
-                    {t(`account.orderStatus.${status}`)}
+                  <span className="flex min-h-8 flex-col justify-center text-sm sm:min-h-0">
+                    <span className={done ? '' : 'opacity-50'}>
+                      {t(`account.orderStatus.${status}`)}
+                    </span>
+                    {at && (
+                      <span className="text-xs opacity-60 sm:text-[11px]">{formatDate(at)}</span>
+                    )}
                   </span>
-                  {at && <span className="text-[11px] opacity-60">{formatDate(at)}</span>}
                 </li>
               );
             })}
@@ -160,7 +175,7 @@ export default function AccountOrderPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <ul className="divide-y divide-border rounded-sm border border-border bg-card">
           {order.items.map((item) => (
-            <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
+            <li key={`${item.itemType}-${item.itemId}`} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
               <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
                 {item.coverImageUrl ? (
                   <img src={item.coverImageUrl} alt="" className="h-full w-full object-cover" />
@@ -174,15 +189,15 @@ export default function AccountOrderPage() {
                   </div>
                 )}
               </div>
-              <div className="flex flex-1 justify-between gap-4">
-                <div>
-                  <p>{item.title}</p>
+              <div className="flex min-w-0 flex-1 justify-between gap-3 sm:gap-4">
+                <div className="min-w-0">
+                  <p className="line-clamp-2 leading-snug">{item.title}</p>
                   {item.subtitle && <p className="text-sm italic opacity-70">{item.subtitle}</p>}
                   <p className="text-sm opacity-70">
                     {item.quantity} × {formatPrice(item.unitPrice)}
                   </p>
                 </div>
-                <p>{formatPrice(item.lineTotal)}</p>
+                <p className="shrink-0">{formatPrice(item.lineTotal)}</p>
               </div>
             </li>
           ))}

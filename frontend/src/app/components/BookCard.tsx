@@ -78,7 +78,8 @@ export default function BookCard({
             <span className="rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
               {t(`genre.${book.genre}`)}
             </span>
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:px-2.5">
+            {/* Phones: genre only, so the narrow card isn't crowded with pills. */}
+            <span className="hidden rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:inline sm:px-2.5">
               {t(`bookLanguage.${book.language}`)}
             </span>
           </div>
@@ -94,7 +95,9 @@ export default function BookCard({
           </Link>
         </h2>
         <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">{book.author}</p>
-        <p className="mt-auto pt-1.5 text-sm sm:pt-2 sm:text-base">{formatPrice(book.price)}</p>
+        <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
+          {formatPrice(book.price)}
+        </p>
         <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>

@@ -16,12 +16,12 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      className="mx-auto max-w-6xl scroll-mt-32 px-4 py-12 pb-20 sm:px-6 lg:px-8"
+      className="mx-auto max-w-6xl scroll-mt-32 px-4 py-8 pb-14 sm:px-6 sm:py-12 sm:pb-20 lg:px-8"
     >
       <Reveal>
-        <div className="mb-12 text-center">
-          <Eyebrow className="mb-3">viii.</Eyebrow>
-          <h2 className="text-4xl tracking-snug">{t('contact.title')}</h2>
+        <div className="mb-8 text-center sm:mb-12">
+          <Eyebrow className="mb-3">vii.</Eyebrow>
+          <h2 className="text-3xl tracking-snug sm:text-4xl">{t('contact.title')}</h2>
         </div>
       </Reveal>
 
@@ -29,10 +29,10 @@ export default function ContactSection() {
         {/* The letter */}
         <Reveal className="h-full">
           <div className="h-full rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]">
-            <div className="relative flex h-full flex-col rounded-[2px] border border-dashed border-accent/40 px-6 pb-7 pt-8 sm:px-10">
+            <div className="relative flex h-full flex-col rounded-[2px] border border-dashed border-accent/40 px-5 pb-6 pt-7 sm:px-10 sm:pb-7 sm:pt-8">
               <span
                 aria-hidden="true"
-                className="absolute end-5 top-5 flex h-20 w-20 rotate-[-12deg] items-center justify-center rounded-full border-2 border-ember/35 p-1 text-ember/60"
+                className="absolute end-4 top-4 flex h-16 w-16 rotate-[-12deg] sm:end-5 sm:top-5 sm:h-20 sm:w-20 items-center justify-center rounded-full border-2 border-ember/35 p-1 text-ember/60"
               >
                 <span className="flex h-full w-full flex-col items-center justify-center rounded-full border border-ember/30 text-center leading-none">
                   <span className="text-[9px] uppercase tracking-[0.14em]">
@@ -44,7 +44,7 @@ export default function ContactSection() {
                 </span>
               </span>
 
-              <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
+              <p className="pe-16 text-xl italic sm:pe-20 sm:text-2xl">{t('contact.greeting')}</p>
               <p className="mt-5 max-w-md leading-8 opacity-85">{t('contact.subtitle')}</p>
               <p className="mt-3 max-w-md leading-8 opacity-85">{t('contact.letterBody')}</p>
 
@@ -119,7 +119,7 @@ function ContactRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] uppercase tracking-[0.2em] opacity-60">{label}</span>
-        <span className="mt-0.5 block truncate text-lg transition group-hover:text-lake">
+        <span className="mt-0.5 block break-words text-base transition group-hover:text-lake sm:truncate sm:text-lg">
           {detail}
         </span>
       </span>
@@ -139,12 +139,12 @@ function ContactRow({
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="group flex items-center gap-5 px-1 py-5"
+          className="group flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
         >
           {content}
         </a>
       ) : (
-        <div className="flex items-center gap-5 px-1 py-5">{content}</div>
+        <div className="flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">{content}</div>
       )}
     </li>
   );

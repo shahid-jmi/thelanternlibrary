@@ -36,25 +36,25 @@ export default function GallerySection() {
         : 'columns-2 md:columns-3';
 
   return (
-    <section className="relative py-20 lg:py-28">
+    <section className="relative py-12 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mb-16 grid gap-6 lg:mb-20 lg:grid-cols-[3fr_2fr] lg:items-end lg:gap-16">
+          <div className="mb-10 grid gap-4 sm:mb-16 sm:gap-6 lg:mb-20 lg:grid-cols-[3fr_2fr] lg:items-end lg:gap-16">
             <div>
               <Eyebrow className="mb-4">{t('aboutPage.gallery.eyebrow')}</Eyebrow>
-              <h2 className="text-4xl leading-tight tracking-snug sm:text-5xl">
+              <h2 className="text-3xl leading-tight tracking-snug sm:text-5xl">
                 {t('aboutPage.gallery.title')}
               </h2>
             </div>
-            <p className="text-[17px] italic leading-8 opacity-75">
+            <p className="text-base italic leading-7 opacity-75 sm:text-[17px] sm:leading-8">
               {t('aboutPage.gallery.intro')}
             </p>
           </div>
         </Reveal>
 
-        <ul className={`gap-5 sm:gap-8 ${layout}`}>
+        <ul className={`gap-4 sm:gap-8 ${layout}`}>
           {photos.map((photo, index) => (
-            <li key={photo._id} className="mb-8 break-inside-avoid sm:mb-12">
+            <li key={photo._id} className="mb-6 break-inside-avoid sm:mb-12">
               <Reveal delay={(index % 6) * 90}>
                 <GalleryPrint photo={photo} index={index} onOpen={() => setOpenIndex(index)} />
               </Reveal>

@@ -10,6 +10,7 @@ import { useValidatedField } from '@/app/lib/useValidatedField';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatEventDate } from '@/app/lib/format';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 type PhoneErrorKey = 'validation.required' | 'chaiKhana.rsvp.phoneInvalid';
 type EmailErrorKey = 'validation.emailInvalid';
@@ -149,7 +150,7 @@ export default function GatheringRsvpDialog({
             </button>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate className="px-6 pb-6 pt-5">
+          <form onSubmit={revealErrorsOnSubmit(submit)} noValidate className="px-6 pb-6 pt-5">
             <div ref={firstFieldRef}>
               <FieldInput
                 id="rsvp-name"

@@ -50,7 +50,8 @@ export default function AddToCartButton({
   const cart = useCart();
   const { openDrawer } = useCartDrawer();
   const inCart = cart.has(item.itemType as ItemType, item.itemId);
-  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-9 px-3 text-xs';
+  // The small size is a thumb-friendly 40px on phones, 36px from sm up.
+  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-10 px-3 text-xs sm:h-9';
 
   if (!canBuy(item)) {
     return (

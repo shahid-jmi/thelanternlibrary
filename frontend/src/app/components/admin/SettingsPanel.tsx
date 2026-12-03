@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Boxes, Check, ChevronDown, Map as MapIcon, MapPin, Store, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getErrorMessage } from '@/app/api/client';
@@ -12,7 +13,8 @@ import { useAuth } from '@/app/auth/AuthContext';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
-import { Button, Card } from '@/app/components/ui';
+import { Button } from '@/app/components/ui';
+import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -167,8 +169,12 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   };
 
   const region = (key: 'local' | 'domestic') => (
-    <Card className="p-5">
-      <h3 className="mb-4">{t(`admin.settings.region.${key}`)}</h3>
+    <FormSection
+      single
+      icon={key === 'local' ? MapPin : MapIcon}
+      title={t(`admin.settings.region.${key}`)}
+      description={t(`admin.settings.regionHint.${key}`)}
+    >
       <div className="grid gap-x-4 sm:grid-cols-3">
         {SHIPPING_CLASSES.map((shippingClass) => (
           <FieldInput
@@ -213,17 +219,34 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         value={draft[key].estimate}
         onChange={(value) => updateRegion(key, 'estimate', value)}
       />
-    </Card>
+    </FormSection>
   );
 
+  const toggleLocalState = (state: string, on: boolean) =>
+    update(
+      'localStates',
+      on ? [...draft.localStates, state] : draft.localStates.filter((item) => item !== state)
+    );
+
   return (
-    <form onSubmit={submit} noValidate>
-      {!isSuperAdmin && <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>}
-      <fieldset disabled={!isSuperAdmin || save.isPending} className="space-y-6">
-        <Card className="p-5">
-          <h3 className="mb-4">{t('admin.settings.storeDetails')}</h3>
-          <p className="-mt-2 mb-4 text-sm opacity-70">{t('admin.settings.storeDetailsHint')}</p>
-          <div className="grid gap-x-4 md:grid-cols-2">
+    <>
+      {!isSuperAdmin && (
+        <div className="mb-4">
+          <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>
+        </div>
+      )}
+      <FormCard onSubmit={submit}>
+        {/* One fieldset so read-only admins (and a save in flight) can't edit;
+            it keeps the card's hairlines between sections. */}
+        <fieldset
+          disabled={!isSuperAdmin || save.isPending}
+          className="min-w-0 divide-y divide-border/70"
+        >
+          <FormSection
+            icon={Store}
+            title={t('admin.settings.storeDetails')}
+            description={t('admin.settings.storeDetailsHint')}
+          >
             <FieldInput
               id="store-name"
               label={t('admin.settings.storeName')}
@@ -233,16 +256,19 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             />
             <FieldInput
               id="store-phone"
+              type="tel"
               label={t('order.phone')}
               value={draft.storePhone}
               onChange={(value) => update('storePhone', value)}
             />
-            <FieldInput
-              id="store-address"
-              label={t('admin.settings.storeAddress')}
-              value={draft.storeAddress}
-              onChange={(value) => update('storeAddress', value)}
-            />
+            <div className="md:col-span-2">
+              <FieldInput
+                id="store-address"
+                label={t('admin.settings.storeAddress')}
+                value={draft.storeAddress}
+                onChange={(value) => update('storeAddress', value)}
+              />
+            </div>
             <FieldInput
               id="store-email"
               type="email"
@@ -258,13 +284,13 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               value={draft.notificationEmail}
               onChange={(value) => update('notificationEmail', value)}
             />
-          </div>
-        </Card>
+          </FormSection>
 
-        <Card className="p-5">
-          <h3 className="mb-1">{t('admin.settings.delivery')}</h3>
-          <p className="mb-4 text-sm opacity-70">{t('admin.settings.deliveryHint')}</p>
-          <div className="grid gap-x-4 md:grid-cols-2">
+          <FormSection
+            icon={Truck}
+            title={t('admin.settings.delivery')}
+            description={t('admin.settings.deliveryHint')}
+          >
             <FieldInput
               id="free-delivery"
               type="number"
@@ -289,69 +315,78 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               value={draft.processingTime}
               onChange={(value) => update('processingTime', value)}
             />
-          </div>
-          <details className="mb-2 text-sm">
-            <summary className="cursor-pointer">
-              {t('admin.settings.localStates', { count: draft.localStates.length })}
-            </summary>
-            <div className="mt-3 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-              {INDIAN_STATES.map((state) => (
-                <label key={state} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.localStates.includes(state)}
-                    onChange={(event) =>
-                      update(
-                        'localStates',
-                        event.target.checked
-                          ? [...draft.localStates, state]
-                          : draft.localStates.filter((item) => item !== state)
-                      )
-                    }
-                  />
-                  {state}
-                </label>
-              ))}
-            </div>
-          </details>
-        </Card>
+            <details className="group mb-2 rounded-sm border border-border md:col-span-2">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm transition hover:bg-secondary [&::-webkit-details-marker]:hidden">
+                {t('admin.settings.localStates', { count: draft.localStates.length })}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+                />
+              </summary>
+              <div className="flex flex-wrap gap-2 border-t border-border p-3">
+                {INDIAN_STATES.map((state) => {
+                  const on = draft.localStates.includes(state);
+                  return (
+                    <label
+                      key={state}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ember/30 ${
+                        on
+                          ? 'border-ember bg-ember/10 text-ember'
+                          : 'border-border hover:bg-secondary'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={(event) => toggleLocalState(state, event.target.checked)}
+                        className="sr-only"
+                      />
+                      {on && <Check aria-hidden="true" className="h-3 w-3" />}
+                      {state}
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
+          </FormSection>
 
-        <div className="grid gap-6 lg:grid-cols-2">
           {region('local')}
           {region('domestic')}
-        </div>
 
-        <Card className="p-5">
-          <h3 className="mb-4">{t('admin.dashboard.tab.stock')}</h3>
-          <div className="max-w-xs">
-            <FieldInput
-              id="default-low-stock"
-              type="number"
-              min="0"
-              step="1"
-              label={t('admin.settings.defaultLowStock')}
-              hint={t('admin.settings.defaultLowStockHint')}
-              value={draft.defaultLowStockThreshold}
-              onChange={(value) => update('defaultLowStockThreshold', value)}
-              error={
-                showErrors && !isWhole(draft.defaultLowStockThreshold)
-                  ? t('validation.wholeNumber')
-                  : undefined
-              }
-            />
-          </div>
-        </Card>
-      </fieldset>
+          <FormSection
+            single
+            icon={Boxes}
+            title={t('admin.dashboard.tab.stock')}
+            description={t('admin.settings.stockHint')}
+          >
+            <div className="max-w-xs">
+              <FieldInput
+                id="default-low-stock"
+                type="number"
+                min="0"
+                step="1"
+                label={t('admin.settings.defaultLowStock')}
+                hint={t('admin.settings.defaultLowStockHint')}
+                value={draft.defaultLowStockThreshold}
+                onChange={(value) => update('defaultLowStockThreshold', value)}
+                error={
+                  showErrors && !isWhole(draft.defaultLowStockThreshold)
+                    ? t('validation.wholeNumber')
+                    : undefined
+                }
+              />
+            </div>
+          </FormSection>
+        </fieldset>
 
-      {isSuperAdmin && (
-        <div className="mt-6 flex items-center gap-4">
-          <Button loading={save.isPending}>{t('admin.form.save')}</Button>
-          {message && <span className="text-sm">{message}</span>}
-          {showErrors && invalid && (
-            <span className="text-sm text-destructive">{t('admin.settings.fixErrors')}</span>
-          )}
-        </div>
-      )}
-    </form>
+        {isSuperAdmin && (
+          <FormActions
+            error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
+          >
+            <Button loading={save.isPending}>{t('admin.form.save')}</Button>
+          </FormActions>
+        )}
+      </FormCard>
+    </>
   );
 }

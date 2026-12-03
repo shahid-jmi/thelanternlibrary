@@ -27,15 +27,17 @@ export default function ChaiKhanaSection() {
   const [rsvpOpen, setRsvpOpen] = useState(false);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-      <div className="grid items-center gap-14 lg:grid-cols-[6fr_5fr] lg:gap-20">
+    // overflow-x-clip: on narrow phones the tilted card's stamp hangs past the
+    // card edge; this keeps it from adding a sideways scroll.
+    <section className="mx-auto max-w-6xl overflow-x-clip px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <div className="grid items-center gap-10 sm:gap-14 lg:grid-cols-[6fr_5fr] lg:gap-20">
         <Reveal>
           <Eyebrow uppercase tracking="widest" className="mb-5">
             {gathering ? t('chaiKhana.eyebrowLive') : t('chaiKhana.eyebrow')}
           </Eyebrow>
-          <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-5xl leading-tight tracking-snug sm:text-6xl">
+          <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-4xl leading-tight tracking-snug sm:text-6xl">
             {t('chaiKhana.title')}
-            <span className="text-3xl text-accent sm:text-4xl" lang={t('chaiKhana.altLang')}>
+            <span className="text-2xl text-accent sm:text-4xl" lang={t('chaiKhana.altLang')}>
               {t('chaiKhana.altName')}
             </span>
           </h2>

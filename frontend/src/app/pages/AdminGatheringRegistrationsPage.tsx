@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Download, Trash2 } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
 import type { AdminGathering, AdminGatheringRegistration } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -17,8 +17,6 @@ import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { Table, TableHead, TableRow, Td, Th } from '@/app/components/ui/Table';
 import EmptyTableRow from '@/app/components/ui/EmptyTableRow';
-
-const BACK_TO = '/admin/dashboard?tab=gatherings';
 
 // Quote every cell so commas, quotes and newlines in notes survive.
 const csvCell = (value: string | number | null) => `"${String(value ?? '').replace(/"/g, '""')}"`;
@@ -88,14 +86,6 @@ export default function AdminGatheringRegistrationsPage() {
 
   return (
     <PageFrame>
-      <Link
-        to={BACK_TO}
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.18em] opacity-50">

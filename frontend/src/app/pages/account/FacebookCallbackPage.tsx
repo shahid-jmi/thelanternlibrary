@@ -15,6 +15,7 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
 type Stage =
   | { kind: 'working' }
@@ -53,7 +54,7 @@ export default function FacebookCallbackPage() {
     started.current = true;
 
     const pending = takePendingLogin(params.state);
-    const backTo = pending?.mode === 'connect' ? '/account?tab=profile' : '/account/login';
+    const backTo = pending?.mode === 'connect' ? '/account?tab=security' : '/account/login';
 
     if (params.error) {
       setStage({ kind: 'failed', message: t('account.facebookCancelled'), backTo });
@@ -94,7 +95,7 @@ export default function FacebookCallbackPage() {
       if (pending.mode === 'connect') {
         const customer = await connectFacebook(params.code!, facebookRedirectUri());
         setCustomer(customer);
-        navigate('/account?tab=profile', { replace: true });
+        navigate('/account?tab=security', { replace: true });
         return;
       }
       finish(
@@ -180,7 +181,7 @@ function EmailStep({
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
       <p className="mb-5 text-sm opacity-80">{t('account.facebookNeedsEmail', { name })}</p>
       <FieldInput
         id="facebook-email"

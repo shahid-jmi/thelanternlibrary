@@ -98,7 +98,7 @@ export default function ProductsPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchProducts')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         {activeCategories.length === 0 ? (
@@ -109,7 +109,7 @@ export default function ProductsPanel() {
         ) : (
           <Link
             to="/admin/products/new"
-            className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
           >
             <Plus className="h-4 w-4" />
             {t('admin.dashboard.addProduct')}
@@ -140,13 +140,13 @@ export default function ProductsPanel() {
           )}
           {filteredProducts.map((product) => (
             <TableRow key={product._id}>
-              <Td>
+              <Td primary>
                 <div className="flex items-center gap-3">
                   <ItemThumb src={product.coverImage?.thumbUrl} icon={Package} />
                   <span className="font-medium leading-snug">{product.name.en}</span>
                 </div>
               </Td>
-              <Td>
+              <Td label={t('admin.form.category')}>
                 {product.category.tagline?.en?.trim() || product.category.name.en}
                 {!product.category.isActive && (
                   <span className="ml-2 text-xs italic opacity-60 rtl:ml-0 rtl:mr-2">
@@ -154,15 +154,17 @@ export default function ProductsPanel() {
                   </span>
                 )}
               </Td>
-              <Td className="tabular-nums">{formatPrice(product.price)}</Td>
-              <Td>
+              <Td label={t('book.price')} className="tabular-nums">
+                {formatPrice(product.price)}
+              </Td>
+              <Td label={t('admin.admins.status')}>
                 <StatusToggle on={product.isAvailable} onClick={() => flipAvailability(product)}>
                   {product.isAvailable
                     ? t('admin.dashboard.available')
                     : t('admin.dashboard.unavailable')}
                 </StatusToggle>
               </Td>
-              <Td>
+              <Td label={t('admin.dashboard.featured')}>
                 <StatusToggle
                   on={product.isFeatured}
                   onTone="gold"
@@ -173,7 +175,7 @@ export default function ProductsPanel() {
                     : t('admin.dashboard.notFeatured')}
                 </StatusToggle>
               </Td>
-              <Td>
+              <Td actions>
                 <div className="flex gap-2">
                   <EditLink to={`/admin/products/${product._id}/edit`} />
                   <Button

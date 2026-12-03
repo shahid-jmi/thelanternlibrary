@@ -20,7 +20,9 @@ import BookDetailPage from '@/app/pages/BookDetailPage';
 import ProductDetailPage from '@/app/pages/ProductDetailPage';
 import CartPage from '@/app/pages/CartPage';
 import CheckoutPage from '@/app/pages/CheckoutPage';
+import WishlistPage from '@/app/pages/WishlistPage';
 import { CartProvider } from '@/app/cart/CartContext';
+import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 import { CustomerProvider } from '@/app/auth/CustomerContext';
 import RequireCustomer from '@/app/auth/RequireCustomer';
 import ComingSoonPage from '@/app/pages/ComingSoonPage';
@@ -29,6 +31,7 @@ import { COMING_SOON } from '@/app/lib/site';
 // Admin-only pages are lazy-loaded — a public visitor browsing the catalog
 // should never have to download the admin dashboard/forms bundle.
 const AdminLoginPage = lazy(() => import('@/app/pages/AdminLoginPage'));
+const AdminLayout = lazy(() => import('@/app/components/admin/AdminLayout'));
 const AdminForgotPasswordPage = lazy(() => import('@/app/pages/AdminForgotPasswordPage'));
 const AdminResetPasswordPage = lazy(() => import('@/app/pages/AdminResetPasswordPage'));
 const AdminChangePasswordPage = lazy(() => import('@/app/pages/AdminChangePasswordPage'));
@@ -58,6 +61,7 @@ const CustomerResetPasswordPage = lazy(() =>
 );
 const VerifyEmailPage = lazy(() => accountAuth().then((m) => ({ default: m.VerifyEmailPage })));
 const FacebookCallbackPage = lazy(() => import('@/app/pages/account/FacebookCallbackPage'));
+const AccountLayout = lazy(() => import('@/app/pages/account/AccountLayout'));
 const AccountPage = lazy(() => import('@/app/pages/account/AccountPage'));
 const AccountOrderPage = lazy(() => import('@/app/pages/account/AccountOrderPage'));
 
@@ -96,105 +100,123 @@ export default function App() {
           <AuthProvider>
             <CustomerProvider>
               <CartProvider>
-                <Shell>
-                  <ErrorBoundary>
-                    <Suspense fallback={<Loader />}>
-                      <Routes>
-                        {COMING_SOON ? (
-                          <Route path="/" element={<ComingSoonPage />} />
-                        ) : (
-                          <>
-                            <Route path="/" element={<HomePage />} />
-                            <Route path="/catalog" element={<CatalogPage />} />
-                            <Route path="/about" element={<AboutPage />} />
-                            <Route path="/category/:slug" element={<CategoryPage />} />
-                            <Route path="/book/:id" element={<BookDetailPage />} />
-                            <Route path="/product/:id" element={<ProductDetailPage />} />
-                            {/* Old single-book order links now go through the cart. */}
-                            <Route
-                              path="/book/:id/order"
-                              element={<Navigate to="/cart" replace />}
-                            />
-                            <Route path="/cart" element={<CartPage />} />
-                            <Route path="/checkout" element={<CheckoutPage />} />
-                            <Route path="/account/login" element={<CustomerLoginPage />} />
-                            <Route path="/account/register" element={<CustomerRegisterPage />} />
-                            <Route
-                              path="/account/forgot-password"
-                              element={<CustomerForgotPasswordPage />}
-                            />
-                            <Route
-                              path="/account/reset-password"
-                              element={<CustomerResetPasswordPage />}
-                            />
-                            <Route path="/account/verify-email" element={<VerifyEmailPage />} />
-                            <Route
-                              path="/account/facebook/callback"
-                              element={<FacebookCallbackPage />}
-                            />
-                            <Route element={<RequireCustomer />}>
-                              <Route path="/account" element={<AccountPage />} />
-                              <Route path="/account/orders/:id" element={<AccountOrderPage />} />
+                <WishlistProvider>
+                  <Shell>
+                    <ErrorBoundary>
+                      <Suspense fallback={<Loader />}>
+                        <Routes>
+                          {COMING_SOON ? (
+                            <Route path="/" element={<ComingSoonPage />} />
+                          ) : (
+                            <>
+                              <Route path="/" element={<HomePage />} />
+                              <Route path="/catalog" element={<CatalogPage />} />
+                              <Route path="/about" element={<AboutPage />} />
+                              <Route path="/category/:slug" element={<CategoryPage />} />
+                              <Route path="/book/:id" element={<BookDetailPage />} />
+                              <Route path="/product/:id" element={<ProductDetailPage />} />
+                              {/* Old single-book order links now go through the cart. */}
+                              <Route
+                                path="/book/:id/order"
+                                element={<Navigate to="/cart" replace />}
+                              />
+                              <Route path="/cart" element={<CartPage />} />
+                              <Route path="/checkout" element={<CheckoutPage />} />
+                              <Route path="/wishlist" element={<WishlistPage />} />
+                              <Route path="/account/login" element={<CustomerLoginPage />} />
+                              <Route path="/account/register" element={<CustomerRegisterPage />} />
+                              <Route
+                                path="/account/forgot-password"
+                                element={<CustomerForgotPasswordPage />}
+                              />
+                              <Route
+                                path="/account/reset-password"
+                                element={<CustomerResetPasswordPage />}
+                              />
+                              <Route path="/account/verify-email" element={<VerifyEmailPage />} />
+                              <Route
+                                path="/account/facebook/callback"
+                                element={<FacebookCallbackPage />}
+                              />
+                              <Route element={<RequireCustomer />}>
+                                {/* The account rail / sidebar around both pages. */}
+                                <Route element={<AccountLayout />}>
+                                  <Route path="/account" element={<AccountPage />} />
+                                  <Route
+                                    path="/account/orders/:id"
+                                    element={<AccountOrderPage />}
+                                  />
+                                </Route>
+                              </Route>
+                            </>
+                          )}
+                          <Route path="/admin" element={<AdminLoginPage />} />
+                          <Route
+                            path="/admin/forgot-password"
+                            element={<AdminForgotPasswordPage />}
+                          />
+                          <Route path="/reset-password" element={<AdminResetPasswordPage />} />
+                          <Route element={<RequireAdmin />}>
+                            {/* Every signed-in admin page keeps the sidebar. */}
+                            <Route element={<AdminLayout />}>
+                              <Route
+                                path="/admin/change-password"
+                                element={<AdminChangePasswordPage />}
+                              />
+                              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                              <Route path="/admin/books/new" element={<AdminBookFormPage />} />
+                              <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
+                              <Route
+                                path="/admin/products/new"
+                                element={<AdminProductFormPage />}
+                              />
+                              <Route
+                                path="/admin/products/:id/edit"
+                                element={<AdminProductFormPage />}
+                              />
+                              <Route
+                                path="/admin/categories/new"
+                                element={<AdminCategoryFormPage />}
+                              />
+                              <Route
+                                path="/admin/categories/:id/edit"
+                                element={<AdminCategoryFormPage />}
+                              />
+                              <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
+                              <Route
+                                path="/admin/gallery/:id/edit"
+                                element={<AdminGalleryFormPage />}
+                              />
+                              <Route
+                                path="/admin/testimonials/new"
+                                element={<AdminTestimonialFormPage />}
+                              />
+                              <Route
+                                path="/admin/testimonials/:id/edit"
+                                element={<AdminTestimonialFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/new"
+                                element={<AdminGatheringFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/:id/edit"
+                                element={<AdminGatheringFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/:id/registrations"
+                                element={<AdminGatheringRegistrationsPage />}
+                              />
+                              <Route path="/admin/admins" element={<AdminManagementPage />} />
+                              <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
                             </Route>
-                          </>
-                        )}
-                        <Route path="/admin" element={<AdminLoginPage />} />
-                        <Route
-                          path="/admin/forgot-password"
-                          element={<AdminForgotPasswordPage />}
-                        />
-                        <Route path="/reset-password" element={<AdminResetPasswordPage />} />
-                        <Route element={<RequireAdmin />}>
-                          <Route
-                            path="/admin/change-password"
-                            element={<AdminChangePasswordPage />}
-                          />
-                          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-                          <Route path="/admin/books/new" element={<AdminBookFormPage />} />
-                          <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
-                          <Route path="/admin/products/new" element={<AdminProductFormPage />} />
-                          <Route
-                            path="/admin/products/:id/edit"
-                            element={<AdminProductFormPage />}
-                          />
-                          <Route path="/admin/categories/new" element={<AdminCategoryFormPage />} />
-                          <Route
-                            path="/admin/categories/:id/edit"
-                            element={<AdminCategoryFormPage />}
-                          />
-                          <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
-                          <Route
-                            path="/admin/gallery/:id/edit"
-                            element={<AdminGalleryFormPage />}
-                          />
-                          <Route
-                            path="/admin/testimonials/new"
-                            element={<AdminTestimonialFormPage />}
-                          />
-                          <Route
-                            path="/admin/testimonials/:id/edit"
-                            element={<AdminTestimonialFormPage />}
-                          />
-                          <Route
-                            path="/admin/gatherings/new"
-                            element={<AdminGatheringFormPage />}
-                          />
-                          <Route
-                            path="/admin/gatherings/:id/edit"
-                            element={<AdminGatheringFormPage />}
-                          />
-                          <Route
-                            path="/admin/gatherings/:id/registrations"
-                            element={<AdminGatheringRegistrationsPage />}
-                          />
-                          <Route path="/admin/admins" element={<AdminManagementPage />} />
-                          <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
-                        </Route>
-                        <Route path="*" element={<Navigate to="/" replace />} />
-                      </Routes>
-                    </Suspense>
-                  </ErrorBoundary>
-                </Shell>
+                          </Route>
+                          <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                      </Suspense>
+                    </ErrorBoundary>
+                  </Shell>
+                </WishlistProvider>
               </CartProvider>
             </CustomerProvider>
           </AuthProvider>

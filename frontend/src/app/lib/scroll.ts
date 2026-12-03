@@ -1,3 +1,5 @@
+import type { FormEvent } from 'react';
+
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
@@ -20,4 +22,19 @@ export function focusFirstInvalid(root: Element | null) {
     scrollIntoViewCentered(field);
     field.focus({ preventScroll: true });
   });
+}
+
+/**
+ * Wraps a form's submit handler so a failed save always reveals its first
+ * mistake (on a phone it is usually below the fold, so the button would look
+ * like it did nothing). Harmless when the form is valid: nothing is invalid.
+ */
+export function revealErrorsOnSubmit(
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+): (event: FormEvent<HTMLFormElement>) => void {
+  return (event) => {
+    const form = event.currentTarget;
+    onSubmit(event);
+    focusFirstInvalid(form);
+  };
 }

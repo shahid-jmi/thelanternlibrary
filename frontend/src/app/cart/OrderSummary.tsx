@@ -12,19 +12,26 @@ export default function OrderSummary({
   loading,
   showItems = false,
   processingTime,
+  bare = false,
 }: {
   quote: OrderQuote | undefined;
   loading: boolean;
   showItems?: boolean;
   processingTime?: string;
+  /** Just the figures, no box or heading (inside another panel). */
+  bare?: boolean;
 }) {
   const { t } = useTranslation();
 
   return (
     <div
-      className={cn('rounded-sm border border-border bg-card p-5 text-sm', loading && 'opacity-70')}
+      className={cn(
+        'text-sm',
+        !bare && 'rounded-sm border border-border bg-card p-5',
+        loading && 'opacity-70'
+      )}
     >
-      <h2 className="mb-4 text-lg tracking-[0.05em]">{t('cart.summary')}</h2>
+      {!bare && <h2 className="mb-4 text-lg tracking-[0.05em]">{t('cart.summary')}</h2>}
 
       {showItems && quote && (
         <ul className="mb-4 space-y-2 border-b border-border pb-4">

@@ -136,6 +136,32 @@ export const cartBodySchema = z.object({
     }),
 });
 
+export const MAX_WISHLIST_ITEMS = 100;
+
+// The whole wishlist, newest first. Duplicates keep their first (newest)
+// position.
+export const wishlistBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        itemType: z.enum(ITEM_TYPES, { message: 'Item type must be "book" or "product"' }),
+        itemId: objectId('Invalid item id'),
+      }),
+      { message: 'items must be a list' }
+    )
+    .max(MAX_WISHLIST_ITEMS, `A wishlist can have at most ${MAX_WISHLIST_ITEMS} items`)
+    .transform((entries) => {
+      const seen = new Set<string>();
+      return entries.filter((entry) => {
+        const key = `${entry.itemType}:${entry.itemId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }),
+});
+
+export type WishlistInput = z.infer<typeof wishlistBodySchema>;
 export type CartInput = z.infer<typeof cartBodySchema>;
 export type RegisterInput = z.infer<typeof registerBodySchema>;
 export type LoginInput = z.infer<typeof loginBodySchema>;

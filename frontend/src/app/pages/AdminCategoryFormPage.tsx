@@ -15,7 +15,6 @@ import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import ImageUploadField from '@/app/components/ImageUploadField';
 import { Button, Toggle } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminCategoryFormPage() {
   const { t } = useTranslation();
@@ -52,7 +51,6 @@ export default function AdminCategoryFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo="/admin/dashboard?tab=categories"
         icon={Tags}
         tone="lake"
         title={category ? t('admin.form.editCategoryHeading') : t('admin.form.addCategoryHeading')}
@@ -147,7 +145,7 @@ function CategoryForm({
     event.preventDefault();
     const errors = [nameEn.validateNow(), taglineEn.validateNow(), slug.validateNow()];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 

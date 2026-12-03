@@ -58,7 +58,6 @@ export default function AdminTestimonialFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo={BACK_TO}
         icon={MessageSquareQuote}
         tone="gold"
         title={

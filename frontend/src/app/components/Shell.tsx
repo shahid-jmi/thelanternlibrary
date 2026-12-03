@@ -18,6 +18,18 @@ import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 import { setLanguage } from '@/i18n';
 
+// Account pages whose main content is a form (sign-in, register, passwords),
+// and the account tabs that are forms (the Orders tab is not).
+const ACCOUNT_FORM_PAGES = [
+  '/account/login',
+  '/account/register',
+  '/account/forgot-password',
+  '/account/reset-password',
+  '/account/verify-email',
+  '/account/facebook/callback',
+];
+const ACCOUNT_FORM_TABS = ['addresses', 'profile', 'security'];
+
 type HomeSection = 'home' | 'contact';
 // "home" has no section of its own to observe — id="home" sits on the
 // <main> wrapping the whole page, not just the hero — so it's the default
@@ -37,7 +49,7 @@ const mobileNavLinkClass = (active: boolean) =>
 export default function Shell({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
@@ -74,7 +86,13 @@ export default function Shell({ children }: { children: ReactNode }) {
   const isHome = pathname === '/';
   const isCatalog = pathname === '/catalog';
   const isAbout = pathname === '/about';
-  const isCheckout = pathname === '/checkout';
+  // Pages that are mostly a form: the floating WhatsApp/back-to-top buttons
+  // would sit on top of their Save or submit buttons on phones.
+  const isFormPage =
+    pathname === '/checkout' ||
+    ACCOUNT_FORM_PAGES.includes(pathname) ||
+    (pathname === '/account' &&
+      ACCOUNT_FORM_TABS.includes(new URLSearchParams(search).get('tab') ?? ''));
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
@@ -293,9 +311,9 @@ export default function Shell({ children }: { children: ReactNode }) {
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}
-      {/* Hidden on checkout: its own sticky "Continue to WhatsApp" bar sits in
-          that corner, and the bubble would cover it on phones. */}
-      {!isAdmin && !isCheckout && (
+      {/* Hidden on form pages (checkout, account forms, sign-in): their sticky
+          Save / submit buttons sit in that corner on phones. */}
+      {!isAdmin && !isFormPage && (
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores
         // clicks itself; only the buttons inside take them.

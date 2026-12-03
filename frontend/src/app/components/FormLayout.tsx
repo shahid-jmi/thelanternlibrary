@@ -1,7 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { Link } from 'react-router';
-import { useTranslation } from 'react-i18next';
-import { ArrowLeft, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
@@ -21,29 +19,19 @@ const TONE_TILES: Record<FormTone, string> = {
 };
 
 export function AdminFormHeader({
-  backTo,
   icon: Icon,
   tone,
   title,
   intro,
 }: {
-  backTo: string;
   icon: LucideIcon;
   /** Matches the dashboard sidebar group the section lives in. */
   tone: FormTone;
   title: string;
   intro?: ReactNode;
 }) {
-  const { t } = useTranslation();
   return (
     <header className="mb-8">
-      <Link
-        to={backTo}
-        className="mb-6 inline-flex items-center gap-2 text-sm opacity-70 transition hover:text-ember hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
       <div className="flex items-center gap-4">
         <div
           className={cn(

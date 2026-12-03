@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, Plus, Shield, Trash2 } from 'lucide-react';
+import { Check, Plus, Shield, Trash2 } from 'lucide-react';
 import { ADMIN_ROLES, type AdminAccount, type AdminRole } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -70,13 +70,6 @@ export default function AdminManagementPage() {
           >
             <Plus className="h-4 w-4" />
             {t('admin.admins.addAdmin')}
-          </Link>
-          <Link
-            to="/admin/dashboard"
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border px-4 text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('admin.admins.backToDashboard')}
           </Link>
         </div>
       </div>

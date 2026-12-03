@@ -31,6 +31,7 @@ import { COMING_SOON } from '@/app/lib/site';
 // Admin-only pages are lazy-loaded — a public visitor browsing the catalog
 // should never have to download the admin dashboard/forms bundle.
 const AdminLoginPage = lazy(() => import('@/app/pages/AdminLoginPage'));
+const AdminLayout = lazy(() => import('@/app/components/admin/AdminLayout'));
 const AdminForgotPasswordPage = lazy(() => import('@/app/pages/AdminForgotPasswordPage'));
 const AdminResetPasswordPage = lazy(() => import('@/app/pages/AdminResetPasswordPage'));
 const AdminChangePasswordPage = lazy(() => import('@/app/pages/AdminChangePasswordPage'));
@@ -149,53 +150,59 @@ export default function App() {
                           />
                           <Route path="/reset-password" element={<AdminResetPasswordPage />} />
                           <Route element={<RequireAdmin />}>
-                            <Route
-                              path="/admin/change-password"
-                              element={<AdminChangePasswordPage />}
-                            />
-                            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-                            <Route path="/admin/books/new" element={<AdminBookFormPage />} />
-                            <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
-                            <Route path="/admin/products/new" element={<AdminProductFormPage />} />
-                            <Route
-                              path="/admin/products/:id/edit"
-                              element={<AdminProductFormPage />}
-                            />
-                            <Route
-                              path="/admin/categories/new"
-                              element={<AdminCategoryFormPage />}
-                            />
-                            <Route
-                              path="/admin/categories/:id/edit"
-                              element={<AdminCategoryFormPage />}
-                            />
-                            <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
-                            <Route
-                              path="/admin/gallery/:id/edit"
-                              element={<AdminGalleryFormPage />}
-                            />
-                            <Route
-                              path="/admin/testimonials/new"
-                              element={<AdminTestimonialFormPage />}
-                            />
-                            <Route
-                              path="/admin/testimonials/:id/edit"
-                              element={<AdminTestimonialFormPage />}
-                            />
-                            <Route
-                              path="/admin/gatherings/new"
-                              element={<AdminGatheringFormPage />}
-                            />
-                            <Route
-                              path="/admin/gatherings/:id/edit"
-                              element={<AdminGatheringFormPage />}
-                            />
-                            <Route
-                              path="/admin/gatherings/:id/registrations"
-                              element={<AdminGatheringRegistrationsPage />}
-                            />
-                            <Route path="/admin/admins" element={<AdminManagementPage />} />
-                            <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
+                            {/* Every signed-in admin page keeps the sidebar. */}
+                            <Route element={<AdminLayout />}>
+                              <Route
+                                path="/admin/change-password"
+                                element={<AdminChangePasswordPage />}
+                              />
+                              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                              <Route path="/admin/books/new" element={<AdminBookFormPage />} />
+                              <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
+                              <Route
+                                path="/admin/products/new"
+                                element={<AdminProductFormPage />}
+                              />
+                              <Route
+                                path="/admin/products/:id/edit"
+                                element={<AdminProductFormPage />}
+                              />
+                              <Route
+                                path="/admin/categories/new"
+                                element={<AdminCategoryFormPage />}
+                              />
+                              <Route
+                                path="/admin/categories/:id/edit"
+                                element={<AdminCategoryFormPage />}
+                              />
+                              <Route path="/admin/gallery/new" element={<AdminGalleryFormPage />} />
+                              <Route
+                                path="/admin/gallery/:id/edit"
+                                element={<AdminGalleryFormPage />}
+                              />
+                              <Route
+                                path="/admin/testimonials/new"
+                                element={<AdminTestimonialFormPage />}
+                              />
+                              <Route
+                                path="/admin/testimonials/:id/edit"
+                                element={<AdminTestimonialFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/new"
+                                element={<AdminGatheringFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/:id/edit"
+                                element={<AdminGatheringFormPage />}
+                              />
+                              <Route
+                                path="/admin/gatherings/:id/registrations"
+                                element={<AdminGatheringRegistrationsPage />}
+                              />
+                              <Route path="/admin/admins" element={<AdminManagementPage />} />
+                              <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
+                            </Route>
                           </Route>
                           <Route path="*" element={<Navigate to="/" replace />} />
                         </Routes>

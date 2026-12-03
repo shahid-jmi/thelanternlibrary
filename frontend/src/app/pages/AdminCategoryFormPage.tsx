@@ -51,7 +51,6 @@ export default function AdminCategoryFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo="/admin/dashboard?tab=categories"
         icon={Tags}
         tone="lake"
         title={category ? t('admin.form.editCategoryHeading') : t('admin.form.addCategoryHeading')}

@@ -61,7 +61,6 @@ export default function AdminProductFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        backTo="/admin/dashboard?tab=products"
         icon={Package}
         tone="lake"
         title={product ? t('admin.form.editProductHeading') : t('admin.form.addProductHeading')}

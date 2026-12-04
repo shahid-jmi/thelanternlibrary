@@ -4,6 +4,7 @@ import { MessageCircle, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import ImageTile from '@/app/components/ImageTile';
 import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
+import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
 
 export default function HeroSection() {
   const { t } = useTranslation();
@@ -12,8 +13,9 @@ export default function HeroSection() {
     <section className="mx-auto grid max-w-6xl items-center gap-7 px-4 py-8 sm:gap-10 sm:px-6 sm:py-14 md:py-20 lg:grid-cols-[45fr_55fr] lg:gap-16 lg:px-8">
       <Reveal>
         <ImageTile
-          className="aspect-[16/10] w-full sm:aspect-[4/3] lg:aspect-[4/5]"
-          src="https://images.pexels.com/photos/28463826/pexels-photo-28463826/free-photo-of-cozy-library-aisle-with-warm-lighting.jpeg?cs=tinysrgb&w=1200"
+          className="mx-auto aspect-[4/5] w-full max-w-[22rem] sm:max-w-md lg:max-w-none"
+          src={heroPhoto}
+          objectPosition="50% 55%"
           alt={t('hero.imageAlt')}
           placeholder={
             <div className="flex flex-col items-center gap-6 text-tile-foreground">

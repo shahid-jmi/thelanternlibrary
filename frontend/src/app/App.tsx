@@ -44,6 +44,7 @@ const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPa
 const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
 const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
 const AdminGatheringFormPage = lazy(() => import('@/app/pages/AdminGatheringFormPage'));
+const AdminCouponFormPage = lazy(() => import('@/app/pages/AdminCouponFormPage'));
 const AdminGatheringRegistrationsPage = lazy(
   () => import('@/app/pages/AdminGatheringRegistrationsPage')
 );
@@ -206,6 +207,11 @@ export default function App() {
                               <Route
                                 path="/admin/gatherings/:id/registrations"
                                 element={<AdminGatheringRegistrationsPage />}
+                              />
+                              <Route path="/admin/coupons/new" element={<AdminCouponFormPage />} />
+                              <Route
+                                path="/admin/coupons/:id/edit"
+                                element={<AdminCouponFormPage />}
                               />
                               <Route path="/admin/admins" element={<AdminManagementPage />} />
                               <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />

@@ -37,6 +37,8 @@ export interface AdminOrderDto {
   items: OrderItemDto[];
   itemCount: number;
   subtotal: number;
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryRegion: DeliveryRegion;
@@ -78,6 +80,8 @@ export interface PublicOrderDto {
     Pick<OrderItemDto, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
   >;
   subtotal: number;
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryEstimate: string;
@@ -142,6 +146,8 @@ export const normalizeOrder = (raw: StoredOrder): OrderLean => {
     channel: 'whatsapp',
     items: [item],
     subtotal: price,
+    discount: 0,
+    couponCode: null,
     deliveryCharge,
     total: price + deliveryCharge,
     status: legacyStatus.status,
@@ -188,6 +194,8 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     items,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     subtotal: order.subtotal,
+    discount: order.discount ?? 0,
+    couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
     total: order.total,
     deliveryRegion: order.deliveryRegion ?? 'domestic',
@@ -235,6 +243,8 @@ export const toPublicOrderDto = (stored: StoredOrder): PublicOrderDto => {
       lineTotal: item.lineTotal,
     })),
     subtotal: order.subtotal,
+    discount: order.discount ?? 0,
+    couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',
@@ -263,6 +273,8 @@ export interface CustomerOrderDto {
     >
   >;
   subtotal: number;
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryEstimate: string;
@@ -300,6 +312,8 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
       coverImageUrl: item.coverImageUrl ?? null,
     })),
     subtotal: order.subtotal,
+    discount: order.discount ?? 0,
+    couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import PageFrame from '@/app/components/PageFrame';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export interface AuthPanelContent {
   eyebrow: string;
@@ -30,6 +31,7 @@ export default function AuthSplitFrame({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  usePageMeta({ title, noindex: true });
   return (
     <PageFrame compact>
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-border shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)] lg:grid-cols-[1fr_1.1fr]">

@@ -39,6 +39,8 @@ The server validates its environment at boot and exits with a descriptive error 
 | `npm run create-super-admin` | Interactive prompt to create the first super admin |
 | `npm run migrate-auth-fields` | **Run once against your real database** before/after deploying the password-management feature — backfills `mustChangePassword`, `passwordChangedAt`, etc. onto admin accounts created before it existed. Safe to re-run. |
 
+| `npm run backfill-slugs` | **Run once per database** after deploying readable URLs — gives existing books and products a slug from their English title (`-- --dry-run` to preview). New items get one automatically; old `/book/<id>` links keep working either way. Safe to re-run. |
+
 The remaining `migrate-*` / `remove-*` scripts are historical one-time data migrations, kept for reference.
 
 ## API
@@ -47,8 +49,16 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 
 | Method | Path | Auth | Description |
 | ------ | ---- | ---- | ----------- |
-| GET | `/books` | — | List books (filters: `lang`, `genre`, `language`, `available`, `search`) |
-| GET | `/books/:id` | — | Single book, localized via `lang` |
+| GET | `/books` | — | One page of books: `{ books, total, page, pageSize }` (filters: `lang`, `genre`, `language`, `available`, `featured`, `search` over title and author; `sort` = `newest` / `price_asc` / `price_desc` / `title`; `page`, `pageSize` ≤ 60) |
+| GET | `/books/:id` | — | Single book by slug (`the-alchemist`), old slug, or id; localized via `lang` |
+| GET | `/seo/sitemap` | — | Slugs of every indexable page (the storefront serves `/sitemap.xml` from it) |
+| GET | `/books/:id/related`, `/products/:id/related` | — | Up to 8 suggestions (same author then genre; same category) |
+| POST | `/orders/quote` | — | Price a cart; optional `couponCode` returns `discount`, `coupon`, `couponError` |
+| POST | `/stock-alerts` | — | "Email me when it's back" for a sold-out item (`{ itemType, itemId, email }`) |
+| GET | `/reviews` | — | Visible reviews of an item with average and star counts |
+| GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
+| GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
+| GET / PATCH / DELETE | `/admin/reviews` | admin | List, hide/show, delete reviews |
 | POST | `/admin/auth/login` | — | Login, returns `{ token, mustChangePassword, admin: {id, email, role} }` (rate limited) |
 | POST | `/admin/auth/change-password` | admin | Change your own password (`{ currentPassword, newPassword }`) |
 | POST | `/admin/auth/forgot-password` | — | Request a reset link by email; always returns the same generic response (rate limited) |

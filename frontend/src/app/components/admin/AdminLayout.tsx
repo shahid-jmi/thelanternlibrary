@@ -15,6 +15,7 @@ import {
   type AdminNavTarget,
   type DashboardTab,
 } from '@/app/components/admin/adminNav';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 type Badges = Partial<Record<DashboardTab, { count: number; urgent: boolean }>>;
 
@@ -34,6 +35,7 @@ export default function AdminLayout() {
   const [searchParams] = useSearchParams();
   const current = adminNavTarget(pathname, searchParams.get('tab'));
   const [menuOpen, setMenuOpen] = useState(false);
+  usePageMeta({ title: 'Admin', noindex: true });
 
   // Small counts beside sections that need action. Shares its cache with the
   // dashboard's stat cards, so this costs no extra request there.

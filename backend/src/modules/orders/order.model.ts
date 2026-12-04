@@ -88,6 +88,10 @@ export interface OrderAttrs {
   channel: OrderChannel;
   items: OrderItem[];
   subtotal: number;
+  // Taken off the subtotal by a coupon; total = subtotal − discount + delivery.
+  discount: number;
+  // The coupon code used, as it was typed into the order (a snapshot).
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryRegion: DeliveryRegion;
@@ -171,6 +175,8 @@ const orderSchema = new Schema<OrderAttrs>(
       validate: [(items: OrderItem[]) => items.length > 0, 'An order needs at least one item'],
     },
     subtotal: { type: Number, required: true, min: 0 },
+    discount: { type: Number, default: 0, min: 0 },
+    couponCode: { type: String, default: null },
     deliveryCharge: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
     deliveryRegion: { type: String, enum: DELIVERY_REGIONS, default: 'domestic' },
@@ -228,6 +234,7 @@ orderSchema.index({ paymentStatus: 1, paidAt: -1 });
 orderSchema.index({ needsAttention: 1 });
 orderSchema.index({ customerPhone: 1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ couponCode: 1 }, { sparse: true });
 orderSchema.index({ 'receipt.number': 1 }, { unique: true, sparse: true });
 
 const Order = mongoose.model('Order', orderSchema);

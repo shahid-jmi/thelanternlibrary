@@ -1,16 +1,24 @@
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
-import { useBook } from '@/app/queries/books';
-import { formatPrice } from '@/app/lib/format';
+import { useBook, useRelatedBooks } from '@/app/queries/books';
+import PriceTag from '@/app/components/PriceTag';
+import { RatingSummary } from '@/app/components/Stars';
+import BackInStockForm from '@/app/components/BackInStockForm';
+import RelatedShelf from '@/app/components/RelatedShelf';
+import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
+import BookCard from '@/app/components/BookCard';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import WishlistButton from '@/app/wishlist/WishlistButton';
-import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
+import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
+import { usePageMeta } from '@/app/lib/usePageMeta';
+import { productJsonLd } from '@/app/lib/seoShared';
 
 export default function BookDetailPage() {
   const { id } = useParams();
@@ -19,6 +27,43 @@ export default function BookDetailPage() {
   const bookQuery = useBook(id, i18n.language);
   const book = bookQuery.data ?? null;
   const error = bookQuery.isError ? getErrorMessage(bookQuery.error) : '';
+  const related = useRelatedBooks(id, i18n.language).data ?? [];
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Old /book/<id> links (and slugs from before a rename) move to the
+  // readable address, so there's one URL per book for sharing and search.
+  useEffect(() => {
+    if (book && id && id !== book.slug) {
+      navigate(`/book/${book.slug}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [book, id, navigate, location.search, location.hash]);
+
+  const path = book ? `/book/${book.slug}` : undefined;
+  usePageMeta({
+    title: book ? `${book.title} by ${book.author}` : null,
+    description: book?.description,
+    image: book?.images[0]?.url ?? null,
+    path,
+    type: 'product',
+    jsonLd: book
+      ? productJsonLd(
+          {
+            name: book.title,
+            description: book.description,
+            slug: book.slug,
+            price: book.price,
+            imageUrl: book.images[0]?.url ?? null,
+            isAvailable: book.isAvailable,
+            stockStatus: book.stockStatus,
+            ratingAverage: book.ratingAverage,
+            ratingCount: book.ratingCount,
+            author: book.author,
+          },
+          `${window.location.origin}${path}`
+        )
+      : null,
+  });
 
   if (bookQuery.isPending) {
     return (
@@ -91,8 +136,19 @@ export default function BookDetailPage() {
             <p className="text-xs uppercase tracking-label opacity-50">
               {t(`bookLanguage.${book.language}`)}
             </p>
-            <p className="mt-4 text-2xl tracking-[0.04em] text-ember lg:hidden">
-              {formatPrice(book.price)}
+            <RatingSummary
+              average={book.ratingAverage}
+              count={book.ratingCount}
+              href={`#${REVIEWS_ANCHOR}`}
+              className="mt-3"
+            />
+            <p className="mt-4 lg:hidden">
+              <PriceTag
+                price={book.price}
+                compareAtPrice={book.compareAtPrice}
+                showPercent
+                className="text-2xl tracking-[0.04em] text-ember"
+              />
             </p>
           </div>
 
@@ -110,7 +166,12 @@ export default function BookDetailPage() {
           <div className="hidden lg:block">
             <div className="mb-10 h-px max-w-xs bg-border" />
             <div className="flex flex-wrap items-center gap-8">
-              <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(book.price)}</p>
+              <PriceTag
+                price={book.price}
+                compareAtPrice={book.compareAtPrice}
+                showPercent
+                className="text-3xl tracking-[0.04em] text-ember"
+              />
               <div className="flex items-center gap-3">
                 <AddToCartButton item={item} />
                 <WishlistButton item={item} variant="inline" />
@@ -122,10 +183,27 @@ export default function BookDetailPage() {
               className="mt-4 block text-sm"
             />
           </div>
+
+          {!canBuy(item) && (
+            <BackInStockForm itemType="book" itemId={book._id} className="mt-6 max-w-md" />
+          )}
         </div>
       </section>
 
-      <BuyBar item={item} stockStatus={book.stockStatus} stockRemaining={book.stockRemaining} />
+      <ReviewsSection itemType="book" itemId={book._id} />
+
+      <RelatedShelf count={related.length}>
+        {related.map((relatedBook) => (
+          <BookCard key={relatedBook._id} book={relatedBook} compact />
+        ))}
+      </RelatedShelf>
+
+      <BuyBar
+        item={item}
+        stockStatus={book.stockStatus}
+        stockRemaining={book.stockRemaining}
+        compareAtPrice={book.compareAtPrice}
+      />
     </PageFrame>
   );
 }

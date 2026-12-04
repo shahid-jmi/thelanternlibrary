@@ -1,5 +1,7 @@
 import type { FilterQuery } from 'mongoose';
 import Product, { type ProductAttrs, type ProductLean } from './product.model.js';
+import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
+import { slugLookup } from '../../common/utils/slug.js';
 import type { ItemImage } from '../../common/models/itemImage.js';
 import type { LocalizedText } from '../../common/models/localizedText.js';
 import type { ShippingClass } from '../../common/constants/catalog.js';
@@ -9,6 +11,9 @@ export interface CreateProductPayload {
   description: LocalizedText;
   category: string;
   price: number;
+  compareAtPrice?: number | null;
+  ratingAverage?: number;
+  ratingCount?: number;
   images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
@@ -20,15 +25,26 @@ export interface CreateProductPayload {
 // $unset clears the legacy single coverImage once images are written.
 export type UpdateProductPayload = Partial<CreateProductPayload> & {
   $unset?: Record<string, 1>;
+  slug?: string;
+  $addToSet?: { oldSlugs: string };
 };
 
 export const findPublicProducts = async (
-  query: FilterQuery<ProductAttrs>
-): Promise<ProductLean[]> =>
-  Product.find(query).sort({ createdAt: -1 }).populate('category').lean<ProductLean[]>().exec();
+  query: FilterQuery<ProductAttrs>,
+  sort: CatalogSort = 'newest',
+  limit?: number
+): Promise<ProductLean[]> => {
+  let productQuery = Product.find(query).sort(catalogSortSpec(sort, 'name.en'));
+  if (limit) productQuery = productQuery.limit(limit);
+  return productQuery.populate('category').lean<ProductLean[]>().exec();
+};
 
 export const findById = async (id: string): Promise<ProductLean | null> =>
   Product.findById(id).populate('category').lean<ProductLean>().exec();
+
+// By ObjectId, slug, or a slug it used to have.
+export const findByIdOrSlug = async (key: string): Promise<ProductLean | null> =>
+  Product.findOne(slugLookup(key)).populate('category').lean<ProductLean>().exec();
 
 export const findAdminProducts = async (): Promise<ProductLean[]> =>
   Product.find().sort({ createdAt: -1 }).populate('category').lean<ProductLean[]>().exec();

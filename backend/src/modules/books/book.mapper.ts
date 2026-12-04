@@ -15,10 +15,14 @@ const DEFAULT_THRESHOLD = DEFAULT_SETTINGS.inventory.defaultLowStockThreshold;
 
 export interface PublicBookDto {
   _id: Types.ObjectId;
+  // For the page URL (/book/<slug>); the id for items not yet given one.
+  slug: string;
   title: string;
   description: string;
   author: string;
   price: number;
+  // Crossed-out "was" price; null = not on sale.
+  compareAtPrice: number | null;
   genre: BookGenre;
   // First image (large + small URLs), or the placeholder when there are none.
   coverImage: CoverDto;
@@ -29,6 +33,9 @@ export interface PublicBookDto {
   stockStatus: StockStatus;
   // Only set when stock is low ("Only 2 left").
   stockRemaining: number | null;
+  // Published reviews: average 1–5 (0 with none) and how many.
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,10 +63,14 @@ export const toPublicBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: getLocalizedField(book.title, lang),
     description: getLocalizedField(book.description, lang),
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
     coverImage: coverOf(book),
     images: toImageDtos(book),
@@ -80,10 +91,14 @@ export const toAdminBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: book.title,
     description: book.description,
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
     coverImage: coverOf(book),
     images: toImageDtos(book),

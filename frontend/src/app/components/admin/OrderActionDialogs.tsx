@@ -72,7 +72,7 @@ function OrderSummary({ order, deliveryCharge }: { order: AdminOrder; deliveryCh
       </div>
       <div className="flex justify-between gap-3 text-ember">
         <span>{t('admin.orders.orderTotal')}</span>
-        <span>{formatPrice(order.subtotal + deliveryCharge)}</span>
+        <span>{formatPrice(order.subtotal - order.discount + deliveryCharge)}</span>
       </div>
     </div>
   );

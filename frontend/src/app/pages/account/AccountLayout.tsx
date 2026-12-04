@@ -7,6 +7,7 @@ import { cn } from '@/app/lib/cn';
 import PageFrame, { InsideLayoutFrame } from '@/app/components/PageFrame';
 import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
 import { useWishlist } from '@/app/wishlist/WishlistContext';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
 export type AccountTab = (typeof TABS)[number];
@@ -23,6 +24,7 @@ export const accountTabOf = (value: string | null): AccountTab =>
  */
 export default function AccountLayout() {
   const { t } = useTranslation();
+  usePageMeta({ title: t('account.title'), noindex: true });
   const { customer, logout } = useCustomer();
   const { count: wishlistCount } = useWishlist();
   const navigate = useNavigate();

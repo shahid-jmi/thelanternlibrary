@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BOOK_GENRES, BOOK_LANGUAGES } from '@/app/api/types';
+import { BOOK_GENRES, BOOK_LANGUAGES, CATALOG_SORTS, type CatalogSort } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useBooks } from '@/app/queries/books';
+import { useBookCatalog } from '@/app/queries/books';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import BookCard from '@/app/components/BookCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
@@ -19,6 +19,7 @@ import {
 import { FilterSelect } from '@/app/components/FormControls';
 import { Button, Eyebrow } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 const AVAILABILITY = ['true', 'false'] as const;
 
@@ -35,18 +36,28 @@ export default function CatalogPage() {
   const [genre, setGenre] = useState('');
   const [language, setLanguage] = useState('');
   const [available, setAvailable] = useState('');
+  const [sort, setSort] = useState<CatalogSort>('newest');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
+  usePageMeta({
+    title: t('nav.catalog'),
+    description: t('catalog.metaDescription'),
+    path: '/catalog',
+  });
 
-  const booksQuery = useBooks({
+  const booksQuery = useBookCatalog({
     lang: i18n.language,
     search: debouncedSearch,
     genre,
     language,
     available,
+    sort,
   });
 
-  const books = booksQuery.data ?? [];
+  const pages = booksQuery.data?.pages ?? [];
+  const books = pages.flatMap((page) => page.books);
+  // Every page reports the same total; the newest one is the freshest.
+  const total = pages.at(-1)?.total ?? 0;
   const loading = booksQuery.isPending;
   const error = booksQuery.isError ? getErrorMessage(booksQuery.error) : '';
 
@@ -54,6 +65,8 @@ export default function CatalogPage() {
     value === 'true' ? t('admin.dashboard.available') : t('admin.dashboard.unavailable');
 
   // What's applied, as chips (phones) — each knows how to remove itself.
+  const sortLabel = (value: string) => t(`catalog.sort.${value}`);
+
   const activeFilters = [
     genre && { key: 'genre', label: t(`genre.${genre}`), clear: () => setGenre('') },
     language && {
@@ -66,12 +79,18 @@ export default function CatalogPage() {
       label: availabilityLabel(available),
       clear: () => setAvailable(''),
     },
+    sort !== 'newest' && {
+      key: 'sort',
+      label: sortLabel(sort),
+      clear: () => setSort('newest'),
+    },
   ].filter(Boolean) as ActiveFilter[];
 
   const clearAll = () => {
     setGenre('');
     setLanguage('');
     setAvailable('');
+    setSort('newest');
     setSearch('');
   };
 
@@ -88,13 +107,13 @@ export default function CatalogPage() {
             <h1 className="text-3xl tracking-snug sm:text-5xl">{t('catalog.title')}</h1>
             {!loading && !error && (
               <p className="mt-2 text-sm italic opacity-60">
-                {t('catalog.resultCount', { count: books.length })}
+                {t('catalog.resultCount', { count: total })}
               </p>
             )}
           </div>
 
           {/* Tablet and up: search and the three dropdowns. */}
-          <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
+          <div className="hidden gap-3 md:grid md:grid-cols-3 lg:grid-cols-5">
             {searchBox}
             <FilterSelect
               label={t('catalog.filter.genre')}
@@ -121,6 +140,18 @@ export default function CatalogPage() {
               <option value="">{t('catalog.filter.allAvailability')}</option>
               <option value="true">{t('admin.dashboard.available')}</option>
               <option value="false">{t('admin.dashboard.unavailable')}</option>
+            </SelectControl>
+            <SelectControl
+              value={sort}
+              aria-label={t('catalog.sort.label')}
+              onChange={(event) => setSort(event.target.value as CatalogSort)}
+              className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+            >
+              {CATALOG_SORTS.map((value) => (
+                <option key={value} value={value}>
+                  {sortLabel(value)}
+                </option>
+              ))}
             </SelectControl>
           </div>
         </div>
@@ -151,6 +182,21 @@ export default function CatalogPage() {
             ? Array.from({ length: 8 }).map((_, index) => <CardSkeleton key={index} />)
             : books.map((book) => <BookCard key={book._id} book={book} />)}
         </div>
+
+        {!loading && !error && booksQuery.hasNextPage && (
+          <div className="mt-10 flex flex-col items-center gap-3">
+            <p className="text-sm italic opacity-60">
+              {t('catalog.showingOf', { shown: books.length, total })}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => void booksQuery.fetchNextPage()}
+              disabled={booksQuery.isFetchingNextPage}
+            >
+              {booksQuery.isFetchingNextPage ? t('catalog.loadingMore') : t('catalog.loadMore')}
+            </Button>
+          </div>
+        )}
       </section>
 
       <FilterSheet
@@ -161,11 +207,18 @@ export default function CatalogPage() {
           setGenre('');
           setLanguage('');
           setAvailable('');
+          setSort('newest');
         }}
         resultLabel={
-          loading ? t('catalog.showBooksLoading') : t('catalog.showBooks', { count: books.length })
+          loading ? t('catalog.showBooksLoading') : t('catalog.showBooks', { count: total })
         }
       >
+        <ChoiceGroup
+          title={t('catalog.sort.label')}
+          value={sort}
+          onChange={(value) => setSort(value as CatalogSort)}
+          options={CATALOG_SORTS.map((value) => ({ value, label: sortLabel(value) }))}
+        />
         <ChoiceGroup
           title={t('catalog.filter.genre')}
           value={genre}

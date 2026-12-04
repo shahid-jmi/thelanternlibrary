@@ -1,6 +1,7 @@
 import type { FilterQuery, SortOrder, UpdateQuery } from 'mongoose';
 import Order, { type OrderAttrs, type OrderLean } from './order.model.js';
 import type { OrderView } from './order.validators.js';
+import { escapeRegex } from '../../common/utils/regex.js';
 
 export type CreateOrderPayload = Omit<
   OrderAttrs,
@@ -25,8 +26,6 @@ export interface AdminOrderListFilters {
   page: number;
   pageSize: number;
 }
-
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Old single-book orders store their status as pending/paid/cancelled; the
 // view filters match those too until the migration has run.

@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
 import type { PublicBook } from '@/app/api/types';
-import { formatPrice } from '@/app/lib/format';
+import { isOnSale } from '@/app/lib/pricing';
+import PriceTag, { SaleBadge } from '@/app/components/PriceTag';
 import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
 import AddToCartButton from '@/app/cart/AddToCartButton';
@@ -23,6 +24,7 @@ export default function BookCard({
   const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
   const isMuted = !book.isAvailable || isOutOfStock;
   const showNew = !isMuted && isNewArrival(book.createdAt);
+  const onSale = !isMuted && isOnSale(book);
   const item = {
     itemType: 'book' as const,
     itemId: book._id,
@@ -61,7 +63,7 @@ export default function BookCard({
             <span className="line-clamp-3 text-xs sm:text-sm">{book.title}</span>
           </div>
         )}
-        {showNew && <NewArrivalBadge />}
+        {onSale ? <SaleBadge /> : showNew && <NewArrivalBadge />}
         <WishlistButton item={item} />
         {/* Unavailable cards are greyed out; screen readers still get the reason. */}
         {isMuted && (
@@ -88,15 +90,19 @@ export default function BookCard({
           className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-2 sm:text-lg'}`}
         >
           <Link
-            to={`/book/${book._id}`}
+            to={`/book/${book.slug}`}
             className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
           >
             {book.title}
           </Link>
         </h2>
         <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">{book.author}</p>
-        <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
-          {formatPrice(book.price)}
+        <p className="mt-auto pt-1.5 sm:pt-2">
+          <PriceTag
+            price={book.price}
+            compareAtPrice={book.compareAtPrice}
+            className="text-[15px] text-ember sm:text-base sm:text-foreground"
+          />
         </p>
         <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
       </div>

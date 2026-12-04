@@ -23,6 +23,7 @@ import {
 } from '@/app/components/ListFilters';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import type { PublicProduct } from '@/app/api/types';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 const AVAILABILITY = ['true', 'false'] as const;
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
@@ -45,6 +46,12 @@ export default function CategoryPage() {
   const categoryQuery = useCategory(slug, i18n.language);
   const category = categoryQuery.data ?? null;
   const categoryError = categoryQuery.isError ? getErrorMessage(categoryQuery.error) : '';
+  usePageMeta({
+    title: category?.name,
+    description: category?.description || category?.tagline,
+    image: category?.coverImage.key ? category.coverImage.url : null,
+    path: slug ? `/category/${slug}` : undefined,
+  });
 
   const [search, setSearch] = useState('');
   const [available, setAvailable] = useState('');

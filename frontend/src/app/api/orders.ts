@@ -80,10 +80,15 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
   return data;
 }
 
-export async function quoteOrder(items: OrderLineInput[], state?: string): Promise<OrderQuote> {
+export async function quoteOrder(
+  items: OrderLineInput[],
+  state?: string,
+  couponCode?: string
+): Promise<OrderQuote> {
   const { data } = await api.post<OrderQuote>('/orders/quote', {
     items,
     state: state || undefined,
+    couponCode: couponCode || undefined,
   });
   return data;
 }

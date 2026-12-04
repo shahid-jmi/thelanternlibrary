@@ -12,6 +12,7 @@ import { EmptyCartLinks } from '@/app/cart/CartLineParts';
 import { useOptionalCustomer } from '@/app/auth/CustomerContext';
 import { useWishlist, type WishlistItem } from '@/app/wishlist/WishlistContext';
 import WishlistButton, { removeFromWishlistWithUndo } from '@/app/wishlist/WishlistButton';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 // The cart keeps its own snapshot; it has no use for addedAt.
 const toCartable = ({ addedAt: _addedAt, ...cartable }: WishlistItem) => cartable;
@@ -25,6 +26,7 @@ const hrefOf = (item: WishlistItem) => `/${item.itemType}/${item.itemId}`;
 export default function WishlistPage() {
   const { t } = useTranslation();
   const wishlist = useWishlist();
+  usePageMeta({ title: t('wishlist.title'), noindex: true });
   const cart = useCart();
   const { openDrawer } = useCartDrawer();
   const signedIn = Boolean(useOptionalCustomer()?.customer);

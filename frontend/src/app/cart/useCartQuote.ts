@@ -17,10 +17,11 @@ const NO_LINES: OrderLineInput[] = [];
 export function useCartQuote({
   enabled = true,
   state,
-}: { enabled?: boolean; state?: string } = {}) {
+  couponCode,
+}: { enabled?: boolean; state?: string; couponCode?: string } = {}) {
   const { lines, orderLines } = useCart();
   const settledLines = useDebouncedValue(orderLines, QUOTE_DELAY_MS);
-  const quoteQuery = useOrderQuote(enabled ? settledLines : NO_LINES, state);
+  const quoteQuery = useOrderQuote(enabled ? settledLines : NO_LINES, state, couponCode);
   const quote = enabled && lines.length > 0 ? quoteQuery.data : undefined;
 
   const quoteLine = useCallback(

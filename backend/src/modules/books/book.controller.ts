@@ -14,14 +14,18 @@ import type {
 
 export const listPublicBooks = async (req: Request, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListPublicBooksQuery;
-  const books = await bookService.listPublicBooks(filters);
-  res.json(books);
+  res.json(await bookService.listPublicBooks(filters));
 };
 
 export const getPublicBookById = async (req: Request, res: Response): Promise<void> => {
   const { lang } = req.query as unknown as GetPublicBookQuery;
   const book = await bookService.getPublicBookById(req.params.id as string, lang);
   res.json(book);
+};
+
+export const listRelatedBooks = async (req: Request, res: Response): Promise<void> => {
+  const { lang } = req.query as unknown as GetPublicBookQuery;
+  res.json(await bookService.listRelatedBooks(req.params.id as string, lang));
 };
 
 export const listAdminBooks = async (req: Request, res: Response): Promise<void> => {

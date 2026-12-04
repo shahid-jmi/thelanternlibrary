@@ -1,0 +1,322 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { CalendarRange, Eye, Gauge, TicketPercent } from 'lucide-react';
+import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
+import { getErrorMessage } from '@/app/api/client';
+import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
+import { toDateTimeLocal } from '@/app/lib/format';
+import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import StatusMessage from '@/app/components/StatusMessage';
+import Loader from '@/app/components/Loader';
+import { FieldInput, FieldSelect } from '@/app/components/FormField';
+import { Button } from '@/app/components/ui';
+import Toggle from '@/app/components/ui/Toggle';
+
+const BACK_TO = '/admin/dashboard?tab=coupons';
+const CODE_PATTERN = /^[A-Z0-9_-]{3,30}$/;
+
+interface CouponFormValues {
+  code: string;
+  description: string;
+  discountType: DiscountType;
+  value: string;
+  maxDiscount: string;
+  minSubtotal: string;
+  startsAt: string;
+  endsAt: string;
+  usageLimit: string;
+  oncePerCustomer: boolean;
+  isActive: boolean;
+}
+
+type Errors = Partial<Record<keyof CouponFormValues, string>>;
+
+const wholeNumber = (value: string) => /^\d+$/.test(value.trim());
+const optionalNumber = (value: string) => (value.trim() ? Number(value) : null);
+// datetime-local is in the admin's own time zone (Srinagar).
+const optionalDate = (value: string) => (value ? new Date(value).toISOString() : null);
+
+export default function AdminCouponFormPage() {
+  const { t } = useTranslation();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const couponsQuery = useAdminCoupons();
+  const saveCoupon = useSaveCoupon();
+  const coupon = id ? (couponsQuery.data?.find((item) => item._id === id) ?? null) : null;
+  const goBack = () => navigate(BACK_TO);
+
+  if (id && couponsQuery.isPending) {
+    return (
+      <PageFrame compact>
+        <Loader label={t('admin.coupons.loading')} />
+      </PageFrame>
+    );
+  }
+
+  if (id && !coupon) {
+    return (
+      <PageFrame compact>
+        <StatusMessage tone="error">{t('admin.form.notFound')}</StatusMessage>
+      </PageFrame>
+    );
+  }
+
+  return (
+    <PageFrame compact>
+      <AdminFormHeader
+        icon={TicketPercent}
+        tone="ember"
+        title={coupon ? t('admin.coupons.editHeading') : t('admin.coupons.addHeading')}
+        intro={t('admin.coupons.formIntro')}
+      />
+      <CouponForm
+        key={coupon?._id ?? 'new'}
+        usedCount={coupon?.usedCount ?? 0}
+        initial={{
+          code: coupon?.code ?? '',
+          description: coupon?.description ?? '',
+          discountType: coupon?.discountType ?? 'percent',
+          value: coupon ? String(coupon.value) : '',
+          maxDiscount: coupon?.maxDiscount != null ? String(coupon.maxDiscount) : '',
+          minSubtotal: coupon?.minSubtotal != null ? String(coupon.minSubtotal) : '',
+          startsAt: coupon?.startsAt ? toDateTimeLocal(coupon.startsAt) : '',
+          endsAt: coupon?.endsAt ? toDateTimeLocal(coupon.endsAt) : '',
+          usageLimit: coupon?.usageLimit != null ? String(coupon.usageLimit) : '',
+          oncePerCustomer: coupon?.oncePerCustomer ?? false,
+          isActive: coupon?.isActive ?? true,
+        }}
+        onCancel={goBack}
+        onSave={async (payload) => {
+          await saveCoupon.mutateAsync({ id: coupon?._id, payload });
+          goBack();
+        }}
+      />
+    </PageFrame>
+  );
+}
+
+function CouponForm({
+  initial,
+  usedCount,
+  onCancel,
+  onSave,
+}: {
+  initial: CouponFormValues;
+  usedCount: number;
+  onCancel: () => void;
+  onSave: (payload: CouponPayload) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [values, setValues] = useState(initial);
+  const [errors, setErrors] = useState<Errors>({});
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const set =
+    <K extends keyof CouponFormValues>(key: K) =>
+    (value: CouponFormValues[K]) =>
+      setValues((current) => ({ ...current, [key]: value }));
+  const isPercent = values.discountType === 'percent';
+
+  const validate = (): Errors => {
+    const next: Errors = {};
+    if (!CODE_PATTERN.test(values.code.trim().toUpperCase())) {
+      next.code = t('admin.coupons.codeInvalid');
+    }
+    if (!wholeNumber(values.value) || Number(values.value) < 1) {
+      next.value = t('admin.coupons.valueInvalid');
+    } else if (isPercent && Number(values.value) > 100) {
+      next.value = t('admin.coupons.percentTooHigh');
+    }
+    for (const key of ['maxDiscount', 'minSubtotal', 'usageLimit'] as const) {
+      if (values[key].trim() && !wholeNumber(values[key])) {
+        next[key] = t('admin.coupons.wholeNumber');
+      }
+    }
+    if (values.usageLimit.trim() && Number(values.usageLimit) < 1) {
+      next.usageLimit = t('admin.coupons.wholeNumber');
+    }
+    if (values.startsAt && values.endsAt && values.endsAt <= values.startsAt) {
+      next.endsAt = t('admin.coupons.endBeforeStart');
+    }
+    return next;
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    setSaving(true);
+    setError('');
+    try {
+      await onSave({
+        code: values.code.trim().toUpperCase(),
+        description: values.description.trim(),
+        discountType: values.discountType,
+        value: Number(values.value),
+        maxDiscount: isPercent ? optionalNumber(values.maxDiscount) : null,
+        minSubtotal: optionalNumber(values.minSubtotal),
+        startsAt: optionalDate(values.startsAt),
+        endsAt: optionalDate(values.endsAt),
+        usageLimit: optionalNumber(values.usageLimit),
+        oncePerCustomer: values.oncePerCustomer,
+        isActive: values.isActive,
+      });
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={TicketPercent}
+        title={t('admin.coupons.section.discount')}
+        description={t('admin.coupons.section.discountHint')}
+      >
+        <FieldInput
+          id="coupon-code"
+          label={t('admin.coupons.code')}
+          hint={t('admin.coupons.codeHint')}
+          dir="ltr"
+          autoCapitalize="characters"
+          placeholder="EID10"
+          value={values.code}
+          onChange={(value) => set('code')(value.toUpperCase())}
+          error={errors.code}
+        />
+        <FieldInput
+          id="coupon-description"
+          label={t('admin.coupons.description')}
+          hint={t('admin.coupons.descriptionHint')}
+          maxLength={160}
+          value={values.description}
+          onChange={set('description')}
+        />
+        <FieldSelect
+          id="coupon-type"
+          label={t('admin.coupons.type')}
+          value={values.discountType}
+          onChange={(value) => set('discountType')(value as DiscountType)}
+        >
+          {DISCOUNT_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(`admin.coupons.typeOption.${type}`)}
+            </option>
+          ))}
+        </FieldSelect>
+        <FieldInput
+          id="coupon-value"
+          type="number"
+          min="1"
+          step="1"
+          label={isPercent ? t('admin.coupons.valuePercent') : t('admin.coupons.valueRupees')}
+          value={values.value}
+          onChange={set('value')}
+          error={errors.value}
+        />
+        {isPercent && (
+          <FieldInput
+            id="coupon-max"
+            type="number"
+            min="0"
+            step="1"
+            label={t('admin.coupons.maxDiscount')}
+            hint={t('admin.coupons.maxDiscountHint')}
+            value={values.maxDiscount}
+            onChange={set('maxDiscount')}
+            error={errors.maxDiscount}
+          />
+        )}
+        <FieldInput
+          id="coupon-min"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.coupons.minSubtotal')}
+          hint={t('admin.coupons.minSubtotalHint')}
+          value={values.minSubtotal}
+          onChange={set('minSubtotal')}
+          error={errors.minSubtotal}
+        />
+      </FormSection>
+
+      <FormSection
+        icon={CalendarRange}
+        title={t('admin.coupons.section.dates')}
+        description={t('admin.coupons.section.datesHint')}
+      >
+        <FieldInput
+          id="coupon-starts"
+          type="datetime-local"
+          label={t('admin.coupons.startsAt')}
+          value={values.startsAt}
+          onChange={set('startsAt')}
+        />
+        <FieldInput
+          id="coupon-ends"
+          type="datetime-local"
+          label={t('admin.coupons.endsAt')}
+          value={values.endsAt}
+          onChange={set('endsAt')}
+          error={errors.endsAt}
+        />
+      </FormSection>
+
+      <FormSection
+        icon={Gauge}
+        title={t('admin.coupons.section.limits')}
+        description={t('admin.coupons.section.limitsHint', { count: usedCount })}
+      >
+        <FieldInput
+          id="coupon-limit"
+          type="number"
+          min="1"
+          step="1"
+          label={t('admin.coupons.usageLimit')}
+          hint={t('admin.coupons.usageLimitHint')}
+          value={values.usageLimit}
+          onChange={set('usageLimit')}
+          error={errors.usageLimit}
+        />
+        <div className="flex items-center md:pt-6">
+          <Toggle
+            id="coupon-once"
+            checked={values.oncePerCustomer}
+            onChange={set('oncePerCustomer')}
+            label={t('admin.coupons.oncePerCustomer')}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.coupons.section.activeHint')}
+      >
+        <div className="md:col-span-2">
+          <Toggle
+            id="coupon-active"
+            checked={values.isActive}
+            onChange={set('isActive')}
+            label={t('admin.coupons.activeToggle')}
+          />
+        </div>
+      </FormSection>
+
+      <FormActions error={error}>
+        <Button loading={saving}>
+          {saving ? t('admin.form.saving') : t('admin.coupons.save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('admin.form.cancel')}
+        </Button>
+      </FormActions>
+    </FormCard>
+  );
+}

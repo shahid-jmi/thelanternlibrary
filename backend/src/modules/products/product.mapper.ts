@@ -32,9 +32,13 @@ export interface AdminProductCategoryDto {
 
 export interface PublicProductDto {
   _id: Types.ObjectId;
+  // For the page URL (/product/<slug>); the id for items not yet given one.
+  slug: string;
   name: string;
   description: string;
   price: number;
+  // Crossed-out "was" price; null = not on sale.
+  compareAtPrice: number | null;
   category: PublicProductCategoryDto;
   // First image (large + small URLs), or the placeholder when there are none.
   coverImage: CoverDto;
@@ -44,6 +48,9 @@ export interface PublicProductDto {
   stockStatus: StockStatus;
   // Only set when stock is low ("Only 2 left").
   stockRemaining: number | null;
+  // Published reviews: average 1–5 (0 with none) and how many.
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,9 +80,13 @@ export const toPublicProductDto = (
   const stockInfo = getStockInfo(product, defaultLowStockThreshold);
   return {
     _id: product._id,
+    slug: product.slug ?? product._id.toString(),
     name: getLocalizedField(product.name, lang),
     description: getLocalizedField(product.description, lang),
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
+    ratingAverage: product.ratingAverage ?? 0,
+    ratingCount: product.ratingCount ?? 0,
     category: {
       _id: product.category._id,
       name: getLocalizedField(product.category.name, lang),
@@ -99,9 +110,13 @@ export const toAdminProductDto = (
   const stockInfo = getStockInfo(product, defaultLowStockThreshold);
   return {
     _id: product._id,
+    slug: product.slug ?? product._id.toString(),
     name: product.name,
     description: product.description,
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
+    ratingAverage: product.ratingAverage ?? 0,
+    ratingCount: product.ratingCount ?? 0,
     category: {
       _id: product.category._id,
       name: product.category.name,

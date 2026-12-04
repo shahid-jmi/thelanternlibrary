@@ -22,6 +22,8 @@ import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { escapeRegex } from '../../common/utils/regex.js';
+import { renamedSlug } from '../../common/utils/slug.js';
+import Product from './product.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 const toAdminDto = async (
@@ -91,7 +93,7 @@ export const getPublicProductById = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicProductDto> => {
-  const product = await productRepository.findById(id);
+  const product = await productRepository.findByIdOrSlug(id);
 
   if (!product) {
     throw new NotFoundError('Product not found');
@@ -108,7 +110,7 @@ export const listRelatedProducts = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicProductDto[]> => {
-  const product = await productRepository.findById(id);
+  const product = await productRepository.findByIdOrSlug(id);
   if (!product) throw new NotFoundError('Product not found');
 
   const [related, threshold] = await Promise.all([
@@ -198,6 +200,7 @@ export const updateProduct = async (
   try {
     updatedProduct = await productRepository.updateProductById(id, {
       ...fields,
+      ...(await renamedSlug(Product, existingProduct, fields.name.en, 'item')),
       images,
       $unset: { coverImage: 1 },
     });

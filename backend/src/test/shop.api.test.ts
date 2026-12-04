@@ -402,3 +402,41 @@ describe('reviews', () => {
     expect(response.status).toBe(401);
   });
 });
+
+describe('readable URLs and the sitemap', () => {
+  it('gives same-titled books different slugs', async () => {
+    const first = await Book.create(book({ title: { en: 'Chinar Leaves' } }));
+    const second = await Book.create(book({ title: { en: 'Chinar Leaves' } }));
+    const urduOnly = await Book.create(book({ title: { en: 'کیمیا گر' } }));
+    expect(first.slug).toBe('chinar-leaves');
+    expect(second.slug).toBe('chinar-leaves-2');
+    expect(urduOnly.slug).toBe('book');
+  });
+
+  it('lists available books, products and active categories', async () => {
+    await Book.create(
+      book({ title: { en: 'Shown' } }),
+      book({ title: { en: 'Hidden' }, isAvailable: false })
+    );
+    const [active] = await Category.create(
+      { name: { en: 'Cards' }, slug: 'cards' },
+      { name: { en: 'Old' }, slug: 'old', isActive: false }
+    );
+    await Product.create({
+      name: { en: 'Postcard' },
+      description: { en: 'Nice.' },
+      price: 50,
+      category: active._id,
+    });
+
+    const response = await request(app).get('/api/v1/seo/sitemap');
+    expect(response.status).toBe(200);
+    expect(response.body.books.map((entry: { slug: string }) => entry.slug)).toEqual(['shown']);
+    expect(response.body.products.map((entry: { slug: string }) => entry.slug)).toEqual([
+      'postcard',
+    ]);
+    expect(response.body.categories.map((entry: { slug: string }) => entry.slug)).toEqual([
+      'cards',
+    ]);
+  });
+});

@@ -20,6 +20,8 @@ import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { escapeRegex } from '../../common/utils/regex.js';
+import { renamedSlug } from '../../common/utils/slug.js';
+import Book from './book.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 interface UploadedFile {
@@ -91,7 +93,7 @@ export const getPublicBookById = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicBookDto> => {
-  const book = await bookRepository.findById(id);
+  const book = await bookRepository.findByIdOrSlug(id);
 
   if (!book) {
     throw new NotFoundError('Book not found');
@@ -108,7 +110,7 @@ export const listRelatedBooks = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicBookDto[]> => {
-  const book = await bookRepository.findById(id);
+  const book = await bookRepository.findByIdOrSlug(id);
   if (!book) throw new NotFoundError('Book not found');
 
   const base = { _id: { $ne: book._id }, isAvailable: true };
@@ -207,6 +209,7 @@ export const updateBook = async (
   try {
     updatedBook = await bookRepository.updateBookById(id, {
       ...fields,
+      ...(await renamedSlug(Book, existingBook, fields.title.en, 'book')),
       images,
       $unset: { coverImage: 1 },
     });

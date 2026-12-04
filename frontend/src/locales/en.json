@@ -1076,5 +1076,7 @@
   "toast.reviewSaved": "Thanks, your review is up",
   "toast.reviewDeleted": "Review deleted",
   "toast.reviewHidden": "Review hidden",
-  "toast.reviewShown": "Review shown again"
+  "toast.reviewShown": "Review shown again",
+  "catalog.metaDescription": "Browse handpicked Urdu, English and Persian books from Kashmir: fiction, poetry, history and more, delivered across India.",
+  "about.metaDescription": "The Lantern Library is a small bookshop and gathering place from Srinagar, Kashmir. Our story, our principles and our Chai Khana evenings."
 }

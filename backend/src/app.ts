@@ -32,6 +32,7 @@ import {
 import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { createCustomerRouter } from './modules/customers/customer.routes.js';
 import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
+import { createPublicSeoRouter } from './modules/seo/seo.routes.js';
 import { createAdminCouponRouter } from './modules/coupons/coupon.routes.js';
 import { createPublicStockAlertRouter } from './modules/stock-alerts/stockAlert.routes.js';
 import {
@@ -86,6 +87,7 @@ const createApp = (): Express => {
     router.use('/gallery', createPublicGalleryRouter());
     router.use('/testimonials', createPublicTestimonialRouter());
     router.use('/gatherings', createPublicGatheringRouter());
+    router.use('/seo', createPublicSeoRouter());
     router.use('/stock-alerts', createPublicStockAlertRouter());
     router.use('/reviews', createPublicReviewRouter());
     router.use('/admin/auth', authRouter);

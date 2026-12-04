@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Types } from 'mongoose';
+import { uniqueSlug } from '../../common/utils/slug.js';
 import { localizedTextSchema, type LocalizedText } from '../../common/models/localizedText.js';
 import { coverImageSchema, type CoverImage } from '../../common/models/coverImage.js';
 import { itemImagesField, type ItemImage } from '../../common/models/itemImage.js';
@@ -28,6 +29,11 @@ export interface ProductAttrs {
   // Kept in step with published reviews (reviews module).
   ratingAverage: number;
   ratingCount: number;
+  // Readable URL part ("the-alchemist"), made from the English title when
+  // the item is created. Optional here because the model fills it in.
+  slug?: string;
+  // Slugs it had before a rename, so old links still resolve.
+  oldSlugs?: string[];
 }
 
 // Repository reads always populate `category`, so lean products carry the full
@@ -55,6 +61,8 @@ const productSchema = new Schema<ProductAttrs>(
     shippingClass: { type: String, enum: [...SHIPPING_CLASSES, null], default: null },
     ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0, min: 0 },
+    slug: { type: String, trim: true, lowercase: true },
+    oldSlugs: { type: [String], default: [] },
   },
   {
     timestamps: true,
@@ -67,6 +75,22 @@ productSchema.index({ isFeatured: 1 });
 productSchema.index({ 'name.en': 1 });
 productSchema.index({ stock: 1 });
 productSchema.index({ price: 1 });
+productSchema.index(
+  { slug: 1 },
+  { unique: true, partialFilterExpression: { slug: { $type: 'string' } } }
+);
+productSchema.index({ oldSlugs: 1 });
+
+// Every new product gets a slug, whichever way it was created (admin form, seed,
+// tests). Renames are handled by the service, which keeps the old slug.
+productSchema.pre('validate', async function () {
+  if (this.slug) return;
+  this.slug = await uniqueSlug(
+    this.constructor as Parameters<typeof uniqueSlug>[0],
+    this.name?.en ?? '',
+    'item'
+  );
+});
 
 const Product = mongoose.model('Product', productSchema);
 

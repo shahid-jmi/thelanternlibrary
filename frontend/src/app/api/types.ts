@@ -54,6 +54,8 @@ export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
 export interface PublicBook {
   _id: string;
+  /** Readable page address, e.g. "the-alchemist" (/book/the-alchemist). */
+  slug: string;
   title: string;
   description: string;
   author: string;
@@ -159,6 +161,8 @@ export interface CategoryPayload {
 
 export interface PublicProduct {
   _id: string;
+  /** Readable page address, e.g. "the-alchemist" (/book/the-alchemist). */
+  slug: string;
   name: string;
   description: string;
   price: number;

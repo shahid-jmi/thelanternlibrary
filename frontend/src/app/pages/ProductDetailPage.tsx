@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Package } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -16,6 +17,8 @@ import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
+import { usePageMeta } from '@/app/lib/usePageMeta';
+import { productJsonLd } from '@/app/lib/seoShared';
 
 /** A keepsake's own page (/product/:id) — gallery, description, Add to Cart. */
 export default function ProductDetailPage() {
@@ -26,6 +29,42 @@ export default function ProductDetailPage() {
   const product = productQuery.data ?? null;
   const error = productQuery.isError ? getErrorMessage(productQuery.error) : '';
   const related = useRelatedProducts(id, i18n.language).data ?? [];
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Old /product/<id> links (and slugs from before a rename) move to the
+  // readable address, so there's one URL per product for sharing and search.
+  useEffect(() => {
+    if (product && id && id !== product.slug) {
+      navigate(`/product/${product.slug}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [product, id, navigate, location.search, location.hash]);
+
+  const path = product ? `/product/${product.slug}` : undefined;
+  usePageMeta({
+    title: product ? product.name : null,
+    description: product?.description,
+    image: product?.images[0]?.url ?? null,
+    path,
+    type: 'product',
+    jsonLd: product
+      ? productJsonLd(
+          {
+            name: product.name,
+            description: product.description,
+            slug: product.slug,
+            price: product.price,
+            imageUrl: product.images[0]?.url ?? null,
+            isAvailable: product.isAvailable,
+            stockStatus: product.stockStatus,
+            ratingAverage: product.ratingAverage,
+            ratingCount: product.ratingCount,
+            category: product.category.name,
+          },
+          `${window.location.origin}${path}`
+        )
+      : null,
+  });
 
   if (productQuery.isPending) {
     return (

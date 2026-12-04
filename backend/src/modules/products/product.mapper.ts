@@ -32,6 +32,8 @@ export interface AdminProductCategoryDto {
 
 export interface PublicProductDto {
   _id: Types.ObjectId;
+  // For the page URL (/product/<slug>); the id for items not yet given one.
+  slug: string;
   name: string;
   description: string;
   price: number;
@@ -78,6 +80,7 @@ export const toPublicProductDto = (
   const stockInfo = getStockInfo(product, defaultLowStockThreshold);
   return {
     _id: product._id,
+    slug: product.slug ?? product._id.toString(),
     name: getLocalizedField(product.name, lang),
     description: getLocalizedField(product.description, lang),
     price: product.price,
@@ -107,6 +110,7 @@ export const toAdminProductDto = (
   const stockInfo = getStockInfo(product, defaultLowStockThreshold);
   return {
     _id: product._id,
+    slug: product.slug ?? product._id.toString(),
     name: product.name,
     description: product.description,
     price: product.price,

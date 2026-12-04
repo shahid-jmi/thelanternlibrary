@@ -11,7 +11,7 @@ import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 
 // Like BookCard: the card is a <div> with the name link stretched over it
-// (after:inset-0), so the whole card opens /product/:id while Add to Cart
+// (after:inset-0), so the whole card opens /product/:slug while Add to Cart
 // stays a separate button on top.
 export default function ProductCard({
   product,
@@ -74,7 +74,7 @@ export default function ProductCard({
         {compact ? (
           <>
             <h2 className="line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:line-clamp-1 sm:text-base">
-              <ProductLink id={product._id}>{product.name}</ProductLink>
+              <ProductLink slug={product.slug}>{product.name}</ProductLink>
             </h2>
             <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">
               {product.category.name}
@@ -93,7 +93,7 @@ export default function ProductCard({
               {product.category.name}
             </span>
             <h2 className="mt-2 line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:text-lg">
-              <ProductLink id={product._id}>{product.name}</ProductLink>
+              <ProductLink slug={product.slug}>{product.name}</ProductLink>
             </h2>
             <p className="mt-auto pt-1.5 sm:pt-2">
               <PriceTag
@@ -115,10 +115,10 @@ export default function ProductCard({
   );
 }
 
-function ProductLink({ id, children }: { id: string; children: string }) {
+function ProductLink({ slug, children }: { slug: string; children: string }) {
   return (
     <Link
-      to={`/product/${id}`}
+      to={`/product/${slug}`}
       className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
     >
       {children}

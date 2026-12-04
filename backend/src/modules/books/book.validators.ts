@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
+import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
 import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
@@ -27,6 +28,11 @@ const localizedText = (label: string) =>
 
 export const bookIdParamsSchema = z.object({
   id: objectId('Invalid book id'),
+});
+
+// Public pages are addressed by slug ("the-alchemist") or, for old links, id.
+export const bookKeyParamsSchema = z.object({
+  id: idOrSlug('Invalid book address'),
 });
 
 export const listPublicBooksQuerySchema = z.object({

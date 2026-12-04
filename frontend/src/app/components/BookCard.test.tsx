@@ -10,6 +10,7 @@ import type { PublicBook } from '@/app/api/types';
 
 const book: PublicBook = {
   _id: 'abc123',
+  slug: 'the-alchemist',
   title: 'The Alchemist',
   description: 'A story about a shepherd boy.',
   author: 'Paulo Coelho',
@@ -54,7 +55,7 @@ describe('BookCard', () => {
     expect(screen.getByRole('heading', { name: 'The Alchemist' })).toBeInTheDocument();
     expect(screen.getByText('Paulo Coelho')).toBeInTheDocument();
     expect(screen.getByText('₹16')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/book/abc123');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/book/the-alchemist');
   });
 
   it('shows the original price crossed out and a sale badge while on sale', () => {

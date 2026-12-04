@@ -5,6 +5,7 @@ import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   bookIdParamsSchema,
+  bookKeyParamsSchema,
   getPublicBookQuerySchema,
   listPublicBooksQuerySchema,
   updateAvailabilityBodySchema,
@@ -29,12 +30,12 @@ export const createPublicBookRouter = (): Router => {
   router.get('/', validate({ query: listPublicBooksQuerySchema }), asyncHandler(listPublicBooks));
   router.get(
     '/:id',
-    validate({ params: bookIdParamsSchema, query: getPublicBookQuerySchema }),
+    validate({ params: bookKeyParamsSchema, query: getPublicBookQuerySchema }),
     asyncHandler(getPublicBookById)
   );
   router.get(
     '/:id/related',
-    validate({ params: bookIdParamsSchema, query: getPublicBookQuerySchema }),
+    validate({ params: bookKeyParamsSchema, query: getPublicBookQuerySchema }),
     asyncHandler(listRelatedBooks)
   );
 

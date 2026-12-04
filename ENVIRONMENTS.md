@@ -91,6 +91,11 @@ and Vercel's stored values.
 - [ ] Stable staging frontend URL established (branch alias or fixed domain)
 - [ ] Staging backend's `CORS_ORIGIN` updated to match that stable staging URL
 - [ ] Production backend's `CORS_ORIGIN` confirmed to list only the production domain
+- [ ] `npm run backfill-slugs` run once against each database (readable `/book/<slug>` URLs)
+- [ ] At launch only: Vercel `VITE_ALLOW_INDEXING=true` in the **Production** scope, then
+      redeploy. Until then robots.txt blocks all crawling and pages carry `noindex`, so
+      dev/staging/previews never show up in Google. Link previews (WhatsApp etc.) work
+      either way.
 
 ## Reference
 

@@ -208,11 +208,21 @@ describe('GET /api/v1/books/:id', () => {
     expect(response.body.message).toBe('Book not found');
   });
 
-  it('returns 400 for a malformed id', async () => {
-    const response = await request(app).get('/api/v1/books/not-an-id');
+  it('finds a book by its readable slug, and 404s for an unknown one', async () => {
+    await seedBooks();
+
+    const response = await request(app).get('/api/v1/books/the-alchemist');
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ slug: 'the-alchemist', author: 'Paulo Coelho' });
+
+    expect((await request(app).get('/api/v1/books/no-such-book')).status).toBe(404);
+  });
+
+  it('returns 400 for a malformed address', async () => {
+    const response = await request(app).get('/api/v1/books/not%20a%20slug!');
 
     expect(response.status).toBe(400);
-    expect(response.body.details[0].msg).toBe('Invalid book id');
+    expect(response.body.details[0].msg).toBe('Invalid book address');
   });
 });
 

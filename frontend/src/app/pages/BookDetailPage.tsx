@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -16,6 +17,8 @@ import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
+import { usePageMeta } from '@/app/lib/usePageMeta';
+import { productJsonLd } from '@/app/lib/seoShared';
 
 export default function BookDetailPage() {
   const { id } = useParams();
@@ -25,6 +28,42 @@ export default function BookDetailPage() {
   const book = bookQuery.data ?? null;
   const error = bookQuery.isError ? getErrorMessage(bookQuery.error) : '';
   const related = useRelatedBooks(id, i18n.language).data ?? [];
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Old /book/<id> links (and slugs from before a rename) move to the
+  // readable address, so there's one URL per book for sharing and search.
+  useEffect(() => {
+    if (book && id && id !== book.slug) {
+      navigate(`/book/${book.slug}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [book, id, navigate, location.search, location.hash]);
+
+  const path = book ? `/book/${book.slug}` : undefined;
+  usePageMeta({
+    title: book ? `${book.title} by ${book.author}` : null,
+    description: book?.description,
+    image: book?.images[0]?.url ?? null,
+    path,
+    type: 'product',
+    jsonLd: book
+      ? productJsonLd(
+          {
+            name: book.title,
+            description: book.description,
+            slug: book.slug,
+            price: book.price,
+            imageUrl: book.images[0]?.url ?? null,
+            isAvailable: book.isAvailable,
+            stockStatus: book.stockStatus,
+            ratingAverage: book.ratingAverage,
+            ratingCount: book.ratingCount,
+            author: book.author,
+          },
+          `${window.location.origin}${path}`
+        )
+      : null,
+  });
 
   if (bookQuery.isPending) {
     return (

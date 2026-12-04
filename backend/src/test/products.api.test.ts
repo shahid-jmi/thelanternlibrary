@@ -190,11 +190,11 @@ describe('GET /api/v1/products/:id', () => {
     expect(response.body.message).toBe('Product not found');
   });
 
-  it('returns 400 for a malformed id', async () => {
-    const response = await request(app).get('/api/v1/products/not-an-id');
+  it('returns 400 for a malformed address', async () => {
+    const response = await request(app).get('/api/v1/products/not%20a%20slug!');
 
     expect(response.status).toBe(400);
-    expect(response.body.details[0].msg).toBe('Invalid product id');
+    expect(response.body.details[0].msg).toBe('Invalid product address');
   });
 });
 
@@ -266,6 +266,12 @@ describe('PUT /api/v1/admin/products/:id', () => {
     expect(response.status).toBe(200);
     expect(response.body.name.en).toBe('Dal Lake at Dawn');
     expect(response.body.price).toBe(5);
+
+    // Renamed: a new readable address, and the old one still works.
+    expect(response.body.slug).toBe('dal-lake-at-dawn');
+    const byOld = await request(app).get('/api/v1/products/dal-lake-at-dusk');
+    expect(byOld.status).toBe(200);
+    expect(byOld.body.slug).toBe('dal-lake-at-dawn');
   });
 
   it('rejects moving a product into an inactive category', async () => {

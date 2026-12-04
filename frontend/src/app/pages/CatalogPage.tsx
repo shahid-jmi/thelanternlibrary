@@ -19,6 +19,7 @@ import {
 import { FilterSelect } from '@/app/components/FormControls';
 import { Button, Eyebrow } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 const AVAILABILITY = ['true', 'false'] as const;
 
@@ -38,6 +39,11 @@ export default function CatalogPage() {
   const [sort, setSort] = useState<CatalogSort>('newest');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
+  usePageMeta({
+    title: t('nav.catalog'),
+    description: t('catalog.metaDescription'),
+    path: '/catalog',
+  });
 
   const booksQuery = useBookCatalog({
     lang: i18n.language,

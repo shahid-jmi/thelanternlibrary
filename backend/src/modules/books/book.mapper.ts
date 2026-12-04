@@ -15,6 +15,8 @@ const DEFAULT_THRESHOLD = DEFAULT_SETTINGS.inventory.defaultLowStockThreshold;
 
 export interface PublicBookDto {
   _id: Types.ObjectId;
+  // For the page URL (/book/<slug>); the id for items not yet given one.
+  slug: string;
   title: string;
   description: string;
   author: string;
@@ -61,6 +63,7 @@ export const toPublicBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: getLocalizedField(book.title, lang),
     description: getLocalizedField(book.description, lang),
     author: book.author,
@@ -88,6 +91,7 @@ export const toAdminBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: book.title,
     description: book.description,
     author: book.author,

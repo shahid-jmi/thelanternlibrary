@@ -10,6 +10,7 @@ import { Eyebrow } from '@/app/components/ui';
 import { WHATSAPP_URL } from '@/app/lib/site';
 import { useCategories } from '@/app/queries/categories';
 import GallerySection from './about/GallerySection';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 // Stand-ins until the shop's own photography is ready — swap for real shots of
 // the reading room and the stall when available.
@@ -25,6 +26,8 @@ const NUMERALS = ['i', 'ii', 'iii'];
 const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
 
 export default function AboutPage() {
+  const { t } = useTranslation();
+  usePageMeta({ title: t('nav.about'), description: t('about.metaDescription'), path: '/about' });
   return (
     <main className="overflow-x-clip">
       <Opening />

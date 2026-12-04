@@ -16,11 +16,13 @@ import {
   EmptyCartLinks,
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export default function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const { quoteQuery, quote, quoteLine } = useCartQuote();
+  usePageMeta({ title: t('cart.title'), noindex: true });
   const settingsQuery = usePublicSettings();
 
   if (cart.lines.length === 0) {

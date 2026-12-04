@@ -1,5 +1,6 @@
 import type { FilterQuery } from 'mongoose';
 import Book, { type BookAttrs, type BookLean } from './book.model.js';
+import { slugLookup } from '../../common/utils/slug.js';
 import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
 
 export const findPublicBooks = async (
@@ -22,6 +23,10 @@ export const findPublicBooks = async (
 export const findById = async (id: string): Promise<BookLean | null> =>
   Book.findById(id).lean<BookLean>().exec();
 
+// By ObjectId, slug, or a slug it used to have.
+export const findByIdOrSlug = async (key: string): Promise<BookLean | null> =>
+  Book.findOne(slugLookup(key)).lean<BookLean>().exec();
+
 export const findAdminBooks = async (): Promise<BookLean[]> =>
   Book.find().sort({ createdAt: -1 }).lean<BookLean[]>().exec();
 
@@ -33,7 +38,10 @@ export const createBook = async (payload: BookAttrs): Promise<BookLean> => {
 export const updateBookById = async (
   id: string,
   // $unset clears the legacy single coverImage once images are written.
-  payload: Partial<BookAttrs> & { $unset?: Record<string, 1> }
+  payload: Partial<BookAttrs> & {
+    $unset?: Record<string, 1>;
+    $addToSet?: { oldSlugs: string };
+  }
 ): Promise<BookLean | null> =>
   Book.findByIdAndUpdate(id, payload, {
     new: true,

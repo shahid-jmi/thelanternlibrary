@@ -65,6 +65,15 @@ const productIdParam = {
   description: 'MongoDB ObjectId of the product',
 };
 
+// Public item pages accept the readable slug or (old links) the ObjectId.
+const itemKeyParam = (kind: string) => ({
+  name: 'id',
+  in: 'path',
+  required: true,
+  schema: { type: 'string', pattern: '^[A-Za-z0-9-]{1,100}$' },
+  description: `The ${kind}'s slug (e.g. "the-alchemist"), a slug it had before a rename, or its ObjectId`,
+});
+
 const categoryIdParam = {
   ...bookIdParam,
   description: 'MongoDB ObjectId of the category',
@@ -303,6 +312,7 @@ const openApiDocument = {
         type: 'object',
         properties: {
           _id: { type: 'string' },
+          slug: { type: 'string', description: 'Readable page address, e.g. "the-alchemist"' },
           title: { type: 'string', description: 'Localized to the requested lang' },
           description: { type: 'string', description: 'Localized to the requested lang' },
           author: { type: 'string' },
@@ -642,6 +652,7 @@ const openApiDocument = {
         type: 'object',
         properties: {
           _id: { type: 'string' },
+          slug: { type: 'string', description: 'Readable page address, e.g. "the-alchemist"' },
           name: { type: 'string', description: 'Localized to the requested lang' },
           description: { type: 'string', description: 'Localized to the requested lang' },
           price: { type: 'integer', minimum: 0 },
@@ -1342,7 +1353,7 @@ const openApiDocument = {
       get: {
         tags: ['Books'],
         summary: 'Get a single book',
-        parameters: [bookIdParam, langQueryParam],
+        parameters: [itemKeyParam('book'), langQueryParam],
         responses: {
           200: {
             description: 'The book',
@@ -1411,7 +1422,7 @@ const openApiDocument = {
       get: {
         tags: ['Products'],
         summary: 'Get a single product',
-        parameters: [productIdParam, langQueryParam],
+        parameters: [itemKeyParam('product'), langQueryParam],
         responses: {
           200: {
             description: 'The product',
@@ -1428,7 +1439,7 @@ const openApiDocument = {
       get: {
         tags: ['Books'],
         summary: 'Up to 8 available books: same author first, then same genre',
-        parameters: [bookIdParam, langQueryParam],
+        parameters: [itemKeyParam('book'), langQueryParam],
         responses: {
           200: {
             description: 'Related books',
@@ -1446,7 +1457,7 @@ const openApiDocument = {
       get: {
         tags: ['Products'],
         summary: 'Up to 8 available products from the same category',
-        parameters: [productIdParam, langQueryParam],
+        parameters: [itemKeyParam('product'), langQueryParam],
         responses: {
           200: {
             description: 'Related products',
@@ -3215,6 +3226,19 @@ const openApiDocument = {
         responses: {
           200: { description: 'Customer with orders' },
           404: errorResponse('Not found'),
+        },
+      },
+    },
+    '/seo/sitemap': {
+      get: {
+        tags: ['Books'],
+        summary: 'Slugs and update times of every page worth indexing',
+        description:
+          'Available books and products and active categories. The storefront turns this into /sitemap.xml under its own domain.',
+        responses: {
+          200: {
+            description: '{ books, products, categories }: each a list of { slug, updatedAt }',
+          },
         },
       },
     },

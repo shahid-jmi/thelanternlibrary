@@ -90,7 +90,7 @@ export default function BookCard({
           className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-2 sm:text-lg'}`}
         >
           <Link
-            to={`/book/${book._id}`}
+            to={`/book/${book.slug}`}
             className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
           >
             {book.title}

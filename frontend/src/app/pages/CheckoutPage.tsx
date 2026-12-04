@@ -24,12 +24,14 @@ import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
 import CouponField from '@/app/cart/CouponField';
 import { useCartQuote } from '@/app/cart/useCartQuote';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const [state, setState] = useState('');
   const [couponCode, setCouponCode] = useState('');
+  usePageMeta({ title: t('checkout.title'), noindex: true });
   const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string } | null>(null);
   const { quoteQuery, quote } = useCartQuote({
     state: state || undefined,

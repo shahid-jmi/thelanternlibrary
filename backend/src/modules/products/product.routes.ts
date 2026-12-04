@@ -7,6 +7,7 @@ import {
   getPublicProductQuerySchema,
   listPublicProductsQuerySchema,
   productIdParamsSchema,
+  productKeyParamsSchema,
   updateAvailabilityBodySchema,
   updateFeaturedBodySchema,
   upsertProductBodySchema,
@@ -33,12 +34,12 @@ export const createPublicProductRouter = (): Router => {
   );
   router.get(
     '/:id',
-    validate({ params: productIdParamsSchema, query: getPublicProductQuerySchema }),
+    validate({ params: productKeyParamsSchema, query: getPublicProductQuerySchema }),
     asyncHandler(getPublicProductById)
   );
   router.get(
     '/:id/related',
-    validate({ params: productIdParamsSchema, query: getPublicProductQuerySchema }),
+    validate({ params: productKeyParamsSchema, query: getPublicProductQuerySchema }),
     asyncHandler(listRelatedProducts)
   );
 

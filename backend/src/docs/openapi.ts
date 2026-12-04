@@ -2,6 +2,8 @@ import { ADMIN_ROLES } from '../modules/admins/admin.constants.js';
 import {
   BOOK_GENRES,
   BOOK_LANGUAGES,
+  PUBLIC_BOOKS_DEFAULT_PAGE_SIZE,
+  PUBLIC_BOOKS_MAX_PAGE_SIZE,
   TRANSLATION_LANGUAGES,
 } from '../modules/books/book.constants.js';
 import {
@@ -10,7 +12,14 @@ import {
   PAYMENT_STATUSES,
 } from '../modules/orders/order.model.js';
 import { ORDER_VIEWS } from '../modules/orders/order.validators.js';
-import { ITEM_TYPES, SHIPPING_CLASSES, STOCK_STATUSES } from '../common/constants/catalog.js';
+import {
+  CATALOG_SORTS,
+  ITEM_TYPES,
+  SHIPPING_CLASSES,
+  STOCK_STATUSES,
+} from '../common/constants/catalog.js';
+import { DISCOUNT_TYPES } from '../modules/coupons/coupon.model.js';
+import { REVIEW_BODY_MAX_LENGTH } from '../modules/reviews/review.validators.js';
 import { MANUAL_STOCK_REASONS, STOCK_REASONS } from '../modules/inventory/stockMovement.model.js';
 import { INDIAN_STATES } from '../modules/orders/order.constants.js';
 import {
@@ -228,6 +237,10 @@ const openApiDocument = {
       name: 'Admin Testimonials',
       description: 'Reader notes for the homepage, published or draft (admin token required)',
     },
+    { name: 'Stock Alerts', description: 'Email sign-ups for sold-out items' },
+    { name: 'Reviews', description: 'Ratings and reviews from customers who received the item' },
+    { name: 'Admin Coupons', description: 'Discount codes (admin token required)' },
+    { name: 'Admin Reviews', description: 'Hide or delete reviews (admin token required)' },
   ],
   components: {
     securitySchemes: {
@@ -294,6 +307,13 @@ const openApiDocument = {
           description: { type: 'string', description: 'Localized to the requested lang' },
           author: { type: 'string' },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'integer',
+            nullable: true,
+            description: 'Crossed-out original price while on sale; null = not on sale',
+          },
+          ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
+          ratingCount: { type: 'integer' },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
           coverImage: { $ref: '#/components/schemas/ItemCover' },
@@ -318,6 +338,13 @@ const openApiDocument = {
           description: { $ref: '#/components/schemas/LocalizedText' },
           author: { type: 'string' },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'integer',
+            nullable: true,
+            description: 'Crossed-out original price while on sale; null = not on sale',
+          },
+          ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
+          ratingCount: { type: 'integer' },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
           coverImage: { $ref: '#/components/schemas/ItemCover' },
@@ -618,6 +645,13 @@ const openApiDocument = {
           name: { type: 'string', description: 'Localized to the requested lang' },
           description: { type: 'string', description: 'Localized to the requested lang' },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'integer',
+            nullable: true,
+            description: 'Crossed-out original price while on sale; null = not on sale',
+          },
+          ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
+          ratingCount: { type: 'integer' },
           category: {
             type: 'object',
             properties: {
@@ -647,6 +681,13 @@ const openApiDocument = {
           name: { $ref: '#/components/schemas/LocalizedText' },
           description: { $ref: '#/components/schemas/LocalizedText' },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'integer',
+            nullable: true,
+            description: 'Crossed-out original price while on sale; null = not on sale',
+          },
+          ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
+          ratingCount: { type: 'integer' },
           category: {
             type: 'object',
             properties: {
@@ -687,6 +728,11 @@ const openApiDocument = {
             description: 'ObjectId of an existing, active category',
           },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'string',
+            description:
+              'Original price (whole rupees) while on sale, higher than price. Blank = not on sale.',
+          },
           isAvailable: { type: 'string', enum: ['true', 'false'] },
           isFeatured: { type: 'string', enum: ['true', 'false'] },
           ...stockFormProps,
@@ -714,6 +760,11 @@ const openApiDocument = {
           description: { type: 'string', description: 'JSON-encoded LocalizedText' },
           author: { type: 'string' },
           price: { type: 'integer', minimum: 0 },
+          compareAtPrice: {
+            type: 'string',
+            description:
+              'Original price (whole rupees) while on sale, higher than price. Blank = not on sale.',
+          },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
           isAvailable: { type: 'string', enum: ['true', 'false'] },
@@ -733,6 +784,27 @@ const openApiDocument = {
           },
         },
         required: ['title', 'description', 'author', 'price', 'genre', 'language'],
+      },
+      CouponPayload: {
+        type: 'object',
+        required: ['code', 'discountType', 'value'],
+        properties: {
+          code: {
+            type: 'string',
+            pattern: '^[A-Za-z0-9_-]{3,30}$',
+            description: 'Stored upper-case',
+          },
+          description: { type: 'string', maxLength: 160 },
+          discountType: { type: 'string', enum: [...DISCOUNT_TYPES] },
+          value: { type: 'integer', minimum: 1, description: 'Percent (1–100) or rupees off' },
+          maxDiscount: { type: 'integer', nullable: true, description: 'Cap for percent codes' },
+          minSubtotal: { type: 'integer', nullable: true },
+          startsAt: { type: 'string', format: 'date-time', nullable: true },
+          endsAt: { type: 'string', format: 'date-time', nullable: true },
+          usageLimit: { type: 'integer', minimum: 1, nullable: true },
+          oncePerCustomer: { type: 'boolean' },
+          isActive: { type: 'boolean' },
+        },
       },
       OrderLine: {
         type: 'object',
@@ -756,6 +828,11 @@ const openApiDocument = {
           },
           customerName: { type: 'string' },
           customerPhone: { type: 'string' },
+          couponCode: {
+            type: 'string',
+            maxLength: 30,
+            description: 'Rejected (400, path couponCode) if it no longer applies',
+          },
           customerAltPhone: { type: 'string' },
           customerEmail: { type: 'string', format: 'email' },
           addressLine: { type: 'string' },
@@ -781,6 +858,7 @@ const openApiDocument = {
         properties: {
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderLine' } },
           state: { type: 'string', enum: [...INDIAN_STATES] },
+          couponCode: { type: 'string', maxLength: 30, description: 'Any case' },
         },
         required: ['items'],
       },
@@ -807,6 +885,17 @@ const openApiDocument = {
             },
           },
           subtotal: { type: 'integer' },
+          discount: { type: 'integer', description: 'Coupon savings, 0 without a valid code' },
+          coupon: {
+            type: 'object',
+            nullable: true,
+            properties: { code: { type: 'string' }, description: { type: 'string' } },
+          },
+          couponError: {
+            type: 'string',
+            nullable: true,
+            description: 'Why the code entered cannot be used',
+          },
           deliveryCharge: { type: 'integer', nullable: true },
           freeDelivery: { type: 'boolean' },
           deliveryRegion: { type: 'string', enum: ['local', 'domestic'], nullable: true },
@@ -839,6 +928,8 @@ const openApiDocument = {
           orderNumber: { type: 'string', example: 'LL-1001' },
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderItem' } },
           subtotal: { type: 'integer' },
+          discount: { type: 'integer' },
+          couponCode: { type: 'string', nullable: true },
           deliveryCharge: { type: 'integer' },
           total: { type: 'integer' },
           deliveryEstimate: { type: 'string' },
@@ -856,6 +947,8 @@ const openApiDocument = {
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderItem' } },
           itemCount: { type: 'integer' },
           subtotal: { type: 'integer', minimum: 0 },
+          discount: { type: 'integer' },
+          couponCode: { type: 'string', nullable: true },
           deliveryCharge: { type: 'integer', minimum: 0 },
           total: { type: 'integer', minimum: 0 },
           deliveryRegion: { type: 'string', enum: ['local', 'domestic'] },
@@ -1116,6 +1209,8 @@ const openApiDocument = {
           orderNumber: { type: 'string' },
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderItem' } },
           subtotal: { type: 'integer' },
+          discount: { type: 'integer' },
+          couponCode: { type: 'string', nullable: true },
           deliveryCharge: { type: 'integer' },
           total: { type: 'integer' },
           status: { type: 'string', enum: [...ORDER_STATUSES] },
@@ -1194,15 +1289,48 @@ const openApiDocument = {
             in: 'query',
             required: false,
             schema: { type: 'string', minLength: 1, maxLength: 100 },
-            description: 'Case-insensitive title search (English and Urdu titles)',
+            description:
+              'Case-insensitive search over English and Urdu titles and the author. Matched literally (regex characters have no special meaning).',
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: [...CATALOG_SORTS], default: 'newest' },
+          },
+          {
+            name: 'page',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, default: 1 },
+          },
+          {
+            name: 'pageSize',
+            in: 'query',
+            required: false,
+            schema: {
+              type: 'integer',
+              minimum: 1,
+              maximum: PUBLIC_BOOKS_MAX_PAGE_SIZE,
+              default: PUBLIC_BOOKS_DEFAULT_PAGE_SIZE,
+            },
           },
         ],
         responses: {
           200: {
-            description: 'Matching books',
+            description: 'One page of matching books, newest first',
             content: {
               'application/json': {
-                schema: { type: 'array', items: { $ref: '#/components/schemas/PublicBook' } },
+                schema: {
+                  type: 'object',
+                  required: ['books', 'total', 'page', 'pageSize'],
+                  properties: {
+                    books: { type: 'array', items: { $ref: '#/components/schemas/PublicBook' } },
+                    total: { type: 'integer', description: 'Matching books across all pages' },
+                    page: { type: 'integer' },
+                    pageSize: { type: 'integer' },
+                  },
+                },
               },
             },
           },
@@ -1259,6 +1387,12 @@ const openApiDocument = {
             schema: { type: 'string', minLength: 1, maxLength: 100 },
             description: 'Case-insensitive name search (English and Urdu names)',
           },
+          {
+            name: 'sort',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: [...CATALOG_SORTS], default: 'newest' },
+          },
         ],
         responses: {
           200: {
@@ -1286,6 +1420,42 @@ const openApiDocument = {
             },
           },
           400: errorResponse('Validation failed'),
+          404: errorResponse('Product not found'),
+        },
+      },
+    },
+    '/books/{id}/related': {
+      get: {
+        tags: ['Books'],
+        summary: 'Up to 8 available books: same author first, then same genre',
+        parameters: [bookIdParam, langQueryParam],
+        responses: {
+          200: {
+            description: 'Related books',
+            content: {
+              'application/json': {
+                schema: { type: 'array', items: { $ref: '#/components/schemas/PublicBook' } },
+              },
+            },
+          },
+          404: errorResponse('Book not found'),
+        },
+      },
+    },
+    '/products/{id}/related': {
+      get: {
+        tags: ['Products'],
+        summary: 'Up to 8 available products from the same category',
+        parameters: [productIdParam, langQueryParam],
+        responses: {
+          200: {
+            description: 'Related products',
+            content: {
+              'application/json': {
+                schema: { type: 'array', items: { $ref: '#/components/schemas/PublicProduct' } },
+              },
+            },
+          },
           404: errorResponse('Product not found'),
         },
       },
@@ -3045,6 +3215,216 @@ const openApiDocument = {
         responses: {
           200: { description: 'Customer with orders' },
           404: errorResponse('Not found'),
+        },
+      },
+    },
+    '/stock-alerts': {
+      post: {
+        tags: ['Stock Alerts'],
+        summary: 'Ask to be emailed when a sold-out item is back',
+        description: 'Repeating the request is harmless. Items already in stock are not signed up.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['itemType', 'itemId', 'email'],
+                properties: {
+                  itemType: { type: 'string', enum: [...ITEM_TYPES] },
+                  itemId: { type: 'string' },
+                  email: { type: 'string', format: 'email' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse('Signed up (or already in stock)', 'MessageResponse'),
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Item not found'),
+        },
+      },
+    },
+    '/reviews': {
+      get: {
+        tags: ['Reviews'],
+        summary: 'Visible reviews of one item, newest first, with the average and star counts',
+        parameters: [
+          {
+            name: 'itemType',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', enum: [...ITEM_TYPES] },
+          },
+          { name: 'itemId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+          {
+            name: 'pageSize',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+          },
+        ],
+        responses: {
+          200: {
+            description:
+              '{ reviews: [{ _id, displayName, rating, body, createdAt }], total, page, pageSize, average, distribution: counts for 1 to 5 stars }',
+          },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/customer/reviews/mine': {
+      get: {
+        tags: ['Reviews'],
+        summary: 'Whether the signed-in customer can review an item, and their review if any',
+        security: bearer,
+        parameters: [
+          {
+            name: 'itemType',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', enum: [...ITEM_TYPES] },
+          },
+          { name: 'itemId', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          200: { description: '{ canReview, review }' },
+          401: errorResponse('Not signed in'),
+        },
+      },
+    },
+    '/customer/reviews': {
+      put: {
+        tags: ['Reviews'],
+        summary: 'Write or replace a review (customers with a delivered order for the item)',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['itemType', 'itemId', 'rating'],
+                properties: {
+                  itemType: { type: 'string', enum: [...ITEM_TYPES] },
+                  itemId: { type: 'string' },
+                  rating: { type: 'integer', minimum: 1, maximum: 5 },
+                  body: { type: 'string', maxLength: REVIEW_BODY_MAX_LENGTH },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'The review' },
+          401: errorResponse('Not signed in'),
+          403: errorResponse('Item not delivered to this customer'),
+        },
+      },
+    },
+    '/customer/reviews/{id}': {
+      delete: {
+        tags: ['Reviews'],
+        summary: 'Delete your own review',
+        security: bearer,
+        responses: {
+          200: jsonResponse('Deleted', 'MessageResponse'),
+          404: errorResponse('Review not found'),
+        },
+      },
+    },
+    '/admin/coupons': {
+      get: {
+        tags: ['Admin Coupons'],
+        summary: 'List coupons, newest first, with how often each was used',
+        security: bearer,
+        responses: { 200: { description: 'Coupons' } },
+      },
+      post: {
+        tags: ['Admin Coupons'],
+        summary: 'Create a coupon',
+        security: bearer,
+        requestBody: jsonBody('CouponPayload'),
+        responses: {
+          201: { description: 'The coupon' },
+          400: errorResponse('Validation failed'),
+          409: errorResponse('Code already exists'),
+        },
+      },
+    },
+    '/admin/coupons/{id}': {
+      put: {
+        tags: ['Admin Coupons'],
+        summary: 'Replace a coupon',
+        security: bearer,
+        requestBody: jsonBody('CouponPayload'),
+        responses: {
+          200: { description: 'The coupon' },
+          404: errorResponse('Coupon not found'),
+          409: errorResponse('Code already exists'),
+        },
+      },
+      delete: {
+        tags: ['Admin Coupons'],
+        summary: 'Delete a coupon (past orders keep their code and discount)',
+        security: bearer,
+        responses: {
+          200: jsonResponse('Deleted', 'MessageResponse'),
+          404: errorResponse('Coupon not found'),
+        },
+      },
+    },
+    '/admin/reviews': {
+      get: {
+        tags: ['Admin Reviews'],
+        summary: 'All reviews, newest first',
+        security: bearer,
+        parameters: [
+          {
+            name: 'status',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['all', 'visible', 'hidden'], default: 'all' },
+          },
+          { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
+          {
+            name: 'pageSize',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+        ],
+        responses: { 200: { description: '{ reviews, total, page, pageSize }' } },
+      },
+    },
+    '/admin/reviews/{id}': {
+      patch: {
+        tags: ['Admin Reviews'],
+        summary: 'Hide or show a review (hidden reviews leave the item rating)',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['isHidden'],
+                properties: { isHidden: { type: 'boolean' } },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'The review' }, 404: errorResponse('Review not found') },
+      },
+      delete: {
+        tags: ['Admin Reviews'],
+        summary: 'Delete a review',
+        security: bearer,
+        responses: {
+          200: jsonResponse('Deleted', 'MessageResponse'),
+          404: errorResponse('Review not found'),
         },
       },
     },

@@ -3,6 +3,7 @@ import { objectId } from '../../common/validation/objectId.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from './order.model.js';
 import { INDIAN_STATES, PINCODE_PATTERN } from './order.constants.js';
+import { couponCodeInput } from '../coupons/coupon.validators.js';
 
 export const MAX_ORDER_LINES = 20;
 export const MAX_LINE_QUANTITY = 20;
@@ -69,6 +70,7 @@ export const createOrderBodySchema = z.preprocess(
     state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }),
     pincode: z.string().trim().regex(PINCODE_PATTERN, 'Pincode must be a 6-digit number'),
     note: optionalText(500, 'Note'),
+    couponCode: couponCodeInput,
   })
 );
 
@@ -76,6 +78,7 @@ export const quoteOrderBodySchema = z.object({
   items: orderLinesSchema,
   // Without a state the quote has no delivery charge yet.
   state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }).optional(),
+  couponCode: couponCodeInput,
 });
 
 export const ORDER_VIEWS = [

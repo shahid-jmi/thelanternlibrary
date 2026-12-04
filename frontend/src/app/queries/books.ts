@@ -1,10 +1,17 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createBook,
   deleteBook,
   getAdminBooks,
   getBook,
   getBooks,
+  getRelatedBooks,
   toggleAvailability,
   toggleFeatured,
   updateBook,
@@ -15,6 +22,7 @@ import { CATALOG_STALE_TIME } from '@/app/queries/staleTimes';
 export const bookKeys = {
   all: ['books'] as const,
   public: (filters: BookFilters) => ['books', 'public', filters] as const,
+  catalog: (filters: BookFilters) => ['books', 'catalog', filters] as const,
   detail: (id: string, lang: string) => ['books', 'detail', id, lang] as const,
   admin: ['books', 'admin'] as const,
 };
@@ -28,10 +36,36 @@ export function useBooks(filters: BookFilters) {
   });
 }
 
+/**
+ * The catalogue grid: pages are fetched one after another ("Load more") and
+ * kept together, so the shopper's place survives as they scroll. Changing a
+ * filter changes the key and starts again from page 1.
+ */
+export function useBookCatalog(filters: Omit<BookFilters, 'page'>) {
+  return useInfiniteQuery({
+    queryKey: bookKeys.catalog(filters),
+    queryFn: ({ pageParam }) => getBooks({ ...filters, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
 export function useBook(id: string | undefined, lang: string) {
   return useQuery({
     queryKey: bookKeys.detail(id ?? '', lang),
     queryFn: () => getBook(id!, lang),
+    enabled: Boolean(id),
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+export function useRelatedBooks(id: string | undefined, lang: string) {
+  return useQuery({
+    queryKey: ['books', 'related', id ?? '', lang] as const,
+    queryFn: () => getRelatedBooks(id!, lang),
     enabled: Boolean(id),
     staleTime: CATALOG_STALE_TIME,
   });

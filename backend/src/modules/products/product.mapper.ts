@@ -35,6 +35,8 @@ export interface PublicProductDto {
   name: string;
   description: string;
   price: number;
+  // Crossed-out "was" price; null = not on sale.
+  compareAtPrice: number | null;
   category: PublicProductCategoryDto;
   // First image (large + small URLs), or the placeholder when there are none.
   coverImage: CoverDto;
@@ -44,6 +46,9 @@ export interface PublicProductDto {
   stockStatus: StockStatus;
   // Only set when stock is low ("Only 2 left").
   stockRemaining: number | null;
+  // Published reviews: average 1–5 (0 with none) and how many.
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -76,6 +81,9 @@ export const toPublicProductDto = (
     name: getLocalizedField(product.name, lang),
     description: getLocalizedField(product.description, lang),
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
+    ratingAverage: product.ratingAverage ?? 0,
+    ratingCount: product.ratingCount ?? 0,
     category: {
       _id: product.category._id,
       name: getLocalizedField(product.category.name, lang),
@@ -102,6 +110,9 @@ export const toAdminProductDto = (
     name: product.name,
     description: product.description,
     price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
+    ratingAverage: product.ratingAverage ?? 0,
+    ratingCount: product.ratingCount ?? 0,
     category: {
       _id: product.category._id,
       name: product.category.name,

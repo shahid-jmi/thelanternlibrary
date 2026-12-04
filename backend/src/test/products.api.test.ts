@@ -155,6 +155,21 @@ describe('GET /api/v1/products', () => {
     expect(response.body).toHaveLength(1);
     expect(response.body[0].name).toBe('Dal Lake at Dusk');
   });
+
+  it('searches names and treats regex characters literally', async () => {
+    await seedProducts();
+
+    const byName = await request(app).get('/api/v1/products').query({ search: 'chinar' });
+    expect(byName.body.map((p: { name: string }) => p.name)).toEqual(['Chinar Leaf Print']);
+
+    const wildcard = await request(app).get('/api/v1/products').query({ search: '.*' });
+    expect(wildcard.status).toBe(200);
+    expect(wildcard.body).toHaveLength(0);
+
+    const broken = await request(app).get('/api/v1/products').query({ search: '[' });
+    expect(broken.status).toBe(200);
+    expect(broken.body).toHaveLength(0);
+  });
 });
 
 describe('GET /api/v1/products/:id', () => {

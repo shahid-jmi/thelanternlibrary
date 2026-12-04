@@ -1,5 +1,6 @@
 import type { FilterQuery } from 'mongoose';
 import Product, { type ProductAttrs, type ProductLean } from './product.model.js';
+import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
 import type { ItemImage } from '../../common/models/itemImage.js';
 import type { LocalizedText } from '../../common/models/localizedText.js';
 import type { ShippingClass } from '../../common/constants/catalog.js';
@@ -9,6 +10,9 @@ export interface CreateProductPayload {
   description: LocalizedText;
   category: string;
   price: number;
+  compareAtPrice?: number | null;
+  ratingAverage?: number;
+  ratingCount?: number;
   images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
@@ -23,9 +27,14 @@ export type UpdateProductPayload = Partial<CreateProductPayload> & {
 };
 
 export const findPublicProducts = async (
-  query: FilterQuery<ProductAttrs>
-): Promise<ProductLean[]> =>
-  Product.find(query).sort({ createdAt: -1 }).populate('category').lean<ProductLean[]>().exec();
+  query: FilterQuery<ProductAttrs>,
+  sort: CatalogSort = 'newest',
+  limit?: number
+): Promise<ProductLean[]> => {
+  let productQuery = Product.find(query).sort(catalogSortSpec(sort, 'name.en'));
+  if (limit) productQuery = productQuery.limit(limit);
+  return productQuery.populate('category').lean<ProductLean[]>().exec();
+};
 
 export const findById = async (id: string): Promise<ProductLean | null> =>
   Product.findById(id).populate('category').lean<ProductLean>().exec();

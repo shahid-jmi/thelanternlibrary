@@ -3,7 +3,15 @@ import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
-import { BOOK_GENRES, BOOK_LANGUAGES, TRANSLATION_LANGUAGES } from './book.constants.js';
+import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import { CATALOG_SORTS } from '../../common/constants/catalog.js';
+import {
+  BOOK_GENRES,
+  BOOK_LANGUAGES,
+  PUBLIC_BOOKS_DEFAULT_PAGE_SIZE,
+  PUBLIC_BOOKS_MAX_PAGE_SIZE,
+  TRANSLATION_LANGUAGES,
+} from './book.constants.js';
 
 const localizedText = (label: string) =>
   z.object({
@@ -33,27 +41,38 @@ export const listPublicBooksQuerySchema = z.object({
     .min(1, 'search must be between 1 and 100 characters')
     .max(100, 'search must be between 1 and 100 characters')
     .optional(),
+  sort: z.enum(CATALOG_SORTS, { message: 'Invalid sort' }).default('newest'),
+  page: z.coerce.number().int().min(1, 'page must be at least 1').default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1, `pageSize must be between 1 and ${PUBLIC_BOOKS_MAX_PAGE_SIZE}`)
+    .max(PUBLIC_BOOKS_MAX_PAGE_SIZE, `pageSize must be between 1 and ${PUBLIC_BOOKS_MAX_PAGE_SIZE}`)
+    .default(PUBLIC_BOOKS_DEFAULT_PAGE_SIZE),
 });
 
 export const getPublicBookQuerySchema = z.object({
   lang: z.enum(TRANSLATION_LANGUAGES, { message: 'Invalid translation language' }).default('en'),
 });
 
-export const upsertBookBodySchema = z.object({
-  title: localizedText('title'),
-  description: localizedText('description'),
-  author: z.string({ message: 'Author is required' }).trim().min(1, 'Author is required'),
-  price: z.coerce
-    .number({ message: 'Price must be a positive number' })
-    .min(0, 'Price must be a positive number')
-    .int('Price must be a whole number of rupees'),
-  genre: z.enum(BOOK_GENRES, { message: 'Genre is invalid' }),
-  language: z.enum(BOOK_LANGUAGES, { message: 'Language is invalid' }),
-  isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
-  isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
-  ...stockFormFields,
-  imageOrder: imageOrderField,
-});
+export const upsertBookBodySchema = z
+  .object({
+    title: localizedText('title'),
+    description: localizedText('description'),
+    author: z.string({ message: 'Author is required' }).trim().min(1, 'Author is required'),
+    price: z.coerce
+      .number({ message: 'Price must be a positive number' })
+      .min(0, 'Price must be a positive number')
+      .int('Price must be a whole number of rupees'),
+    compareAtPrice: compareAtPriceField,
+    genre: z.enum(BOOK_GENRES, { message: 'Genre is invalid' }),
+    language: z.enum(BOOK_LANGUAGES, { message: 'Language is invalid' }),
+    isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
+    isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
+    ...stockFormFields,
+    imageOrder: imageOrderField,
+  })
+  .superRefine(checkCompareAtPrice);
 
 export const updateAvailabilityBodySchema = z.object({
   isAvailable: booleanFromString('isAvailable must be a boolean'),

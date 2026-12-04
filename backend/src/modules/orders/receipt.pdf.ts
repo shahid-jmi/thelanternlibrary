@@ -112,6 +112,12 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
       y += size + 8;
     };
     totalRow('Subtotal', formatRupees(order.subtotal));
+    if (order.discount > 0) {
+      totalRow(
+        order.couponCode ? `Discount (${order.couponCode})` : 'Discount',
+        `− ${formatRupees(order.discount)}`
+      );
+    }
     totalRow('Delivery', order.deliveryCharge === 0 ? 'Free' : formatRupees(order.deliveryCharge));
     totalRow('Total', formatRupees(order.total), 12);
 

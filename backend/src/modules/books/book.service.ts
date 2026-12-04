@@ -19,6 +19,8 @@ import type { ListPublicBooksQuery, UpsertBookInput } from './book.validators.js
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { escapeRegex } from '../../common/utils/regex.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 interface UploadedFile {
   buffer: Buffer;
@@ -52,22 +54,37 @@ const buildPublicBookQuery = ({
   }
 
   if (search) {
-    query.$or = [
-      { 'title.en': { $regex: search, $options: 'i' } },
-      { 'title.ur': { $regex: search, $options: 'i' } },
-    ];
+    const pattern = { $regex: escapeRegex(search), $options: 'i' };
+    query.$or = [{ 'title.en': pattern }, { 'title.ur': pattern }, { author: pattern }];
   }
 
   return query;
 };
 
-export const listPublicBooks = async (filters: ListPublicBooksQuery): Promise<PublicBookDto[]> => {
+export interface PublicBookPage {
+  books: PublicBookDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export const listPublicBooks = async (filters: ListPublicBooksQuery): Promise<PublicBookPage> => {
+  const { page, pageSize, sort } = filters;
   const query = buildPublicBookQuery(filters);
-  const [books, threshold] = await Promise.all([
-    bookRepository.findPublicBooks(query),
+  const [{ books, total }, threshold] = await Promise.all([
+    bookRepository.findPublicBooks(query, {
+      skip: (page - 1) * pageSize,
+      limit: pageSize,
+      sort,
+    }),
     getDefaultLowStockThreshold(),
   ]);
-  return books.map((book) => toPublicBookDto(book, filters.lang, threshold));
+  return {
+    books: books.map((book) => toPublicBookDto(book, filters.lang, threshold)),
+    total,
+    page,
+    pageSize,
+  };
 };
 
 export const getPublicBookById = async (
@@ -81,6 +98,38 @@ export const getPublicBookById = async (
   }
 
   return toPublicBookDto(book, lang, await getDefaultLowStockThreshold());
+};
+
+export const RELATED_LIMIT = 8;
+
+// "You may also like": more by the same author first, then the same genre,
+// newest first, only books that can be bought. Never the book itself.
+export const listRelatedBooks = async (
+  id: string,
+  lang: TranslationLanguage = 'en'
+): Promise<PublicBookDto[]> => {
+  const book = await bookRepository.findById(id);
+  if (!book) throw new NotFoundError('Book not found');
+
+  const base = { _id: { $ne: book._id }, isAvailable: true };
+  const page = { skip: 0, limit: RELATED_LIMIT, sort: 'newest' as const };
+  const [{ books: byAuthor }, threshold] = await Promise.all([
+    bookRepository.findPublicBooks({ ...base, author: book.author }, page),
+    getDefaultLowStockThreshold(),
+  ]);
+  const seen = new Set(byAuthor.map((item) => item._id.toString()));
+  const room = RELATED_LIMIT - byAuthor.length;
+  const { books: byGenre } =
+    room > 0
+      ? await bookRepository.findPublicBooks(
+          { ...base, genre: book.genre, author: { $ne: book.author } },
+          { ...page, limit: room }
+        )
+      : { books: [] };
+
+  return [...byAuthor, ...byGenre.filter((item) => !seen.has(item._id.toString()))].map((item) =>
+    toPublicBookDto(item, lang, threshold)
+  );
 };
 
 export const listAdminBooks = async (): Promise<AdminBookDto[]> => {
@@ -110,8 +159,11 @@ export const createBook = async (
   try {
     book = await bookRepository.createBook({
       ...fields,
+      compareAtPrice: fields.compareAtPrice ?? null,
       lowStockThreshold: fields.lowStockThreshold ?? null,
       shippingClass: fields.shippingClass ?? null,
+      ratingAverage: 0,
+      ratingCount: 0,
       stock: null,
       isAvailable: fields.isAvailable ?? true,
       isFeatured: fields.isFeatured ?? false,
@@ -184,6 +236,9 @@ export const updateBook = async (
     updatedBook.stock = stock;
   }
 
+  // Back on sale (made available, or restocked from the form)? Tell anyone waiting.
+  if (updatedBook.isAvailable) queueBackInStockCheck({ itemType: 'book', itemId: id });
+
   return toAdminDto(updatedBook);
 };
 
@@ -206,6 +261,8 @@ export const updateAvailability = async (
   if (!updatedBook) {
     throw new NotFoundError('Book not found');
   }
+
+  if (isAvailable) queueBackInStockCheck({ itemType: 'book', itemId: id });
 
   return toAdminDto(updatedBook);
 };

@@ -2,15 +2,20 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Package } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
-import { useProduct } from '@/app/queries/products';
-import { formatPrice } from '@/app/lib/format';
+import { useProduct, useRelatedProducts } from '@/app/queries/products';
+import PriceTag from '@/app/components/PriceTag';
+import { RatingSummary } from '@/app/components/Stars';
+import BackInStockForm from '@/app/components/BackInStockForm';
+import RelatedShelf from '@/app/components/RelatedShelf';
+import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
+import ProductCard from '@/app/components/ProductCard';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
 import WishlistButton from '@/app/wishlist/WishlistButton';
-import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
+import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 
 /** A keepsake's own page (/product/:id) — gallery, description, Add to Cart. */
 export default function ProductDetailPage() {
@@ -20,6 +25,7 @@ export default function ProductDetailPage() {
   const productQuery = useProduct(id, i18n.language);
   const product = productQuery.data ?? null;
   const error = productQuery.isError ? getErrorMessage(productQuery.error) : '';
+  const related = useRelatedProducts(id, i18n.language).data ?? [];
 
   if (productQuery.isPending) {
     return (
@@ -90,8 +96,19 @@ export default function ProductDetailPage() {
             <h1 className="text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:text-5xl">
               {product.name}
             </h1>
-            <p className="mt-4 text-2xl tracking-[0.04em] text-ember lg:hidden">
-              {formatPrice(product.price)}
+            <RatingSummary
+              average={product.ratingAverage}
+              count={product.ratingCount}
+              href={`#${REVIEWS_ANCHOR}`}
+              className="mt-3"
+            />
+            <p className="mt-4 lg:hidden">
+              <PriceTag
+                price={product.price}
+                compareAtPrice={product.compareAtPrice}
+                showPercent
+                className="text-2xl tracking-[0.04em] text-ember"
+              />
             </p>
           </div>
 
@@ -109,7 +126,12 @@ export default function ProductDetailPage() {
           <div className="hidden lg:block">
             <div className="mb-10 h-px max-w-xs bg-border" />
             <div className="flex flex-wrap items-center gap-8">
-              <p className="text-3xl tracking-[0.04em] text-ember">{formatPrice(product.price)}</p>
+              <PriceTag
+                price={product.price}
+                compareAtPrice={product.compareAtPrice}
+                showPercent
+                className="text-3xl tracking-[0.04em] text-ember"
+              />
               <div className="flex items-center gap-3">
                 <AddToCartButton item={item} />
                 <WishlistButton item={item} variant="inline" />
@@ -121,13 +143,26 @@ export default function ProductDetailPage() {
               className="mt-4 block text-sm"
             />
           </div>
+
+          {!canBuy(item) && (
+            <BackInStockForm itemType="product" itemId={product._id} className="mt-6 max-w-md" />
+          )}
         </div>
       </section>
+
+      <ReviewsSection itemType="product" itemId={product._id} />
+
+      <RelatedShelf count={related.length}>
+        {related.map((relatedProduct) => (
+          <ProductCard key={relatedProduct._id} product={relatedProduct} compact />
+        ))}
+      </RelatedShelf>
 
       <BuyBar
         item={item}
         stockStatus={product.stockStatus}
         stockRemaining={product.stockRemaining}
+        compareAtPrice={product.compareAtPrice}
       />
     </PageFrame>
   );

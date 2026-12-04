@@ -24,6 +24,11 @@ export const getPublicProductById = async (req: Request, res: Response): Promise
   res.json(product);
 };
 
+export const listRelatedProducts = async (req: Request, res: Response): Promise<void> => {
+  const { lang } = req.query as unknown as GetPublicProductQuery;
+  res.json(await productService.listRelatedProducts(req.params.id as string, lang));
+};
+
 export const listAdminProducts = async (req: Request, res: Response): Promise<void> => {
   const products = await productService.listAdminProducts();
   res.json(products);

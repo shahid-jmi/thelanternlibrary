@@ -3,6 +3,8 @@ import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
+import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import { CATALOG_SORTS } from '../../common/constants/catalog.js';
 import { localizedText } from '../../common/validation/localizedText.js';
 import { TRANSLATION_LANGUAGES } from '../../common/constants/languages.js';
 import { CATEGORY_SLUG_MAX_LENGTH } from '../categories/category.constants.js';
@@ -22,6 +24,7 @@ export const listPublicProductsQuerySchema = z.object({
     .optional(),
   available: booleanFromString('available must be true or false').optional(),
   featured: booleanFromString('featured must be true or false').optional(),
+  sort: z.enum(CATALOG_SORTS, { message: 'Invalid sort' }).default('newest'),
   search: z
     .string()
     .trim()
@@ -34,19 +37,22 @@ export const getPublicProductQuerySchema = z.object({
   lang: z.enum(TRANSLATION_LANGUAGES, { message: 'Invalid translation language' }).default('en'),
 });
 
-export const upsertProductBodySchema = z.object({
-  name: localizedText('name'),
-  description: localizedText('description'),
-  category: objectId('Invalid category id'),
-  price: z.coerce
-    .number({ message: 'Price must be a positive number' })
-    .min(0, 'Price must be a positive number')
-    .int('Price must be a whole number of rupees'),
-  isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
-  isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
-  ...stockFormFields,
-  imageOrder: imageOrderField,
-});
+export const upsertProductBodySchema = z
+  .object({
+    name: localizedText('name'),
+    description: localizedText('description'),
+    category: objectId('Invalid category id'),
+    price: z.coerce
+      .number({ message: 'Price must be a positive number' })
+      .min(0, 'Price must be a positive number')
+      .int('Price must be a whole number of rupees'),
+    compareAtPrice: compareAtPriceField,
+    isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
+    isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
+    ...stockFormFields,
+    imageOrder: imageOrderField,
+  })
+  .superRefine(checkCompareAtPrice);
 
 export const updateAvailabilityBodySchema = z.object({
   isAvailable: booleanFromString('isAvailable must be a boolean'),

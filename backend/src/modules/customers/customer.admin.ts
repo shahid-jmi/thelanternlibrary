@@ -1,6 +1,7 @@
 import express, { type Request, type Response, type Router } from 'express';
 import type { Types } from 'mongoose';
 import asyncHandler from '../../common/utils/asyncHandler.js';
+import { escapeRegex } from '../../common/utils/regex.js';
 import validate from '../../common/middleware/validate.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import Order, { type OrderLean } from '../orders/order.model.js';
@@ -27,8 +28,6 @@ interface OrderStats {
   totalSpent: number;
   lastOrderAt: Date;
 }
-
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const statsFor = async (ids: Types.ObjectId[]): Promise<Map<string, OrderStats>> => {
   const stats = await Order.aggregate<OrderStats>([

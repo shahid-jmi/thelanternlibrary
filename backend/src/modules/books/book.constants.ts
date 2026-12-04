@@ -18,3 +18,8 @@ export {
   TRANSLATION_LANGUAGES,
   type TranslationLanguage,
 } from '../../common/constants/languages.js';
+
+// Public catalogue paging. The default fills a few rows of the grid; the cap
+// keeps one request from pulling the whole catalogue.
+export const PUBLIC_BOOKS_DEFAULT_PAGE_SIZE = 24;
+export const PUBLIC_BOOKS_MAX_PAGE_SIZE = 60;

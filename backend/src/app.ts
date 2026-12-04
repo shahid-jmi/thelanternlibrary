@@ -32,6 +32,13 @@ import {
 import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { createCustomerRouter } from './modules/customers/customer.routes.js';
 import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
+import { createAdminCouponRouter } from './modules/coupons/coupon.routes.js';
+import { createPublicStockAlertRouter } from './modules/stock-alerts/stockAlert.routes.js';
+import {
+  createAdminReviewRouter,
+  createCustomerReviewRouter,
+  createPublicReviewRouter,
+} from './modules/reviews/review.routes.js';
 import {
   createAdminGalleryRouter,
   createPublicGalleryRouter,
@@ -73,10 +80,14 @@ const createApp = (): Express => {
     router.use('/orders', createPublicOrderRouter());
     router.use('/instagram', createPublicInstagramRouter());
     router.use('/settings', createPublicSettingsRouter());
+    // Before /customer, whose signed-in section would otherwise claim the path.
+    router.use('/customer/reviews', createCustomerReviewRouter());
     router.use('/customer', createCustomerRouter());
     router.use('/gallery', createPublicGalleryRouter());
     router.use('/testimonials', createPublicTestimonialRouter());
     router.use('/gatherings', createPublicGatheringRouter());
+    router.use('/stock-alerts', createPublicStockAlertRouter());
+    router.use('/reviews', createPublicReviewRouter());
     router.use('/admin/auth', authRouter);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
     router.use('/admin/products', authenticateAdmin, createAdminProductRouter());
@@ -96,6 +107,8 @@ const createApp = (): Express => {
     router.use('/admin/settings', authenticateAdmin, createAdminSettingsRouter());
     router.use('/admin/dashboard', authenticateAdmin, createAdminDashboardRouter());
     router.use('/admin/customers', authenticateAdmin, createAdminCustomerRouter());
+    router.use('/admin/coupons', authenticateAdmin, createAdminCouponRouter());
+    router.use('/admin/reviews', authenticateAdmin, createAdminReviewRouter());
     router.use('/admin/gallery', authenticateAdmin, createAdminGalleryRouter());
     router.use('/admin/testimonials', authenticateAdmin, createAdminTestimonialRouter());
     router.use('/admin/gatherings', authenticateAdmin, createAdminGatheringRouter());

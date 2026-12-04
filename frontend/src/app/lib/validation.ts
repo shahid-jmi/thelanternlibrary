@@ -36,6 +36,25 @@ export function validatePrice(value: string): PriceErrorKey | undefined {
   return undefined;
 }
 
+export type CompareAtPriceErrorKey = 'validation.compareAtPriceInvalid';
+
+/** Sale "was" price: blank, or a whole number above the real price. */
+export function validateCompareAtPrice(
+  value: string,
+  price: string
+): CompareAtPriceErrorKey | undefined {
+  if (!value.trim()) return undefined;
+  const amount = Number(value);
+  if (!Number.isInteger(amount) || amount <= Number(price)) {
+    return 'validation.compareAtPriceInvalid';
+  }
+  return undefined;
+}
+
+/** Blank → null, otherwise the number. */
+export const toCompareAtPrice = (value: string): number | null =>
+  value.trim() ? Number(value) : null;
+
 export type SlugErrorKey = 'validation.required' | 'validation.slugInvalid';
 
 export function validateSlug(value: string): SlugErrorKey | undefined {

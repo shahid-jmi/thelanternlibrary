@@ -7,7 +7,16 @@ const placeholderCover = { url: PLACEHOLDER_COVER_URL, key: null };
 
 // Stock fields are left to their schema defaults (untracked).
 const sampleBooks: Array<
-  Omit<BookAttrs, 'stock' | 'lowStockThreshold' | 'shippingClass' | 'images'>
+  Omit<
+    BookAttrs,
+    | 'stock'
+    | 'lowStockThreshold'
+    | 'shippingClass'
+    | 'images'
+    | 'compareAtPrice'
+    | 'ratingAverage'
+    | 'ratingCount'
+  >
 > = [
   {
     title: { en: 'The Alchemist', ur: 'کیمیا گر' },

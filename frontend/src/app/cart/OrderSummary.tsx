@@ -51,6 +51,16 @@ export default function OrderSummary({
           <span className="opacity-75">{t('cart.subtotal')}</span>
           <span>{quote ? formatPrice(quote.subtotal) : '—'}</span>
         </div>
+        {quote && quote.discount > 0 && (
+          <div className="flex justify-between gap-3 text-ember">
+            <span>
+              {quote.coupon
+                ? t('cart.discountWithCode', { code: quote.coupon.code })
+                : t('cart.discount')}
+            </span>
+            <span>−{formatPrice(quote.discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-3">
           <span className="opacity-75">{t('cart.delivery')}</span>
           <span className="text-right">
@@ -69,7 +79,7 @@ export default function OrderSummary({
         <div className="flex justify-between border-t border-border pt-3 text-base">
           <span>{t('cart.total')}</span>
           <span className="text-ember">
-            {quote ? formatPrice(quote.total ?? quote.subtotal) : '—'}
+            {quote ? formatPrice(quote.total ?? quote.subtotal - quote.discount) : '—'}
           </span>
         </div>
         {quote?.deliveryEstimate && (

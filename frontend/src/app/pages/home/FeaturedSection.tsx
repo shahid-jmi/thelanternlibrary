@@ -9,7 +9,7 @@ import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
-import { pickNewArrivals, type ShelfItem } from '@/app/lib/newArrivals';
+import { NEW_ARRIVALS_PER_CATEGORY, pickNewArrivals, type ShelfItem } from '@/app/lib/newArrivals';
 import { useCarousel } from './useCarousel';
 
 const CARD_WIDTH = 'w-40 shrink-0 snap-start sm:w-44 lg:w-48';
@@ -21,6 +21,9 @@ const ARROW_CLASS =
   'flex h-8 w-8 items-center justify-center rounded-full border border-[var(--button-border)] transition hover:border-ember hover:text-ember disabled:pointer-events-none disabled:opacity-30';
 
 type Tab = 'picks' | 'new';
+
+/** Most featured books the shelf shows (the API's largest page). */
+const FEATURED_BOOKS_LIMIT = 60;
 
 /** Alternate books and products so neither bunches up at one end of the row. */
 function interleave(books: ShelfItem[], products: ShelfItem[]): ShelfItem[] {
@@ -41,28 +44,41 @@ export default function FeaturedSection() {
   const { t, i18n } = useTranslation();
   const [chosenTab, setChosenTab] = useState<Tab>('picks');
 
-  // Both tabs come from the same two lists, so switching never refetches.
-  const booksQuery = useBooks({ lang: i18n.language, available: 'true' });
-  const productsQuery = useProducts({ lang: i18n.language, available: 'true' });
-  const loading = booksQuery.isPending || productsQuery.isPending;
-  const error =
-    (booksQuery.isError && getErrorMessage(booksQuery.error)) ||
-    (productsQuery.isError && getErrorMessage(productsQuery.error)) ||
-    '';
+  // Books are paged, so the shelf asks for just what it shows: the featured
+  // ones, and the newest few (books count as one category for new arrivals).
+  // Both tabs load up front, so switching never refetches.
+  const lang = i18n.language;
+  const pickedBooksQuery = useBooks({
+    lang,
+    available: 'true',
+    featured: 'true',
+    pageSize: FEATURED_BOOKS_LIMIT,
+  });
+  const newestBooksQuery = useBooks({
+    lang,
+    available: 'true',
+    pageSize: NEW_ARRIVALS_PER_CATEGORY,
+  });
+  const productsQuery = useProducts({ lang, available: 'true' });
+  const queries = [pickedBooksQuery, newestBooksQuery, productsQuery];
+  const loading = queries.some((query) => query.isPending);
+  const failed = queries.find((query) => query.isError);
+  const error = failed ? getErrorMessage(failed.error) : '';
 
   const { picks, newArrivals } = useMemo(() => {
-    const books = booksQuery.data ?? [];
+    const pickedBooks = pickedBooksQuery.data?.books ?? [];
+    const newestBooks = newestBooksQuery.data?.books ?? [];
     const products = productsQuery.data ?? [];
     return {
       picks: interleave(
-        books.filter((book) => book.isFeatured).map((item) => ({ kind: 'book' as const, item })),
+        pickedBooks.map((item) => ({ kind: 'book' as const, item })),
         products
           .filter((product) => product.isFeatured)
           .map((item) => ({ kind: 'product' as const, item }))
       ),
-      newArrivals: pickNewArrivals(books, products),
+      newArrivals: pickNewArrivals(newestBooks, products),
     };
-  }, [booksQuery.data, productsQuery.data]);
+  }, [pickedBooksQuery.data, newestBooksQuery.data, productsQuery.data]);
 
   // Only offer tabs that have something in them.
   const tabs = (

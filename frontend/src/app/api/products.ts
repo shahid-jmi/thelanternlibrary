@@ -33,6 +33,13 @@ export async function getProduct(id: string, lang: string): Promise<PublicProduc
   return data;
 }
 
+export async function getRelatedProducts(id: string, lang: string): Promise<PublicProduct[]> {
+  const { data } = await api.get<PublicProduct[]>(`/products/${id}/related`, {
+    params: { lang },
+  });
+  return Array.isArray(data) ? data : [];
+}
+
 export async function getAdminProducts(): Promise<AdminProduct[]> {
   const { data } = await api.get<AdminProduct[]>('/admin/products');
   if (!Array.isArray(data)) {
@@ -49,6 +56,11 @@ function buildProductFormData(payload: ProductPayload, images: ImageUpload): For
   formData.append('description', JSON.stringify(payload.description));
   formData.append('category', payload.category);
   formData.append('price', String(payload.price));
+  // Blank clears the sale price.
+  formData.append(
+    'compareAtPrice',
+    payload.compareAtPrice === null ? '' : String(payload.compareAtPrice)
+  );
   formData.append('isAvailable', String(payload.isAvailable));
   formData.append('isFeatured', String(payload.isFeatured));
   formData.append('stock', payload.stock === null ? '' : String(payload.stock));

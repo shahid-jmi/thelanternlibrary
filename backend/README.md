@@ -47,8 +47,15 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 
 | Method | Path | Auth | Description |
 | ------ | ---- | ---- | ----------- |
-| GET | `/books` | — | List books (filters: `lang`, `genre`, `language`, `available`, `search`) |
+| GET | `/books` | — | One page of books: `{ books, total, page, pageSize }` (filters: `lang`, `genre`, `language`, `available`, `featured`, `search` over title and author; `sort` = `newest` / `price_asc` / `price_desc` / `title`; `page`, `pageSize` ≤ 60) |
 | GET | `/books/:id` | — | Single book, localized via `lang` |
+| GET | `/books/:id/related`, `/products/:id/related` | — | Up to 8 suggestions (same author then genre; same category) |
+| POST | `/orders/quote` | — | Price a cart; optional `couponCode` returns `discount`, `coupon`, `couponError` |
+| POST | `/stock-alerts` | — | "Email me when it's back" for a sold-out item (`{ itemType, itemId, email }`) |
+| GET | `/reviews` | — | Visible reviews of an item with average and star counts |
+| GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
+| GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
+| GET / PATCH / DELETE | `/admin/reviews` | admin | List, hide/show, delete reviews |
 | POST | `/admin/auth/login` | — | Login, returns `{ token, mustChangePassword, admin: {id, email, role} }` (rate limited) |
 | POST | `/admin/auth/change-password` | admin | Change your own password (`{ currentPassword, newPassword }`) |
 | POST | `/admin/auth/forgot-password` | — | Request a reset link by email; always returns the same generic response (rate limited) |

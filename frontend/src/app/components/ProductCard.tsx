@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Package } from 'lucide-react';
 import type { PublicProduct } from '@/app/api/types';
-import { formatPrice } from '@/app/lib/format';
+import { isOnSale } from '@/app/lib/pricing';
+import PriceTag, { SaleBadge } from '@/app/components/PriceTag';
 import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
 
@@ -25,6 +26,7 @@ export default function ProductCard({
 }) {
   const { t } = useTranslation();
   const showNew = product.isAvailable && isNewArrival(product.createdAt);
+  const onSale = product.isAvailable && isOnSale(product);
   const item = {
     itemType: 'product' as const,
     itemId: product._id,
@@ -60,7 +62,7 @@ export default function ProductCard({
             <span className="line-clamp-3 text-xs sm:text-sm">{product.name}</span>
           </div>
         )}
-        {showNew && <NewArrivalBadge />}
+        {onSale ? <SaleBadge /> : showNew && <NewArrivalBadge />}
         <WishlistButton item={item} />
         {!product.isAvailable && (
           <span className="sr-only">{t('admin.dashboard.unavailable')}</span>
@@ -77,8 +79,12 @@ export default function ProductCard({
             <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">
               {product.category.name}
             </p>
-            <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
-              {formatPrice(product.price)}
+            <p className="mt-auto pt-1.5 sm:pt-2">
+              <PriceTag
+                price={product.price}
+                compareAtPrice={product.compareAtPrice}
+                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+              />
             </p>
           </>
         ) : (
@@ -89,8 +95,12 @@ export default function ProductCard({
             <h2 className="mt-2 line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:text-lg">
               <ProductLink id={product._id}>{product.name}</ProductLink>
             </h2>
-            <p className="mt-auto pt-1.5 text-[15px] text-ember sm:pt-2 sm:text-base sm:text-foreground">
-              {formatPrice(product.price)}
+            <p className="mt-auto pt-1.5 sm:pt-2">
+              <PriceTag
+                price={product.price}
+                compareAtPrice={product.compareAtPrice}
+                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+              />
             </p>
             <StockLabel
               stockStatus={product.stockStatus}

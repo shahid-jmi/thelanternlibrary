@@ -68,7 +68,7 @@ describe('GET /api/books', () => {
     const response = await request(app).get('/api/books');
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(2);
+    expect(response.body.books).toHaveLength(2);
   });
 });
 
@@ -79,8 +79,9 @@ describe('GET /api/v1/books', () => {
     const response = await request(app).get('/api/v1/books');
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(2);
-    expect(typeof response.body[0].title).toBe('string');
+    expect(response.body).toMatchObject({ total: 2, page: 1, pageSize: 24 });
+    expect(response.body.books).toHaveLength(2);
+    expect(typeof response.body.books[0].title).toBe('string');
   });
 
   it('localizes to Urdu with English fallback', async () => {
@@ -89,7 +90,7 @@ describe('GET /api/v1/books', () => {
     const response = await request(app).get('/api/v1/books').query({ lang: 'ur' });
 
     expect(response.status).toBe(200);
-    const titles = response.body.map((book: { title: string }) => book.title);
+    const titles = response.body.books.map((book: { title: string }) => book.title);
     expect(titles).toContain('کیمیا گر');
     expect(titles).toContain('Islamic History');
   });
@@ -98,12 +99,12 @@ describe('GET /api/v1/books', () => {
     await seedBooks();
 
     const byGenre = await request(app).get('/api/v1/books').query({ genre: 'fiction' });
-    expect(byGenre.body).toHaveLength(1);
-    expect(byGenre.body[0].author).toBe('Paulo Coelho');
+    expect(byGenre.body.books).toHaveLength(1);
+    expect(byGenre.body.books[0].author).toBe('Paulo Coelho');
 
     const available = await request(app).get('/api/v1/books').query({ available: 'true' });
-    expect(available.body).toHaveLength(1);
-    expect(available.body[0].isAvailable).toBe(true);
+    expect(available.body.books).toHaveLength(1);
+    expect(available.body.books[0].isAvailable).toBe(true);
   });
 
   it('filters by featured', async () => {
@@ -112,8 +113,73 @@ describe('GET /api/v1/books', () => {
     const response = await request(app).get('/api/v1/books').query({ featured: 'true' });
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0].author).toBe('Paulo Coelho');
+    expect(response.body.books).toHaveLength(1);
+    expect(response.body.books[0].author).toBe('Paulo Coelho');
+  });
+
+  it('searches titles in either language and the author', async () => {
+    await seedBooks();
+
+    const byTitle = await request(app).get('/api/v1/books').query({ search: 'alchem' });
+    expect(byTitle.body.books.map((b: { author: string }) => b.author)).toEqual(['Paulo Coelho']);
+
+    const byUrduTitle = await request(app).get('/api/v1/books').query({ search: 'کیمیا' });
+    expect(byUrduTitle.body.total).toBe(1);
+
+    const byAuthor = await request(app).get('/api/v1/books').query({ search: 'najibabadi' });
+    expect(byAuthor.body.books.map((b: { author: string }) => b.author)).toEqual([
+      'Akbar Shah Najibabadi',
+    ]);
+  });
+
+  it('treats regex characters in a search literally', async () => {
+    await seedBooks();
+
+    // Unescaped, ".*" would match every book and "(" would be a server error.
+    const wildcard = await request(app).get('/api/v1/books').query({ search: '.*' });
+    expect(wildcard.status).toBe(200);
+    expect(wildcard.body.total).toBe(0);
+
+    const broken = await request(app).get('/api/v1/books').query({ search: '(' });
+    expect(broken.status).toBe(200);
+    expect(broken.body.total).toBe(0);
+  });
+
+  it('pages newest first without repeating or skipping books', async () => {
+    const base = Date.parse('2026-01-01T00:00:00Z');
+    await Book.insertMany(
+      Array.from({ length: 5 }, (_, index) => ({
+        title: { en: `Book ${index + 1}` },
+        description: { en: 'A book.' },
+        author: 'Someone',
+        price: 100,
+        genre: 'fiction',
+        language: 'english',
+        // Books 2 and 3 share a timestamp, to exercise the tie-break.
+        createdAt: new Date(base + (index === 2 ? 1 : index) * 60_000),
+      }))
+    );
+
+    const first = await request(app).get('/api/v1/books').query({ pageSize: 2 });
+    const second = await request(app).get('/api/v1/books').query({ pageSize: 2, page: 2 });
+    const third = await request(app).get('/api/v1/books').query({ pageSize: 2, page: 3 });
+
+    expect(first.body).toMatchObject({ total: 5, page: 1, pageSize: 2 });
+    const titles = [first, second, third].flatMap((r) =>
+      r.body.books.map((b: { title: string }) => b.title)
+    );
+    expect(titles).toHaveLength(5);
+    expect(new Set(titles).size).toBe(5);
+    expect(titles[0]).toBe('Book 5');
+    expect(third.body.books).toHaveLength(1);
+  });
+
+  it('rejects an out-of-range page size', async () => {
+    const tooBig = await request(app).get('/api/v1/books').query({ pageSize: 61 });
+    expect(tooBig.status).toBe(400);
+
+    const zeroPage = await request(app).get('/api/v1/books').query({ page: 0 });
+    expect(zeroPage.status).toBe(400);
   });
 
   it('rejects an invalid genre with details', async () => {

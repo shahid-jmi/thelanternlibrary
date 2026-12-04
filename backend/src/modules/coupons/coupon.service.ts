@@ -1,0 +1,151 @@
+import type { Types } from 'mongoose';
+import NotFoundError from '../../common/errors/NotFoundError.js';
+import ConflictError from '../../common/errors/ConflictError.js';
+import Coupon, { type CouponLean, type DiscountType } from './coupon.model.js';
+import type { UpsertCouponInput } from './coupon.validators.js';
+
+export interface AdminCouponDto {
+  _id: Types.ObjectId;
+  code: string;
+  description: string;
+  discountType: DiscountType;
+  value: number;
+  maxDiscount: number | null;
+  minSubtotal: number | null;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  usageLimit: number | null;
+  oncePerCustomer: boolean;
+  usedCount: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const toAdminCouponDto = (coupon: CouponLean): AdminCouponDto => ({
+  _id: coupon._id,
+  code: coupon.code,
+  description: coupon.description,
+  discountType: coupon.discountType,
+  value: coupon.value,
+  maxDiscount: coupon.maxDiscount,
+  minSubtotal: coupon.minSubtotal,
+  startsAt: coupon.startsAt,
+  endsAt: coupon.endsAt,
+  usageLimit: coupon.usageLimit,
+  oncePerCustomer: coupon.oncePerCustomer,
+  usedCount: coupon.usedCount,
+  isActive: coupon.isActive,
+  createdAt: coupon.createdAt,
+  updatedAt: coupon.updatedAt,
+});
+
+// ── Applying a code ─────────────────────────────────────────────────────────
+
+export type CouponCheck =
+  { ok: true; coupon: CouponLean; discount: number } | { ok: false; error: string };
+
+const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+
+export const discountFor = (
+  coupon: Pick<CouponLean, 'discountType' | 'value' | 'maxDiscount'>,
+  subtotal: number
+): number => {
+  const raw =
+    coupon.discountType === 'percent' ? Math.floor((subtotal * coupon.value) / 100) : coupon.value;
+  const capped = coupon.maxDiscount !== null ? Math.min(raw, coupon.maxDiscount) : raw;
+  // Never more than the items cost.
+  return Math.max(0, Math.min(capped, subtotal));
+};
+
+// Whether a code can be used on a cart with this subtotal right now, and how
+// much it takes off. Per-customer limits are checked when the order is placed
+// (see hasCustomerUsed), since a quote doesn't know who's buying.
+export const checkCoupon = async (
+  code: string,
+  subtotal: number,
+  now = new Date()
+): Promise<CouponCheck> => {
+  const coupon = await Coupon.findOne({ code: code.toUpperCase() }).lean<CouponLean>().exec();
+  if (!coupon || !coupon.isActive) return { ok: false, error: "That code isn't valid" };
+  if (coupon.startsAt && coupon.startsAt > now) {
+    return { ok: false, error: "That code isn't active yet" };
+  }
+  if (coupon.endsAt && coupon.endsAt <= now) return { ok: false, error: 'That code has expired' };
+  if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+    return { ok: false, error: 'That code has been fully used' };
+  }
+  if (coupon.minSubtotal !== null && subtotal < coupon.minSubtotal) {
+    return {
+      ok: false,
+      error: `Add ${rupees(coupon.minSubtotal - subtotal)} more to use this code`,
+    };
+  }
+  return { ok: true, coupon, discount: discountFor(coupon, subtotal) };
+};
+
+// Takes one use, atomically, so two orders racing for the last use can't both
+// get it. Returns false if the limit was reached in the meantime.
+export const redeemCoupon = async (couponId: Types.ObjectId): Promise<boolean> => {
+  const updated = await Coupon.findOneAndUpdate(
+    {
+      _id: couponId,
+      $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }],
+    },
+    { $inc: { usedCount: 1 } }
+  ).exec();
+  return updated !== null;
+};
+
+// Gives a use back (the order was cancelled, or failed to save).
+export const releaseCoupon = async (code: string): Promise<void> => {
+  await Coupon.updateOne({ code, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } }).exec();
+};
+
+// ── Admin ───────────────────────────────────────────────────────────────────
+
+const isDuplicateKey = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000;
+
+const duplicate = (code: string) =>
+  new ConflictError('A coupon with that code already exists', [
+    { path: 'code', msg: `${code} is already used by another coupon` },
+  ]);
+
+export const listCoupons = async (): Promise<AdminCouponDto[]> => {
+  const coupons = await Coupon.find().sort({ createdAt: -1 }).lean<CouponLean[]>().exec();
+  return coupons.map(toAdminCouponDto);
+};
+
+export const createCoupon = async (input: UpsertCouponInput): Promise<AdminCouponDto> => {
+  try {
+    const created = await Coupon.create(input);
+    return toAdminCouponDto(created.toObject() as unknown as CouponLean);
+  } catch (error) {
+    if (isDuplicateKey(error)) throw duplicate(input.code);
+    throw error;
+  }
+};
+
+export const updateCoupon = async (
+  id: string,
+  input: UpsertCouponInput
+): Promise<AdminCouponDto> => {
+  try {
+    const updated = await Coupon.findByIdAndUpdate(id, input, { new: true, runValidators: true })
+      .lean<CouponLean>()
+      .exec();
+    if (!updated) throw new NotFoundError('Coupon not found');
+    return toAdminCouponDto(updated);
+  } catch (error) {
+    if (isDuplicateKey(error)) throw duplicate(input.code);
+    throw error;
+  }
+};
+
+// Orders keep their own copy of the code and discount, so deleting a coupon
+// never changes a past order.
+export const deleteCoupon = async (id: string): Promise<void> => {
+  const deleted = await Coupon.findByIdAndDelete(id).exec();
+  if (!deleted) throw new NotFoundError('Coupon not found');
+};

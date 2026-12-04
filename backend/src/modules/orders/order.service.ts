@@ -37,6 +37,8 @@ import type {
 import { ORDER_VIEWS } from './order.validators.js';
 import { buildReceiptPdf } from './receipt.pdf.js';
 import { clearCart } from '../customers/customer.cart.js';
+import * as couponService from '../coupons/coupon.service.js';
+import Order from './order.model.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
 
@@ -56,9 +58,19 @@ export interface PricedLine {
   problem: string | null;
 }
 
+export interface QuoteCoupon {
+  code: string;
+  description: string;
+}
+
 export interface OrderQuote {
   lines: PricedLine[];
   subtotal: number;
+  // Coupon savings (0 without a valid code).
+  discount: number;
+  coupon: QuoteCoupon | null;
+  // Why the code entered can't be used, if it can't.
+  couponError: string | null;
   // null until a delivery state is known.
   deliveryCharge: number | null;
   freeDelivery: boolean;
@@ -129,31 +141,79 @@ const priceLines = async (input: OrderLineInput[]): Promise<PricedLine[]> => {
   });
 };
 
-const buildQuote = async (items: OrderLineInput[], state?: string): Promise<OrderQuote> => {
+interface BuiltQuote extends OrderQuote {
+  // The coupon itself, for redeeming when the order is placed.
+  couponDoc: { _id: Types.ObjectId; oncePerCustomer: boolean } | null;
+}
+
+const buildQuote = async (
+  items: OrderLineInput[],
+  state?: string,
+  couponCode?: string
+): Promise<BuiltQuote> => {
   const [lines, settings] = await Promise.all([priceLines(items), getSettings()]);
   const orderable = lines.filter((line) => !line.problem);
   const subtotal = orderable.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  const couponCheck = couponCode ? await couponService.checkCoupon(couponCode, subtotal) : null;
+  const discount = couponCheck?.ok ? couponCheck.discount : 0;
+  // Free delivery and the "add ₹X more" hint go by what is actually paid
+  // for the items, after the discount.
+  const payable = subtotal - discount;
+
   const threshold = settings.delivery.freeDeliveryThreshold;
   const freeDeliveryRemaining =
-    threshold !== null && subtotal < threshold ? threshold - subtotal : null;
+    threshold !== null && payable < threshold ? threshold - payable : null;
 
-  const delivery = state ? calculateDelivery(orderable, subtotal, state, settings.delivery) : null;
+  const delivery = state ? calculateDelivery(orderable, payable, state, settings.delivery) : null;
 
   return {
     lines,
     subtotal,
+    discount,
+    coupon: couponCheck?.ok
+      ? { code: couponCheck.coupon.code, description: couponCheck.coupon.description }
+      : null,
+    couponError: couponCheck && !couponCheck.ok ? couponCheck.error : null,
+    couponDoc: couponCheck?.ok ? couponCheck.coupon : null,
     deliveryCharge: delivery?.charge ?? null,
     freeDelivery: delivery?.isFree ?? false,
     deliveryRegion: delivery?.region ?? null,
     deliveryEstimate: delivery?.estimate ?? null,
     freeDeliveryRemaining,
-    total: delivery ? subtotal + delivery.charge : null,
+    total: delivery ? payable + delivery.charge : null,
     canOrder: lines.length > 0 && lines.every((line) => !line.problem),
   };
 };
 
-export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> =>
-  buildQuote(input.items, input.state);
+export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> => {
+  const { couponDoc: _couponDoc, ...quote } = await buildQuote(
+    input.items,
+    input.state,
+    input.couponCode
+  );
+  return quote;
+};
+
+// A code marked once-per-customer: has this account, or this phone number,
+// already used it on an order that wasn't cancelled?
+const hasCustomerUsed = async (
+  code: string,
+  customerId: string | null,
+  phone: string
+): Promise<boolean> => {
+  const who: Record<string, unknown>[] = [{ customerPhone: phone }];
+  if (customerId) who.push({ customer: new Types.ObjectId(customerId) });
+  const found = await Order.exists({
+    couponCode: code,
+    status: { $ne: 'cancelled' },
+    $or: who,
+  }).exec();
+  return found !== null;
+};
+
+const couponProblem = (msg: string) =>
+  new ValidationError('Validation failed', [{ path: 'couponCode', msg }]);
 
 // ── Placing an order ────────────────────────────────────────────────────────
 
@@ -174,7 +234,7 @@ export const createOrder = async (
   payload: CreateOrderInput,
   customerId: string | null = null
 ): Promise<PublicOrderDto> => {
-  const quote = await buildQuote(payload.items, payload.state);
+  const quote = await buildQuote(payload.items, payload.state, payload.couponCode);
 
   const problems: ErrorDetail[] = quote.lines.flatMap((line, index) =>
     line.problem ? [{ path: `items.${index}`, msg: line.problem }] : []
@@ -190,6 +250,22 @@ export const createOrder = async (
     throw new ValidationError('Validation failed', problems);
   }
 
+  // A code that stopped working since the cart was priced is reported, not
+  // silently dropped, so the customer never pays more than they were shown.
+  if (quote.couponError) throw couponProblem(quote.couponError);
+  const coupon = quote.coupon;
+  if (coupon && quote.couponDoc) {
+    if (
+      quote.couponDoc.oncePerCustomer &&
+      (await hasCustomerUsed(coupon.code, customerId, payload.customerPhone))
+    ) {
+      throw couponProblem("You've already used this code");
+    }
+    if (!(await couponService.redeemCoupon(quote.couponDoc._id))) {
+      throw couponProblem('That code has been fully used');
+    }
+  }
+
   const items: OrderItem[] = quote.lines.map((line) => ({
     itemType: line.itemType,
     item: line.itemId as unknown as OrderItem['item'],
@@ -203,27 +279,36 @@ export const createOrder = async (
     stockDeducted: false,
   }));
 
-  const order = await orderRepository.createOrder({
-    orderNumber: await generateOrderNumber(),
-    channel: 'whatsapp',
-    items,
-    subtotal: quote.subtotal,
-    deliveryCharge: quote.deliveryCharge ?? 0,
-    total: quote.total ?? quote.subtotal,
-    deliveryRegion: quote.deliveryRegion ?? 'domestic',
-    deliveryEstimate: quote.deliveryEstimate ?? '',
-    customer: customerId ? new Types.ObjectId(customerId) : null,
-    customerName: payload.customerName,
-    customerPhone: payload.customerPhone,
-    customerAltPhone: payload.customerAltPhone,
-    customerEmail: payload.customerEmail,
-    addressLine: payload.addressLine,
-    locality: payload.locality,
-    city: payload.city,
-    state: payload.state,
-    pincode: payload.pincode,
-    note: payload.note,
-  });
+  const releaseOnFailure = async (error: unknown): Promise<never> => {
+    if (coupon) await couponService.releaseCoupon(coupon.code).catch(() => undefined);
+    throw error;
+  };
+
+  const order = await orderRepository
+    .createOrder({
+      orderNumber: await generateOrderNumber(),
+      channel: 'whatsapp',
+      items,
+      subtotal: quote.subtotal,
+      discount: quote.discount,
+      couponCode: coupon?.code ?? null,
+      deliveryCharge: quote.deliveryCharge ?? 0,
+      total: quote.total ?? quote.subtotal - quote.discount,
+      deliveryRegion: quote.deliveryRegion ?? 'domestic',
+      deliveryEstimate: quote.deliveryEstimate ?? '',
+      customer: customerId ? new Types.ObjectId(customerId) : null,
+      customerName: payload.customerName,
+      customerPhone: payload.customerPhone,
+      customerAltPhone: payload.customerAltPhone,
+      customerEmail: payload.customerEmail,
+      addressLine: payload.addressLine,
+      locality: payload.locality,
+      city: payload.city,
+      state: payload.state,
+      pincode: payload.pincode,
+      note: payload.note,
+    })
+    .catch(releaseOnFailure);
 
   const dto = toAdminOrderDto(order);
   notify(sendNewOrderAlert(dto), 'Failed to send new-order alert');
@@ -358,6 +443,11 @@ export const updateOrderStatus = async (
       set[`items.${index}.stockDeducted`] = false;
     });
     set.stockPending = false;
+    // Give the coupon use back, so the customer (or someone else, if the
+    // code has a limit) can use it again.
+    if (order.couponCode) {
+      await couponService.releaseCoupon(order.couponCode);
+    }
     if (order.paymentStatus === 'paid') {
       set.needsAttention = true;
       set.attentionReason = 'Cancelled after payment — refund the customer, then mark it refunded';
@@ -541,7 +631,10 @@ export const updateDeliveryCharge = async (
       id,
       { paymentStatus: 'unpaid' },
       {
-        $set: { deliveryCharge, total: order.subtotal + deliveryCharge },
+        $set: {
+          deliveryCharge,
+          total: order.subtotal - (order.discount ?? 0) + deliveryCharge,
+        },
         $push: {
           internalNotes: {
             text: `Delivery charge changed from Rs ${order.deliveryCharge} to Rs ${deliveryCharge}`,

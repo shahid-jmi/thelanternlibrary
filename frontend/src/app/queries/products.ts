@@ -5,6 +5,7 @@ import {
   getAdminProducts,
   getProduct,
   getProducts,
+  getRelatedProducts,
   toggleProductAvailability,
   toggleProductFeatured,
   updateProduct,
@@ -24,6 +25,15 @@ export function useProducts(filters: ProductFilters) {
     queryKey: productKeys.public(filters),
     queryFn: () => getProducts(filters),
     placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+export function useRelatedProducts(id: string | undefined, lang: string) {
+  return useQuery({
+    queryKey: ['products', 'related', id ?? '', lang] as const,
+    queryFn: () => getRelatedProducts(id!, lang),
+    enabled: Boolean(id),
     staleTime: CATALOG_STALE_TIME,
   });
 }

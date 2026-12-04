@@ -1,29 +1,22 @@
-import type { FilterQuery, SortOrder } from 'mongoose';
+import type { FilterQuery } from 'mongoose';
 import Book, { type BookAttrs, type BookLean } from './book.model.js';
-
-interface FindPublicBooksOptions {
-  sort?: Record<string, SortOrder>;
-  limit?: number;
-  skip?: number;
-}
+import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
 
 export const findPublicBooks = async (
   query: FilterQuery<BookAttrs>,
-  options: FindPublicBooksOptions = {}
-): Promise<BookLean[]> => {
-  const { sort = { createdAt: -1 }, limit, skip } = options;
-
-  let bookQuery = Book.find(query).sort(sort).lean<BookLean[]>();
-
-  if (typeof skip === 'number' && skip > 0) {
-    bookQuery = bookQuery.skip(skip);
-  }
-
-  if (typeof limit === 'number' && limit > 0) {
-    bookQuery = bookQuery.limit(limit);
-  }
-
-  return bookQuery.exec();
+  { skip, limit, sort }: { skip: number; limit: number; sort: CatalogSort }
+): Promise<{ books: BookLean[]; total: number }> => {
+  const [books, total] = await Promise.all([
+    // _id breaks ties so a page boundary never repeats or skips a book.
+    Book.find(query)
+      .sort(catalogSortSpec(sort, 'title.en'))
+      .skip(skip)
+      .limit(limit)
+      .lean<BookLean[]>()
+      .exec(),
+    Book.countDocuments(query).exec(),
+  ]);
+  return { books, total };
 };
 
 export const findById = async (id: string): Promise<BookLean | null> =>

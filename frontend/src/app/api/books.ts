@@ -1,5 +1,12 @@
 import { api } from '@/app/api/client';
-import type { ImageUpload, AdminBook, BookFilters, BookPayload, PublicBook } from '@/app/api/types';
+import type {
+  ImageUpload,
+  AdminBook,
+  BookFilters,
+  BookPayload,
+  PublicBook,
+  PublicBookPage,
+} from '@/app/api/types';
 
 function compactParams(params: BookFilters) {
   return Object.fromEntries(
@@ -7,9 +14,9 @@ function compactParams(params: BookFilters) {
   );
 }
 
-export async function getBooks(filters: BookFilters): Promise<PublicBook[]> {
-  const { data } = await api.get<PublicBook[]>('/books', { params: compactParams(filters) });
-  if (!Array.isArray(data)) {
+export async function getBooks(filters: BookFilters): Promise<PublicBookPage> {
+  const { data } = await api.get<PublicBookPage>('/books', { params: compactParams(filters) });
+  if (!data || !Array.isArray(data.books)) {
     throw new Error(
       'The books API did not return a book list. Check VITE_API_URL or start the backend server.'
     );
@@ -25,6 +32,11 @@ export async function getBook(id: string, lang: string): Promise<PublicBook> {
     );
   }
   return data;
+}
+
+export async function getRelatedBooks(id: string, lang: string): Promise<PublicBook[]> {
+  const { data } = await api.get<PublicBook[]>(`/books/${id}/related`, { params: { lang } });
+  return Array.isArray(data) ? data : [];
 }
 
 export async function getAdminBooks(): Promise<AdminBook[]> {
@@ -43,6 +55,11 @@ function buildBookFormData(payload: BookPayload, images: ImageUpload): FormData 
   formData.append('description', JSON.stringify(payload.description));
   formData.append('author', payload.author);
   formData.append('price', String(payload.price));
+  // Blank clears the sale price.
+  formData.append(
+    'compareAtPrice',
+    payload.compareAtPrice === null ? '' : String(payload.compareAtPrice)
+  );
   formData.append('genre', payload.genre);
   formData.append('language', payload.language);
   formData.append('isAvailable', String(payload.isAvailable));

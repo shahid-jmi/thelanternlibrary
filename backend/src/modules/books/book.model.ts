@@ -23,6 +23,8 @@ export interface BookAttrs {
   description: LocalizedText;
   author: string;
   price: number;
+  // The crossed-out "was" price while on sale; null = not on sale.
+  compareAtPrice: number | null;
   genre: BookGenre;
   // Up to 5 photos, first = cover. See common/models/itemImage.ts.
   images: ItemImage[];
@@ -38,6 +40,10 @@ export interface BookAttrs {
   lowStockThreshold: number | null;
   // null = the default ("standard").
   shippingClass: ShippingClass | null;
+  // Kept in step with published reviews (reviews module), so lists can show
+  // stars without a second query.
+  ratingAverage: number;
+  ratingCount: number;
 }
 
 export interface BookLean extends BookAttrs {
@@ -68,6 +74,7 @@ const bookSchema = new Schema<BookAttrs>(
     description: { type: localizedTextSchema, required: true },
     author: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0 },
+    compareAtPrice: { type: Number, default: null, min: 0 },
     genre: { type: String, enum: BOOK_GENRES, required: true },
     images: itemImagesField,
     coverImage: { type: coverImageSchema },
@@ -77,6 +84,8 @@ const bookSchema = new Schema<BookAttrs>(
     stock: { type: Number, default: null, min: 0 },
     lowStockThreshold: { type: Number, default: null, min: 0 },
     shippingClass: { type: String, enum: [...SHIPPING_CLASSES, null], default: null },
+    ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: true,
@@ -88,6 +97,8 @@ bookSchema.index({ genre: 1, language: 1, isAvailable: 1 });
 bookSchema.index({ isFeatured: 1 });
 bookSchema.index({ 'title.en': 1 });
 bookSchema.index({ stock: 1 });
+bookSchema.index({ price: 1 });
+bookSchema.index({ author: 1, isAvailable: 1 });
 
 const Book = mongoose.model('Book', bookSchema);
 

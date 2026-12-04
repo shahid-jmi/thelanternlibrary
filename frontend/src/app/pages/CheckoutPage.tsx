@@ -22,14 +22,28 @@ import { useCart } from '@/app/cart/CartContext';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
+import CouponField from '@/app/cart/CouponField';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const [state, setState] = useState('');
+  const [couponCode, setCouponCode] = useState('');
   const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string } | null>(null);
-  const { quoteQuery, quote } = useCartQuote({ state: state || undefined });
+  const { quoteQuery, quote } = useCartQuote({
+    state: state || undefined,
+    couponCode: couponCode || undefined,
+  });
+  const couponField = (className: string) => (
+    <CouponField
+      appliedCode={couponCode}
+      onApply={setCouponCode}
+      quote={quote}
+      loading={quoteQuery.isFetching}
+      className={className}
+    />
+  );
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);
   const { isSignedIn } = useCustomer();
@@ -167,6 +181,7 @@ export default function CheckoutPage() {
         itemCount={cart.itemCount}
         processingTime={settingsQuery.data?.processingTime}
       />
+      {couponField('mb-6 lg:hidden')}
 
       {quoteQuery.isError && (
         <StatusMessage tone="error">{getErrorMessage(quoteQuery.error)}</StatusMessage>
@@ -188,6 +203,7 @@ export default function CheckoutPage() {
           onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">
+          {couponField('mb-4')}
           <OrderSummary
             quote={quote}
             loading={quoteQuery.isFetching}
@@ -217,7 +233,7 @@ function MobileOrderSummary({
   processingTime?: string;
 }) {
   const { t } = useTranslation();
-  const total = quote ? (quote.total ?? quote.subtotal) : null;
+  const total = quote ? (quote.total ?? quote.subtotal - quote.discount) : null;
 
   return (
     <details className="group mb-6 rounded-sm border border-border bg-card lg:hidden">

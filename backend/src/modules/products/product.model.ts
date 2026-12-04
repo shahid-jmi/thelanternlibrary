@@ -10,6 +10,8 @@ export interface ProductAttrs {
   description: LocalizedText;
   category: Types.ObjectId;
   price: number;
+  // The crossed-out "was" price while on sale; null = not on sale.
+  compareAtPrice: number | null;
   // Up to 5 photos, first = cover. See common/models/itemImage.ts.
   images: ItemImage[];
   // Pre-multi-image single photo; only on documents not yet migrated
@@ -23,6 +25,9 @@ export interface ProductAttrs {
   lowStockThreshold: number | null;
   // null = inherit the category's shipping class.
   shippingClass: ShippingClass | null;
+  // Kept in step with published reviews (reviews module).
+  ratingAverage: number;
+  ratingCount: number;
 }
 
 // Repository reads always populate `category`, so lean products carry the full
@@ -40,6 +45,7 @@ const productSchema = new Schema<ProductAttrs>(
     description: { type: localizedTextSchema, required: true },
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
     price: { type: Number, required: true, min: 0 },
+    compareAtPrice: { type: Number, default: null, min: 0 },
     images: itemImagesField,
     coverImage: { type: coverImageSchema },
     isAvailable: { type: Boolean, default: true },
@@ -47,6 +53,8 @@ const productSchema = new Schema<ProductAttrs>(
     stock: { type: Number, default: null, min: 0 },
     lowStockThreshold: { type: Number, default: null, min: 0 },
     shippingClass: { type: String, enum: [...SHIPPING_CLASSES, null], default: null },
+    ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: true,
@@ -58,6 +66,7 @@ productSchema.index({ category: 1, isAvailable: 1 });
 productSchema.index({ isFeatured: 1 });
 productSchema.index({ 'name.en': 1 });
 productSchema.index({ stock: 1 });
+productSchema.index({ price: 1 });
 
 const Product = mongoose.model('Product', productSchema);
 

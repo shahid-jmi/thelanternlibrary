@@ -12,6 +12,8 @@ import DashboardStats from '@/app/components/admin/DashboardStats';
 import StockPanel from '@/app/components/admin/StockPanel';
 import CustomersPanel from '@/app/components/admin/CustomersPanel';
 import SettingsPanel from '@/app/components/admin/SettingsPanel';
+import CouponsPanel from '@/app/components/admin/CouponsPanel';
+import ReviewsPanel from '@/app/components/admin/ReviewsPanel';
 import {
   TAB_ICONS,
   isDashboardTab,
@@ -26,6 +28,8 @@ const PANELS: Record<DashboardTab, () => ReactNode> = {
   orders: () => <OrdersPanel />,
   stock: () => <StockPanel />,
   customers: () => <CustomersPanel />,
+  coupons: () => <CouponsPanel />,
+  reviews: () => <ReviewsPanel />,
   gallery: () => <GalleryPanel />,
   testimonials: () => <TestimonialsPanel />,
   gatherings: () => <GatheringsPanel />,

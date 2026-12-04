@@ -21,6 +21,8 @@ import type { ListPublicProductsQuery, UpsertProductInput } from './product.vali
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { escapeRegex } from '../../common/utils/regex.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 const toAdminDto = async (
   product: Parameters<typeof toAdminProductDto>[0]
@@ -74,14 +76,12 @@ export const listPublicProducts = async (
   }
 
   if (filters.search) {
-    query.$or = [
-      { 'name.en': { $regex: filters.search, $options: 'i' } },
-      { 'name.ur': { $regex: filters.search, $options: 'i' } },
-    ];
+    const pattern = { $regex: escapeRegex(filters.search), $options: 'i' };
+    query.$or = [{ 'name.en': pattern }, { 'name.ur': pattern }];
   }
 
   const [products, threshold] = await Promise.all([
-    productRepository.findPublicProducts(query),
+    productRepository.findPublicProducts(query, filters.sort),
     getDefaultLowStockThreshold(),
   ]);
   return products.map((product) => toPublicProductDto(product, filters.lang, threshold));
@@ -98,6 +98,28 @@ export const getPublicProductById = async (
   }
 
   return toPublicProductDto(product, lang, await getDefaultLowStockThreshold());
+};
+
+export const RELATED_LIMIT = 8;
+
+// "You may also like": other products in the same category that can be
+// bought, newest first.
+export const listRelatedProducts = async (
+  id: string,
+  lang: TranslationLanguage = 'en'
+): Promise<PublicProductDto[]> => {
+  const product = await productRepository.findById(id);
+  if (!product) throw new NotFoundError('Product not found');
+
+  const [related, threshold] = await Promise.all([
+    productRepository.findPublicProducts(
+      { _id: { $ne: product._id }, category: product.category._id, isAvailable: true },
+      'newest',
+      RELATED_LIMIT
+    ),
+    getDefaultLowStockThreshold(),
+  ]);
+  return related.map((item) => toPublicProductDto(item, lang, threshold));
 };
 
 export const listAdminProducts = async (): Promise<AdminProductDto[]> => {
@@ -126,8 +148,11 @@ export const createProduct = async (
   try {
     product = await productRepository.createProduct({
       ...fields,
+      compareAtPrice: fields.compareAtPrice ?? null,
       lowStockThreshold: fields.lowStockThreshold ?? null,
       shippingClass: fields.shippingClass ?? null,
+      ratingAverage: 0,
+      ratingCount: 0,
       stock: null,
       isAvailable: fields.isAvailable ?? true,
       isFeatured: fields.isFeatured ?? false,
@@ -202,6 +227,9 @@ export const updateProduct = async (
     updatedProduct.stock = stock;
   }
 
+  // Back on sale (made available, or restocked from the form)? Tell anyone waiting.
+  if (updatedProduct.isAvailable) queueBackInStockCheck({ itemType: 'product', itemId: id });
+
   return toAdminDto(updatedProduct);
 };
 
@@ -224,6 +252,8 @@ export const updateAvailability = async (
   if (!updatedProduct) {
     throw new NotFoundError('Product not found');
   }
+
+  if (isAvailable) queueBackInStockCheck({ itemType: 'product', itemId: id });
 
   return toAdminDto(updatedProduct);
 };

@@ -7,7 +7,9 @@ import {
   MessageSquareQuote,
   Package,
   Settings,
+  Star,
   Tags,
+  TicketPercent,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -22,6 +24,8 @@ export const DASHBOARD_TABS = [
   'orders',
   'stock',
   'customers',
+  'coupons',
+  'reviews',
   'gallery',
   'testimonials',
   'gatherings',
@@ -39,6 +43,8 @@ export const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   orders: ClipboardList,
   stock: Boxes,
   customers: UserRound,
+  coupons: TicketPercent,
+  reviews: Star,
   gallery: Images,
   testimonials: MessageSquareQuote,
   gatherings: CalendarHeart,
@@ -61,7 +67,11 @@ export type GroupTone = (typeof GROUP_TONES)[keyof typeof GROUP_TONES];
 
 // Sidebar sections, in display order.
 export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab[] }[] = [
-  { labelKey: 'admin.nav.group.sales', tone: GROUP_TONES.sales, tabs: ['orders', 'customers'] },
+  {
+    labelKey: 'admin.nav.group.sales',
+    tone: GROUP_TONES.sales,
+    tabs: ['orders', 'customers', 'coupons'],
+  },
   {
     labelKey: 'admin.nav.group.catalog',
     tone: GROUP_TONES.catalog,
@@ -70,7 +80,7 @@ export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab
   {
     labelKey: 'admin.nav.group.content',
     tone: GROUP_TONES.content,
-    tabs: ['gatherings', 'testimonials', 'gallery'],
+    tabs: ['gatherings', 'reviews', 'testimonials', 'gallery'],
   },
   { labelKey: 'admin.nav.group.store', tone: GROUP_TONES.store, tabs: ['settings'] },
 ];
@@ -93,6 +103,7 @@ const SECTION_PATHS: [prefix: string, tab: DashboardTab][] = [
   ['/admin/gallery', 'gallery'],
   ['/admin/testimonials', 'testimonials'],
   ['/admin/gatherings', 'gatherings'],
+  ['/admin/coupons', 'coupons'],
 ];
 
 export function adminNavTarget(pathname: string, tabParam: string | null): AdminNavTarget {

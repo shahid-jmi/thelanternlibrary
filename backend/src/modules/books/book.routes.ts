@@ -17,6 +17,7 @@ import {
   getPublicBookById,
   listAdminBooks,
   listPublicBooks,
+  listRelatedBooks,
   updateAvailability,
   updateBook,
   updateFeatured,
@@ -30,6 +31,11 @@ export const createPublicBookRouter = (): Router => {
     '/:id',
     validate({ params: bookIdParamsSchema, query: getPublicBookQuerySchema }),
     asyncHandler(getPublicBookById)
+  );
+  router.get(
+    '/:id/related',
+    validate({ params: bookIdParamsSchema, query: getPublicBookQuerySchema }),
+    asyncHandler(listRelatedBooks)
   );
 
   return router;

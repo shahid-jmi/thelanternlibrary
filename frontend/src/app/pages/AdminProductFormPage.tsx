@@ -6,7 +6,12 @@ import type { AdminCategory } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminProducts, useSaveProduct } from '@/app/queries/products';
 import { useAdminCategories } from '@/app/queries/categories';
-import { validatePrice, validateRequired } from '@/app/lib/validation';
+import {
+  toCompareAtPrice,
+  validateCompareAtPrice,
+  validatePrice,
+  validateRequired,
+} from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -74,6 +79,7 @@ export default function AdminProductFormPage() {
           descUr: product?.description.ur ?? '',
           category: product?.category._id ?? fallbackCategoryId,
           price: product ? String(product.price) : '',
+          compareAtPrice: product?.compareAtPrice != null ? String(product.compareAtPrice) : '',
           isAvailable: product?.isAvailable ?? true,
           isFeatured: product?.isFeatured ?? false,
           stock: toStockFormValues(product),
@@ -97,6 +103,7 @@ interface ProductFormInitial {
   descUr: string;
   category: string;
   price: string;
+  compareAtPrice: string;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: StockFormValues;
@@ -119,6 +126,7 @@ function ProductForm({
       description: { en: string; ur: string };
       category: string;
       price: number;
+      compareAtPrice: number | null;
       isAvailable: boolean;
       isFeatured: boolean;
     } & ReturnType<typeof toStockPayload>,
@@ -132,6 +140,9 @@ function ProductForm({
   const [descUr, setDescUr] = useState(initial.descUr);
   const [category, setCategory] = useState(initial.category);
   const price = useValidatedField(validatePrice, initial.price);
+  const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
+  const [showCompareAtError, setShowCompareAtError] = useState(false);
+  const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
@@ -145,10 +156,12 @@ function ProductForm({
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
+    setShowCompareAtError(true);
     const errors = [
       nameEn.validateNow(),
       descEn.validateNow(),
       price.validateNow(),
+      compareAtError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
     ];
@@ -166,6 +179,7 @@ function ProductForm({
           description: { en: descEn.value, ur: descUr },
           category,
           price: Number(price.value),
+          compareAtPrice: toCompareAtPrice(compareAtPrice),
           isAvailable,
           isFeatured,
           ...toStockPayload(stock),
@@ -227,6 +241,18 @@ function ProductForm({
           onChange={price.onChange}
           onBlur={price.onBlur}
           error={price.error ? t(price.error) : undefined}
+        />
+        <FieldInput
+          id="product-compare-at-price"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.form.compareAtPrice')}
+          hint={t('admin.form.compareAtPriceHint')}
+          value={compareAtPrice}
+          onChange={setCompareAtPrice}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
         />
       </FormSection>
       <FormSection

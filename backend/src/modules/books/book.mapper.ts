@@ -19,6 +19,8 @@ export interface PublicBookDto {
   description: string;
   author: string;
   price: number;
+  // Crossed-out "was" price; null = not on sale.
+  compareAtPrice: number | null;
   genre: BookGenre;
   // First image (large + small URLs), or the placeholder when there are none.
   coverImage: CoverDto;
@@ -29,6 +31,9 @@ export interface PublicBookDto {
   stockStatus: StockStatus;
   // Only set when stock is low ("Only 2 left").
   stockRemaining: number | null;
+  // Published reviews: average 1–5 (0 with none) and how many.
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +65,9 @@ export const toPublicBookDto = (
     description: getLocalizedField(book.description, lang),
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
     coverImage: coverOf(book),
     images: toImageDtos(book),
@@ -84,6 +92,9 @@ export const toAdminBookDto = (
     description: book.description,
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
     coverImage: coverOf(book),
     images: toImageDtos(book),

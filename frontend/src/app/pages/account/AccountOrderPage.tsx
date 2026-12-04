@@ -209,6 +209,16 @@ export default function AccountOrderPage() {
               <span className="opacity-75">{t('cart.subtotal')}</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
+            {order.discount > 0 && (
+              <div className="mt-2 flex justify-between text-ember">
+                <span>
+                  {order.couponCode
+                    ? t('cart.discountWithCode', { code: order.couponCode })
+                    : t('cart.discount')}
+                </span>
+                <span>−{formatPrice(order.discount)}</span>
+              </div>
+            )}
             <div className="mt-2 flex justify-between">
               <span className="opacity-75">{t('cart.delivery')}</span>
               <span>

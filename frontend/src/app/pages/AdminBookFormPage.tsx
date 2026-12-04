@@ -5,7 +5,12 @@ import { AlignLeft, BookOpen, Boxes, Eye, Images } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminBooks, useSaveBook } from '@/app/queries/books';
-import { validatePrice, validateRequired } from '@/app/lib/validation';
+import {
+  toCompareAtPrice,
+  validateCompareAtPrice,
+  validatePrice,
+  validateRequired,
+} from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -57,6 +62,7 @@ export default function AdminBookFormPage() {
   const descEn = book?.description.en ?? '';
   const descUr = book?.description.ur ?? '';
   const price = book ? String(book.price) : '';
+  const compareAtPrice = book?.compareAtPrice != null ? String(book.compareAtPrice) : '';
   const genre = book?.genre ?? 'fiction';
   const language = book?.language ?? 'english';
   const isAvailable = book?.isAvailable ?? true;
@@ -80,6 +86,7 @@ export default function AdminBookFormPage() {
           descEn,
           descUr,
           price,
+          compareAtPrice,
           genre,
           language,
           isAvailable,
@@ -104,6 +111,7 @@ interface BookFormInitial {
   descEn: string;
   descUr: string;
   price: string;
+  compareAtPrice: string;
   genre: BookGenre;
   language: BookLanguage;
   isAvailable: boolean;
@@ -126,6 +134,7 @@ function BookForm({
       description: { en: string; ur: string };
       author: string;
       price: number;
+      compareAtPrice: number | null;
       genre: BookGenre;
       language: BookLanguage;
       isAvailable: boolean;
@@ -141,6 +150,9 @@ function BookForm({
   const descEn = useValidatedField(validateRequired, initial.descEn);
   const [descUr, setDescUr] = useState(initial.descUr);
   const price = useValidatedField(validatePrice, initial.price);
+  const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
+  const [showCompareAtError, setShowCompareAtError] = useState(false);
+  const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
   const [genre, setGenre] = useState<BookGenre>(initial.genre);
   const [language, setLanguage] = useState<BookLanguage>(initial.language);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
@@ -156,11 +168,13 @@ function BookForm({
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
+    setShowCompareAtError(true);
     const errors = [
       titleEn.validateNow(),
       author.validateNow(),
       descEn.validateNow(),
       price.validateNow(),
+      compareAtError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
     ];
@@ -178,6 +192,7 @@ function BookForm({
           description: { en: descEn.value, ur: descUr },
           author: author.value,
           price: Number(price.value),
+          compareAtPrice: toCompareAtPrice(compareAtPrice),
           genre,
           language,
           isAvailable,
@@ -234,6 +249,18 @@ function BookForm({
           onChange={price.onChange}
           onBlur={price.onBlur}
           error={price.error ? t(price.error) : undefined}
+        />
+        <FieldInput
+          id="book-compare-at-price"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.form.compareAtPrice')}
+          hint={t('admin.form.compareAtPriceHint')}
+          value={compareAtPrice}
+          onChange={setCompareAtPrice}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
         />
         <FieldSelect
           id="book-genre"

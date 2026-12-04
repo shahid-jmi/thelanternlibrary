@@ -24,6 +24,9 @@ export const sendNewOrderAlert = async (order: AdminOrderDto): Promise<void> => 
     ...itemLines(order),
     '',
     `Subtotal: ${rupees(order.subtotal)}`,
+    ...(order.discount > 0
+      ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${rupees(order.discount)}`]
+      : []),
     `Delivery: ${rupees(order.deliveryCharge)}`,
     `Total: ${rupees(order.total)}`,
     '',

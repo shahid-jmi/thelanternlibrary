@@ -42,11 +42,11 @@ export function useCreateOrder() {
   });
 }
 
-// Re-priced by the server whenever the cart or delivery state changes.
-export function useOrderQuote(items: OrderLineInput[], state?: string) {
+// Re-priced by the server whenever the cart, delivery state or coupon changes.
+export function useOrderQuote(items: OrderLineInput[], state?: string, couponCode?: string) {
   return useQuery({
-    queryKey: ['orders', 'quote', items, state ?? ''] as const,
-    queryFn: () => quoteOrder(items, state),
+    queryKey: ['orders', 'quote', items, state ?? '', couponCode ?? ''] as const,
+    queryFn: () => quoteOrder(items, state, couponCode),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,

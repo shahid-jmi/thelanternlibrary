@@ -541,6 +541,16 @@ function OrderDetails({
             <span>{t('admin.orders.subtotal')}</span>
             <span>{formatPrice(order.subtotal)}</span>
           </div>
+          {order.discount > 0 && (
+            <div className="flex justify-between">
+              <span>
+                {order.couponCode
+                  ? t('cart.discountWithCode', { code: order.couponCode })
+                  : t('cart.discount')}
+              </span>
+              <span>−{formatPrice(order.discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span>{t('admin.orders.delivery')}</span>
             <span>{formatPrice(order.deliveryCharge)}</span>

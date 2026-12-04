@@ -26,6 +26,9 @@ const book: PublicBook = {
   isFeatured: false,
   stockStatus: 'untracked',
   stockRemaining: null,
+  compareAtPrice: null,
+  ratingAverage: 0,
+  ratingCount: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -52,6 +55,18 @@ describe('BookCard', () => {
     expect(screen.getByText('Paulo Coelho')).toBeInTheDocument();
     expect(screen.getByText('₹16')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/book/abc123');
+  });
+
+  it('shows the original price crossed out and a sale badge while on sale', () => {
+    renderCard({ price: 300, compareAtPrice: 400 });
+    expect(screen.getByText('₹400').closest('s')).not.toBeNull();
+    expect(screen.getByText('Sale')).toBeInTheDocument();
+  });
+
+  it('shows no sale when the original price is not higher', () => {
+    renderCard({ price: 300, compareAtPrice: 300 });
+    expect(screen.queryByText('Sale')).toBeNull();
+    expect(document.querySelector('s')).toBeNull();
   });
 
   it('shows the cover image when available', () => {

@@ -1,5 +1,5 @@
 import type { StockStatus } from '@/app/api/types';
-import { formatPrice } from '@/app/lib/format';
+import PriceTag from '@/app/components/PriceTag';
 import AddToCartButton, { StockLabel, type CartableItem } from '@/app/cart/AddToCartButton';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 
@@ -14,17 +14,24 @@ export default function BuyBar({
   item,
   stockStatus,
   stockRemaining,
+  compareAtPrice = null,
 }: {
   item: CartableItem;
   stockStatus: StockStatus;
   stockRemaining: number | null;
+  /** Crossed-out original price while on sale. */
+  compareAtPrice?: number | null;
 }) {
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-10 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xl leading-tight tracking-[0.03em] text-ember">
-            {formatPrice(item.price)}
+          <p className="leading-tight">
+            <PriceTag
+              price={item.price}
+              compareAtPrice={compareAtPrice}
+              className="text-xl tracking-[0.03em] text-ember"
+            />
           </p>
           <StockLabel
             stockStatus={stockStatus}

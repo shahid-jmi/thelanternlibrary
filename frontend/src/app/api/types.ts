@@ -48,6 +48,10 @@ export interface ImageUpload {
   order: string[];
 }
 
+/** Storefront orderings (mirrors CATALOG_SORTS on the backend). */
+export const CATALOG_SORTS = ['newest', 'price_asc', 'price_desc', 'title'] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
 export interface PublicBook {
   _id: string;
   title: string;
@@ -63,6 +67,11 @@ export interface PublicBook {
   stockStatus: StockStatus;
   /** Copies left — only set when stock is low. */
   stockRemaining: number | null;
+  /** Crossed-out "was" price while on sale; null = not on sale. */
+  compareAtPrice: number | null;
+  /** Average of published reviews (0 with none) and how many there are. */
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -85,6 +94,8 @@ export interface BookPayload {
   description: LocalizedText;
   author: string;
   price: number;
+  /** Blank (null) = not on sale. */
+  compareAtPrice: number | null;
   genre: BookGenre;
   language: BookLanguage;
   isAvailable: boolean;
@@ -101,6 +112,18 @@ export interface BookFilters {
   language?: string;
   available?: string;
   featured?: string;
+  sort?: CatalogSort;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of the public book list, newest first. */
+export interface PublicBookPage {
+  books: PublicBook[];
+  /** Matching books across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface PublicCategory {
@@ -151,6 +174,11 @@ export interface PublicProduct {
   stockStatus: StockStatus;
   /** Copies left — only set when stock is low. */
   stockRemaining: number | null;
+  /** Crossed-out "was" price while on sale; null = not on sale. */
+  compareAtPrice: number | null;
+  /** Average of published reviews (0 with none) and how many there are. */
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -175,6 +203,8 @@ export interface ProductPayload {
   description: LocalizedText;
   category: string;
   price: number;
+  /** Blank (null) = not on sale. */
+  compareAtPrice: number | null;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: number | null;
@@ -184,6 +214,7 @@ export interface ProductPayload {
 
 export interface ProductFilters {
   lang?: string;
+  sort?: CatalogSort;
   category?: string;
   available?: string;
   featured?: string;
@@ -284,6 +315,7 @@ export interface CreateOrderPayload {
   state: string;
   pincode: string;
   note?: string;
+  couponCode?: string;
 }
 
 export interface OrderItem {
@@ -306,6 +338,9 @@ export interface PublicOrder {
     Pick<OrderItem, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
   >;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryEstimate: string;
@@ -334,6 +369,9 @@ export interface AdminOrder {
   items: OrderItem[];
   itemCount: number;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryRegion: 'local' | 'domestic';
@@ -502,6 +540,11 @@ export interface OrderQuoteLine {
 export interface OrderQuote {
   lines: OrderQuoteLine[];
   subtotal: number;
+  /** Coupon savings (0 without a valid code). */
+  discount: number;
+  coupon: { code: string; description: string } | null;
+  /** Why the code entered can't be used, if it can't. */
+  couponError: string | null;
   deliveryCharge: number | null;
   freeDelivery: boolean;
   deliveryRegion: 'local' | 'domestic' | null;
@@ -602,6 +645,9 @@ export interface CustomerOrder {
     >
   >;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
   total: number;
   deliveryEstimate: string;
@@ -785,3 +831,83 @@ export interface AdminGatheringRegistration {
   note: string | null;
   createdAt: string;
 }
+
+// ── Coupons ──
+
+export const DISCOUNT_TYPES = ['percent', 'fixed'] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+export interface CouponPayload {
+  code: string;
+  description: string;
+  discountType: DiscountType;
+  /** Percent (1–100) or whole rupees off. */
+  value: number;
+  /** Cap on a percent discount; null = none. */
+  maxDiscount: number | null;
+  minSubtotal: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  usageLimit: number | null;
+  oncePerCustomer: boolean;
+  isActive: boolean;
+}
+
+export interface AdminCoupon extends CouponPayload {
+  _id: string;
+  usedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ── Reviews ──
+
+export const REVIEW_BODY_MAX_LENGTH = 1000;
+
+export interface PublicReview {
+  _id: string;
+  displayName: string;
+  rating: number;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ItemReviewPage {
+  reviews: PublicReview[];
+  total: number;
+  page: number;
+  pageSize: number;
+  average: number;
+  /** How many 1★ … 5★ reviews (index 0 = 1 star). */
+  distribution: [number, number, number, number, number];
+}
+
+export interface MyReviewStatus {
+  canReview: boolean;
+  review: (PublicReview & { isHidden: boolean }) | null;
+}
+
+export interface ReviewPayload {
+  itemType: ItemType;
+  itemId: string;
+  rating: number;
+  body: string;
+}
+
+export interface AdminReview extends PublicReview {
+  itemType: ItemType;
+  itemId: string;
+  itemTitle: string;
+  customerId: string;
+  isHidden: boolean;
+}
+
+export interface AdminReviewPage {
+  reviews: AdminReview[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type AdminReviewStatus = 'all' | 'visible' | 'hidden';

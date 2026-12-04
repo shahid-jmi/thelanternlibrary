@@ -43,6 +43,9 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
     ),
     '',
     `Subtotal: ${formatPrice(order.subtotal)}`,
+    order.discount > 0
+      ? `Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${formatPrice(order.discount)}`
+      : '',
     `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
     `Total: ${formatPrice(order.total)}`,
     '',
@@ -67,6 +70,7 @@ export default function CheckoutForm({
   onStateChange,
   onPlaced,
 }: {
+  /** Priced with the applied coupon, if any; only a code that worked is sent. */
   quote: OrderQuote | undefined;
   whatsappNumber: string;
   onStateChange: (state: string) => void;
@@ -165,6 +169,7 @@ export default function CheckoutForm({
         state: state.value,
         pincode: pincode.value,
         note: note.trim() || undefined,
+        couponCode: quote?.coupon?.code,
       });
 
       const message = buildWhatsappMessage(order, {

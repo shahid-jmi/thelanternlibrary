@@ -18,6 +18,7 @@ import StockMovement, {
 } from './stockMovement.model.js';
 import type { AdjustStockInput, ListInventoryQuery } from './inventory.validators.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 export interface InventoryItemDto {
   itemType: ItemType;
@@ -95,6 +96,14 @@ const recordMovement = async (input: MovementInput): Promise<void> => {
     byAdmin: input.actor ? new Types.ObjectId(input.actor.id) : null,
     byEmail: input.actor?.email ?? null,
   });
+  // Stock went up (or stopped being counted, which makes it unlimited):
+  // anyone waiting on this item may get their "back in stock" email.
+  const restocked =
+    (input.delta > 0 || input.reason === 'tracking_stopped') &&
+    (input.stockAfter === null || input.stockAfter > 0);
+  if (restocked) {
+    queueBackInStockCheck({ itemType: input.item.itemType, itemId: input.item._id.toString() });
+  }
 };
 
 // ── Low-level atomic stock operations ───────────────────────────────────────

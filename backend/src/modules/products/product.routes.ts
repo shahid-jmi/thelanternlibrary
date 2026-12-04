@@ -17,6 +17,7 @@ import {
   getPublicProductById,
   listAdminProducts,
   listPublicProducts,
+  listRelatedProducts,
   updateAvailability,
   updateFeatured,
   updateProduct,
@@ -34,6 +35,11 @@ export const createPublicProductRouter = (): Router => {
     '/:id',
     validate({ params: productIdParamsSchema, query: getPublicProductQuerySchema }),
     asyncHandler(getPublicProductById)
+  );
+  router.get(
+    '/:id/related',
+    validate({ params: productIdParamsSchema, query: getPublicProductQuerySchema }),
+    asyncHandler(listRelatedProducts)
   );
 
   return router;

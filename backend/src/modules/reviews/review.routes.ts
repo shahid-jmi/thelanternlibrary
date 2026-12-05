@@ -10,11 +10,12 @@ import {
   listAdminReviewsQuerySchema,
   listItemReviewsQuerySchema,
   reviewIdParamsSchema,
-  setHiddenBodySchema,
+  moderateReviewBodySchema,
   upsertReviewBodySchema,
   type ItemRefQuery,
   type ListAdminReviewsQuery,
   type ListItemReviewsQuery,
+  type ModerateReviewInput,
   type UpsertReviewInput,
 } from './review.validators.js';
 
@@ -83,10 +84,11 @@ export const createAdminReviewRouter = (): Router => {
   );
   router.patch(
     '/:id',
-    validate({ params: reviewIdParamsSchema, body: setHiddenBodySchema }),
+    validate({ params: reviewIdParamsSchema, body: moderateReviewBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
-      const { isHidden } = req.body as { isHidden: boolean };
-      res.json(await reviewService.setReviewHidden(req.params.id as string, isHidden));
+      res.json(
+        await reviewService.moderateReview(req.params.id as string, req.body as ModerateReviewInput)
+      );
     })
   );
   router.delete(

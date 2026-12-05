@@ -3,12 +3,13 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Testimonial from '../modules/testimonials/testimonial.model.js';
 import { TESTIMONIALS_PUBLIC_LIMIT } from '../modules/testimonials/testimonial.constants.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 let token = '';

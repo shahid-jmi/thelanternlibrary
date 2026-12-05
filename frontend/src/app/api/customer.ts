@@ -14,6 +14,7 @@ import type {
   SignInIntent,
   SocialSignInResult,
   WishlistItemRef,
+  ReturnReason,
 } from '@/app/api/types';
 
 export async function registerCustomer(payload: {
@@ -73,7 +74,11 @@ export async function getMe(): Promise<Customer> {
   return data;
 }
 
-export async function updateProfile(payload: { name: string; phone: string }): Promise<Customer> {
+export async function updateProfile(payload: {
+  name: string;
+  phone: string;
+  cartReminders?: boolean;
+}): Promise<Customer> {
   const { data } = await api.patch<Customer>('/customer/me', payload);
   return data;
 }
@@ -128,6 +133,21 @@ export async function getMyOrders(page: number): Promise<CustomerOrderPage> {
 
 export async function getMyOrder(id: string): Promise<CustomerOrder> {
   const { data } = await api.get<CustomerOrder>(`/customer/orders/${id}`);
+  return data;
+}
+
+export async function cancelMyOrder(id: string, reason?: string): Promise<CustomerOrder> {
+  const { data } = await api.post<CustomerOrder>(`/customer/orders/${id}/cancel`, {
+    reason: reason || undefined,
+  });
+  return data;
+}
+
+export async function requestReturn(
+  id: string,
+  body: { reason: ReturnReason; details: string }
+): Promise<CustomerOrder> {
+  const { data } = await api.post<CustomerOrder>(`/customer/orders/${id}/return`, body);
   return data;
 }
 

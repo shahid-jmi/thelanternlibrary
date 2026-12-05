@@ -102,6 +102,12 @@ export const releaseCoupon = async (code: string): Promise<void> => {
   await Coupon.updateOne({ code, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } }).exec();
 };
 
+// Counts a use again without checking the limit: for an order that expired
+// (giving its use back) but was then paid at the discounted price.
+export const retakeCoupon = async (code: string): Promise<void> => {
+  await Coupon.updateOne({ code }, { $inc: { usedCount: 1 } }).exec();
+};
+
 // ── Admin ───────────────────────────────────────────────────────────────────
 
 const isDuplicateKey = (error: unknown): boolean =>
@@ -117,7 +123,18 @@ export const listCoupons = async (): Promise<AdminCouponDto[]> => {
   return coupons.map(toAdminCouponDto);
 };
 
+// Checked up front for a clear error; the unique index still catches two
+// admins saving the same code at the same moment.
+const assertCodeFree = async (code: string, excludeId?: string): Promise<void> => {
+  const taken = await Coupon.exists({
+    code,
+    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+  }).exec();
+  if (taken) throw duplicate(code);
+};
+
 export const createCoupon = async (input: UpsertCouponInput): Promise<AdminCouponDto> => {
+  await assertCodeFree(input.code);
   try {
     const created = await Coupon.create(input);
     return toAdminCouponDto(created.toObject() as unknown as CouponLean);
@@ -131,6 +148,7 @@ export const updateCoupon = async (
   id: string,
   input: UpsertCouponInput
 ): Promise<AdminCouponDto> => {
+  await assertCodeFree(input.code, id);
   try {
     const updated = await Coupon.findByIdAndUpdate(id, input, { new: true, runValidators: true })
       .lean<CouponLean>()

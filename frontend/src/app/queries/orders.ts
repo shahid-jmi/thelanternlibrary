@@ -9,6 +9,7 @@ import {
   getPublicSettings,
   quoteOrder,
   resolveAttention,
+  resolveReturn,
   updateDeliveryCharge,
   updateOrderStatus,
   updatePayment,
@@ -18,6 +19,7 @@ import type {
   OrderLineInput,
   OrderFilters,
   OrderStatusUpdate,
+  PaymentPlan,
   PaymentUpdate,
 } from '@/app/api/types';
 import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
@@ -43,10 +45,15 @@ export function useCreateOrder() {
 }
 
 // Re-priced by the server whenever the cart, delivery state or coupon changes.
-export function useOrderQuote(items: OrderLineInput[], state?: string, couponCode?: string) {
+export function useOrderQuote(
+  items: OrderLineInput[],
+  state?: string,
+  couponCode?: string,
+  paymentPlan: PaymentPlan = 'prepaid'
+) {
   return useQuery({
-    queryKey: ['orders', 'quote', items, state ?? '', couponCode ?? ''] as const,
-    queryFn: () => quoteOrder(items, state, couponCode),
+    queryKey: ['orders', 'quote', items, state ?? '', couponCode ?? '', paymentPlan] as const,
+    queryFn: () => quoteOrder(items, state, couponCode, paymentPlan),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,
@@ -122,6 +129,14 @@ export function useResolveAttention() {
     ({ id, ...body }: { id: string; skipStock?: boolean; note?: string }) =>
       resolveAttention(id, body),
     'toast.attentionResolved'
+  );
+}
+
+export function useResolveReturn() {
+  return useOrderMutation(
+    ({ id, ...body }: { id: string; decision: 'approved' | 'declined'; note?: string }) =>
+      resolveReturn(id, body),
+    'toast.returnResolved'
   );
 }
 

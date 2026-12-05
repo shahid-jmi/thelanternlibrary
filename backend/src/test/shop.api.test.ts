@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Category from '../modules/categories/category.model.js';
@@ -15,14 +16,14 @@ import { displayNameFor } from '../modules/reviews/review.service.js';
 import Customer from '../modules/customers/customer.model.js';
 import StockMovement from '../modules/inventory/stockMovement.model.js';
 import Counter from '../common/models/counter.js';
-import StoreSettings from '../modules/settings/settings.model.js';
+import StoreSettings, { DEFAULT_SETTINGS } from '../modules/settings/settings.model.js';
 import { upsertBookBodySchema } from '../modules/books/book.validators.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 // Shop features layered on the catalogue and orders: sorting, sale prices,
 // related items, coupons, back-in-stock alerts and reviews.
 
-const app = createApp();
+const app = await listenForTests(createApp());
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 let adminToken = '';
 const admin = () => ({ Authorization: `Bearer ${adminToken}` });
@@ -438,5 +439,52 @@ describe('readable URLs and the sitemap', () => {
     expect(response.body.categories.map((entry: { slug: string }) => entry.slug)).toEqual([
       'cards',
     ]);
+  });
+});
+
+describe('review approval', () => {
+  it('holds reviews until approved when the store asks for it', async () => {
+    await StoreSettings.create({
+      ...DEFAULT_SETTINGS,
+      reviews: { requireApproval: true },
+    });
+    const reviewed = await Book.create(book());
+    const ref = { itemType: 'book', itemId: reviewed._id.toString() };
+    const token = await registerCustomer();
+    const asCustomer = { Authorization: `Bearer ${token}` };
+    await placeOrder([lineFor(reviewed as unknown as BookLean)], {}, token);
+    await Order.updateMany({}, { $set: { status: 'delivered' } });
+
+    await request(app)
+      .put('/api/v1/customer/reviews')
+      .set(asCustomer)
+      .send({ ...ref, rating: 5, body: 'Lovely.' });
+
+    // Not public yet, but the customer sees it waiting.
+    expect((await request(app).get('/api/v1/reviews').query(ref)).body.total).toBe(0);
+    const mine = await request(app).get('/api/v1/customer/reviews/mine').query(ref).set(asCustomer);
+    expect(mine.body.review).toMatchObject({ isApproved: false });
+    expect((await Book.findById(reviewed._id).lean())!.ratingCount).toBe(0);
+
+    const pending = await request(app)
+      .get('/api/v1/admin/reviews')
+      .query({ status: 'pending' })
+      .set(admin());
+    expect(pending.body.reviews).toHaveLength(1);
+
+    const approved = await request(app)
+      .patch(`/api/v1/admin/reviews/${pending.body.reviews[0]._id as string}`)
+      .set(admin())
+      .send({ isApproved: true });
+    expect(approved.body.isApproved).toBe(true);
+    expect((await request(app).get('/api/v1/reviews').query(ref)).body.total).toBe(1);
+    expect((await Book.findById(reviewed._id).lean())!.ratingCount).toBe(1);
+
+    // An edit goes back for approval.
+    await request(app)
+      .put('/api/v1/customer/reviews')
+      .set(asCustomer)
+      .send({ ...ref, rating: 1 });
+    expect((await request(app).get('/api/v1/reviews').query(ref)).body.total).toBe(0);
   });
 });

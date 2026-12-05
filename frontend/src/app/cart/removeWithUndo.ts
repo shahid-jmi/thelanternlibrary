@@ -1,10 +1,10 @@
 import type { TFunction } from 'i18next';
 import { toast } from '@/app/lib/toast';
-import type { CartLine } from '@/app/cart/CartContext';
+import { cartLineKey, type CartLine } from '@/app/cart/CartContext';
 
 interface CartActions {
   add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void;
-  remove: (itemType: CartLine['itemType'], itemId: string) => void;
+  remove: (key: string) => void;
 }
 
 /**
@@ -12,7 +12,7 @@ interface CartActions {
  * with the same quantity (at the end of the list).
  */
 export function removeWithUndo(cart: CartActions, line: CartLine, title: string, t: TFunction) {
-  cart.remove(line.itemType, line.itemId);
+  cart.remove(cartLineKey(line));
   toast(t('toast.removedFromCart'), {
     description: title,
     action: {

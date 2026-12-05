@@ -71,6 +71,12 @@ export default function OrderSummary({
                 : formatPrice(quote.deliveryCharge)}
           </span>
         </div>
+        {quote && quote.codFee > 0 && (
+          <div className="flex justify-between gap-3">
+            <span className="opacity-75">{t('cart.codFee')}</span>
+            <span>{formatPrice(quote.codFee)}</span>
+          </div>
+        )}
         {quote?.freeDeliveryRemaining ? (
           <p className="text-xs text-ember">
             {t('cart.freeDeliveryHint', { amount: formatPrice(quote.freeDeliveryRemaining) })}

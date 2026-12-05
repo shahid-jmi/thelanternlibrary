@@ -2,7 +2,8 @@ import mongoose, { Schema, type Types } from 'mongoose';
 import { ITEM_TYPES, type ItemType } from '../../common/constants/catalog.js';
 
 // A rating (and optional words) from a customer who received the item.
-// Published straight away; an admin can hide one.
+// Published straight away, or after an admin approves it when the store
+// requires approval; an admin can hide one either way.
 export interface ReviewAttrs {
   itemType: ItemType;
   item: Types.ObjectId;
@@ -14,6 +15,9 @@ export interface ReviewAttrs {
   rating: number;
   body: string;
   isHidden: boolean;
+  // False while waiting for an admin (only when approval is switched on).
+  // Missing on reviews written before approval existed = approved.
+  isApproved: boolean;
 }
 
 export interface ReviewLean extends ReviewAttrs {
@@ -32,6 +36,7 @@ const reviewSchema = new Schema<ReviewAttrs>(
     rating: { type: Number, required: true, min: 1, max: 5 },
     body: { type: String, trim: true, default: '' },
     isHidden: { type: Boolean, default: false },
+    isApproved: { type: Boolean, default: true },
   },
   { timestamps: true, versionKey: false }
 );

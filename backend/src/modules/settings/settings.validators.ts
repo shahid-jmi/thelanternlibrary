@@ -47,6 +47,26 @@ export const updateSettingsBodySchema = z.object({
       .int('Low-stock level must be a whole number')
       .min(0, 'Low-stock level cannot be negative'),
   }),
+  // Optional so an older admin build saving settings doesn't wipe them.
+  cod: z
+    .object({
+      enabled: z.boolean(),
+      fee: rupees('COD fee'),
+      maxOrderTotal: z.union([z.null(), rupees('COD order limit')]),
+      localOnly: z.boolean(),
+    })
+    .optional(),
+  cartReminders: z
+    .object({
+      enabled: z.boolean(),
+      delayHours: z.coerce
+        .number({ message: 'Reminder delay must be a number' })
+        .int('Reminder delay must be whole hours')
+        .min(1, 'Reminder delay must be at least 1 hour')
+        .max(24 * 14, 'Reminder delay can be at most 14 days'),
+    })
+    .optional(),
+  reviews: z.object({ requireApproval: z.boolean() }).optional(),
 });
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsBodySchema>;

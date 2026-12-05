@@ -58,8 +58,8 @@ function OrderSummary({ order, deliveryCharge }: { order: AdminOrder; deliveryCh
   const { t } = useTranslation();
   return (
     <div className="space-y-1 rounded-sm border border-border bg-input-background px-3 py-2 text-sm">
-      {order.items.map((item) => (
-        <div key={`${item.itemType}-${item.itemId}`} className="flex justify-between gap-3">
+      {order.items.map((item, index) => (
+        <div key={index} className="flex justify-between gap-3">
           <span className="opacity-80">
             {item.quantity} × {item.title}
           </span>
@@ -72,7 +72,7 @@ function OrderSummary({ order, deliveryCharge }: { order: AdminOrder; deliveryCh
       </div>
       <div className="flex justify-between gap-3 text-ember">
         <span>{t('admin.orders.orderTotal')}</span>
-        <span>{formatPrice(order.subtotal - order.discount + deliveryCharge)}</span>
+        <span>{formatPrice(order.subtotal - order.discount + order.codFee + deliveryCharge)}</span>
       </div>
     </div>
   );
@@ -122,16 +122,19 @@ export function RecordPaymentDialog({
             </option>
           ))}
         </FieldSelect>
-        <FieldInput
-          id="delivery-charge"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.orders.deliveryCharge')}
-          value={deliveryCharge}
-          onChange={setDeliveryCharge}
-          error={chargeInvalid ? t('validation.priceInvalid') : undefined}
-        />
+        {/* Online orders are charged the total shown at checkout. */}
+        {order.channel !== 'online' && (
+          <FieldInput
+            id="delivery-charge"
+            type="number"
+            min="0"
+            step="1"
+            label={t('admin.orders.deliveryCharge')}
+            value={deliveryCharge}
+            onChange={setDeliveryCharge}
+            error={chargeInvalid ? t('validation.priceInvalid') : undefined}
+          />
+        )}
       </div>
       <FieldInput
         id="payment-note"

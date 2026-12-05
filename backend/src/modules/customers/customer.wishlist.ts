@@ -16,6 +16,8 @@ export interface WishlistItemDto {
   coverImageUrl: string | null;
   isAvailable: boolean;
   stockStatus: StockStatus;
+  // A personalized product: the customer writes the message on its page first.
+  needsPersonalization: boolean;
   addedAt: string;
 }
 
@@ -47,6 +49,7 @@ const toWishlistDto = async (entries: CustomerWishlistEntry[]): Promise<Wishlist
       coverImageUrl: item.coverImageUrl,
       isAvailable: item.isAvailable,
       stockStatus: getStockInfo(item, defaultThreshold).status,
+      needsPersonalization: item.personalization !== null,
       addedAt: entry.addedAt.toISOString(),
     });
   });

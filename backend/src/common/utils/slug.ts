@@ -1,3 +1,4 @@
+import ConflictError from '../errors/ConflictError.js';
 import type { Model, Types } from 'mongoose';
 
 export const SLUG_MAX_LENGTH = 80;
@@ -60,6 +61,50 @@ export const renamedSlug = async (
   const slug = await uniqueSlug(model, newTitle, fallback, existing._id);
   return existing.slug ? { slug, $addToSet: { oldSlugs: existing.slug } } : { slug };
 };
+
+// Is this slug free for this item? Taken = another item's current or past
+// slug (so old links never switch to a different item).
+export const isSlugFree = async (
+  model: SlugModel,
+  slug: string,
+  excludeId?: Types.ObjectId | string
+): Promise<boolean> =>
+  !(await model
+    .exists({
+      $or: [{ slug }, { oldSlugs: slug }],
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    })
+    .exec());
+
+// The slug change (if any) for an item being saved from the admin form:
+// - an address typed by the admin wins (and must be free);
+// - otherwise it follows the English title, but only when the title changed,
+//   so a hand-picked address survives later edits.
+// The old slug is kept either way, so links already shared still work.
+export const slugUpdate = async (
+  model: SlugModel,
+  existing: { _id: Types.ObjectId; slug?: string | null },
+  {
+    requested,
+    oldTitle,
+    newTitle,
+    fallback,
+  }: { requested?: string; oldTitle: string; newTitle: string; fallback: string }
+): Promise<{ slug?: string; $addToSet?: { oldSlugs: string } }> => {
+  if (requested && requested !== existing.slug) {
+    if (!(await isSlugFree(model, requested, existing._id))) throw slugTaken(requested);
+    return existing.slug
+      ? { slug: requested, $addToSet: { oldSlugs: existing.slug } }
+      : { slug: requested };
+  }
+  if (requested || newTitle === oldTitle) return {};
+  return renamedSlug(model, existing, newTitle, fallback);
+};
+
+export const slugTaken = (slug: string) =>
+  new ConflictError('That web address is already used', [
+    { path: 'slug', msg: `"${slug}" is already used by another item` },
+  ]);
 
 export const isObjectIdLike = (value: string): boolean => /^[a-f\d]{24}$/i.test(value);
 

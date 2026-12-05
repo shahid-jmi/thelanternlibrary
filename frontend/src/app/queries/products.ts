@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createProduct,
   deleteProduct,
@@ -16,6 +22,7 @@ import { CATALOG_STALE_TIME } from '@/app/queries/staleTimes';
 export const productKeys = {
   all: ['products'] as const,
   public: (filters: ProductFilters) => ['products', 'public', filters] as const,
+  catalog: (filters: ProductFilters) => ['products', 'catalog', filters] as const,
   detail: (id: string, lang: string) => ['products', 'detail', id, lang] as const,
   admin: ['products', 'admin'] as const,
 };
@@ -24,6 +31,22 @@ export function useProducts(filters: ProductFilters) {
   return useQuery({
     queryKey: productKeys.public(filters),
     queryFn: () => getProducts(filters),
+    placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+/**
+ * A category's grid: pages fetched one after another ("Load more") and kept
+ * together. Changing a filter or the sort starts again from page 1.
+ */
+export function useProductCatalog(filters: Omit<ProductFilters, 'page'>) {
+  return useInfiniteQuery({
+    queryKey: productKeys.catalog(filters),
+    queryFn: ({ pageParam }) => getProducts({ ...filters, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   });

@@ -15,6 +15,9 @@ export interface CartItemDto {
   subtitle: string;
   price: number;
   coverImageUrl: string | null;
+  // Personalized lines only.
+  lineId?: string;
+  personalization?: string;
 }
 
 export interface CartDto {
@@ -38,6 +41,9 @@ const toCartDto = async (lines: CustomerCartLine[]): Promise<CartDto> => {
       subtitle: item.subtitle,
       price: item.price,
       coverImageUrl: item.coverImageUrl,
+      ...(line.personalization
+        ? { lineId: line.lineId ?? `saved-${index}`, personalization: line.personalization }
+        : {}),
     });
   });
   return { items };
@@ -49,6 +55,17 @@ export const getCart = async (customerId: string): Promise<CartDto> => {
   return toCartDto(customer.cart ?? []);
 };
 
+const cartSignature = (lines: CustomerCartLine[]): string =>
+  JSON.stringify(
+    lines.map((line) => [
+      line.itemType,
+      line.item.toString(),
+      line.quantity,
+      line.lineId ?? null,
+      line.personalization ?? null,
+    ])
+  );
+
 // Replaces the whole cart. The browser always holds the full cart, so a
 // single PUT is simpler (and safer across tabs) than per-line edits.
 export const replaceCart = async (customerId: string, input: CartInput): Promise<CartDto> => {
@@ -59,12 +76,28 @@ export const replaceCart = async (customerId: string, input: CartInput): Promise
     .map((line) => ({
       itemType: line.itemType,
       item: new Types.ObjectId(line.itemId),
-      quantity: line.quantity,
+      quantity: line.personalization ? 1 : line.quantity,
+      lineId: line.personalization ? (line.lineId ?? null) : null,
+      personalization: line.personalization ?? null,
     }));
+
+  const current = await Customer.findById(customerId).select('cart').lean<CustomerLean>().exec();
+  if (!current) throw new NotFoundError('Account not found');
+  // The browser re-saves the whole cart often; only a real change restarts
+  // the cart-reminder clock (so one cart gets at most one reminder).
+  if (cartSignature(current.cart ?? []) === cartSignature(lines)) {
+    return toCartDto(current.cart ?? []);
+  }
 
   const updated = await Customer.findByIdAndUpdate(
     customerId,
-    { $set: { cart: lines } },
+    {
+      $set: {
+        cart: lines,
+        cartUpdatedAt: lines.length > 0 ? new Date() : null,
+        cartReminderSentAt: null,
+      },
+    },
     { new: true, projection: { cart: 1 } }
   )
     .lean<CustomerLean>()
@@ -74,5 +107,8 @@ export const replaceCart = async (customerId: string, input: CartInput): Promise
 };
 
 export const clearCart = async (customerId: string): Promise<void> => {
-  await Customer.updateOne({ _id: customerId }, { $set: { cart: [] } }).exec();
+  await Customer.updateOne(
+    { _id: customerId },
+    { $set: { cart: [], cartUpdatedAt: null, cartReminderSentAt: null } }
+  ).exec();
 };

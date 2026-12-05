@@ -29,6 +29,8 @@ export interface WishlistItem {
   coverImageUrl: string | null;
   isAvailable: boolean;
   stockStatus: StockStatus;
+  /** Personalized: bought from its page, after writing the message. */
+  needsPersonalization?: boolean;
   /** ISO date; the list is kept newest first. */
   addedAt: string;
 }

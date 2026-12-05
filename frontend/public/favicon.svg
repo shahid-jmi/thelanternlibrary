@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 1 70 70">
+  <!-- The site's lantern mark (LanternMark.tsx), with lines thick enough for
+       a browser tab. Dark ink on light tab bars, cream on dark ones. -->
+  <style>
+    .ink { stroke: #2e1a08; }
+    .flame { fill: #b8862b; }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #e8d5a8; }
+      .flame { fill: #d9a441; }
+    }
+  </style>
+  <g class="ink" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="7.5" r="3.5" />
+    <path d="M32 11v5" />
+    <path d="M20 27 32 16l12 11" />
+    <path d="M20 27h24" />
+    <rect x="22.5" y="27" width="19" height="34" rx="2" />
+    <path d="M19 61h26" />
+    <path d="M24.5 61l-2.5 7.5h20L39.5 61" />
+  </g>
+  <path class="flame" d="M32 33c4.5 5 4.5 10 0 14-4.5-4-4.5-9 0-14z" />
+</svg>

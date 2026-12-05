@@ -6,13 +6,17 @@ import {
 } from '../../common/constants/catalog.js';
 import type {
   DeliveryRegion,
+  GatewayPayment,
   InternalNote,
   OrderChannel,
   OrderItem,
   OrderLean,
+  OrderPersonalization,
   OrderStatus,
   PaymentMethod,
+  PaymentPlan,
   PaymentStatus,
+  ReturnRequest,
   Shipment,
   StatusEvent,
 } from './order.model.js';
@@ -28,6 +32,7 @@ export interface OrderItemDto {
   coverImageUrl: string | null;
   shippingClass: ShippingClass;
   stockDeducted: boolean;
+  personalization: OrderPersonalization | null;
 }
 
 export interface AdminOrderDto {
@@ -40,6 +45,8 @@ export interface AdminOrderDto {
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  codFee: number;
   total: number;
   deliveryRegion: DeliveryRegion;
   deliveryEstimate: string;
@@ -59,11 +66,14 @@ export interface AdminOrderDto {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: Date | null;
+  gateway: GatewayPayment | null;
+  expiresAt: Date | null;
   stockPending: boolean;
   shipment: Shipment;
   internalNotes: InternalNote[];
   needsAttention: boolean;
   attentionReason: string | null;
+  returnRequest: ReturnRequest | null;
   receiptNumber: string | null;
   receiptGeneratedAt: Date | null;
   isLegacy: boolean;
@@ -77,12 +87,20 @@ export interface PublicOrderDto {
   _id: Types.ObjectId;
   orderNumber: string;
   items: Array<
-    Pick<OrderItemDto, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
+    Pick<
+      OrderItemDto,
+      'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'
+    > & {
+      // The message itself stays private; this only says the line has one.
+      hasPersonalization: boolean;
+    }
   >;
   subtotal: number;
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  codFee: number;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
@@ -149,6 +167,9 @@ export const normalizeOrder = (raw: StoredOrder): OrderLean => {
     discount: 0,
     couponCode: null,
     deliveryCharge,
+    paymentPlan: 'prepaid',
+    codFee: 0,
+    returnRequest: null,
     total: price + deliveryCharge,
     status: legacyStatus.status,
     paymentStatus: legacyStatus.paymentStatus,
@@ -182,6 +203,7 @@ const toItemDto = (item: OrderItem): OrderItemDto => ({
   coverImageUrl: item.coverImageUrl ?? null,
   shippingClass: item.shippingClass ?? DEFAULT_SHIPPING_CLASS,
   stockDeducted: item.stockDeducted ?? false,
+  personalization: item.personalization ?? null,
 });
 
 export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
@@ -197,6 +219,8 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     discount: order.discount ?? 0,
     couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
+    paymentPlan: order.paymentPlan ?? 'prepaid',
+    codFee: order.codFee ?? 0,
     total: order.total,
     deliveryRegion: order.deliveryRegion ?? 'domestic',
     deliveryEstimate: order.deliveryEstimate ?? '',
@@ -216,11 +240,14 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod ?? null,
     paidAt: order.paidAt ?? null,
+    gateway: order.gateway ?? null,
+    expiresAt: order.expiresAt ?? null,
     stockPending: order.stockPending ?? false,
     shipment: order.shipment ?? EMPTY_SHIPMENT,
     internalNotes: order.internalNotes ?? [],
     needsAttention: order.needsAttention ?? false,
     attentionReason: order.attentionReason ?? null,
+    returnRequest: order.returnRequest ?? null,
     receiptNumber: order.receipt?.number ?? null,
     receiptGeneratedAt: order.receipt?.generatedAt ?? null,
     isLegacy: order.isLegacy ?? false,
@@ -241,11 +268,14 @@ export const toPublicOrderDto = (stored: StoredOrder): PublicOrderDto => {
       unitPrice: item.unitPrice,
       quantity: item.quantity,
       lineTotal: item.lineTotal,
+      hasPersonalization: Boolean(item.personalization),
     })),
     subtotal: order.subtotal,
     discount: order.discount ?? 0,
     couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
+    paymentPlan: order.paymentPlan ?? 'prepaid',
+    codFee: order.codFee ?? 0,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',
     status: order.status,
@@ -270,12 +300,15 @@ export interface CustomerOrderDto {
       | 'quantity'
       | 'lineTotal'
       | 'coverImageUrl'
+      | 'personalization'
     >
   >;
   subtotal: number;
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  codFee: number;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -288,13 +321,36 @@ export interface CustomerOrderDto {
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: Date }>;
   paymentStatus: PaymentStatus;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: Date | null;
   shipment: Pick<
     Shipment,
     'courier' | 'trackingNumber' | 'trackingUrl' | 'shippedAt' | 'deliveredAt'
   >;
   receiptAvailable: boolean;
+  returnRequest: Omit<ReturnRequest, 'resolvedByEmail'> | null;
+  // What the customer can do with the order right now.
+  canCancel: boolean;
+  canRequestReturn: boolean;
   createdAt: Date;
 }
+
+// Customers may cancel until the shop starts packing.
+export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ['awaiting_payment', 'placed'];
+export const customerCanCancel = (order: Pick<OrderLean, 'status'>): boolean =>
+  CUSTOMER_CANCELLABLE_STATUSES.includes(order.status);
+
+// A return can be asked for once, within this many days of delivery.
+export const RETURN_WINDOW_DAYS = 7;
+export const customerCanRequestReturn = (
+  order: Pick<OrderLean, 'status' | 'shipment' | 'returnRequest'>,
+  now = Date.now()
+): boolean => {
+  if (order.status !== 'delivered' || order.returnRequest) return false;
+  const deliveredAt = order.shipment?.deliveredAt;
+  if (!deliveredAt) return false;
+  return now - new Date(deliveredAt).getTime() <= RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+};
 
 export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
   const order = normalizeOrder(stored);
@@ -310,11 +366,14 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
       quantity: item.quantity,
       lineTotal: item.lineTotal,
       coverImageUrl: item.coverImageUrl ?? null,
+      personalization: item.personalization ?? null,
     })),
     subtotal: order.subtotal,
     discount: order.discount ?? 0,
     couponCode: order.couponCode ?? null,
     deliveryCharge: order.deliveryCharge ?? 0,
+    paymentPlan: order.paymentPlan ?? 'prepaid',
+    codFee: order.codFee ?? 0,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',
     customerName: order.customerName,
@@ -327,8 +386,21 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
     status: order.status,
     timeline: (order.statusHistory ?? []).map((entry) => ({ status: entry.status, at: entry.at })),
     paymentStatus: order.paymentStatus,
+    expiresAt: order.expiresAt ?? null,
     shipment: order.shipment ?? EMPTY_SHIPMENT,
     receiptAvailable: order.paymentStatus !== 'unpaid',
+    returnRequest: order.returnRequest
+      ? {
+          reason: order.returnRequest.reason,
+          details: order.returnRequest.details,
+          requestedAt: order.returnRequest.requestedAt,
+          status: order.returnRequest.status,
+          resolvedAt: order.returnRequest.resolvedAt,
+          resolutionNote: order.returnRequest.resolutionNote,
+        }
+      : null,
+    canCancel: customerCanCancel(order),
+    canRequestReturn: customerCanRequestReturn(order),
     createdAt: order.createdAt,
   };
 };

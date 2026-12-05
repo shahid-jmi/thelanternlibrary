@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { useCategory } from '@/app/queries/categories';
-import { useProducts } from '@/app/queries/products';
+import { useProductCatalog } from '@/app/queries/products';
 import ProductCard from '@/app/components/ProductCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -22,21 +22,19 @@ import {
   type ActiveFilter,
 } from '@/app/components/ListFilters';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
-import type { PublicProduct } from '@/app/api/types';
+import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 
 const AVAILABILITY = ['true', 'false'] as const;
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
 
-// Sorting happens here: a category holds a handful of keepsakes, all loaded.
-const sortProducts = (products: PublicProduct[], sort: string): PublicProduct[] => {
-  if (!SORTS.includes(sort as Sort)) return products;
-  const sorted = [...products];
-  if (sort === 'newest') sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  if (sort === 'priceAsc') sorted.sort((a, b) => a.price - b.price);
-  if (sort === 'priceDesc') sorted.sort((a, b) => b.price - a.price);
-  return sorted;
+// The menu's choices, and the server ordering each one asks for. Blank =
+// the default (newest first).
+const SERVER_SORT: Record<Sort, CatalogSort> = {
+  newest: 'newest',
+  priceAsc: 'price_asc',
+  priceDesc: 'price_desc',
 };
 
 export default function CategoryPage() {
@@ -59,16 +57,17 @@ export default function CategoryPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
 
-  const productsQuery = useProducts({
+  const productsQuery = useProductCatalog({
     lang: i18n.language,
     category: slug,
     search: debouncedSearch,
     available,
+    sort: SERVER_SORT[sort as Sort] ?? 'newest',
   });
-  const products = useMemo(
-    () => sortProducts(productsQuery.data ?? [], sort),
-    [productsQuery.data, sort]
-  );
+  const pages = productsQuery.data?.pages ?? [];
+  const products = pages.flatMap((page) => page.products);
+  // Every page reports the same total; the newest one is the freshest.
+  const total = pages.at(-1)?.total ?? 0;
   const productsLoading = productsQuery.isPending;
   const productsError = productsQuery.isError ? getErrorMessage(productsQuery.error) : '';
 
@@ -156,7 +155,7 @@ export default function CategoryPage() {
             )}
             {!productsLoading && !productsError && products.length > 0 && (
               <p className="mt-2 text-sm opacity-60 sm:mt-3">
-                {t('category.itemCount', { count: products.length })}
+                {t('category.itemCount', { count: total })}
               </p>
             )}
           </div>
@@ -216,6 +215,21 @@ export default function CategoryPage() {
           : products.map((product) => <ProductCard key={product._id} product={product} />)}
       </div>
 
+      {!productsLoading && !productsError && productsQuery.hasNextPage && (
+        <div className="mt-10 flex flex-col items-center gap-3">
+          <p className="text-sm italic opacity-60">
+            {t('catalog.showingOf', { shown: products.length, total })}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => void productsQuery.fetchNextPage()}
+            disabled={productsQuery.isFetchingNextPage}
+          >
+            {productsQuery.isFetchingNextPage ? t('catalog.loadingMore') : t('category.loadMore')}
+          </Button>
+        </div>
+      )}
+
       <FilterSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
@@ -227,7 +241,7 @@ export default function CategoryPage() {
         resultLabel={
           productsLoading
             ? t('category.showItemsLoading')
-            : t('category.showItems', { count: products.length })
+            : t('category.showItems', { count: total })
         }
       >
         <ChoiceGroup

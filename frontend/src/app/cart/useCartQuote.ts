@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import type { ItemType, OrderLineInput } from '@/app/api/types';
-import { useCart } from '@/app/cart/CartContext';
+import type { OrderLineInput, PaymentPlan } from '@/app/api/types';
+import { useCart, type CartLine } from '@/app/cart/CartContext';
 import { useOrderQuote } from '@/app/queries/orders';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 
@@ -18,15 +18,31 @@ export function useCartQuote({
   enabled = true,
   state,
   couponCode,
-}: { enabled?: boolean; state?: string; couponCode?: string } = {}) {
+  paymentPlan = 'prepaid',
+}: {
+  enabled?: boolean;
+  state?: string;
+  couponCode?: string;
+  paymentPlan?: PaymentPlan;
+} = {}) {
   const { lines, orderLines } = useCart();
   const settledLines = useDebouncedValue(orderLines, QUOTE_DELAY_MS);
-  const quoteQuery = useOrderQuote(enabled ? settledLines : NO_LINES, state, couponCode);
+  const quoteQuery = useOrderQuote(
+    enabled ? settledLines : NO_LINES,
+    state,
+    couponCode,
+    paymentPlan
+  );
   const quote = enabled && lines.length > 0 ? quoteQuery.data : undefined;
 
+  // Personalized lines are matched by their own id; ordinary lines by the item.
   const quoteLine = useCallback(
-    (itemType: ItemType, itemId: string) =>
-      quote?.lines.find((line) => line.itemType === itemType && line.itemId === itemId),
+    (line: Pick<CartLine, 'itemType' | 'itemId' | 'lineId' | 'personalization'>) =>
+      quote?.lines.find((priced) =>
+        line.personalization && line.lineId
+          ? priced.lineId === line.lineId
+          : !priced.lineId && priced.itemType === line.itemType && priced.itemId === line.itemId
+      ),
     [quote]
   );
 

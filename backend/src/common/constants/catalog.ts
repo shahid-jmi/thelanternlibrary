@@ -16,6 +16,11 @@ export const DEFAULT_SHIPPING_CLASS: ShippingClass = 'standard';
 export const STOCK_STATUSES = ['in_stock', 'low_stock', 'out_of_stock', 'untracked'] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
 
+// Public list paging (books and products): a few rows of the grid by
+// default, capped so one request can't pull the whole catalogue.
+export const CATALOG_DEFAULT_PAGE_SIZE = 24;
+export const CATALOG_MAX_PAGE_SIZE = 60;
+
 // Storefront list orderings. Newest is the default everywhere.
 export const CATALOG_SORTS = ['newest', 'price_asc', 'price_desc', 'title'] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];

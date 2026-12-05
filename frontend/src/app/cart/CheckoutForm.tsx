@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MapPin, MessageCircle, MessageSquareText, Plus, UserRound } from 'lucide-react';
+import { MapPin, MessageCircle, MessageSquareText, Plus, UserRound, Wallet } from 'lucide-react';
 import {
   INDIAN_STATES,
   type CustomerAddress,
   type OrderQuote,
+  type PaymentPlan,
   type PublicOrder,
 } from '@/app/api/types';
 import { addAddress } from '@/app/api/customer';
@@ -39,7 +40,7 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
     '',
     ...order.items.map(
       (item) =>
-        `${item.quantity} × ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''} — ${formatPrice(item.lineTotal)}`
+        `${item.quantity} × ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''}${item.hasPersonalization ? ' (personalized)' : ''} — ${formatPrice(item.lineTotal)}`
     ),
     '',
     `Subtotal: ${formatPrice(order.subtotal)}`,
@@ -47,6 +48,7 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
       ? `Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${formatPrice(order.discount)}`
       : '',
     `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
+    order.codFee > 0 ? `Cash on delivery fee: ${formatPrice(order.codFee)}` : '',
     `Total: ${formatPrice(order.total)}`,
     '',
     `Name: ${customer.name}`,
@@ -68,13 +70,18 @@ export default function CheckoutForm({
   quote,
   whatsappNumber,
   onStateChange,
+  paymentPlan,
+  onPaymentPlanChange,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
   quote: OrderQuote | undefined;
   whatsappNumber: string;
   onStateChange: (state: string) => void;
-  onPlaced: (order: PublicOrder, whatsappUrl: string) => void;
+  paymentPlan: PaymentPlan;
+  onPaymentPlanChange: (plan: PaymentPlan) => void;
+  /** whatsappUrl is null for cash on delivery: there's no payment to arrange. */
+  onPlaced: (order: PublicOrder, whatsappUrl: string | null) => void;
 }) {
   const { t } = useTranslation();
   const cart = useCart();
@@ -131,6 +138,9 @@ export default function CheckoutForm({
   }, [customer]);
 
   const blocked = !quote || !quote.canOrder;
+  const cod = paymentPlan === 'cod';
+  // Shown when the shop offers COD at all (reason is null only when it's off).
+  const showPaymentChoice = Boolean(quote && (quote.cod.available || quote.cod.reason));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -153,7 +163,8 @@ export default function CheckoutForm({
     // browsers don't treat it as a blocked popup once the await below
     // breaks the "user gesture" chain — then redirect it once the message
     // is ready.
-    const whatsappWindow = window.open('', '_blank', 'noreferrer');
+    // Cash on delivery needs no WhatsApp hand-off.
+    const whatsappWindow = cod ? null : window.open('', '_blank', 'noreferrer');
 
     setError('');
     try {
@@ -170,6 +181,7 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim() || undefined,
         couponCode: quote?.coupon?.code,
+        paymentPlan,
       });
 
       const message = buildWhatsappMessage(order, {
@@ -183,11 +195,13 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim(),
       });
-      const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      const url = cod
+        ? null
+        : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
-      if (whatsappWindow) {
+      if (url && whatsappWindow) {
         whatsappWindow.location.href = url;
-      } else {
+      } else if (url) {
         window.open(url, '_blank', 'noreferrer');
       }
       // Remember a newly typed address for next time (best effort — the order
@@ -422,6 +436,55 @@ export default function CheckoutForm({
         )}
       </FormSection>
 
+      {showPaymentChoice && quote && (
+        <FormSection
+          stacked
+          single
+          icon={Wallet}
+          title={t('checkout.section.payment')}
+          description={t('checkout.section.paymentHint')}
+        >
+          <fieldset className="space-y-2">
+            <legend className="sr-only">{t('checkout.section.payment')}</legend>
+            {(['prepaid', 'cod'] as const).map((plan) => {
+              const disabled = plan === 'cod' && !quote.cod.available;
+              return (
+                <label
+                  key={plan}
+                  className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition ${
+                    paymentPlan === plan ? 'border-ember bg-ember/5' : 'border-border'
+                  } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-plan"
+                    value={plan}
+                    checked={paymentPlan === plan}
+                    disabled={disabled}
+                    onChange={() => onPaymentPlanChange(plan)}
+                    className="mt-1 accent-ember"
+                  />
+                  <span>
+                    <span className="block">
+                      {plan === 'cod'
+                        ? t('checkout.payCod', { fee: formatPrice(quote.cod.fee) })
+                        : t('checkout.payFirst')}
+                    </span>
+                    <span className="block text-xs opacity-70">
+                      {plan === 'cod'
+                        ? disabled
+                          ? quote.cod.reason
+                          : t('checkout.payCodHint')
+                        : t('checkout.payFirstHint')}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        </FormSection>
+      )}
+
       <FormSection
         stacked
         single
@@ -439,12 +502,14 @@ export default function CheckoutForm({
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
           >
-            {!createOrder.isPending && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
-            {t('order.submit')}
+            {!createOrder.isPending && !cod && (
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            )}
+            {cod ? t('order.submitCod') : t('order.submit')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
           <p className="text-center text-xs italic opacity-60 sm:text-start">
-            {t('checkout.whatsappExplain')}
+            {cod ? t('checkout.codExplain') : t('checkout.whatsappExplain')}
           </p>
         </div>
       </FormActions>

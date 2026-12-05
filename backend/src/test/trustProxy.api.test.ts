@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 // Must be set before env.ts is first imported (imports are hoisted).
@@ -8,7 +9,7 @@ vi.hoisted(() => {
   process.env.TRUST_PROXY = '3';
 });
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 // Mirrors what Render delivers: client, Cloudflare, Render internal proxy.
 const forwardedFrom = (clientIp: string) => `${clientIp}, 172.68.0.1, 10.0.0.1`;

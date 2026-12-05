@@ -22,7 +22,7 @@ const ARROW_CLASS =
 
 type Tab = 'picks' | 'new';
 
-/** Most featured books the shelf shows (the API's largest page). */
+/** Most featured items of each kind the shelf asks for (the API's largest page). */
 const FEATURED_BOOKS_LIMIT = 60;
 
 /** Alternate books and products so neither bunches up at one end of the row. */
@@ -44,8 +44,9 @@ export default function FeaturedSection() {
   const { t, i18n } = useTranslation();
   const [chosenTab, setChosenTab] = useState<Tab>('picks');
 
-  // Books are paged, so the shelf asks for just what it shows: the featured
-  // ones, and the newest few (books count as one category for new arrivals).
+  // Books and products are paged, so the shelf asks for just what it shows:
+  // the featured ones, and the newest (books count as one category for new
+  // arrivals; products are capped per category by pickNewArrivals).
   // Both tabs load up front, so switching never refetches.
   const lang = i18n.language;
   const pickedBooksQuery = useBooks({
@@ -59,8 +60,18 @@ export default function FeaturedSection() {
     available: 'true',
     pageSize: NEW_ARRIVALS_PER_CATEGORY,
   });
-  const productsQuery = useProducts({ lang, available: 'true' });
-  const queries = [pickedBooksQuery, newestBooksQuery, productsQuery];
+  const pickedProductsQuery = useProducts({
+    lang,
+    available: 'true',
+    featured: 'true',
+    pageSize: FEATURED_BOOKS_LIMIT,
+  });
+  const newestProductsQuery = useProducts({
+    lang,
+    available: 'true',
+    pageSize: FEATURED_BOOKS_LIMIT,
+  });
+  const queries = [pickedBooksQuery, newestBooksQuery, pickedProductsQuery, newestProductsQuery];
   const loading = queries.some((query) => query.isPending);
   const failed = queries.find((query) => query.isError);
   const error = failed ? getErrorMessage(failed.error) : '';
@@ -68,17 +79,21 @@ export default function FeaturedSection() {
   const { picks, newArrivals } = useMemo(() => {
     const pickedBooks = pickedBooksQuery.data?.books ?? [];
     const newestBooks = newestBooksQuery.data?.books ?? [];
-    const products = productsQuery.data ?? [];
+    const pickedProducts = pickedProductsQuery.data?.products ?? [];
+    const newestProducts = newestProductsQuery.data?.products ?? [];
     return {
       picks: interleave(
         pickedBooks.map((item) => ({ kind: 'book' as const, item })),
-        products
-          .filter((product) => product.isFeatured)
-          .map((item) => ({ kind: 'product' as const, item }))
+        pickedProducts.map((item) => ({ kind: 'product' as const, item }))
       ),
-      newArrivals: pickNewArrivals(newestBooks, products),
+      newArrivals: pickNewArrivals(newestBooks, newestProducts),
     };
-  }, [pickedBooksQuery.data, newestBooksQuery.data, productsQuery.data]);
+  }, [
+    pickedBooksQuery.data,
+    newestBooksQuery.data,
+    pickedProductsQuery.data,
+    newestProductsQuery.data,
+  ]);
 
   // Only offer tabs that have something in them.
   const tabs = (

@@ -37,14 +37,21 @@ export const upsertReviewBodySchema = z.object({
 export const reviewIdParamsSchema = z.object({ id: objectId('Invalid review id') });
 
 export const listAdminReviewsQuerySchema = z.object({
-  status: z.enum(['all', 'visible', 'hidden']).default('all'),
+  status: z.enum(['all', 'pending', 'visible', 'hidden']).default('all'),
   page,
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 
-export const setHiddenBodySchema = z.object({
-  isHidden: booleanFromString('isHidden must be true or false'),
-});
+export const moderateReviewBodySchema = z
+  .object({
+    isHidden: booleanFromString('isHidden must be true or false').optional(),
+    isApproved: booleanFromString('isApproved must be true or false').optional(),
+  })
+  .refine((value) => value.isHidden !== undefined || value.isApproved !== undefined, {
+    message: 'Send isHidden or isApproved',
+  });
+
+export type ModerateReviewInput = z.infer<typeof moderateReviewBodySchema>;
 
 export type ListItemReviewsQuery = z.infer<typeof listItemReviewsQuerySchema>;
 export type ItemRefQuery = z.infer<typeof itemRefQuerySchema>;

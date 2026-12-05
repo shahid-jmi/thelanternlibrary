@@ -20,6 +20,10 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   notificationEmail: settings.notificationEmail ?? null,
   delivery: settings.delivery,
   inventory: settings.inventory,
+  // Settings saved before these existed don't have them yet.
+  cod: settings.cod ?? DEFAULT_SETTINGS.cod,
+  cartReminders: settings.cartReminders ?? DEFAULT_SETTINGS.cartReminders,
+  reviews: settings.reviews ?? DEFAULT_SETTINGS.reviews,
 });
 
 // Returns the stored settings, falling back to the defaults until an admin

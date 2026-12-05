@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Customer from '../modules/customers/customer.model.js';
@@ -9,7 +10,7 @@ import Order from '../modules/orders/order.model.js';
 import { hashOneTimeToken } from '../modules/customers/customer.tokens.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 let adminToken = '';

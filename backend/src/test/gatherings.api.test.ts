@@ -2,12 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Gathering from '../modules/gatherings/gathering.model.js';
 import GatheringRegistration from '../modules/gatherings/registration.model.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 let token = '';
 const auth = () => ({ Authorization: `Bearer ${token}` });

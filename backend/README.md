@@ -58,7 +58,11 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | GET | `/reviews` | — | Visible reviews of an item with average and star counts |
 | GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
 | GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
-| GET / PATCH / DELETE | `/admin/reviews` | admin | List, hide/show, delete reviews |
+| GET / PATCH / DELETE | `/admin/reviews` | admin | List, approve, hide/show, delete reviews (approval is optional, in Settings) |
+| GET | `/products` | — | One page of products: `{ products, total, page, pageSize }` (filters: `category`, `available`, `featured`, `search`; `sort`; `page`, `pageSize` ≤ 60) |
+| POST | `/customer/orders/:id/cancel` | customer | Cancel own order while awaiting payment or placed (stock and coupon given back; paid orders flagged for refund) |
+| POST | `/customer/orders/:id/return` | customer | Ask to return a delivered order, once, within 7 days |
+| POST | `/admin/orders/:id/return` | admin | Approve or decline a return request (customer is emailed) |
 | POST | `/admin/auth/login` | — | Login, returns `{ token, mustChangePassword, admin: {id, email, role} }` (rate limited) |
 | POST | `/admin/auth/change-password` | admin | Change your own password (`{ currentPassword, newPassword }`) |
 | POST | `/admin/auth/forgot-password` | — | Request a reset link by email; always returns the same generic response (rate limited) |
@@ -74,6 +78,8 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | PATCH | `/admin/admins/:id/reactivate` | super_admin | Reactivate |
 | PATCH | `/admin/admins/:id/role` | super_admin | Change role (not your own) |
 | PATCH | `/admin/admins/:id/force-password-reset` | super_admin | Force-generate a temporary password for another admin (not yourself); returned once in the response, revokes their existing sessions |
+
+**Background jobs** run inside the API process (no separate worker): unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On a sleeping free-tier instance they run only while it's awake.
 
 Error responses share one shape: `{ "message": string, "details"?: [{ "path": string, "msg": string }] }`.
 

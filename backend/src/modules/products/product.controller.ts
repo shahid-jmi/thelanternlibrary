@@ -14,8 +14,7 @@ import type {
 
 export const listPublicProducts = async (req: Request, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListPublicProductsQuery;
-  const products = await productService.listPublicProducts(filters);
-  res.json(products);
+  res.json(await productService.listPublicProducts(filters));
 };
 
 export const getPublicProductById = async (req: Request, res: Response): Promise<void> => {

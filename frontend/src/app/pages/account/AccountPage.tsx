@@ -611,6 +611,7 @@ function ProfileTab() {
   const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
   const [phone, setPhone] = useState(customer?.phone ?? '');
+  const [cartReminders, setCartReminders] = useState(customer?.cartReminders ?? true);
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
     meta: { toast: 'account.saved' },
@@ -626,7 +627,7 @@ function ProfileTab() {
         event.preventDefault();
         if (name.validateNow()) return;
         setProfileMessage('');
-        saveProfile.mutate({ name: name.value.trim(), phone: phone.trim() });
+        saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
       })}
       className={cn(PROFILE_CARD, 'max-w-xl')}
     >
@@ -653,6 +654,15 @@ function ProfileTab() {
       <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
         <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
         <p className="mt-1 truncate">{customer?.email}</p>
+      </div>
+      <div className="mb-5">
+        <Toggle
+          id="profile-cart-reminders"
+          checked={cartReminders}
+          onChange={setCartReminders}
+          label={t('account.cartReminders')}
+        />
+        <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
       </div>
       {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
       <Button loading={saveProfile.isPending}>{t('account.save')}</Button>

@@ -6,7 +6,7 @@ import {
   getItemReviews,
   getMyReviewStatus,
   saveMyReview,
-  setReviewHidden,
+  moderateReview,
   type ItemRef,
 } from '@/app/api/reviews';
 import type { AdminReviewStatus, ReviewPayload } from '@/app/api/types';
@@ -71,15 +71,19 @@ export function useAdminReviews(status: AdminReviewStatus, page: number) {
   });
 }
 
-export function useSetReviewHidden() {
+export function useModerateReview() {
   const queryClient = useQueryClient();
   return useMutation({
     meta: {
-      toast: (v: { isHidden: boolean }) =>
-        v.isHidden ? 'toast.reviewHidden' : 'toast.reviewShown',
+      toast: (v: { isHidden?: boolean; isApproved?: boolean }) =>
+        v.isApproved
+          ? 'toast.reviewApproved'
+          : v.isHidden
+            ? 'toast.reviewHidden'
+            : 'toast.reviewShown',
     },
-    mutationFn: ({ id, isHidden }: { id: string; isHidden: boolean }) =>
-      setReviewHidden(id, isHidden),
+    mutationFn: ({ id, ...change }: { id: string; isHidden?: boolean; isApproved?: boolean }) =>
+      moderateReview(id, change),
     onSuccess: () => invalidateReviewed(queryClient),
   });
 }

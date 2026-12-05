@@ -10,8 +10,16 @@ import Review, { type ReviewLean } from './review.model.js';
 import type {
   ListAdminReviewsQuery,
   ListItemReviewsQuery,
+  ModerateReviewInput,
   UpsertReviewInput,
 } from './review.validators.js';
+import env from '../../config/env.js';
+import logger from '../../common/utils/logger.js';
+import { sendMail } from '../../common/services/mail.service.js';
+import { getSettings } from '../settings/settings.service.js';
+
+const escapeHtml = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export interface PublicReviewDto {
   _id: Types.ObjectId;
@@ -39,6 +47,7 @@ export interface AdminReviewDto extends PublicReviewDto {
   itemTitle: string;
   customerId: Types.ObjectId;
   isHidden: boolean;
+  isApproved: boolean;
 }
 
 const toPublicReviewDto = (review: ReviewLean): PublicReviewDto => ({
@@ -57,6 +66,7 @@ const toAdminReviewDto = (review: ReviewLean): AdminReviewDto => ({
   itemTitle: review.itemTitle,
   customerId: review.customer,
   isHidden: review.isHidden,
+  isApproved: review.isApproved !== false,
 });
 
 // "Mehak Shafi" → "Mehak S." — enough to feel real without a full name.
@@ -71,6 +81,8 @@ const visibleFor = (ref: ItemRef) => ({
   itemType: ref.itemType,
   item: new Types.ObjectId(ref.itemId),
   isHidden: false,
+  // Reviews written before approval existed have no isApproved: approved.
+  isApproved: { $ne: false },
 });
 
 // Keeps the item's ratingAverage / ratingCount in step with its visible
@@ -147,7 +159,7 @@ const findOwn = (customerId: string, ref: ItemRef) =>
 
 export interface MyReviewStatus {
   canReview: boolean;
-  review: (PublicReviewDto & { isHidden: boolean }) | null;
+  review: (PublicReviewDto & { isHidden: boolean; isApproved: boolean }) | null;
 }
 
 export const getMyReviewStatus = async (
@@ -160,7 +172,9 @@ export const getMyReviewStatus = async (
   ]);
   return {
     canReview: received,
-    review: own ? { ...toPublicReviewDto(own), isHidden: own.isHidden } : null,
+    review: own
+      ? { ...toPublicReviewDto(own), isHidden: own.isHidden, isApproved: own.isApproved !== false }
+      : null,
   };
 };
 
@@ -180,6 +194,8 @@ export const upsertMyReview = async (
     throw new ForbiddenError('You can review items once they have been delivered to you');
   }
 
+  const { reviews: reviewSettings, notificationEmail } = await getSettings();
+  const needsApproval = reviewSettings.requireApproval;
   const review = await Review.findOneAndUpdate(
     { customer: customer._id, itemType: ref.itemType, item: item._id },
     {
@@ -188,6 +204,8 @@ export const upsertMyReview = async (
         body: input.body,
         itemTitle: item.title,
         displayName: displayNameFor(customer.name),
+        // An edit goes back for approval too, when approval is on.
+        isApproved: !needsApproval,
       },
       $setOnInsert: { isHidden: false },
     },
@@ -197,6 +215,14 @@ export const upsertMyReview = async (
     .exec();
 
   await refreshItemRating(ref);
+  if (needsApproval && notificationEmail) {
+    sendMail({
+      to: notificationEmail,
+      subject: `Review waiting for approval: ${item.title}`,
+      text: `${review!.displayName} rated ${item.title} ${review!.rating}/5.\n\n${review!.body}\n\nApprove or hide it in the admin: ${env.frontendUrl}/admin/dashboard?tab=reviews`,
+      html: `<p>${escapeHtml(review!.displayName)} rated ${escapeHtml(item.title)} ${review!.rating}/5.</p><p>${escapeHtml(review!.body)}</p><p><a href="${env.frontendUrl}/admin/dashboard?tab=reviews">Approve or hide it in the admin</a></p>`,
+    }).catch((error: unknown) => logger.error({ err: error }, 'Failed to send review notice'));
+  }
   return toPublicReviewDto(review!);
 };
 
@@ -221,7 +247,13 @@ export interface AdminReviewPage {
 }
 
 export const listAdminReviews = async (query: ListAdminReviewsQuery): Promise<AdminReviewPage> => {
-  const filter = query.status === 'all' ? {} : { isHidden: query.status === 'hidden' };
+  const FILTERS = {
+    all: {},
+    pending: { isApproved: false },
+    visible: { isHidden: false, isApproved: { $ne: false } },
+    hidden: { isHidden: true },
+  } as const;
+  const filter = FILTERS[query.status];
   const [reviews, total] = await Promise.all([
     Review.find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -239,8 +271,16 @@ export const listAdminReviews = async (query: ListAdminReviewsQuery): Promise<Ad
   };
 };
 
-export const setReviewHidden = async (id: string, isHidden: boolean): Promise<AdminReviewDto> => {
-  const review = await Review.findByIdAndUpdate(id, { $set: { isHidden } }, { new: true })
+// Hide/show and approve a review. Either changes whether it counts towards
+// the item's rating.
+export const moderateReview = async (
+  id: string,
+  input: ModerateReviewInput
+): Promise<AdminReviewDto> => {
+  const set: Partial<Pick<ReviewLean, 'isHidden' | 'isApproved'>> = {};
+  if (input.isHidden !== undefined) set.isHidden = input.isHidden;
+  if (input.isApproved !== undefined) set.isApproved = input.isApproved;
+  const review = await Review.findByIdAndUpdate(id, { $set: set }, { new: true })
     .lean<ReviewLean>()
     .exec();
   if (!review) throw new NotFoundError('Review not found');

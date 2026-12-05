@@ -1,5 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Boxes, Check, ChevronDown, Map as MapIcon, MapPin, Store, Truck } from 'lucide-react';
+import {
+  Banknote,
+  Boxes,
+  Check,
+  ChevronDown,
+  Map as MapIcon,
+  MapPin,
+  ShoppingCart,
+  Star,
+  Store,
+  Truck,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getErrorMessage } from '@/app/api/client';
@@ -15,6 +26,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import Toggle from '@/app/components/ui/Toggle';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -52,6 +64,13 @@ type Draft = {
   freeDeliveryThreshold: string;
   processingTime: string;
   defaultLowStockThreshold: string;
+  codEnabled: boolean;
+  codFee: string;
+  codMaxOrderTotal: string;
+  codLocalOnly: boolean;
+  cartRemindersEnabled: boolean;
+  cartReminderDelayHours: string;
+  reviewsRequireApproval: boolean;
 };
 
 type RegionDraft = {
@@ -87,6 +106,13 @@ const toDraft = (settings: StoreSettings): Draft => ({
       : String(settings.delivery.freeDeliveryThreshold),
   processingTime: settings.delivery.processingTime,
   defaultLowStockThreshold: String(settings.inventory.defaultLowStockThreshold),
+  codEnabled: settings.cod.enabled,
+  codFee: String(settings.cod.fee),
+  codMaxOrderTotal: settings.cod.maxOrderTotal === null ? '' : String(settings.cod.maxOrderTotal),
+  codLocalOnly: settings.cod.localOnly,
+  cartRemindersEnabled: settings.cartReminders.enabled,
+  cartReminderDelayHours: String(settings.cartReminders.delayHours),
+  reviewsRequireApproval: settings.reviews.requireApproval,
 });
 
 const isWhole = (value: string, min = 0) => /^\d+$/.test(value.trim()) && Number(value) >= min;
@@ -135,6 +161,9 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const invalid =
     !draft.storeName.trim() ||
     !isWhole(draft.defaultLowStockThreshold) ||
+    !isWhole(draft.codFee) ||
+    (draft.codMaxOrderTotal.trim() !== '' && !isWhole(draft.codMaxOrderTotal)) ||
+    !isWhole(draft.cartReminderDelayHours, 1) ||
     (draft.freeDeliveryThreshold.trim() !== '' && !isWhole(draft.freeDeliveryThreshold)) ||
     (['local', 'domestic'] as const).some((region) =>
       (['light', 'standard', 'heavy', 'itemsIncluded', 'extraItemCharge'] as const).some(
@@ -165,6 +194,17 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         processingTime: draft.processingTime.trim(),
       },
       inventory: { defaultLowStockThreshold: Number(draft.defaultLowStockThreshold) },
+      cod: {
+        enabled: draft.codEnabled,
+        fee: Number(draft.codFee),
+        maxOrderTotal: draft.codMaxOrderTotal.trim() ? Number(draft.codMaxOrderTotal) : null,
+        localOnly: draft.codLocalOnly,
+      },
+      cartReminders: {
+        enabled: draft.cartRemindersEnabled,
+        delayHours: Number(draft.cartReminderDelayHours),
+      },
+      reviews: { requireApproval: draft.reviewsRequireApproval },
     });
   };
 
@@ -376,6 +416,101 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 }
               />
             </div>
+          </FormSection>
+
+          <FormSection
+            icon={Banknote}
+            title={t('admin.settings.cod.title')}
+            description={t('admin.settings.cod.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="cod-enabled"
+                checked={draft.codEnabled}
+                onChange={(value) => update('codEnabled', value)}
+                label={t('admin.settings.cod.enabled')}
+              />
+            </div>
+            <FieldInput
+              id="cod-fee"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.settings.cod.fee')}
+              hint={t('admin.settings.cod.feeHint')}
+              value={draft.codFee}
+              onChange={(value) => update('codFee', value)}
+              error={showErrors && !isWhole(draft.codFee) ? t('validation.wholeNumber') : undefined}
+            />
+            <FieldInput
+              id="cod-max"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.settings.cod.maxOrderTotal')}
+              hint={t('admin.settings.cod.maxOrderTotalHint')}
+              value={draft.codMaxOrderTotal}
+              onChange={(value) => update('codMaxOrderTotal', value)}
+              error={
+                showErrors &&
+                draft.codMaxOrderTotal.trim() !== '' &&
+                !isWhole(draft.codMaxOrderTotal)
+                  ? t('validation.wholeNumber')
+                  : undefined
+              }
+            />
+            <div className="md:col-span-2">
+              <Toggle
+                id="cod-local-only"
+                checked={draft.codLocalOnly}
+                onChange={(value) => update('codLocalOnly', value)}
+                label={t('admin.settings.cod.localOnly')}
+              />
+            </div>
+          </FormSection>
+
+          <FormSection
+            icon={ShoppingCart}
+            title={t('admin.settings.cartReminders.title')}
+            description={t('admin.settings.cartReminders.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="cart-reminders-enabled"
+                checked={draft.cartRemindersEnabled}
+                onChange={(value) => update('cartRemindersEnabled', value)}
+                label={t('admin.settings.cartReminders.enabled')}
+              />
+            </div>
+            <FieldInput
+              id="cart-reminder-delay"
+              type="number"
+              min="1"
+              step="1"
+              label={t('admin.settings.cartReminders.delayHours')}
+              hint={t('admin.settings.cartReminders.delayHoursHint')}
+              value={draft.cartReminderDelayHours}
+              onChange={(value) => update('cartReminderDelayHours', value)}
+              error={
+                showErrors && !isWhole(draft.cartReminderDelayHours, 1)
+                  ? t('validation.wholeNumber')
+                  : undefined
+              }
+            />
+          </FormSection>
+
+          <FormSection
+            single
+            icon={Star}
+            title={t('admin.settings.reviews.title')}
+            description={t('admin.settings.reviews.hint')}
+          >
+            <Toggle
+              id="reviews-require-approval"
+              checked={draft.reviewsRequireApproval}
+              onChange={(value) => update('reviewsRequireApproval', value)}
+              label={t('admin.settings.reviews.requireApproval')}
+            />
           </FormSection>
         </fieldset>
 

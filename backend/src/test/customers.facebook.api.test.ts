@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Customer from '../modules/customers/customer.model.js';
 import type { FacebookProfile } from '../modules/customers/facebook.client.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
@@ -12,7 +13,7 @@ vi.mock('../modules/customers/facebook.client.js', () => ({
   exchangeFacebookCode: async (code: string) => profiles.get(code) ?? null,
 }));
 
-const app = createApp();
+const app = await listenForTests(createApp());
 const REDIRECT = 'http://localhost:5173/account/facebook/callback';
 
 const facebook = (code: string, redirectUri = REDIRECT, intent?: 'signin' | 'signup') =>

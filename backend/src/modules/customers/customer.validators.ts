@@ -74,7 +74,12 @@ export const changePasswordBodySchema = z
     path: ['newPassword'],
   });
 
-export const updateProfileBodySchema = z.object({ name, phone });
+export const updateProfileBodySchema = z.object({
+  name,
+  phone,
+  // Left out = unchanged (older app builds don't send it).
+  cartReminders: z.boolean().optional(),
+});
 
 export const addressBodySchema = z.object({
   label: z.string().trim().max(40, 'Label is too long').optional().default(''),

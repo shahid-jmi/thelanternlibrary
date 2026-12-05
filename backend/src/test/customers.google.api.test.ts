@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Customer from '../modules/customers/customer.model.js';
 import Order from '../modules/orders/order.model.js';
 import Book from '../modules/books/book.model.js';
@@ -14,7 +15,7 @@ vi.mock('../modules/customers/google.verifier.js', () => ({
   verifyGoogleIdToken: async (token: string) => profiles.get(token) ?? null,
 }));
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const google = (credential: string, intent?: 'signin' | 'signup') =>
   request(app).post('/api/v1/customer/google').send({ credential, intent });

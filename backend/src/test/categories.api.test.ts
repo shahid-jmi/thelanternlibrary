@@ -3,13 +3,14 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Category from '../modules/categories/category.model.js';
 import Product from '../modules/products/product.model.js';
 import { PLACEHOLDER_COVER_URL } from '../common/services/cover-image.service.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const SUPER_ADMIN = { email: 'super@test.com', password: 'super-secret-1' };
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };

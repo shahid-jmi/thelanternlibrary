@@ -823,6 +823,16 @@ const openApiDocument = {
           itemType: { type: 'string', enum: [...ITEM_TYPES] },
           itemId: { type: 'string', pattern: '^[a-fA-F\\d]{24}$' },
           quantity: { type: 'integer', minimum: 1, maximum: 20 },
+          lineId: {
+            type: 'string',
+            description: "The browser's id for a personalized line, echoed back in the quote",
+          },
+          personalization: {
+            type: 'string',
+            maxLength: 5000,
+            description:
+              "The customer's message, for products with personalization on. Each message is its own line (always one copy); the product's character limit is checked when pricing.",
+          },
         },
         required: ['itemType', 'itemId', 'quantity'],
       },
@@ -891,7 +901,14 @@ const openApiDocument = {
                 lineTotal: { type: 'integer' },
                 shippingClass: { type: 'string', enum: [...SHIPPING_CLASSES] },
                 available: { type: 'integer', nullable: true },
+                lineId: { type: 'string', nullable: true },
+                personalization: { type: 'object', nullable: true },
                 problem: { type: 'string', nullable: true },
+                problemKind: {
+                  type: 'string',
+                  enum: ['unavailable', 'stock', 'personalization'],
+                  nullable: true,
+                },
               },
             },
           },
@@ -929,6 +946,12 @@ const openApiDocument = {
           coverImageUrl: { type: 'string', nullable: true },
           shippingClass: { type: 'string', enum: [...SHIPPING_CLASSES] },
           stockDeducted: { type: 'boolean' },
+          personalization: {
+            type: 'object',
+            nullable: true,
+            description:
+              'The message written for this line: { label, message } (label null = "Your message")',
+          },
         },
       },
       PublicOrder: {

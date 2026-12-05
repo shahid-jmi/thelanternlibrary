@@ -36,6 +36,7 @@ export default function ProductCard({
     coverImageUrl: product.coverImage?.thumbUrl ?? null,
     isAvailable: product.isAvailable,
     stockStatus: product.stockStatus,
+    needsPersonalization: product.personalization !== null,
   };
 
   return (

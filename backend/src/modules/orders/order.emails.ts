@@ -8,8 +8,15 @@ const rupees = (amount: number): string => `₹${amount.toLocaleString('en-IN')}
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// The message itself is read in the admin, not sent around by email.
+const personalizedNote = (item: AdminOrderDto['items'][number]): string =>
+  item.personalization ? ' (personalized)' : '';
+
 const itemLines = (order: AdminOrderDto): string[] =>
-  order.items.map((item) => `${item.quantity} × ${item.title} — ${rupees(item.lineTotal)}`);
+  order.items.map(
+    (item) =>
+      `${item.quantity} × ${item.title}${personalizedNote(item)} — ${rupees(item.lineTotal)}`
+  );
 
 // Tells the shop a new order came in, so nobody has to keep refreshing the
 // admin panel. Skipped when no notification email is set.

@@ -10,6 +10,7 @@ import type {
   OrderChannel,
   OrderItem,
   OrderLean,
+  OrderPersonalization,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -28,6 +29,7 @@ export interface OrderItemDto {
   coverImageUrl: string | null;
   shippingClass: ShippingClass;
   stockDeducted: boolean;
+  personalization: OrderPersonalization | null;
 }
 
 export interface AdminOrderDto {
@@ -77,7 +79,13 @@ export interface PublicOrderDto {
   _id: Types.ObjectId;
   orderNumber: string;
   items: Array<
-    Pick<OrderItemDto, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
+    Pick<
+      OrderItemDto,
+      'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'
+    > & {
+      // The message itself stays private; this only says the line has one.
+      hasPersonalization: boolean;
+    }
   >;
   subtotal: number;
   discount: number;
@@ -182,6 +190,7 @@ const toItemDto = (item: OrderItem): OrderItemDto => ({
   coverImageUrl: item.coverImageUrl ?? null,
   shippingClass: item.shippingClass ?? DEFAULT_SHIPPING_CLASS,
   stockDeducted: item.stockDeducted ?? false,
+  personalization: item.personalization ?? null,
 });
 
 export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
@@ -241,6 +250,7 @@ export const toPublicOrderDto = (stored: StoredOrder): PublicOrderDto => {
       unitPrice: item.unitPrice,
       quantity: item.quantity,
       lineTotal: item.lineTotal,
+      hasPersonalization: Boolean(item.personalization),
     })),
     subtotal: order.subtotal,
     discount: order.discount ?? 0,
@@ -270,6 +280,7 @@ export interface CustomerOrderDto {
       | 'quantity'
       | 'lineTotal'
       | 'coverImageUrl'
+      | 'personalization'
     >
   >;
   subtotal: number;
@@ -310,6 +321,7 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
       quantity: item.quantity,
       lineTotal: item.lineTotal,
       coverImageUrl: item.coverImageUrl ?? null,
+      personalization: item.personalization ?? null,
     })),
     subtotal: order.subtotal,
     discount: order.discount ?? 0,

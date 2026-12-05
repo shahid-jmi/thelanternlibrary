@@ -128,6 +128,16 @@ export interface PublicBookPage {
   pageSize: number;
 }
 
+/**
+ * A product with personalization on: the customer writes a message for it
+ * (a letter, a name to engrave…). `label` is what the box is called (null =
+ * "Your message"); `maxLength` is the most characters it takes.
+ */
+export interface PersonalizationSpec {
+  label: string | null;
+  maxLength: number;
+}
+
 export interface PublicCategory {
   _id: string;
   name: string;
@@ -183,6 +193,8 @@ export interface PublicProduct {
   /** Average of published reviews (0 with none) and how many there are. */
   ratingAverage: number;
   ratingCount: number;
+  /** Set when the customer writes a message for this product; null otherwise. */
+  personalization: PersonalizationSpec | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -200,6 +212,10 @@ export interface AdminProduct extends Omit<PublicProduct, 'name' | 'description'
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  personalizationEnabled: boolean;
+  personalizationLabel: LocalizedText | null;
+  /** null = the default limit. */
+  personalizationMaxLength: number | null;
 }
 
 export interface ProductPayload {
@@ -214,6 +230,11 @@ export interface ProductPayload {
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  personalizationEnabled: boolean;
+  /** Blank English = the default "Your message". */
+  personalizationLabel: LocalizedText;
+  /** null = the default limit. */
+  personalizationMaxLength: number | null;
 }
 
 export interface ProductFilters {
@@ -305,6 +326,9 @@ export interface OrderLineInput {
   itemType: ItemType;
   itemId: string;
   quantity: number;
+  /** Personalized lines only: the cart's id for the line, and the message. */
+  lineId?: string;
+  personalization?: string;
 }
 
 export interface CreateOrderPayload {
@@ -333,13 +357,23 @@ export interface OrderItem {
   coverImageUrl: string | null;
   shippingClass: ShippingClass;
   stockDeducted: boolean;
+  /** The message written for this line, and what the product called it. */
+  personalization: OrderPersonalization | null;
+}
+
+export interface OrderPersonalization {
+  /** e.g. "Your letter"; null = "Your message". */
+  label: string | null;
+  message: string;
 }
 
 export interface PublicOrder {
   _id: string;
   orderNumber: string;
   items: Array<
-    Pick<OrderItem, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
+    Pick<OrderItem, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'> & {
+      hasPersonalization: boolean;
+    }
   >;
   subtotal: number;
   /** Coupon savings; total = subtotal − discount + delivery. */
@@ -538,6 +572,8 @@ export interface OrderQuoteLine {
   lineTotal: number;
   shippingClass: ShippingClass;
   available: number | null;
+  /** The cart's id for a personalized line; null for ordinary lines. */
+  lineId: string | null;
   problem: string | null;
 }
 
@@ -583,6 +619,7 @@ export interface CustomerAddress {
 export type CustomerAddressInput = Omit<CustomerAddress, '_id'>;
 
 /** A line of the signed-in customer's saved cart, with display details. */
+/** A line of the signed-in customer's saved cart (personalized lines keep their message). */
 export interface SavedCartItem extends OrderLineInput {
   title: string;
   subtitle: string;
@@ -606,6 +643,7 @@ export interface SavedWishlistItem extends WishlistItemRef {
   coverImageUrl: string | null;
   isAvailable: boolean;
   stockStatus: StockStatus;
+  needsPersonalization?: boolean;
   addedAt: string;
 }
 
@@ -646,6 +684,7 @@ export interface CustomerOrder {
       | 'quantity'
       | 'lineTotal'
       | 'coverImageUrl'
+      | 'personalization'
     >
   >;
   subtotal: number;

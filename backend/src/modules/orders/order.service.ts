@@ -8,7 +8,8 @@ import type { Actor } from '../../common/utils/actor.js';
 import { nextSequence } from '../../common/models/counter.js';
 import { financialYearLabel } from '../../common/utils/dates.js';
 import type { ItemType, ShippingClass } from '../../common/constants/catalog.js';
-import { itemKey, loadCatalogItems } from '../catalog/catalog.service.js';
+import { itemKey, loadCatalogItems, type CatalogItem } from '../catalog/catalog.service.js';
+import { messageLength } from '../../common/constants/personalization.js';
 import { getSettings } from '../settings/settings.service.js';
 import * as inventoryService from '../inventory/inventory.service.js';
 import { sendNewOrderAlert, sendOrderShippedEmail } from './order.emails.js';
@@ -42,9 +43,17 @@ import Order from './order.model.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
 
+const UNAVAILABLE_PROBLEM = 'This item is no longer available';
+
+// Why a line can't be ordered as it is: the item is gone or hidden, there
+// isn't enough stock, or its message is missing or too long.
+export type LineProblemKind = 'unavailable' | 'stock' | 'personalization';
+
 export interface PricedLine {
   itemType: ItemType;
   itemId: string;
+  // The browser's id for a personalized line; null for ordinary lines.
+  lineId: string | null;
   title: string;
   subtitle: string;
   coverImageUrl: string | null;
@@ -54,8 +63,11 @@ export interface PricedLine {
   shippingClass: ShippingClass;
   // What's left to order, or null when stock isn't tracked.
   available: number | null;
+  // The customer's message, and what the product calls it.
+  personalization: { label: string | null; message: string } | null;
   // Why this line can't be ordered as-is, if it can't.
   problem: string | null;
+  problemKind: LineProblemKind | null;
 }
 
 export interface QuoteCoupon {
@@ -83,29 +95,61 @@ export interface OrderQuote {
 }
 
 // The same item added twice becomes one line with the quantities summed.
+// Personalized lines never merge: each message is its own line, one copy.
 const mergeLines = (lines: OrderLineInput[]): OrderLineInput[] => {
   const merged = new Map<string, OrderLineInput>();
-  for (const line of lines) {
+  lines.forEach((line, index) => {
+    if (line.personalization) {
+      merged.set(`personalized:${index}`, { ...line, quantity: 1 });
+      return;
+    }
     const key = itemKey(line);
     const existing = merged.get(key);
     merged.set(key, existing ? { ...existing, quantity: existing.quantity + line.quantity } : line);
-  }
+  });
   return [...merged.values()];
+};
+
+const personalizationProblem = (line: OrderLineInput, item: CatalogItem): string | null => {
+  if (!item.personalization) return null;
+  if (!line.personalization) return `Add your message for ${item.title} before ordering`;
+  const length = messageLength(line.personalization);
+  if (length > item.personalization.maxLength) {
+    return `Your message for ${item.title} is ${length} characters — the limit is ${item.personalization.maxLength}`;
+  }
+  return null;
 };
 
 // Prices every line from the database — prices sent by the browser are never
 // trusted — and checks each item can still be ordered in that quantity.
 const priceLines = async (input: OrderLineInput[]): Promise<PricedLine[]> => {
-  const lines = mergeLines(input);
-  const catalog = await loadCatalogItems(lines);
+  const catalog = await loadCatalogItems(input);
+  // A message sent for an item that no longer takes one is dropped, so that
+  // line folds back into an ordinary one.
+  const lines = mergeLines(
+    input.map((line) => {
+      if (!line.personalization || catalog.get(itemKey(line))?.personalization) return line;
+      const { personalization: _message, lineId: _lineId, ...plain } = line;
+      return plain;
+    })
+  );
+
+  // Several messages can be for the same product, so stock is checked
+  // against everything ordered of it, not line by line.
+  const totals = new Map<string, number>();
+  for (const line of lines) {
+    totals.set(itemKey(line), (totals.get(itemKey(line)) ?? 0) + line.quantity);
+  }
 
   return lines.map((line) => {
     const item = catalog.get(itemKey(line));
+    const lineId = line.personalization ? (line.lineId ?? null) : null;
 
     if (!item || !item.isAvailable) {
       return {
         itemType: line.itemType,
         itemId: line.itemId,
+        lineId,
         title: item?.title ?? 'Unavailable item',
         subtitle: item?.subtitle ?? '',
         coverImageUrl: item?.coverImageUrl ?? null,
@@ -114,20 +158,30 @@ const priceLines = async (input: OrderLineInput[]): Promise<PricedLine[]> => {
         lineTotal: 0,
         shippingClass: item?.shippingClass ?? 'standard',
         available: 0,
-        problem: 'This item is no longer available',
+        personalization: null,
+        problem: UNAVAILABLE_PROBLEM,
+        problemKind: 'unavailable',
       };
     }
 
+    const total = totals.get(itemKey(line)) ?? line.quantity;
     let problem: string | null = null;
+    let problemKind: LineProblemKind | null = null;
     if (item.stock !== null && item.stock <= 0) {
       problem = `${item.title} is out of stock`;
-    } else if (item.stock !== null && line.quantity > item.stock) {
+      problemKind = 'stock';
+    } else if (item.stock !== null && total > item.stock) {
       problem = `Only ${item.stock} left of ${item.title}`;
+      problemKind = 'stock';
+    } else {
+      problem = personalizationProblem(line, item);
+      if (problem) problemKind = 'personalization';
     }
 
     return {
       itemType: line.itemType,
       itemId: line.itemId,
+      lineId,
       title: item.title,
       subtitle: item.subtitle,
       coverImageUrl: item.coverImageUrl,
@@ -136,7 +190,12 @@ const priceLines = async (input: OrderLineInput[]): Promise<PricedLine[]> => {
       lineTotal: item.price * line.quantity,
       shippingClass: item.shippingClass,
       available: item.stock,
+      personalization:
+        line.personalization && item.personalization
+          ? { label: item.personalization.label, message: line.personalization }
+          : null,
       problem,
+      problemKind,
     };
   });
 };
@@ -242,9 +301,7 @@ export const createOrder = async (
   if (problems.length > 0) {
     // Out-of-stock is a clash with current stock (409); a missing item is a
     // bad request (400).
-    const outOfStock = quote.lines.some(
-      (line) => line.problem && line.problem !== 'This item is no longer available'
-    );
+    const outOfStock = quote.lines.some((line) => line.problemKind === 'stock');
     if (outOfStock)
       throw new ConflictError('Some items are not available in that quantity', problems);
     throw new ValidationError('Validation failed', problems);
@@ -277,6 +334,7 @@ export const createOrder = async (
     coverImageUrl: line.coverImageUrl,
     shippingClass: line.shippingClass,
     stockDeducted: false,
+    personalization: line.personalization,
   }));
 
   const releaseOnFailure = async (error: unknown): Promise<never> => {

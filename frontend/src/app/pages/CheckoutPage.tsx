@@ -92,6 +92,11 @@ export default function CheckoutPage() {
                           {item.subtitle}
                         </span>
                       )}
+                      {item.hasPersonalization && (
+                        <span className="block text-xs italic opacity-60">
+                          {t('personalization.included')}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 tabular-nums">{formatPrice(item.lineTotal)}</span>
                   </li>

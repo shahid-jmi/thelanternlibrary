@@ -7,13 +7,14 @@ import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
-import { MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
+import { MAX_LINE_QUANTITY, cartLineKey, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
   CartLineThumb,
   CheckoutButton,
   EmptyCartLinks,
+  PersonalizationSnippet,
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -57,17 +58,14 @@ export default function CartPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
         <ul className="divide-y divide-border rounded-sm border border-border bg-card">
           {cart.lines.map((line) => {
-            const priced = quoteLine(line.itemType, line.itemId);
+            const priced = quoteLine(line);
             const maxQuantity = Math.min(MAX_LINE_QUANTITY, priced?.available ?? MAX_LINE_QUANTITY);
             const unitPrice = priced?.unitPrice ?? line.price;
             const title = priced?.title ?? line.title;
             const href = `/${line.itemType}/${line.itemId}`;
 
             return (
-              <li
-                key={`${line.itemType}-${line.itemId}`}
-                className="flex gap-3 p-3 sm:gap-4 sm:p-4"
-              >
+              <li key={cartLineKey(line)} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
                 <Link to={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <CartLineThumb
                     line={line}
@@ -86,6 +84,7 @@ export default function CartPage() {
                         <p className="truncate text-sm italic opacity-70">{line.subtitle}</p>
                       )}
                       <p className="mt-0.5 text-sm opacity-75">{formatPrice(unitPrice)}</p>
+                      <PersonalizationSnippet line={line} className="mt-1.5 text-sm" />
                     </div>
                     <button
                       type="button"

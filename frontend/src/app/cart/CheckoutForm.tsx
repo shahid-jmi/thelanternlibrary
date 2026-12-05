@@ -39,7 +39,7 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
     '',
     ...order.items.map(
       (item) =>
-        `${item.quantity} × ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''} — ${formatPrice(item.lineTotal)}`
+        `${item.quantity} × ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''}${item.hasPersonalization ? ' (personalized)' : ''} — ${formatPrice(item.lineTotal)}`
     ),
     '',
     `Subtotal: ${formatPrice(order.subtotal)}`,

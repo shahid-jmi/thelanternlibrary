@@ -6,6 +6,10 @@ import {
   type ItemType,
   type ShippingClass,
 } from '../../common/constants/catalog.js';
+import {
+  personalizationSpecOf,
+  type PersonalizationSpec,
+} from '../../common/constants/personalization.js';
 import type { StockFields } from '../../common/utils/stock.js';
 import { imagesOf } from '../../common/services/item-images.service.js';
 
@@ -29,6 +33,8 @@ export interface CatalogItem {
   lowStockThreshold: number | null;
   // Already resolved: the item's own class, else its category's, else the default.
   shippingClass: ShippingClass;
+  // Set when the customer writes a message for this item.
+  personalization: PersonalizationSpec | null;
 }
 
 export const fromBook = (book: BookLean): CatalogItem => ({
@@ -43,6 +49,7 @@ export const fromBook = (book: BookLean): CatalogItem => ({
   stock: book.stock ?? null,
   lowStockThreshold: book.lowStockThreshold ?? null,
   shippingClass: book.shippingClass ?? DEFAULT_SHIPPING_CLASS,
+  personalization: null,
 });
 
 export const fromProduct = (product: ProductLean): CatalogItem => ({
@@ -56,6 +63,7 @@ export const fromProduct = (product: ProductLean): CatalogItem => ({
   stock: product.stock ?? null,
   lowStockThreshold: product.lowStockThreshold ?? null,
   shippingClass: product.shippingClass ?? product.category?.shippingClass ?? DEFAULT_SHIPPING_CLASS,
+  personalization: personalizationSpecOf(product),
 });
 
 // Stock lives on the Book/Product documents themselves; both share the same

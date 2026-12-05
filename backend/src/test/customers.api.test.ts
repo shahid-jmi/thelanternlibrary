@@ -344,6 +344,22 @@ describe('saved cart', () => {
     expect(saved.body.items[0].quantity).toBe(5);
   });
 
+  it('keeps each personalized line apart, with its message', async () => {
+    const { body } = await register();
+    const id = book._id.toString();
+    const saved = await saveCart(body.token, [
+      { itemType: 'book', itemId: id, quantity: 1, lineId: 'a', personalization: 'Eid Mubarak' },
+      { itemType: 'book', itemId: id, quantity: 3, lineId: 'b', personalization: 'Get well soon' },
+    ]);
+    expect(saved.status).toBe(200);
+    expect(saved.body.items).toHaveLength(2);
+    expect(saved.body.items[1]).toMatchObject({
+      lineId: 'b',
+      quantity: 1,
+      personalization: 'Get well soon',
+    });
+  });
+
   it('leaves out an item deleted after it was saved', async () => {
     const { body } = await register();
     await saveCart(body.token, [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }]);
@@ -415,6 +431,7 @@ describe('wishlist', () => {
         coverImageUrl: 'https://covers.test.example.com/x.webp',
         isAvailable: true,
         stockStatus: expect.any(String),
+        needsPersonalization: false,
         addedAt: expect.any(String),
       },
     ]);

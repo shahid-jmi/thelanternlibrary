@@ -15,6 +15,9 @@ export interface CartItemDto {
   subtitle: string;
   price: number;
   coverImageUrl: string | null;
+  // Personalized lines only.
+  lineId?: string;
+  personalization?: string;
 }
 
 export interface CartDto {
@@ -38,6 +41,9 @@ const toCartDto = async (lines: CustomerCartLine[]): Promise<CartDto> => {
       subtitle: item.subtitle,
       price: item.price,
       coverImageUrl: item.coverImageUrl,
+      ...(line.personalization
+        ? { lineId: line.lineId ?? `saved-${index}`, personalization: line.personalization }
+        : {}),
     });
   });
   return { items };
@@ -59,7 +65,9 @@ export const replaceCart = async (customerId: string, input: CartInput): Promise
     .map((line) => ({
       itemType: line.itemType,
       item: new Types.ObjectId(line.itemId),
-      quantity: line.quantity,
+      quantity: line.personalization ? 1 : line.quantity,
+      lineId: line.personalization ? (line.lineId ?? null) : null,
+      personalization: line.personalization ?? null,
     }));
 
   const updated = await Customer.findByIdAndUpdate(

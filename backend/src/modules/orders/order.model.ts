@@ -8,6 +8,13 @@ import {
 import type { StoreDetails } from '../settings/settings.model.js';
 import { INDIAN_STATES } from './order.constants.js';
 
+// The message the customer wrote for a personalized line, and what the
+// product called it ("Your letter", "Name to engrave"; null = "Your message").
+export interface OrderPersonalization {
+  label: string | null;
+  message: string;
+}
+
 // Delivery progress. Payment is tracked separately (paymentStatus), so a
 // placed order can be unpaid (waiting on WhatsApp) or paid.
 export const ORDER_STATUSES = [
@@ -53,6 +60,8 @@ export interface OrderItem {
   // Whether this line's copies were taken out of stock (only tracked items
   // are), so a cancellation puts back exactly what was taken.
   stockDeducted: boolean;
+  // Only on personalized lines; null or absent otherwise.
+  personalization?: OrderPersonalization | null;
 }
 
 export interface StatusEvent {
@@ -131,6 +140,14 @@ export interface OrderLean extends OrderAttrs {
   updatedAt: Date;
 }
 
+const orderPersonalizationSchema = new Schema<OrderPersonalization>(
+  {
+    label: { type: String, default: null },
+    message: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const orderItemSchema = new Schema<OrderItem>(
   {
     itemType: { type: String, enum: ITEM_TYPES, required: true },
@@ -143,6 +160,7 @@ const orderItemSchema = new Schema<OrderItem>(
     coverImageUrl: { type: String, default: null },
     shippingClass: { type: String, enum: SHIPPING_CLASSES, required: true },
     stockDeducted: { type: Boolean, default: false },
+    personalization: { type: orderPersonalizationSchema, default: null },
   },
   { _id: false }
 );

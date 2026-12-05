@@ -4,6 +4,7 @@ import { objectId } from '../../common/validation/objectId.js';
 import { INDIAN_STATES, PINCODE_PATTERN } from '../orders/order.constants.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
+import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
 const email = z
   .string({ message: 'A valid email is required' })
@@ -121,14 +122,19 @@ export const cartBodySchema = z.object({
           .int('Quantity must be a whole number')
           .min(1, 'Quantity must be at least 1')
           .max(MAX_LINE_QUANTITY, `You can order at most ${MAX_LINE_QUANTITY} of one item`),
+        lineId: lineIdInput.optional(),
+        personalization: personalizationInput.optional(),
       }),
       { message: 'items must be a list' }
     )
     .max(MAX_ORDER_LINES, `A cart can have at most ${MAX_ORDER_LINES} different items`)
     .transform((lines) => {
       const byKey = new Map<string, (typeof lines)[number]>();
-      for (const line of lines) {
-        const key = `${line.itemType}:${line.itemId}`;
+      for (const [index, line] of lines.entries()) {
+        // Each message is its own line, so personalized lines are never folded.
+        const key = line.personalization
+          ? `personalized:${line.lineId ?? index}`
+          : `${line.itemType}:${line.itemId}`;
         const existing = byKey.get(key);
         if (!existing || line.quantity > existing.quantity) byKey.set(key, line);
       }

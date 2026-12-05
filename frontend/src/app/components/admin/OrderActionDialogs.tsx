@@ -58,8 +58,8 @@ function OrderSummary({ order, deliveryCharge }: { order: AdminOrder; deliveryCh
   const { t } = useTranslation();
   return (
     <div className="space-y-1 rounded-sm border border-border bg-input-background px-3 py-2 text-sm">
-      {order.items.map((item) => (
-        <div key={`${item.itemType}-${item.itemId}`} className="flex justify-between gap-3">
+      {order.items.map((item, index) => (
+        <div key={index} className="flex justify-between gap-3">
           <span className="opacity-80">
             {item.quantity} × {item.title}
           </span>

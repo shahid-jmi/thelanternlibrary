@@ -3,6 +3,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Category from '../modules/categories/category.model.js';
@@ -13,7 +14,7 @@ import Counter from '../common/models/counter.js';
 import StoreSettings from '../modules/settings/settings.model.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const SUPER_ADMIN = { email: 'super@test.com', password: 'super-secret-1' };
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };

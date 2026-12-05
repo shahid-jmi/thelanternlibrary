@@ -14,6 +14,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import OrderPersonalization from '@/app/components/OrderPersonalization';
+import OrderSelfService from './OrderSelfService';
 
 const PROGRESS: OrderStatus[] = ['placed', 'packed', 'shipped', 'delivered'];
 
@@ -49,7 +50,8 @@ export default function AccountOrderPage() {
   const order = orderQuery.data;
   const reachedAt = (status: OrderStatus) =>
     order.timeline.filter((entry) => entry.status === status).at(-1)?.at;
-  const stoppedEarly = order.status === 'cancelled' || order.status === 'returned';
+  const stoppedEarly =
+    order.status === 'cancelled' || order.status === 'returned' || order.status === 'expired';
   const currentIndex = PROGRESS.indexOf(order.status);
 
   const getReceipt = async () => {
@@ -148,9 +150,15 @@ export default function AccountOrderPage() {
             })}
           </ol>
         )}
-        {order.paymentStatus === 'unpaid' && order.status !== 'cancelled' && (
-          <p className="mt-5 text-sm opacity-80">{t('account.awaitingPayment')}</p>
-        )}
+        {order.paymentStatus === 'unpaid' &&
+          order.status !== 'cancelled' &&
+          order.status !== 'expired' && (
+            <p className="mt-5 text-sm opacity-80">
+              {order.paymentPlan === 'cod'
+                ? t('account.payOnDelivery')
+                : t('account.awaitingPayment')}
+            </p>
+          )}
         {order.shipment.courier && (
           <div className="mt-5 border-t border-border pt-4 text-sm">
             <p>
@@ -213,6 +221,7 @@ export default function AccountOrderPage() {
         </ul>
 
         <div className="space-y-4">
+          <OrderSelfService order={order} />
           <div className="rounded-sm border border-border bg-card p-5 text-sm">
             <div className="flex justify-between">
               <span className="opacity-75">{t('cart.subtotal')}</span>
@@ -234,6 +243,12 @@ export default function AccountOrderPage() {
                 {order.deliveryCharge === 0 ? t('cart.free') : formatPrice(order.deliveryCharge)}
               </span>
             </div>
+            {order.codFee > 0 && (
+              <div className="mt-2 flex justify-between">
+                <span className="opacity-75">{t('cart.codFee')}</span>
+                <span>{formatPrice(order.codFee)}</span>
+              </div>
+            )}
             <div className="mt-3 flex justify-between border-t border-border pt-3 text-base">
               <span>{t('cart.total')}</span>
               <span className="text-ember">{formatPrice(order.total)}</span>

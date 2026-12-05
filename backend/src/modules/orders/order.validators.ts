@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { objectId } from '../../common/validation/objectId.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
-import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from './order.model.js';
+import {
+  ORDER_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_PLANS,
+  PAYMENT_STATUSES,
+  RETURN_REASONS,
+} from './order.model.js';
 import { INDIAN_STATES, PINCODE_PATTERN } from './order.constants.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -11,6 +17,13 @@ export const MAX_LINE_QUANTITY = 20;
 
 export const orderIdParamsSchema = z.object({
   id: objectId('Invalid order id'),
+});
+
+// The private link token a guest uses to view their order (base64url, 32 chars).
+export const orderTokenQuerySchema = z.object({
+  token: z
+    .string({ message: 'token is required' })
+    .regex(/^[A-Za-z0-9_-]{20,100}$/, 'Invalid order link'),
 });
 
 const orderLineSchema = z.object({
@@ -49,6 +62,10 @@ const optionalText = (max: number, label: string) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
+const paymentPlanInput = z
+  .enum(PAYMENT_PLANS, { message: 'Choose how you will pay' })
+  .default('prepaid');
+
 export const createOrderBodySchema = z.preprocess(
   withLegacyBook,
   z.object({
@@ -75,6 +92,7 @@ export const createOrderBodySchema = z.preprocess(
     pincode: z.string().trim().regex(PINCODE_PATTERN, 'Pincode must be a 6-digit number'),
     note: optionalText(500, 'Note'),
     couponCode: couponCodeInput,
+    paymentPlan: paymentPlanInput,
   })
 );
 
@@ -83,6 +101,7 @@ export const quoteOrderBodySchema = z.object({
   // Without a state the quote has no delivery charge yet.
   state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }).optional(),
   couponCode: couponCodeInput,
+  paymentPlan: paymentPlanInput,
 });
 
 export const ORDER_VIEWS = [
@@ -94,6 +113,9 @@ export const ORDER_VIEWS = [
   'cancelled',
   'attention',
   'unpaid',
+  // Online orders still waiting for payment, and those that never got it.
+  'awaiting_payment',
+  'expired',
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
 
@@ -171,6 +193,32 @@ export const resolveAttentionBodySchema = z.object({
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderBodySchema>;
+export type OrderTokenQuery = z.infer<typeof orderTokenQuerySchema>;
+const optionalNote = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep it under ${max} characters`)
+    .optional()
+    .transform((value) => value || null);
+
+export const cancelMyOrderBodySchema = z.object({
+  reason: optionalNote(300),
+});
+
+export const requestReturnBodySchema = z.object({
+  reason: z.enum(RETURN_REASONS, { message: 'Choose a reason' }),
+  details: z.string().trim().max(1000, 'Keep it under 1000 characters').default(''),
+});
+
+export const resolveReturnBodySchema = z.object({
+  decision: z.enum(['approved', 'declined'], { message: 'Approve or decline the request' }),
+  note: optionalNote(500),
+});
+
+export type CancelMyOrderInput = z.infer<typeof cancelMyOrderBodySchema>;
+export type RequestReturnInput = z.infer<typeof requestReturnBodySchema>;
+export type ResolveReturnInput = z.infer<typeof resolveReturnBodySchema>;
 export type QuoteOrderInput = z.infer<typeof quoteOrderBodySchema>;
 export type OrderLineInput = z.infer<typeof orderLineSchema>;
 export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuerySchema>;

@@ -63,7 +63,8 @@ export function usePageMeta(meta: PageMeta): void {
     setMeta('property', 'og:type', type);
     setMeta('property', 'og:url', url);
     setMeta('property', 'og:image', image || `${origin}${DEFAULT_IMAGE_PATH}`);
-    setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    // Item photos and the default card are both wide enough for the large card.
+    setMeta('name', 'twitter:card', 'summary_large_image');
 
     const canonical = document.createElement('link');
     canonical.rel = 'canonical';

@@ -62,6 +62,12 @@ export interface CustomerAttrs {
   cart: CustomerCartLine[];
   // Saved-for-later items, newest first.
   wishlist: CustomerWishlistEntry[];
+  // When the cart's contents last changed, and when the one "you left
+  // something in your cart" email for that cart went out.
+  cartUpdatedAt: Date | null;
+  cartReminderSentAt: Date | null;
+  // The customer switched cart reminder emails off.
+  cartRemindersOptOut: boolean;
 }
 
 export interface CustomerLean extends CustomerAttrs {
@@ -124,6 +130,9 @@ const customerSchema = new Schema<CustomerAttrs>(
     addresses: { type: [addressSchema], default: [] },
     cart: { type: [cartLineSchema], default: [] },
     wishlist: { type: [wishlistEntrySchema], default: [] },
+    cartUpdatedAt: { type: Date, default: null },
+    cartReminderSentAt: { type: Date, default: null },
+    cartRemindersOptOut: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false }
 );
@@ -131,6 +140,7 @@ const customerSchema = new Schema<CustomerAttrs>(
 customerSchema.index({ emailVerificationTokenHash: 1 });
 customerSchema.index({ passwordResetTokenHash: 1 });
 customerSchema.index({ createdAt: -1 });
+customerSchema.index({ cartReminderSentAt: 1, cartUpdatedAt: 1 });
 customerSchema.index(
   { googleId: 1 },
   { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } }

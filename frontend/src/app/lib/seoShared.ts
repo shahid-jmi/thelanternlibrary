@@ -8,8 +8,11 @@ export const SITE_NAME = 'The Lantern Library';
 export const DEFAULT_DESCRIPTION =
   'Books and keepsakes from Kashmir — handpicked Urdu and English books, postcards, stamps, handwritten letters and small things from the valley, delivered across India.';
 
-/** Shared when a page has no picture of its own (served from /public). */
-export const DEFAULT_IMAGE_PATH = '/og-image.png';
+/** Shared when a page has no picture of its own (1200×630, served from /public). */
+export const DEFAULT_IMAGE_PATH = '/share-card.jpg';
+
+/** The square logo, for search engines' "logo" field (served from /public). */
+export const LOGO_IMAGE_PATH = '/og-image.png';
 
 /** "The Alchemist — The Lantern Library", or just the site name. */
 export function pageTitle(title?: string | null): string {
@@ -95,7 +98,8 @@ export function storeJsonLd(origin: string, sameAs: string[]): Record<string, un
     '@type': 'BookStore',
     name: SITE_NAME,
     url: `${origin}/`,
-    logo: `${origin}${DEFAULT_IMAGE_PATH}`,
+    logo: `${origin}${LOGO_IMAGE_PATH}`,
+    image: `${origin}${DEFAULT_IMAGE_PATH}`,
     description: DEFAULT_DESCRIPTION,
     address: {
       '@type': 'PostalAddress',

@@ -60,6 +60,8 @@ export interface CustomerDto {
   facebookLinked: boolean;
   phone: string;
   emailVerified: boolean;
+  // Whether "you left something in your cart" emails are on.
+  cartReminders: boolean;
   addresses: CustomerAddressDto[];
   createdAt: Date;
 }
@@ -92,6 +94,7 @@ export const toCustomerDto = (customer: CustomerLean | CustomerDocument): Custom
   googleLinked: Boolean(customer.googleId),
   facebookLinked: Boolean(customer.facebookId),
   emailVerified: Boolean(customer.emailVerifiedAt),
+  cartReminders: !customer.cartRemindersOptOut,
   addresses: (customer.addresses ?? []).map((address) => toAddressDto(address as CustomerAddress)),
   createdAt: (customer as CustomerLean).createdAt,
 });
@@ -276,6 +279,7 @@ export const updateProfile = async (
   const customer = await loadCustomer(customerId);
   customer.name = input.name;
   customer.phone = input.phone;
+  if (input.cartReminders !== undefined) customer.cartRemindersOptOut = !input.cartReminders;
   await customer.save();
   return toCustomerDto(customer);
 };

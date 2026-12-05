@@ -1,5 +1,5 @@
-import type { FilterQuery, SortOrder, UpdateQuery } from 'mongoose';
-import Order, { type OrderAttrs, type OrderLean } from './order.model.js';
+import type { FilterQuery, SortOrder, Types, UpdateQuery } from 'mongoose';
+import Order, { type OrderAttrs, type OrderLean, type OrderStatus } from './order.model.js';
 import type { OrderView } from './order.validators.js';
 import { escapeRegex } from '../../common/utils/regex.js';
 
@@ -27,6 +27,10 @@ export interface AdminOrderListFilters {
   pageSize: number;
 }
 
+// Online orders that were never paid. Kept out of every other view (and the
+// dashboard) so packing only ever sees real, paid-for orders.
+export const UNPAID_HOLD_STATUSES: OrderStatus[] = ['awaiting_payment', 'expired'];
+
 // Old single-book orders store their status as pending/paid/cancelled; the
 // view filters match those too until the migration has run.
 export const viewQuery = (view: OrderView): FilterQuery<OrderAttrs> => {
@@ -41,6 +45,10 @@ export const viewQuery = (view: OrderView): FilterQuery<OrderAttrs> => {
       return { status: 'returned' };
     case 'cancelled':
       return { status: 'cancelled' };
+    case 'awaiting_payment':
+      return { status: 'awaiting_payment' };
+    case 'expired':
+      return { status: 'expired' };
     case 'attention':
       return { needsAttention: true };
     case 'unpaid':
@@ -49,15 +57,18 @@ export const viewQuery = (view: OrderView): FilterQuery<OrderAttrs> => {
         status: { $in: ['placed', 'packed', 'pending'] },
       };
     default:
-      return {};
+      return { status: { $nin: UNPAID_HOLD_STATUSES } };
   }
 };
 
-export const createOrder = async (payload: CreateOrderPayload): Promise<OrderLean> => {
+export const createOrder = async (
+  payload: CreateOrderPayload & { _id?: Types.ObjectId },
+  status: Extract<OrderStatus, 'placed' | 'awaiting_payment'> = 'placed'
+): Promise<OrderLean> => {
   const created = await Order.create({
     ...payload,
-    status: 'placed',
-    statusHistory: [{ status: 'placed', at: new Date(), byEmail: null, note: null }],
+    status,
+    statusHistory: [{ status, at: new Date(), byEmail: null, note: null }],
   });
   return created.toObject() as unknown as OrderLean;
 };
@@ -141,4 +152,15 @@ export const sumPaidTotals = async (since: Date): Promise<number> => {
 };
 
 export const countCreatedSince = async (since: Date): Promise<number> =>
-  Order.countDocuments({ createdAt: { $gte: since } }).exec();
+  Order.countDocuments({
+    createdAt: { $gte: since },
+    status: { $nin: UNPAID_HOLD_STATUSES },
+  }).exec();
+
+// Unpaid online orders whose payment window has closed, oldest first.
+export const findExpiredHolds = async (now: Date, limit: number): Promise<OrderLean[]> =>
+  Order.find({ status: 'awaiting_payment', expiresAt: { $lte: now } })
+    .sort({ expiresAt: 1 })
+    .limit(limit)
+    .lean<OrderLean[]>()
+    .exec();

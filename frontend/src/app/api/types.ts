@@ -105,6 +105,8 @@ export interface BookPayload {
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  /** Web address ("the-alchemist"); blank keeps the current one or makes one from the title. */
+  slug: string;
 }
 
 export interface BookFilters {
@@ -235,6 +237,8 @@ export interface ProductPayload {
   personalizationLabel: LocalizedText;
   /** null = the default limit. */
   personalizationMaxLength: number | null;
+  /** Web address ("the-alchemist"); blank keeps the current one or makes one from the title. */
+  slug: string;
 }
 
 export interface ProductFilters {
@@ -244,6 +248,17 @@ export interface ProductFilters {
   available?: string;
   featured?: string;
   search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of the public product list. */
+export interface PublicProductPage {
+  products: PublicProduct[];
+  /** Matching products across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export const ITEM_TYPES = ['book', 'product'] as const;
@@ -256,6 +271,9 @@ export type ShippingClass = (typeof SHIPPING_CLASSES)[number];
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'untracked';
 
 export const ORDER_STATUSES = [
+  // Online orders: stock is held while the customer pays; "expired" if they never did.
+  'awaiting_payment',
+  'expired',
   'placed',
   'packed',
   'shipped',
@@ -279,6 +297,8 @@ export const ORDER_VIEWS = [
   'delivered',
   'returned',
   'cancelled',
+  'awaiting_payment',
+  'expired',
   'all',
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
@@ -344,6 +364,7 @@ export interface CreateOrderPayload {
   pincode: string;
   note?: string;
   couponCode?: string;
+  paymentPlan?: PaymentPlan;
 }
 
 export interface OrderItem {
@@ -380,6 +401,9 @@ export interface PublicOrder {
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
@@ -403,7 +427,7 @@ export interface InternalNote {
 export interface AdminOrder {
   _id: string;
   orderNumber: string;
-  channel: 'whatsapp';
+  channel: 'whatsapp' | 'online';
   items: OrderItem[];
   itemCount: number;
   subtotal: number;
@@ -411,6 +435,9 @@ export interface AdminOrder {
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
   total: number;
   deliveryRegion: 'local' | 'domestic';
   deliveryEstimate: string;
@@ -430,6 +457,14 @@ export interface AdminOrder {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: string | null;
+  gateway: {
+    provider: 'razorpay';
+    orderId: string | null;
+    paymentId: string | null;
+    amount: number;
+  } | null;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   stockPending: boolean;
   shipment: {
     courier: string | null;
@@ -441,6 +476,7 @@ export interface AdminOrder {
   internalNotes: InternalNote[];
   needsAttention: boolean;
   attentionReason: string | null;
+  returnRequest: (ReturnRequest & { resolvedByEmail: string | null }) | null;
   receiptNumber: string | null;
   receiptGeneratedAt: string | null;
   isLegacy: boolean;
@@ -546,6 +582,8 @@ export type StockReason =
   | 'tracking_started'
   | 'tracking_stopped'
   | 'order_paid'
+  | 'order_placed'
+  | 'order_expired'
   | 'order_cancelled'
   | 'payment_reverted';
 
@@ -590,8 +628,34 @@ export interface OrderQuote {
   deliveryRegion: 'local' | 'domestic' | null;
   deliveryEstimate: string | null;
   freeDeliveryRemaining: number | null;
+  /** Whether cash on delivery can be picked; reason is null when COD is off (hide it). */
+  cod: { available: boolean; fee: number; reason: string | null };
+  paymentPlan: PaymentPlan;
+  /** Included in total when COD is picked and allowed. */
+  codFee: number;
   total: number | null;
   canOrder: boolean;
+}
+
+export type PaymentPlan = 'prepaid' | 'cod';
+
+export const RETURN_REASONS = [
+  'damaged',
+  'wrong_item',
+  'not_as_described',
+  'changed_mind',
+  'other',
+] as const;
+export type ReturnReason = (typeof RETURN_REASONS)[number];
+
+export interface ReturnRequest {
+  reason: ReturnReason;
+  details: string;
+  requestedAt: string;
+  status: 'requested' | 'approved' | 'declined';
+  resolvedAt: string | null;
+  /** Shown to the customer with the decision. */
+  resolutionNote: string | null;
 }
 
 export interface PublicSettings {
@@ -661,6 +725,8 @@ export interface Customer {
   hasPassword: boolean;
   googleLinked: boolean;
   facebookLinked: boolean;
+  /** "You left something in your cart" emails on. */
+  cartReminders: boolean;
   addresses: CustomerAddress[];
   createdAt: string;
 }
@@ -692,6 +758,9 @@ export interface CustomerOrder {
   discount: number;
   couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -704,8 +773,14 @@ export interface CustomerOrder {
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: string }>;
   paymentStatus: PaymentStatus;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   shipment: AdminOrder['shipment'];
   receiptAvailable: boolean;
+  returnRequest: ReturnRequest | null;
+  /** What the customer can do with the order right now. */
+  canCancel: boolean;
+  canRequestReturn: boolean;
   createdAt: string;
 }
 
@@ -741,6 +816,14 @@ export interface StoreSettings {
     processingTime: string;
   };
   inventory: { defaultLowStockThreshold: number };
+  cod: {
+    enabled: boolean;
+    fee: number;
+    maxOrderTotal: number | null;
+    localOnly: boolean;
+  };
+  cartReminders: { enabled: boolean; delayHours: number };
+  reviews: { requireApproval: boolean };
 }
 
 export interface DeliveryRegionSettings {
@@ -928,7 +1011,7 @@ export interface ItemReviewPage {
 
 export interface MyReviewStatus {
   canReview: boolean;
-  review: (PublicReview & { isHidden: boolean }) | null;
+  review: (PublicReview & { isHidden: boolean; isApproved: boolean }) | null;
 }
 
 export interface ReviewPayload {
@@ -944,6 +1027,8 @@ export interface AdminReview extends PublicReview {
   itemTitle: string;
   customerId: string;
   isHidden: boolean;
+  /** False while waiting for approval (when the store requires it). */
+  isApproved: boolean;
 }
 
 export interface AdminReviewPage {
@@ -953,4 +1038,4 @@ export interface AdminReviewPage {
   pageSize: number;
 }
 
-export type AdminReviewStatus = 'all' | 'visible' | 'hidden';
+export type AdminReviewStatus = 'all' | 'pending' | 'visible' | 'hidden';

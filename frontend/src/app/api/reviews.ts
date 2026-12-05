@@ -45,8 +45,11 @@ export async function getAdminReviews(
   return data;
 }
 
-export async function setReviewHidden(id: string, isHidden: boolean): Promise<AdminReview> {
-  const { data } = await api.patch<AdminReview>(`/admin/reviews/${id}`, { isHidden });
+export async function moderateReview(
+  id: string,
+  change: { isHidden?: boolean; isApproved?: boolean }
+): Promise<AdminReview> {
+  const { data } = await api.patch<AdminReview>(`/admin/reviews/${id}`, change);
   return data;
 }
 

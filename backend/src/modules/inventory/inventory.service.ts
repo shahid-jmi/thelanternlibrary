@@ -320,7 +320,8 @@ export type DeductResult =
 export const deductForOrder = async (
   order: { _id: Types.ObjectId; orderNumber: string },
   lines: OrderStockLine[],
-  actor: Actor | null
+  actor: Actor | null,
+  reason: 'order_paid' | 'order_placed' = 'order_paid'
 ): Promise<DeductResult> => {
   const deducted: boolean[] = [];
   const taken: Array<{ line: OrderStockLine; stockAfter: number }> = [];
@@ -361,7 +362,7 @@ export const deductForOrder = async (
       item: { itemType: line.itemType, _id: line.item, title: line.title },
       delta: -line.quantity,
       stockAfter,
-      reason: 'order_paid',
+      reason,
       order,
       actor,
     });
@@ -374,7 +375,7 @@ export const deductForOrder = async (
 export const restoreForOrder = async (
   order: { _id: Types.ObjectId; orderNumber: string },
   lines: Array<OrderStockLine & { stockDeducted: boolean }>,
-  reason: 'order_cancelled' | 'payment_reverted',
+  reason: 'order_cancelled' | 'payment_reverted' | 'order_expired',
   actor: Actor | null
 ): Promise<void> => {
   for (const line of lines) {

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, MessageSquareText, Trash2 } from 'lucide-react';
+import { Check, Eye, EyeOff, MessageSquareText, Trash2 } from 'lucide-react';
 import type { AdminReview, AdminReviewStatus } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useAdminReviews, useDeleteReview, useSetReviewHidden } from '@/app/queries/reviews';
+import { useAdminReviews, useDeleteReview, useModerateReview } from '@/app/queries/reviews';
 import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import Stars from '@/app/components/Stars';
@@ -13,7 +13,7 @@ import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { cn } from '@/app/lib/cn';
 
-const STATUSES: AdminReviewStatus[] = ['all', 'visible', 'hidden'];
+const STATUSES: AdminReviewStatus[] = ['all', 'pending', 'visible', 'hidden'];
 
 /**
  * Reviews customers left on books and products. They publish straight away
@@ -27,7 +27,7 @@ export default function ReviewsPanel() {
   const [actionError, setActionError] = useState('');
   const { confirm, dialog } = useConfirm();
   const reviewsQuery = useAdminReviews(status, page);
-  const setHidden = useSetReviewHidden();
+  const moderate = useModerateReview();
   const deleteReview = useDeleteReview();
   const confirmedDelete = useConfirmedDelete(deleteReview, confirm, setActionError);
 
@@ -42,9 +42,18 @@ export default function ReviewsPanel() {
     year: 'numeric',
   });
 
+  const approve = async (review: AdminReview) => {
+    try {
+      await moderate.mutateAsync({ id: review._id, isApproved: true });
+      setActionError('');
+    } catch (requestError) {
+      setActionError(getErrorMessage(requestError));
+    }
+  };
+
   const toggle = async (review: AdminReview) => {
     try {
-      await setHidden.mutateAsync({ id: review._id, isHidden: !review.isHidden });
+      await moderate.mutateAsync({ id: review._id, isHidden: !review.isHidden });
       setActionError('');
     } catch (requestError) {
       setActionError(getErrorMessage(requestError));
@@ -105,6 +114,11 @@ export default function ReviewsPanel() {
               >
                 {review.itemTitle}
               </Link>
+              {!review.isApproved && (
+                <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-ember-foreground">
+                  {t('admin.reviews.pending')}
+                </span>
+              )}
               {review.isHidden && (
                 <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]">
                   {t('admin.reviews.hidden')}
@@ -118,10 +132,16 @@ export default function ReviewsPanel() {
               <p className="mt-2 whitespace-pre-line text-sm leading-6 opacity-85">{review.body}</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
+              {!review.isApproved && (
+                <Button size="sm" disabled={moderate.isPending} onClick={() => approve(review)}>
+                  <Check className="h-4 w-4" />
+                  {t('admin.reviews.approve')}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
-                disabled={setHidden.isPending}
+                disabled={moderate.isPending}
                 onClick={() => toggle(review)}
               >
                 {review.isHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}

@@ -6,6 +6,12 @@ import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
+import {
+  cancelMyOrderBodySchema,
+  requestReturnBodySchema,
+  type CancelMyOrderInput,
+  type RequestReturnInput,
+} from '../orders/order.validators.js';
 import * as cartService from './customer.cart.js';
 import * as wishlistService from './customer.wishlist.js';
 import {
@@ -258,6 +264,32 @@ export const createCustomerRouter = (): Router => {
     validate({ params: customerOrderParamsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await orderService.getCustomerOrder(customerId(req), req.params.id as string));
+    })
+  );
+  signedIn.post(
+    '/orders/:id/cancel',
+    validate({ params: customerOrderParamsSchema, body: cancelMyOrderBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(
+        await orderService.cancelMyOrder(
+          customerId(req),
+          req.params.id as string,
+          req.body as CancelMyOrderInput
+        )
+      );
+    })
+  );
+  signedIn.post(
+    '/orders/:id/return',
+    validate({ params: customerOrderParamsSchema, body: requestReturnBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(
+        await orderService.requestReturn(
+          customerId(req),
+          req.params.id as string,
+          req.body as RequestReturnInput
+        )
+      );
     })
   );
   signedIn.get(

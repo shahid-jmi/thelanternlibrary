@@ -16,6 +16,7 @@ import { useAdminCategories } from '@/app/queries/categories';
 import {
   toCompareAtPrice,
   validateCompareAtPrice,
+  validateItemSlug,
   validatePrice,
   validateRequired,
 } from '@/app/lib/validation';
@@ -87,6 +88,7 @@ export default function AdminProductFormPage() {
           category: product?.category._id ?? fallbackCategoryId,
           price: product ? String(product.price) : '',
           compareAtPrice: product?.compareAtPrice != null ? String(product.compareAtPrice) : '',
+          slug: product?.slug ?? '',
           isAvailable: product?.isAvailable ?? true,
           isFeatured: product?.isFeatured ?? false,
           stock: toStockFormValues(product),
@@ -118,6 +120,7 @@ interface ProductFormInitial {
   category: string;
   price: string;
   compareAtPrice: string;
+  slug: string;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: StockFormValues;
@@ -151,6 +154,8 @@ function ProductForm({
   const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
   const [showCompareAtError, setShowCompareAtError] = useState(false);
   const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
+  const [slug, setSlug] = useState(initial.slug);
+  const slugError = validateItemSlug(slug);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
@@ -183,6 +188,7 @@ function ProductForm({
       descEn.validateNow(),
       price.validateNow(),
       compareAtError,
+      slugError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
       personalizationEnabled ? personalizationMaxLength.validateNow() : undefined,
@@ -202,6 +208,8 @@ function ProductForm({
           category,
           price: Number(price.value),
           compareAtPrice: toCompareAtPrice(compareAtPrice),
+          // Only an edited address is sent; otherwise it follows the title.
+          slug: slug.trim().toLowerCase() === initial.slug ? '' : slug.trim().toLowerCase(),
           isAvailable,
           isFeatured,
           ...toStockPayload(stock),
@@ -283,6 +291,19 @@ function ProductForm({
           onChange={setCompareAtPrice}
           onBlur={() => setShowCompareAtError(true)}
           error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
+        />
+        <FieldInput
+          id="product-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.itemSlugHint', {
+            path: `/product/${slug.trim().toLowerCase() || '…'}`,
+          })}
+          dir="ltr"
+          autoCapitalize="none"
+          value={slug}
+          onChange={setSlug}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && slugError ? t(slugError) : undefined}
         />
       </FormSection>
       <FormSection

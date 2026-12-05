@@ -7,9 +7,12 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../modules/books/book.constants.js';
 import {
+  ORDER_CHANNELS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
+  PAYMENT_PLANS,
   PAYMENT_STATUSES,
+  RETURN_REASONS,
 } from '../modules/orders/order.model.js';
 import { ORDER_VIEWS } from '../modules/orders/order.validators.js';
 import {
@@ -744,6 +747,11 @@ const openApiDocument = {
             description:
               'Original price (whole rupees) while on sale, higher than price. Blank = not on sale.',
           },
+          slug: {
+            type: 'string',
+            description:
+              'Web address ("the-alchemist"). Blank = keep the current one (it follows the title when the title changes). Must be free (409 otherwise); old addresses keep working.',
+          },
           isAvailable: { type: 'string', enum: ['true', 'false'] },
           isFeatured: { type: 'string', enum: ['true', 'false'] },
           ...stockFormProps,
@@ -775,6 +783,11 @@ const openApiDocument = {
             type: 'string',
             description:
               'Original price (whole rupees) while on sale, higher than price. Blank = not on sale.',
+          },
+          slug: {
+            type: 'string',
+            description:
+              'Web address ("the-alchemist"). Blank = keep the current one (it follows the title when the title changes). Must be free (409 otherwise); old addresses keep working.',
           },
           genre: { type: 'string', enum: [...BOOK_GENRES] },
           language: { type: 'string', enum: [...BOOK_LANGUAGES] },
@@ -930,6 +943,21 @@ const openApiDocument = {
           deliveryEstimate: { type: 'string', nullable: true },
           freeDeliveryRemaining: { type: 'integer', nullable: true },
           total: { type: 'integer', nullable: true },
+          cod: {
+            type: 'object',
+            description: 'Whether cash on delivery can be picked for this cart',
+            properties: {
+              available: { type: 'boolean' },
+              fee: { type: 'integer' },
+              reason: {
+                type: 'string',
+                nullable: true,
+                description: 'Why not; null when COD is switched off (hide the option)',
+              },
+            },
+          },
+          paymentPlan: { type: 'string', enum: [...PAYMENT_PLANS] },
+          codFee: { type: 'integer', description: 'Included in total when COD is picked' },
           canOrder: { type: 'boolean' },
         },
       },
@@ -956,7 +984,8 @@ const openApiDocument = {
       },
       PublicOrder: {
         type: 'object',
-        description: 'Returned after placing an order — used to build the WhatsApp message.',
+        description:
+          'Returned after placing an order. `accessToken` is the private link token for viewing the order as a guest; it is only ever returned here.',
         properties: {
           _id: { type: 'string' },
           orderNumber: { type: 'string', example: 'LL-1001' },
@@ -969,6 +998,13 @@ const openApiDocument = {
           deliveryEstimate: { type: 'string' },
           status: { type: 'string', enum: [...ORDER_STATUSES] },
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
+          accessToken: { type: 'string' },
+          expiresAt: {
+            type: 'string',
+            format: 'date-time',
+            nullable: true,
+            description: 'Online orders: when held stock is released if still unpaid',
+          },
           createdAt: { type: 'string', format: 'date-time' },
         },
       },
@@ -977,7 +1013,7 @@ const openApiDocument = {
         properties: {
           _id: { type: 'string' },
           orderNumber: { type: 'string' },
-          channel: { type: 'string', enum: ['whatsapp'] },
+          channel: { type: 'string', enum: [...ORDER_CHANNELS] },
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderItem' } },
           itemCount: { type: 'integer' },
           subtotal: { type: 'integer', minimum: 0 },
@@ -1014,6 +1050,19 @@ const openApiDocument = {
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
           paymentMethod: { type: 'string', enum: [...PAYMENT_METHODS], nullable: true },
           paidAt: { type: 'string', format: 'date-time', nullable: true },
+          gateway: {
+            type: 'object',
+            nullable: true,
+            description: 'Payment gateway details (online orders only)',
+            properties: {
+              provider: { type: 'string', enum: ['razorpay'] },
+              orderId: { type: 'string', nullable: true },
+              paymentId: { type: 'string', nullable: true },
+              amount: { type: 'integer', description: 'In paise' },
+              attempts: { type: 'array', items: { type: 'object' } },
+            },
+          },
+          expiresAt: { type: 'string', format: 'date-time', nullable: true },
           stockPending: { type: 'boolean' },
           shipment: {
             type: 'object',
@@ -1259,6 +1308,7 @@ const openApiDocument = {
             },
           },
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
+          expiresAt: { type: 'string', format: 'date-time', nullable: true },
           receiptAvailable: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time' },
         },
@@ -1422,6 +1472,18 @@ const openApiDocument = {
             description: 'Case-insensitive name search (English and Urdu names)',
           },
           {
+            name: 'page',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, default: 1 },
+          },
+          {
+            name: 'pageSize',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, maximum: 60, default: 24 },
+          },
+          {
             name: 'sort',
             in: 'query',
             required: false,
@@ -1430,10 +1492,22 @@ const openApiDocument = {
         ],
         responses: {
           200: {
-            description: 'Matching products',
+            description: 'One page of matching products',
             content: {
               'application/json': {
-                schema: { type: 'array', items: { $ref: '#/components/schemas/PublicProduct' } },
+                schema: {
+                  type: 'object',
+                  required: ['products', 'total', 'page', 'pageSize'],
+                  properties: {
+                    products: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/PublicProduct' },
+                    },
+                    total: { type: 'integer', description: 'Matching products across all pages' },
+                    page: { type: 'integer' },
+                    pageSize: { type: 'integer' },
+                  },
+                },
               },
             },
           },
@@ -1648,14 +1722,31 @@ const openApiDocument = {
     '/orders': {
       post: {
         tags: ['Orders'],
-        summary: 'Place an order (completed over WhatsApp)',
-        description: 'Rate limited to 10 orders per 15 minutes per connection.',
+        summary: 'Place an order',
+        description:
+          'WhatsApp orders are placed straight away. Online orders start as "awaiting_payment", hold their stock, and expire if unpaid within the payment window. Rate limited to 10 orders per 15 minutes per connection.',
         requestBody: jsonBody('OrderPayload'),
         responses: {
           201: jsonResponse('Order placed', 'PublicOrder'),
           400: errorResponse('Validation failed, or an item no longer exists / is hidden'),
           409: errorResponse('An item is out of stock or not available in that quantity'),
           429: errorResponse('Too many orders'),
+        },
+      },
+    },
+    '/orders/{id}': {
+      get: {
+        tags: ['Orders'],
+        summary: "A guest's view of their order, via the private link token",
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'token', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          200: jsonResponse('Order', 'CustomerOrder'),
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Not found (or wrong token)'),
+          429: errorResponse('Too many requests'),
         },
       },
     },
@@ -2802,6 +2893,35 @@ const openApiDocument = {
         'Validation failed'
       ),
     },
+    '/admin/orders/{id}/return': {
+      post: {
+        tags: ['Admin Orders'],
+        summary: "Approve or decline a customer's return request",
+        description:
+          'An approved return is then handled as usual: mark the order returned once the parcel is back, then mark the payment refunded. The customer is emailed the decision.',
+        security: bearer,
+        parameters: [orderIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['decision'],
+                properties: {
+                  decision: { type: 'string', enum: ['approved', 'declined'] },
+                  note: { type: 'string', maxLength: 500, description: 'Shown to the customer' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse('The order', 'AdminOrder'),
+          400: errorResponse('No open return request'),
+        },
+      },
+    },
     '/admin/orders/{id}/receipt': {
       get: {
         tags: ['Admin Orders'],
@@ -3222,6 +3342,59 @@ const openApiDocument = {
         },
       },
     },
+    '/customer/orders/{id}/cancel': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Cancel your own order while it is awaiting payment or placed (not yet packed)',
+        description:
+          'Stock and any coupon use are given back. A paid order is flagged for the shop to refund.',
+        security: bearer,
+        parameters: [orderIdParam],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { reason: { type: 'string', maxLength: 300 } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'The order (CustomerOrder)' },
+          400: errorResponse('Already being prepared'),
+          404: errorResponse('Order not found'),
+        },
+      },
+    },
+    '/customer/orders/{id}/return': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Ask to return a delivered order (once, within 7 days of delivery)',
+        security: bearer,
+        parameters: [orderIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['reason'],
+                properties: {
+                  reason: { type: 'string', enum: [...RETURN_REASONS] },
+                  details: { type: 'string', maxLength: 1000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'The order (CustomerOrder), with returnRequest' },
+          400: errorResponse('Not delivered, outside the window, or already requested'),
+          404: errorResponse('Order not found'),
+        },
+      },
+    },
     '/customer/orders/{id}/receipt': {
       get: {
         tags: ['Customer Account'],
@@ -3433,7 +3606,11 @@ const openApiDocument = {
             name: 'status',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['all', 'visible', 'hidden'], default: 'all' },
+            schema: {
+              type: 'string',
+              enum: ['all', 'pending', 'visible', 'hidden'],
+              default: 'all',
+            },
           },
           { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1 } },
           {
@@ -3449,7 +3626,7 @@ const openApiDocument = {
     '/admin/reviews/{id}': {
       patch: {
         tags: ['Admin Reviews'],
-        summary: 'Hide or show a review (hidden reviews leave the item rating)',
+        summary: 'Approve, hide or show a review (only approved, visible reviews count)',
         security: bearer,
         requestBody: {
           required: true,
@@ -3457,8 +3634,13 @@ const openApiDocument = {
             'application/json': {
               schema: {
                 type: 'object',
-                required: ['isHidden'],
-                properties: { isHidden: { type: 'boolean' } },
+                properties: {
+                  isHidden: { type: 'boolean' },
+                  isApproved: {
+                    type: 'boolean',
+                    description: 'Approve a review held because approval is switched on',
+                  },
+                },
               },
             },
           },

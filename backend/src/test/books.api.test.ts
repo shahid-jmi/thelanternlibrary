@@ -3,11 +3,12 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book from '../modules/books/book.model.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 
@@ -147,7 +148,7 @@ describe('GET /api/v1/books', () => {
 
   it('pages newest first without repeating or skipping books', async () => {
     const base = Date.parse('2026-01-01T00:00:00Z');
-    await Book.insertMany(
+    const books = await Book.insertMany(
       Array.from({ length: 5 }, (_, index) => ({
         title: { en: `Book ${index + 1}` },
         description: { en: 'A book.' },
@@ -155,10 +156,16 @@ describe('GET /api/v1/books', () => {
         price: 100,
         genre: 'fiction',
         language: 'english',
-        // Books 2 and 3 share a timestamp, to exercise the tie-break.
-        createdAt: new Date(base + (index === 2 ? 1 : index) * 60_000),
       }))
     );
+    // Dates written straight to the collection, so Mongoose's own timestamps
+    // can't reorder them. Books 2 and 3 share one, to exercise the tie-break.
+    for (const [index, created] of books.entries()) {
+      await Book.collection.updateOne(
+        { _id: created._id },
+        { $set: { createdAt: new Date(base + (index === 2 ? 1 : index) * 60_000) } }
+      );
+    }
 
     const first = await request(app).get('/api/v1/books').query({ pageSize: 2 });
     const second = await request(app).get('/api/v1/books').query({ pageSize: 2, page: 2 });

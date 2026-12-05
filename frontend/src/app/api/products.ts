@@ -5,6 +5,7 @@ import type {
   ProductFilters,
   ProductPayload,
   PublicProduct,
+  PublicProductPage,
 } from '@/app/api/types';
 
 function compactParams(params: ProductFilters) {
@@ -13,9 +14,11 @@ function compactParams(params: ProductFilters) {
   );
 }
 
-export async function getProducts(filters: ProductFilters): Promise<PublicProduct[]> {
-  const { data } = await api.get<PublicProduct[]>('/products', { params: compactParams(filters) });
-  if (!Array.isArray(data)) {
+export async function getProducts(filters: ProductFilters): Promise<PublicProductPage> {
+  const { data } = await api.get<PublicProductPage>('/products', {
+    params: compactParams(filters),
+  });
+  if (!data || !Array.isArray(data.products)) {
     throw new Error(
       'The products API did not return a product list. Check VITE_API_URL or start the backend server.'
     );
@@ -56,6 +59,7 @@ function buildProductFormData(payload: ProductPayload, images: ImageUpload): For
   formData.append('description', JSON.stringify(payload.description));
   formData.append('category', payload.category);
   formData.append('price', String(payload.price));
+  formData.append('slug', payload.slug);
   // Blank clears the sale price.
   formData.append(
     'compareAtPrice',

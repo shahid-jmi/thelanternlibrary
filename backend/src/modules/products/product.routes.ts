@@ -53,14 +53,14 @@ export const createAdminProductRouter = (): Router => {
   router.post(
     '/',
     uploadItemImages,
-    parseJsonFormFields(['name', 'description', 'imageOrder']),
+    parseJsonFormFields(['name', 'description', 'imageOrder', 'personalizationLabel']),
     validate({ body: upsertProductBodySchema }),
     asyncHandler(createProduct)
   );
   router.put(
     '/:id',
     uploadItemImages,
-    parseJsonFormFields(['name', 'description', 'imageOrder']),
+    parseJsonFormFields(['name', 'description', 'imageOrder', 'personalizationLabel']),
     validate({ params: productIdParamsSchema, body: upsertProductBodySchema }),
     asyncHandler(updateProduct)
   );

@@ -10,7 +10,7 @@ import {
   ShoppingBag,
   Truck,
 } from 'lucide-react';
-import type { OrderQuote, PublicOrder } from '@/app/api/types';
+import type { OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
@@ -31,12 +31,21 @@ export default function CheckoutPage() {
   const cart = useCart();
   const [state, setState] = useState('');
   const [couponCode, setCouponCode] = useState('');
+  const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
   usePageMeta({ title: t('checkout.title'), noindex: true });
-  const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string } | null>(null);
+  // whatsappUrl is null for cash-on-delivery orders: nothing to arrange.
+  const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string | null } | null>(
+    null
+  );
   const { quoteQuery, quote } = useCartQuote({
     state: state || undefined,
     couponCode: couponCode || undefined,
+    paymentPlan,
   });
+  // COD can stop applying (another state, a bigger cart): fall back to paying first.
+  useEffect(() => {
+    if (paymentPlan === 'cod' && quote && !quote.cod.available) setPaymentPlan('prepaid');
+  }, [paymentPlan, quote]);
   const couponField = (className: string) => (
     <CouponField
       appliedCode={couponCode}
@@ -75,7 +84,9 @@ export default function CheckoutPage() {
             <h1 className="mt-2 text-2xl tracking-[0.04em] sm:text-3xl">
               {t('checkout.placedTitle', { number: order.orderNumber })}
             </h1>
-            <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">{t('order.success')}</p>
+            <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">
+              {whatsappUrl ? t('order.success') : t('order.successCod')}
+            </p>
 
             {/* Receipt */}
             <div className="mt-7 border-y border-dashed border-border py-4 text-start text-sm">
@@ -92,6 +103,11 @@ export default function CheckoutPage() {
                           {item.subtitle}
                         </span>
                       )}
+                      {item.hasPersonalization && (
+                        <span className="block text-xs italic opacity-60">
+                          {t('personalization.included')}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 tabular-nums">{formatPrice(item.lineTotal)}</span>
                   </li>
@@ -102,6 +118,16 @@ export default function CheckoutPage() {
                   <span className="opacity-70">{t('cart.subtotal')}</span>
                   <span className="tabular-nums">{formatPrice(order.subtotal)}</span>
                 </div>
+                {order.discount > 0 && (
+                  <div className="flex justify-between text-ember">
+                    <span>
+                      {order.couponCode
+                        ? t('cart.discountWithCode', { code: order.couponCode })
+                        : t('cart.discount')}
+                    </span>
+                    <span className="tabular-nums">−{formatPrice(order.discount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="opacity-70">{t('cart.delivery')}</span>
                   <span className="tabular-nums">
@@ -110,6 +136,12 @@ export default function CheckoutPage() {
                       : formatPrice(order.deliveryCharge)}
                   </span>
                 </div>
+                {order.codFee > 0 && (
+                  <div className="flex justify-between">
+                    <span className="opacity-70">{t('cart.codFee')}</span>
+                    <span className="tabular-nums">{formatPrice(order.codFee)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between pt-1 text-base text-ember">
                   <span>{t('cart.total')}</span>
                   <span className="tabular-nums">{formatPrice(order.total)}</span>
@@ -124,16 +156,18 @@ export default function CheckoutPage() {
             )}
 
             <div className="mt-7 flex flex-col gap-3">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-              >
-                <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                {t('checkout.openWhatsapp')}
-                <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
-              </a>
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+                >
+                  <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                  {t('checkout.openWhatsapp')}
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
+                </a>
+              )}
               {isSignedIn && (
                 <Link
                   to={`/account/orders/${order._id}`}
@@ -202,6 +236,8 @@ export default function CheckoutPage() {
           quote={quote}
           whatsappNumber={WHATSAPP_NUMBER}
           onStateChange={setState}
+          paymentPlan={paymentPlan}
+          onPaymentPlanChange={setPaymentPlan}
           onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">

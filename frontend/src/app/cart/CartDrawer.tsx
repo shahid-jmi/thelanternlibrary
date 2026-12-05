@@ -5,13 +5,14 @@ import { ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
-import { MAX_LINE_QUANTITY, useCart, useCartDrawer } from '@/app/cart/CartContext';
+import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import { usePublicSettings } from '@/app/queries/orders';
 import {
   CartLineThumb,
   CheckoutButton,
   EmptyCartLinks,
+  PersonalizationSnippet,
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
 
@@ -111,8 +112,8 @@ export default function CartDrawer() {
           <>
             <ul className="flex-1 divide-y divide-border/70 overflow-y-auto overscroll-contain px-5">
               {cart.lines.map((line) => {
-                const key = `${line.itemType}:${line.itemId}`;
-                const priced = quoteLine(line.itemType, line.itemId);
+                const key = cartLineKey(line);
+                const priced = quoteLine(line);
                 const maxQuantity = Math.min(
                   MAX_LINE_QUANTITY,
                   priced?.available ?? MAX_LINE_QUANTITY
@@ -140,6 +141,7 @@ export default function CartDrawer() {
                           {line.subtitle && (
                             <p className="truncate text-xs italic opacity-65">{line.subtitle}</p>
                           )}
+                          <PersonalizationSnippet line={line} className="mt-1" />
                         </div>
                         <button
                           type="button"

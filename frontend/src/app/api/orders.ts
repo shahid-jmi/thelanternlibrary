@@ -12,6 +12,7 @@ import type {
   PaymentUpdate,
   PublicOrder,
   PublicSettings,
+  PaymentPlan,
 } from '@/app/api/types';
 
 function compactParams(params: OrderFilters) {
@@ -70,6 +71,14 @@ export async function resolveAttention(
   return data;
 }
 
+export async function resolveReturn(
+  id: string,
+  body: { decision: 'approved' | 'declined'; note?: string }
+): Promise<AdminOrder> {
+  const { data } = await api.post<AdminOrder>(`/admin/orders/${id}/return`, body);
+  return data;
+}
+
 export async function downloadReceipt(id: string): Promise<Blob> {
   const { data } = await api.get<Blob>(`/admin/orders/${id}/receipt`, { responseType: 'blob' });
   return data;
@@ -83,12 +92,14 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
 export async function quoteOrder(
   items: OrderLineInput[],
   state?: string,
-  couponCode?: string
+  couponCode?: string,
+  paymentPlan: PaymentPlan = 'prepaid'
 ): Promise<OrderQuote> {
   const { data } = await api.post<OrderQuote>('/orders/quote', {
     items,
     state: state || undefined,
     couponCode: couponCode || undefined,
+    paymentPlan,
   });
   return data;
 }

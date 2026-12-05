@@ -12,6 +12,10 @@ export const STOCK_REASONS = [
   'tracking_stopped',
   // Automatic, from orders.
   'order_paid',
+  // Online order: stock held when the order was placed, and released when
+  // its payment window ran out.
+  'order_placed',
+  'order_expired',
   'order_cancelled',
   'payment_reverted',
 ] as const;

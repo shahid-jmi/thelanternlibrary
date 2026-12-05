@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Check, ShoppingBag } from 'lucide-react';
+import { Link } from 'react-router';
+import { Check, PenLine, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
 import { useCart, useCartDrawer, type CartLine } from '@/app/cart/CartContext';
@@ -8,6 +9,8 @@ import { toast } from '@/app/lib/toast';
 export interface CartableItem extends Omit<CartLine, 'quantity'> {
   isAvailable: boolean;
   stockStatus: StockStatus;
+  /** The customer writes a message for it on the product page before buying. */
+  needsPersonalization?: boolean;
 }
 
 export const canBuy = (item: { isAvailable: boolean; stockStatus: StockStatus }) =>
@@ -69,6 +72,23 @@ export default function AddToCartButton({
     );
   }
 
+  // The message is written on the product page, so cards send the customer there.
+  if (item.needsPersonalization) {
+    return (
+      <Link
+        to={`/${item.itemType}/${item.itemId}#personalize`}
+        className={cn(
+          'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
+          sizing,
+          className
+        )}
+      >
+        <PenLine className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
+        {t('personalization.personalize')}
+      </Link>
+    );
+  }
+
   if (inCart) {
     return (
       <button
@@ -86,7 +106,12 @@ export default function AddToCartButton({
     );
   }
 
-  const { isAvailable: _isAvailable, stockStatus: _stockStatus, ...line } = item;
+  const {
+    isAvailable: _isAvailable,
+    stockStatus: _stockStatus,
+    needsPersonalization: _needs,
+    ...line
+  } = item;
   return (
     <button
       type="button"

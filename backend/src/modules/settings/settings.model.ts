@@ -31,6 +31,22 @@ export interface StoreDetails {
   email: string | null;
 }
 
+export interface CodSettings {
+  enabled: boolean;
+  // Added to the order total when the customer picks cash on delivery.
+  fee: number;
+  // Largest order total COD is offered for. null = any.
+  maxOrderTotal: number | null;
+  // Only offer COD in the local states (where the shop's courier is trusted).
+  localOnly: boolean;
+}
+
+export interface CartReminderSettings {
+  enabled: boolean;
+  // How long a signed-in cart sits untouched before the one reminder email.
+  delayHours: number;
+}
+
 export interface StoreSettingsAttrs {
   key: 'store';
   store: StoreDetails;
@@ -38,6 +54,10 @@ export interface StoreSettingsAttrs {
   notificationEmail: string | null;
   delivery: DeliverySettings;
   inventory: { defaultLowStockThreshold: number };
+  cod: CodSettings;
+  cartReminders: CartReminderSettings;
+  // Hold new and edited reviews until an admin approves them.
+  reviews: { requireApproval: boolean };
 }
 
 export interface StoreSettingsLean extends StoreSettingsAttrs {
@@ -72,6 +92,9 @@ export const DEFAULT_SETTINGS: StoreSettingsAttrs = {
     processingTime: 'Ships within 1–2 business days',
   },
   inventory: { defaultLowStockThreshold: 2 },
+  cod: { enabled: false, fee: 40, maxOrderTotal: 3000, localOnly: true },
+  cartReminders: { enabled: false, delayHours: 24 },
+  reviews: { requireApproval: false },
 };
 
 const classRatesSchema = new Schema<ClassRates>(
@@ -113,6 +136,19 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
     },
     inventory: {
       defaultLowStockThreshold: { type: Number, required: true, min: 0 },
+    },
+    cod: {
+      enabled: { type: Boolean, default: false },
+      fee: { type: Number, default: 40, min: 0 },
+      maxOrderTotal: { type: Number, default: 3000, min: 0 },
+      localOnly: { type: Boolean, default: true },
+    },
+    cartReminders: {
+      enabled: { type: Boolean, default: false },
+      delayHours: { type: Number, default: 24, min: 1 },
+    },
+    reviews: {
+      requireApproval: { type: Boolean, default: false },
     },
   },
   { timestamps: true, versionKey: false }

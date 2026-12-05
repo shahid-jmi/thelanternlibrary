@@ -8,6 +8,7 @@ import { useAdminBooks, useSaveBook } from '@/app/queries/books';
 import {
   toCompareAtPrice,
   validateCompareAtPrice,
+  validateItemSlug,
   validatePrice,
   validateRequired,
 } from '@/app/lib/validation';
@@ -63,6 +64,7 @@ export default function AdminBookFormPage() {
   const descUr = book?.description.ur ?? '';
   const price = book ? String(book.price) : '';
   const compareAtPrice = book?.compareAtPrice != null ? String(book.compareAtPrice) : '';
+  const slug = book?.slug ?? '';
   const genre = book?.genre ?? 'fiction';
   const language = book?.language ?? 'english';
   const isAvailable = book?.isAvailable ?? true;
@@ -87,6 +89,7 @@ export default function AdminBookFormPage() {
           descUr,
           price,
           compareAtPrice,
+          slug,
           genre,
           language,
           isAvailable,
@@ -112,6 +115,7 @@ interface BookFormInitial {
   descUr: string;
   price: string;
   compareAtPrice: string;
+  slug: string;
   genre: BookGenre;
   language: BookLanguage;
   isAvailable: boolean;
@@ -135,6 +139,7 @@ function BookForm({
       author: string;
       price: number;
       compareAtPrice: number | null;
+      slug: string;
       genre: BookGenre;
       language: BookLanguage;
       isAvailable: boolean;
@@ -153,6 +158,8 @@ function BookForm({
   const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
   const [showCompareAtError, setShowCompareAtError] = useState(false);
   const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
+  const [slug, setSlug] = useState(initial.slug);
+  const slugError = validateItemSlug(slug);
   const [genre, setGenre] = useState<BookGenre>(initial.genre);
   const [language, setLanguage] = useState<BookLanguage>(initial.language);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
@@ -175,6 +182,7 @@ function BookForm({
       descEn.validateNow(),
       price.validateNow(),
       compareAtError,
+      slugError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
     ];
@@ -193,6 +201,8 @@ function BookForm({
           author: author.value,
           price: Number(price.value),
           compareAtPrice: toCompareAtPrice(compareAtPrice),
+          // Only an edited address is sent; otherwise it follows the title.
+          slug: slug.trim().toLowerCase() === initial.slug ? '' : slug.trim().toLowerCase(),
           genre,
           language,
           isAvailable,
@@ -261,6 +271,17 @@ function BookForm({
           onChange={setCompareAtPrice}
           onBlur={() => setShowCompareAtError(true)}
           error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
+        />
+        <FieldInput
+          id="book-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.itemSlugHint', { path: `/book/${slug.trim().toLowerCase() || '…'}` })}
+          dir="ltr"
+          autoCapitalize="none"
+          value={slug}
+          onChange={setSlug}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && slugError ? t(slugError) : undefined}
         />
         <FieldSelect
           id="book-genre"

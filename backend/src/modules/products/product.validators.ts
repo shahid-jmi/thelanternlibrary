@@ -5,7 +5,13 @@ import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
 import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
-import { CATALOG_SORTS } from '../../common/constants/catalog.js';
+import { slugField } from '../../common/validation/idOrSlug.js';
+import { productPersonalizationFields } from '../../common/validation/personalization.js';
+import {
+  CATALOG_DEFAULT_PAGE_SIZE,
+  CATALOG_MAX_PAGE_SIZE,
+  CATALOG_SORTS,
+} from '../../common/constants/catalog.js';
 import { localizedText } from '../../common/validation/localizedText.js';
 import { TRANSLATION_LANGUAGES } from '../../common/constants/languages.js';
 import { CATEGORY_SLUG_MAX_LENGTH } from '../categories/category.constants.js';
@@ -31,6 +37,13 @@ export const listPublicProductsQuerySchema = z.object({
   available: booleanFromString('available must be true or false').optional(),
   featured: booleanFromString('featured must be true or false').optional(),
   sort: z.enum(CATALOG_SORTS, { message: 'Invalid sort' }).default('newest'),
+  page: z.coerce.number().int().min(1, 'page must be at least 1').default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1, `pageSize must be between 1 and ${CATALOG_MAX_PAGE_SIZE}`)
+    .max(CATALOG_MAX_PAGE_SIZE, `pageSize must be between 1 and ${CATALOG_MAX_PAGE_SIZE}`)
+    .default(CATALOG_DEFAULT_PAGE_SIZE),
   search: z
     .string()
     .trim()
@@ -53,9 +66,11 @@ export const upsertProductBodySchema = z
       .min(0, 'Price must be a positive number')
       .int('Price must be a whole number of rupees'),
     compareAtPrice: compareAtPriceField,
+    slug: slugField,
     isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
     isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
     ...stockFormFields,
+    ...productPersonalizationFields,
     imageOrder: imageOrderField,
   })
   .superRefine(checkCompareAtPrice);

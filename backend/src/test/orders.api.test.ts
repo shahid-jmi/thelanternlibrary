@@ -3,6 +3,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Category from '../modules/categories/category.model.js';
@@ -13,7 +14,7 @@ import Counter from '../common/models/counter.js';
 import StoreSettings from '../modules/settings/settings.model.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const SUPER_ADMIN = { email: 'super@test.com', password: 'super-secret-1' };
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
@@ -36,7 +37,13 @@ const customer = {
   pincode: '190001',
 };
 
-type Line = { itemType: 'book' | 'product'; itemId: string; quantity: number };
+type Line = {
+  itemType: 'book' | 'product';
+  itemId: string;
+  quantity: number;
+  lineId?: string;
+  personalization?: string;
+};
 
 const placeOrder = (items: Line[], overrides: Record<string, unknown> = {}) =>
   request(app)
@@ -224,6 +231,114 @@ describe('POST /api/v1/orders/quote', () => {
     expect(response.body.deliveryRegion).toBe('domestic');
     expect(response.body.deliveryCharge).toBe(90);
     expect(response.body.freeDeliveryRemaining).toBe(900);
+  });
+});
+
+describe('personalization', () => {
+  let letter: ProductLean;
+
+  beforeEach(async () => {
+    const letterDesk = await Category.create({ name: { en: 'Letter Desk' }, slug: 'letter-desk' });
+    const created = await Product.create({
+      name: { en: 'Handwritten Letter' },
+      description: { en: 'A letter, written by hand.' },
+      category: letterDesk._id,
+      price: 300,
+      personalizationEnabled: true,
+      personalizationLabel: { en: 'Your letter', ur: 'آپ کا خط' },
+      personalizationMaxLength: 20,
+      stock: 1,
+    });
+    letter = created.toObject() as unknown as ProductLean;
+  });
+
+  const TOO_LONG = 'This message is far too long.';
+
+  const messageLine = (personalization: string, lineId: string): Line => ({
+    itemType: 'product',
+    itemId: letter._id.toString(),
+    quantity: 1,
+    lineId,
+    personalization,
+  });
+
+  it('tells the storefront which products take a message', async () => {
+    const response = await request(app).get(`/api/v1/products/${letter._id.toString()}?lang=ur`);
+    expect(response.body.personalization).toEqual({ label: 'آپ کا خط', maxLength: 20 });
+
+    const plain = await request(app).get(`/api/v1/products/${postcard._id.toString()}`);
+    expect(plain.body.personalization).toBeNull();
+  });
+
+  it('will not order a personalized product without a message, or with too long a one', async () => {
+    await Product.updateOne({ _id: letter._id }, { stock: 5 });
+    const response = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({
+        items: [
+          { itemType: 'product', itemId: letter._id.toString(), quantity: 1 },
+          messageLine(TOO_LONG, 'b'),
+        ],
+      });
+
+    expect(response.body.canOrder).toBe(false);
+    expect(response.body.lines[0].problem).toBe(
+      'Add your message for Handwritten Letter before ordering'
+    );
+    expect(response.body.lines[1].problem).toBe(
+      `Your message for Handwritten Letter is ${TOO_LONG.length} characters — the limit is 20`
+    );
+    expect(response.body.lines[1].lineId).toBe('b');
+
+    const order = await placeOrder([messageLine(TOO_LONG, 'b')]);
+    expect(order.status).toBe(400);
+  });
+
+  it('keeps two messages for the same product as two lines, checking stock across both', async () => {
+    const quote = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [messageLine('Eid Mubarak', 'a'), messageLine('Get well soon', 'b')] });
+
+    expect(quote.body.lines).toHaveLength(2);
+    // Only one in stock, so both are flagged.
+    expect(quote.body.lines[0].problem).toBe('Only 1 left of Handwritten Letter');
+
+    await Product.updateOne({ _id: letter._id }, { stock: 5 });
+    const response = await placeOrder([
+      messageLine('Eid Mubarak', 'a'),
+      messageLine('Get well soon', 'b'),
+    ]);
+    expect(response.status).toBe(201);
+    expect(response.body.items).toHaveLength(2);
+    expect(response.body.items[0].hasPersonalization).toBe(true);
+
+    const stored = await Order.findOne({}).lean();
+    expect(stored?.items[1]?.personalization).toEqual({
+      label: 'Your letter',
+      message: 'Get well soon',
+    });
+
+    const admin = await request(app)
+      .get(`/api/v1/admin/orders/${response.body._id as string}`)
+      .set(auth());
+    expect(admin.body.items[0].personalization.message).toBe('Eid Mubarak');
+  });
+
+  it('drops a message sent for a product that does not take one', async () => {
+    const response = await placeOrder([
+      {
+        itemType: 'product',
+        itemId: postcard._id.toString(),
+        quantity: 1,
+        lineId: 'x',
+        personalization: 'Hello',
+      },
+      { itemType: 'product', itemId: postcard._id.toString(), quantity: 1 },
+    ]);
+    expect(response.status).toBe(201);
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0].quantity).toBe(2);
+    expect(response.body.items[0].hasPersonalization).toBe(false);
   });
 });
 

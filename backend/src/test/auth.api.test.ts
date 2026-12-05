@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import { sendPasswordResetEmail } from '../common/services/mail.service.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
@@ -17,7 +18,7 @@ vi.mock('../common/services/mail.service.js', () => ({
 
 const sendPasswordResetEmailMock = vi.mocked(sendPasswordResetEmail);
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const SUPER_ADMIN = { email: 'super@test.com', password: 'super-secret-1' };
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };

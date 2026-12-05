@@ -14,12 +14,16 @@ export interface CreateProductPayload {
   compareAtPrice?: number | null;
   ratingAverage?: number;
   ratingCount?: number;
+  slug?: string;
   images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stock?: number | null;
   lowStockThreshold?: number | null;
   shippingClass?: ShippingClass | null;
+  personalizationEnabled?: boolean;
+  personalizationLabel?: LocalizedText | null;
+  personalizationMaxLength?: number | null;
 }
 
 // $unset clears the legacy single coverImage once images are written.
@@ -31,12 +35,19 @@ export type UpdateProductPayload = Partial<CreateProductPayload> & {
 
 export const findPublicProducts = async (
   query: FilterQuery<ProductAttrs>,
-  sort: CatalogSort = 'newest',
-  limit?: number
-): Promise<ProductLean[]> => {
-  let productQuery = Product.find(query).sort(catalogSortSpec(sort, 'name.en'));
-  if (limit) productQuery = productQuery.limit(limit);
-  return productQuery.populate('category').lean<ProductLean[]>().exec();
+  { sort, skip, limit }: { sort: CatalogSort; skip: number; limit: number }
+): Promise<{ products: ProductLean[]; total: number }> => {
+  const [products, total] = await Promise.all([
+    Product.find(query)
+      .sort(catalogSortSpec(sort, 'name.en'))
+      .skip(skip)
+      .limit(limit)
+      .populate('category')
+      .lean<ProductLean[]>()
+      .exec(),
+    Product.countDocuments(query).exec(),
+  ]);
+  return { products, total };
 };
 
 export const findById = async (id: string): Promise<ProductLean | null> =>

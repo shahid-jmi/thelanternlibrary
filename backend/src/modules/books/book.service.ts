@@ -20,7 +20,7 @@ import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { escapeRegex } from '../../common/utils/regex.js';
-import { renamedSlug } from '../../common/utils/slug.js';
+import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
 import Book from './book.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
@@ -150,7 +150,8 @@ export const createBook = async (
   files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock = null, imageOrder, ...fields } = payload;
+  const { stock = null, imageOrder, slug, ...fields } = payload;
+  if (slug && !(await isSlugFree(Book, slug))) throw slugTaken(slug);
   const { images, uploaded } = await applyImagePlan(
     planImages([], files.length, imageOrder),
     files,
@@ -161,6 +162,7 @@ export const createBook = async (
   try {
     book = await bookRepository.createBook({
       ...fields,
+      ...(slug ? { slug } : {}),
       compareAtPrice: fields.compareAtPrice ?? null,
       lowStockThreshold: fields.lowStockThreshold ?? null,
       shippingClass: fields.shippingClass ?? null,
@@ -195,7 +197,7 @@ export const updateBook = async (
   files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock, imageOrder, ...fields } = payload;
+  const { stock, imageOrder, slug, ...fields } = payload;
   const existingBook = await bookRepository.findById(id);
 
   if (!existingBook) {
@@ -209,7 +211,12 @@ export const updateBook = async (
   try {
     updatedBook = await bookRepository.updateBookById(id, {
       ...fields,
-      ...(await renamedSlug(Book, existingBook, fields.title.en, 'book')),
+      ...(await slugUpdate(Book, existingBook, {
+        requested: slug,
+        oldTitle: existingBook.title.en,
+        newTitle: fields.title.en,
+        fallback: 'book',
+      })),
       images,
       $unset: { coverImage: 1 },
     });

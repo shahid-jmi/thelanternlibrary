@@ -1,14 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, Boxes, Eye, Images, Package } from 'lucide-react';
-import type { AdminCategory } from '@/app/api/types';
+import { AlignLeft, Boxes, Eye, Images, Package, PenLine } from 'lucide-react';
+import type { AdminCategory, ProductPayload } from '@/app/api/types';
+import {
+  DEFAULT_PERSONALIZATION_MAX_LENGTH,
+  MAX_PERSONALIZATION_MAX_LENGTH,
+  MIN_PERSONALIZATION_MAX_LENGTH,
+  PERSONALIZATION_LABEL_MAX,
+  validateMaxLength,
+} from '@/app/lib/personalization';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminProducts, useSaveProduct } from '@/app/queries/products';
 import { useAdminCategories } from '@/app/queries/categories';
 import {
   toCompareAtPrice,
   validateCompareAtPrice,
+  validateItemSlug,
   validatePrice,
   validateRequired,
 } from '@/app/lib/validation';
@@ -80,9 +88,17 @@ export default function AdminProductFormPage() {
           category: product?.category._id ?? fallbackCategoryId,
           price: product ? String(product.price) : '',
           compareAtPrice: product?.compareAtPrice != null ? String(product.compareAtPrice) : '',
+          slug: product?.slug ?? '',
           isAvailable: product?.isAvailable ?? true,
           isFeatured: product?.isFeatured ?? false,
           stock: toStockFormValues(product),
+          personalizationEnabled: product?.personalizationEnabled ?? false,
+          personalizationLabelEn: product?.personalizationLabel?.en ?? '',
+          personalizationLabelUr: product?.personalizationLabel?.ur ?? '',
+          personalizationMaxLength:
+            product?.personalizationMaxLength != null
+              ? String(product.personalizationMaxLength)
+              : '',
         }}
         images={product?.images}
         categories={categories}
@@ -104,9 +120,15 @@ interface ProductFormInitial {
   category: string;
   price: string;
   compareAtPrice: string;
+  slug: string;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: StockFormValues;
+  personalizationEnabled: boolean;
+  personalizationLabelEn: string;
+  personalizationLabelUr: string;
+  /** Blank = the default limit. */
+  personalizationMaxLength: string;
 }
 
 function ProductForm({
@@ -120,18 +142,7 @@ function ProductForm({
   images?: ItemImage[];
   categories: AdminCategory[];
   onCancel: () => void;
-  onSave: (
-    payload: {
-      name: { en: string; ur: string };
-      description: { en: string; ur: string };
-      category: string;
-      price: number;
-      compareAtPrice: number | null;
-      isAvailable: boolean;
-      isFeatured: boolean;
-    } & ReturnType<typeof toStockPayload>,
-    images: ImageUpload
-  ) => Promise<void>;
+  onSave: (payload: ProductPayload, images: ImageUpload) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const nameEn = useValidatedField(validateRequired, initial.nameEn);
@@ -143,10 +154,25 @@ function ProductForm({
   const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
   const [showCompareAtError, setShowCompareAtError] = useState(false);
   const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
+  const [slug, setSlug] = useState(initial.slug);
+  const slugError = validateItemSlug(slug);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
   const [showStockErrors, setShowStockErrors] = useState(false);
+  const [personalizationEnabled, setPersonalizationEnabled] = useState(
+    initial.personalizationEnabled
+  );
+  const [personalizationLabelEn, setPersonalizationLabelEn] = useState(
+    initial.personalizationLabelEn
+  );
+  const [personalizationLabelUr, setPersonalizationLabelUr] = useState(
+    initial.personalizationLabelUr
+  );
+  const personalizationMaxLength = useValidatedField(
+    validateMaxLength,
+    initial.personalizationMaxLength
+  );
   const [imageSlots, setImageSlots] = useState<ImageSlot[]>(() => slotsFromImages(images));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -162,8 +188,10 @@ function ProductForm({
       descEn.validateNow(),
       price.validateNow(),
       compareAtError,
+      slugError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
+      personalizationEnabled ? personalizationMaxLength.validateNow() : undefined,
     ];
     if (errors.some(Boolean)) {
       // The form reveals the first invalid field (revealErrorsOnSubmit).
@@ -180,9 +208,19 @@ function ProductForm({
           category,
           price: Number(price.value),
           compareAtPrice: toCompareAtPrice(compareAtPrice),
+          // Only an edited address is sent; otherwise it follows the title.
+          slug: slug.trim().toLowerCase() === initial.slug ? '' : slug.trim().toLowerCase(),
           isAvailable,
           isFeatured,
           ...toStockPayload(stock),
+          personalizationEnabled,
+          personalizationLabel: { en: personalizationLabelEn, ur: personalizationLabelUr },
+          // Blank (or unusable while turned off) = the default.
+          personalizationMaxLength:
+            personalizationMaxLength.value.trim() &&
+            !validateMaxLength(personalizationMaxLength.value)
+              ? Number(personalizationMaxLength.value)
+              : null,
         },
         toImageUpload(imageSlots)
       );
@@ -254,6 +292,19 @@ function ProductForm({
           onBlur={() => setShowCompareAtError(true)}
           error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
         />
+        <FieldInput
+          id="product-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.itemSlugHint', {
+            path: `/product/${slug.trim().toLowerCase() || '…'}`,
+          })}
+          dir="ltr"
+          autoCapitalize="none"
+          value={slug}
+          onChange={setSlug}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && slugError ? t(slugError) : undefined}
+        />
       </FormSection>
       <FormSection
         icon={AlignLeft}
@@ -304,6 +355,64 @@ function ProductForm({
           showErrors={showStockErrors}
           inheritLabel={t('admin.stock.classFromCategory')}
         />
+      </FormSection>
+      <FormSection
+        icon={PenLine}
+        title={t('admin.personalization.section')}
+        description={t('admin.personalization.hint')}
+      >
+        <div className="md:col-span-2">
+          <Toggle
+            id="product-personalization"
+            checked={personalizationEnabled}
+            onChange={setPersonalizationEnabled}
+            label={t('admin.personalization.enabled')}
+          />
+        </div>
+        {personalizationEnabled && (
+          <>
+            <FieldInput
+              id="product-personalization-label-en"
+              label={t('admin.personalization.labelEn')}
+              hint={t('admin.personalization.labelHint')}
+              placeholder={t('personalization.defaultLabel')}
+              dir="ltr"
+              maxLength={PERSONALIZATION_LABEL_MAX}
+              value={personalizationLabelEn}
+              onChange={setPersonalizationLabelEn}
+            />
+            <FieldInput
+              id="product-personalization-label-ur"
+              label={t('admin.personalization.labelUr')}
+              dir="rtl"
+              maxLength={PERSONALIZATION_LABEL_MAX}
+              value={personalizationLabelUr}
+              onChange={setPersonalizationLabelUr}
+            />
+            <FieldInput
+              id="product-personalization-max-length"
+              type="number"
+              min={String(MIN_PERSONALIZATION_MAX_LENGTH)}
+              step="1"
+              label={t('admin.personalization.maxLength')}
+              hint={t('admin.personalization.maxLengthHint', {
+                count: DEFAULT_PERSONALIZATION_MAX_LENGTH,
+              })}
+              placeholder={String(DEFAULT_PERSONALIZATION_MAX_LENGTH)}
+              value={personalizationMaxLength.value}
+              onChange={personalizationMaxLength.onChange}
+              onBlur={personalizationMaxLength.onBlur}
+              error={
+                personalizationMaxLength.error
+                  ? t(personalizationMaxLength.error, {
+                      min: MIN_PERSONALIZATION_MAX_LENGTH,
+                      max: MAX_PERSONALIZATION_MAX_LENGTH,
+                    })
+                  : undefined
+              }
+            />
+          </>
+        )}
       </FormSection>
       <FormSection
         icon={Eye}

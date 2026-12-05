@@ -55,6 +55,17 @@ export function validateCompareAtPrice(
 export const toCompareAtPrice = (value: string): number | null =>
   value.trim() ? Number(value) : null;
 
+export type ItemSlugErrorKey = 'validation.itemSlugInvalid';
+
+/** Optional web address on a book/product: blank, or lowercase words joined by dashes. */
+export function validateItemSlug(value: string): ItemSlugErrorKey | undefined {
+  const slug = value.trim().toLowerCase();
+  if (!slug) return undefined;
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 80
+    ? undefined
+    : 'validation.itemSlugInvalid';
+}
+
 export type SlugErrorKey = 'validation.required' | 'validation.slugInvalid';
 
 export function validateSlug(value: string): SlugErrorKey | undefined {

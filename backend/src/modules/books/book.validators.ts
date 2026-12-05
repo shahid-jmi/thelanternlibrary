@@ -5,6 +5,7 @@ import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
 import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import { slugField } from '../../common/validation/idOrSlug.js';
 import { CATALOG_SORTS } from '../../common/constants/catalog.js';
 import {
   BOOK_GENRES,
@@ -71,6 +72,7 @@ export const upsertBookBodySchema = z
       .min(0, 'Price must be a positive number')
       .int('Price must be a whole number of rupees'),
     compareAtPrice: compareAtPriceField,
+    slug: slugField,
     genre: z.enum(BOOK_GENRES, { message: 'Genre is invalid' }),
     language: z.enum(BOOK_LANGUAGES, { message: 'Language is invalid' }),
     isAvailable: booleanFromString('isAvailable must be a boolean').optional(),

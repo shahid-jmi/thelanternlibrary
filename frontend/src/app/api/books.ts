@@ -55,6 +55,7 @@ function buildBookFormData(payload: BookPayload, images: ImageUpload): FormData 
   formData.append('description', JSON.stringify(payload.description));
   formData.append('author', payload.author);
   formData.append('price', String(payload.price));
+  formData.append('slug', payload.slug);
   // Blank clears the sale price.
   formData.append(
     'compareAtPrice',

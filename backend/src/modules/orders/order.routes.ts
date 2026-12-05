@@ -9,8 +9,10 @@ import {
   createOrderBodySchema,
   listAdminOrdersQuerySchema,
   orderIdParamsSchema,
+  orderTokenQuerySchema,
   quoteOrderBodySchema,
   resolveAttentionBodySchema,
+  resolveReturnBodySchema,
   updateDeliveryChargeBodySchema,
   updateOrderStatusBodySchema,
   updatePaymentBodySchema,
@@ -20,10 +22,12 @@ import {
   createOrder,
   getAdminOrder,
   getOrderViewCounts,
+  getOrderWithToken,
   getReceipt,
   listAdminOrders,
   quoteOrder,
   resolveAttention,
+  resolveReturn,
   updateDeliveryCharge,
   updateOrderStatus,
   updatePayment,
@@ -50,6 +54,17 @@ const quoteRateLimiter = rateLimit({
   message: { message: 'Too many requests. Please try again later.' },
 });
 
+// Guests open their order from a private link; this stops anyone guessing
+// tokens at speed.
+const orderLinkRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => env.nodeEnv === 'test',
+  message: { message: 'Too many requests. Please try again later.' },
+});
+
 export const createPublicOrderRouter = (): Router => {
   const router = express.Router();
   router.post(
@@ -64,6 +79,12 @@ export const createPublicOrderRouter = (): Router => {
     quoteRateLimiter,
     validate({ body: quoteOrderBodySchema }),
     asyncHandler(quoteOrder)
+  );
+  router.get(
+    '/:id',
+    orderLinkRateLimiter,
+    validate({ params: orderIdParamsSchema, query: orderTokenQuerySchema }),
+    asyncHandler(getOrderWithToken)
   );
   return router;
 };
@@ -99,6 +120,11 @@ export const createAdminOrderRouter = (): Router => {
     '/:id/resolve',
     validate({ ...byId, body: resolveAttentionBodySchema }),
     asyncHandler(resolveAttention)
+  );
+  router.post(
+    '/:id/return',
+    validate({ ...byId, body: resolveReturnBodySchema }),
+    asyncHandler(resolveReturn)
   );
   router.get('/:id/receipt', validate(byId), asyncHandler(getReceipt));
   return router;

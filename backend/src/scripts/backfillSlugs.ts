@@ -42,12 +42,7 @@ const run = async () => {
   const english = (field: string) => (doc: Record<string, unknown>) =>
     ((doc[field] as { en?: string } | undefined)?.en ?? '').trim();
   await backfill('Books', Book as Parameters<typeof uniqueSlug>[0], english('title'), 'book');
-  await backfill(
-    'Products',
-    Product as Parameters<typeof uniqueSlug>[0],
-    english('name'),
-    'item'
-  );
+  await backfill('Products', Product as Parameters<typeof uniqueSlug>[0], english('name'), 'item');
   if (dryRun) console.log('Dry run: nothing was changed.');
 };
 

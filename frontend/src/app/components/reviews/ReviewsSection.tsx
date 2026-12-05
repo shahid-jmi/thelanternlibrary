@@ -212,8 +212,12 @@ function MyReview({
         <p className="mb-2 text-xs uppercase tracking-label opacity-60">{t('reviews.yours')}</p>
         <Stars rating={existing.rating} />
         {existing.body && <p className="mt-2 whitespace-pre-line opacity-85">{existing.body}</p>}
-        {existing.isHidden && (
+        {existing.isHidden ? (
           <p className="mt-2 text-xs italic text-destructive">{t('reviews.hiddenByShop')}</p>
+        ) : (
+          !existing.isApproved && (
+            <p className="mt-2 text-xs italic opacity-70">{t('reviews.awaitingApproval')}</p>
+          )
         )}
         <div className="mt-3 flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

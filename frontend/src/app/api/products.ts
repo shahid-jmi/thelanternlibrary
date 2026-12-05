@@ -69,6 +69,13 @@ function buildProductFormData(payload: ProductPayload, images: ImageUpload): For
     payload.lowStockThreshold === null ? '' : String(payload.lowStockThreshold)
   );
   formData.append('shippingClass', payload.shippingClass ?? '');
+  formData.append('personalizationEnabled', String(payload.personalizationEnabled));
+  formData.append('personalizationLabel', JSON.stringify(payload.personalizationLabel));
+  // Blank = the default limit.
+  formData.append(
+    'personalizationMaxLength',
+    payload.personalizationMaxLength === null ? '' : String(payload.personalizationMaxLength)
+  );
   // Always sent, so removing or reordering photos is saved too.
   formData.append('imageOrder', JSON.stringify(images.order));
   for (const file of images.files) {

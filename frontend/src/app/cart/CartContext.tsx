@@ -29,16 +29,35 @@ export interface CartLine {
   subtitle: string;
   price: number;
   coverImageUrl: string | null;
+  /**
+   * Personalized lines carry the customer's message and their own id: every
+   * message is a separate line, always one copy, even for the same product.
+   */
+  lineId?: string;
+  personalization?: string;
 }
+
+/** What identifies a line: its own id when personalized, else the item. */
+export const cartLineKey = (
+  line: Pick<CartLine, 'itemType' | 'itemId' | 'lineId' | 'personalization'>
+) =>
+  line.personalization && line.lineId
+    ? `personalized:${line.lineId}`
+    : `${line.itemType}:${line.itemId}`;
 
 interface CartContextValue {
   lines: CartLine[];
   itemCount: number;
+  /** Adds the item, or more of it. A personalized line is always added as a new line. */
   add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void;
-  setQuantity: (itemType: ItemType, itemId: string, quantity: number) => void;
-  remove: (itemType: ItemType, itemId: string) => void;
+  /** Lines are addressed by cartLineKey(). Personalized lines stay at one copy. */
+  setQuantity: (key: string, quantity: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
+  /** Whether any line holds this item. */
   has: (itemType: ItemType, itemId: string) => boolean;
+  /** Whether there is room for another line. */
+  hasRoom: boolean;
   /** The lines as the server wants them; stable between unrelated renders. */
   orderLines: OrderLineInput[];
 }
@@ -70,7 +89,10 @@ const isCartLine = (value: unknown): value is CartLine => {
     typeof line.itemId === 'string' &&
     typeof line.quantity === 'number' &&
     typeof line.title === 'string' &&
-    typeof line.price === 'number'
+    typeof line.price === 'number' &&
+    // A personalized line needs both its id and its message.
+    (line.personalization === undefined ||
+      (typeof line.personalization === 'string' && typeof line.lineId === 'string'))
   );
 };
 
@@ -123,7 +145,11 @@ function saveOwner(owner: CartOwner | null): void {
 }
 
 const toRefs = (lines: CartLine[]): OrderLineInput[] =>
-  lines.map(({ itemType, itemId, quantity }) => ({ itemType, itemId, quantity }));
+  lines.map(({ itemType, itemId, quantity, lineId, personalization }) =>
+    personalization && lineId
+      ? { itemType, itemId, quantity: 1, lineId, personalization }
+      : { itemType, itemId, quantity }
+  );
 
 const fromSaved = (item: SavedCartItem): CartLine => ({ ...item });
 
@@ -133,12 +159,12 @@ const fromSaved = (item: SavedCartItem): CartLine => ({ ...item });
  */
 export function mergeCarts(saved: CartLine[], local: CartLine[]): CartLine[] {
   const merged = saved.map((line) => {
-    const mine = local.find((item) => sameItem(item, line.itemType, line.itemId));
+    const mine = local.find((item) => cartLineKey(item) === cartLineKey(line));
     return mine ? { ...line, quantity: Math.max(line.quantity, mine.quantity) } : line;
   });
   for (const line of local) {
     if (merged.length >= MAX_CART_LINES) break;
-    if (!merged.some((item) => sameItem(item, line.itemType, line.itemId))) merged.push(line);
+    if (!merged.some((item) => cartLineKey(item) === cartLineKey(line))) merged.push(line);
   }
   return merged;
 }
@@ -148,6 +174,10 @@ const clampQuantity = (quantity: number) =>
 
 const sameItem = (line: CartLine, itemType: ItemType, itemId: string) =>
   line.itemType === itemType && line.itemId === itemId;
+
+// Lines without a message: the one ordinary line for an item.
+const samePlainItem = (line: CartLine, itemType: ItemType, itemId: string) =>
+  !line.personalization && sameItem(line, itemType, itemId);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(loadLines);
@@ -244,7 +274,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((line: Omit<CartLine, 'quantity'>, quantity = 1) => {
     setLines((current) => {
-      const existing = current.find((item) => sameItem(item, line.itemType, line.itemId));
+      if (line.personalization && line.lineId) {
+        // Putting back the same line (undo) must not duplicate it.
+        if (current.some((item) => cartLineKey(item) === cartLineKey(line))) return current;
+        if (current.length >= MAX_CART_LINES) return current;
+        return [...current, { ...line, quantity: 1 }];
+      }
+      const existing = current.find((item) => samePlainItem(item, line.itemType, line.itemId));
       if (existing) {
         return current.map((item) =>
           item === existing
@@ -257,16 +293,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setQuantity = useCallback((itemType: ItemType, itemId: string, quantity: number) => {
+  const setQuantity = useCallback((key: string, quantity: number) => {
     setLines((current) =>
       current.map((item) =>
-        sameItem(item, itemType, itemId) ? { ...item, quantity: clampQuantity(quantity) } : item
+        cartLineKey(item) === key && !item.personalization
+          ? { ...item, quantity: clampQuantity(quantity) }
+          : item
       )
     );
   }, []);
 
-  const remove = useCallback((itemType: ItemType, itemId: string) => {
-    setLines((current) => current.filter((item) => !sameItem(item, itemType, itemId)));
+  const remove = useCallback((key: string) => {
+    setLines((current) => current.filter((item) => cartLineKey(item) !== key));
   }, []);
 
   const clear = useCallback(() => setLines([]), []);
@@ -280,6 +318,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
+      hasRoom: lines.length < MAX_CART_LINES,
       orderLines: toRefs(lines),
     }),
     [lines, add, setQuantity, remove, clear]

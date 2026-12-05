@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Search } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, PenLine, Search } from 'lucide-react';
 import { ORDER_VIEWS, type AdminOrder, type OrderView, type PaymentMethod } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -25,6 +25,7 @@ import {
   ShipDialog,
 } from '@/app/components/admin/OrderActionDialogs';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import OrderPersonalization from '@/app/components/OrderPersonalization';
 
 const PAGE_SIZE = 25;
 
@@ -308,6 +309,13 @@ export default function OrdersPanel() {
                           {t('admin.orders.moreItems', { count: otherItems.length })}
                         </div>
                       )}
+                      {/* So orders with a message to write stand out before opening. */}
+                      {order.items.some((item) => item.personalization) && (
+                        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
+                          <PenLine aria-hidden="true" className="h-3 w-3" />
+                          {t('personalization.included')}
+                        </div>
+                      )}
                     </Td>
                     <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
@@ -526,13 +534,25 @@ function OrderDetails({
           {t('admin.orders.items')}
         </h3>
         <ul className="space-y-1">
-          {order.items.map((item) => (
-            <li key={`${item.itemType}-${item.itemId}`} className="flex justify-between gap-3">
-              <span>
-                {item.quantity} × {item.title}
-                {item.subtitle && <span className="opacity-60"> — {item.subtitle}</span>}
-              </span>
-              <span>{formatPrice(item.lineTotal)}</span>
+          {/* By position: two personalized lines can be for the same product. */}
+          {order.items.map((item, index) => (
+            <li key={index}>
+              <div className="flex justify-between gap-3">
+                <span>
+                  {item.quantity} × {item.title}
+                  {item.subtitle && <span className="opacity-60"> — {item.subtitle}</span>}
+                </span>
+                <span>{formatPrice(item.lineTotal)}</span>
+              </div>
+              {item.personalization && (
+                <OrderPersonalization
+                  personalization={item.personalization}
+                  itemTitle={item.title}
+                  orderNumber={order.orderNumber}
+                  admin
+                  className="mb-3 mt-1.5"
+                />
+              )}
             </li>
           ))}
         </ul>

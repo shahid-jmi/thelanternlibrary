@@ -5,6 +5,7 @@ import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
 import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import { productPersonalizationFields } from '../../common/validation/personalization.js';
 import { CATALOG_SORTS } from '../../common/constants/catalog.js';
 import { localizedText } from '../../common/validation/localizedText.js';
 import { TRANSLATION_LANGUAGES } from '../../common/constants/languages.js';
@@ -56,6 +57,7 @@ export const upsertProductBodySchema = z
     isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
     isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
     ...stockFormFields,
+    ...productPersonalizationFields,
     imageOrder: imageOrderField,
   })
   .superRefine(checkCompareAtPrice);

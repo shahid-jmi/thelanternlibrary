@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { StockStatus } from '@/app/api/types';
 import PriceTag from '@/app/components/PriceTag';
 import AddToCartButton, { StockLabel, type CartableItem } from '@/app/cart/AddToCartButton';
@@ -15,12 +16,15 @@ export default function BuyBar({
   stockStatus,
   stockRemaining,
   compareAtPrice = null,
+  action,
 }: {
   item: CartableItem;
   stockStatus: StockStatus;
   stockRemaining: number | null;
   /** Crossed-out original price while on sale. */
   compareAtPrice?: number | null;
+  /** Replaces Add to Cart, e.g. a personalized product's submit button. */
+  action?: ReactNode;
 }) {
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-10 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
@@ -39,7 +43,7 @@ export default function BuyBar({
             className="block truncate text-xs"
           />
         </div>
-        <AddToCartButton item={item} className="max-[360px]:px-4" />
+        {action ?? <AddToCartButton item={item} className="max-[360px]:px-4" />}
         <WishlistButton item={item} variant="inline" />
       </div>
     </div>

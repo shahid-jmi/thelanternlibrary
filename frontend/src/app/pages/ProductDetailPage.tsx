@@ -17,6 +17,7 @@ import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
+import PersonalizationForm, { PersonalizeSubmitButton } from '@/app/cart/PersonalizationForm';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { productJsonLd } from '@/app/lib/seoShared';
 
@@ -91,7 +92,9 @@ export default function ProductDetailPage() {
     coverImageUrl: product.coverImage?.thumbUrl ?? null,
     isAvailable: product.isAvailable,
     stockStatus: product.stockStatus,
+    needsPersonalization: product.personalization !== null,
   };
+  const personalization = product.personalization;
   return (
     <PageFrame>
       <Link
@@ -161,6 +164,15 @@ export default function ProductDetailPage() {
             {product.description}
           </p>
 
+          {/* Personalized products: the customer's message goes in first. */}
+          {personalization && (
+            <PersonalizationForm
+              item={item}
+              spec={personalization}
+              className="mt-6 max-w-2xl lg:mb-8 lg:mt-0"
+            />
+          )}
+
           {/* Desktop: price and buttons beside the photo. Phones use the bar below. */}
           <div className="hidden lg:block">
             <div className="mb-10 h-px max-w-xs bg-border" />
@@ -172,7 +184,11 @@ export default function ProductDetailPage() {
                 className="text-3xl tracking-[0.04em] text-ember"
               />
               <div className="flex items-center gap-3">
-                <AddToCartButton item={item} />
+                {personalization ? (
+                  <PersonalizeSubmitButton item={item} />
+                ) : (
+                  <AddToCartButton item={item} />
+                )}
                 <WishlistButton item={item} variant="inline" />
               </div>
             </div>
@@ -202,6 +218,11 @@ export default function ProductDetailPage() {
         stockStatus={product.stockStatus}
         stockRemaining={product.stockRemaining}
         compareAtPrice={product.compareAtPrice}
+        action={
+          personalization ? (
+            <PersonalizeSubmitButton item={item} className="max-[360px]:px-4" />
+          ) : undefined
+        }
       />
     </PageFrame>
   );

@@ -34,12 +34,20 @@ export default function WishlistPage() {
   // Everything that can be bought and isn't in the cart yet, up to the room
   // the cart has left.
   const addable = wishlist.items
-    .filter((item) => canBuy(item) && !cart.has(item.itemType, item.itemId))
+    // Personalized items need a message first, so they're bought from their own page.
+    .filter(
+      (item) => canBuy(item) && !item.needsPersonalization && !cart.has(item.itemType, item.itemId)
+    )
     .slice(0, Math.max(0, MAX_CART_LINES - cart.lines.length));
 
   const addAll = () => {
     for (const item of addable) {
-      const { isAvailable: _isAvailable, stockStatus: _stockStatus, ...line } = toCartable(item);
+      const {
+        isAvailable: _isAvailable,
+        stockStatus: _stockStatus,
+        needsPersonalization: _needsPersonalization,
+        ...line
+      } = toCartable(item);
       cart.add(line);
     }
     toast.success(t('wishlist.addedAll', { count: addable.length }), {

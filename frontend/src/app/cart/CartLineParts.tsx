@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Minus, Package, Plus } from 'lucide-react';
+import { BookOpen, Minus, Package, PenLine, Plus } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
-import { useCart, type CartLine } from '@/app/cart/CartContext';
+import { cartLineKey, useCart, type CartLine } from '@/app/cart/CartContext';
 
 // Pieces shared by the cart drawer (compact) and the cart page (roomier).
 
@@ -51,7 +51,12 @@ export function QuantityStepper({
     compact ? 'h-10 w-10 sm:h-7 sm:w-7' : 'h-9 w-9'
   );
   const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-  const change = (quantity: number) => setQuantity(line.itemType, line.itemId, quantity);
+
+  // A personalized item is one of a kind: no more copies of it.
+  if (line.personalization) {
+    return <span className="text-xs italic opacity-65">{t('personalization.oneCopy')}</span>;
+  }
+  const change = (quantity: number) => setQuantity(cartLineKey(line), quantity);
 
   return (
     <div
@@ -80,6 +85,25 @@ export function QuantityStepper({
         <Plus className={icon} />
       </button>
     </div>
+  );
+}
+
+/** On a personalized line: the start of the customer's message. */
+export function PersonalizationSnippet({
+  line,
+  className,
+}: {
+  line: CartLine;
+  className?: string;
+}) {
+  if (!line.personalization) return null;
+  return (
+    <p className={cn('flex items-start gap-1.5 text-xs opacity-75', className)}>
+      <PenLine aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
+      <span className="line-clamp-2 italic" dir="auto">
+        “{line.personalization}”
+      </span>
+    </p>
   );
 }
 

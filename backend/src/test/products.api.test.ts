@@ -251,6 +251,69 @@ describe('POST /api/v1/admin/products', () => {
   });
 });
 
+describe('product personalization', () => {
+  it('saves the toggle, label and limit, and turns them off again', async () => {
+    const created = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Typewritten Letter' }))
+      .field('description', JSON.stringify({ en: 'Typed on a 1960s Olivetti.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationEnabled', 'true')
+      .field('personalizationLabel', JSON.stringify({ en: 'Your letter', ur: '' }))
+      .field('personalizationMaxLength', '1200');
+
+    expect(created.status).toBe(201);
+    expect(created.body.personalizationEnabled).toBe(true);
+    expect(created.body.personalizationLabel).toEqual({ en: 'Your letter' });
+    expect(created.body.personalization).toEqual({ label: 'Your letter', maxLength: 1200 });
+
+    const updated = await request(app)
+      .put(`/api/v1/admin/products/${created.body._id as string}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Typewritten Letter' }))
+      .field('description', JSON.stringify({ en: 'Typed on a 1960s Olivetti.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationEnabled', 'false')
+      .field('personalizationLabel', JSON.stringify({ en: '' }))
+      .field('personalizationMaxLength', '');
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.personalizationEnabled).toBe(false);
+    expect(updated.body.personalizationLabel).toBeNull();
+    expect(updated.body.personalizationMaxLength).toBeNull();
+    expect(updated.body.personalization).toBeNull();
+  });
+
+  it('is off for new products unless turned on', async () => {
+    const response = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Glass Letter Box' }))
+      .field('description', JSON.stringify({ en: 'A brass and glass keepsake box.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '900');
+
+    expect(response.body.personalizationEnabled).toBe(false);
+    expect(response.body.personalization).toBeNull();
+  });
+
+  it('rejects a character limit outside the allowed range', async () => {
+    const response = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Letter' }))
+      .field('description', JSON.stringify({ en: 'A letter.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationMaxLength', '50000');
+
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('PUT /api/v1/admin/products/:id', () => {
   it('updates a product', async () => {
     const [product] = await seedProducts();

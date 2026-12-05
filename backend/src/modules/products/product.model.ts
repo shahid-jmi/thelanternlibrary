@@ -5,6 +5,10 @@ import { coverImageSchema, type CoverImage } from '../../common/models/coverImag
 import { itemImagesField, type ItemImage } from '../../common/models/itemImage.js';
 import type { CategoryLean } from '../categories/category.model.js';
 import { SHIPPING_CLASSES, type ShippingClass } from '../../common/constants/catalog.js';
+import {
+  MAX_PERSONALIZATION_MAX_LENGTH,
+  MIN_PERSONALIZATION_MAX_LENGTH,
+} from '../../common/constants/personalization.js';
 
 export interface ProductAttrs {
   name: LocalizedText;
@@ -26,6 +30,13 @@ export interface ProductAttrs {
   lowStockThreshold: number | null;
   // null = inherit the category's shipping class.
   shippingClass: ShippingClass | null;
+  // Customers write a message for it (see common/constants/personalization.ts).
+  // Optional: products created before this have none stored (= off).
+  personalizationEnabled?: boolean;
+  // What the message box is called; null = the default "Your message".
+  personalizationLabel?: LocalizedText | null;
+  // Most characters a message can have; null = the default.
+  personalizationMaxLength?: number | null;
   // Kept in step with published reviews (reviews module).
   ratingAverage: number;
   ratingCount: number;
@@ -59,6 +70,14 @@ const productSchema = new Schema<ProductAttrs>(
     stock: { type: Number, default: null, min: 0 },
     lowStockThreshold: { type: Number, default: null, min: 0 },
     shippingClass: { type: String, enum: [...SHIPPING_CLASSES, null], default: null },
+    personalizationEnabled: { type: Boolean, default: false },
+    personalizationLabel: { type: localizedTextSchema, default: null },
+    personalizationMaxLength: {
+      type: Number,
+      default: null,
+      min: MIN_PERSONALIZATION_MAX_LENGTH,
+      max: MAX_PERSONALIZATION_MAX_LENGTH,
+    },
     ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0, min: 0 },
     slug: { type: String, trim: true, lowercase: true },

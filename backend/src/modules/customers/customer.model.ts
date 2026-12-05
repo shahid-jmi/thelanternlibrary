@@ -25,6 +25,9 @@ export interface CustomerCartLine {
   itemType: ItemType;
   item: Types.ObjectId;
   quantity: number;
+  // Personalized lines: the browser's id for the line and the message.
+  lineId?: string | null;
+  personalization?: string | null;
 }
 
 // A wishlisted book or product. Like cart lines, display details are looked
@@ -87,6 +90,8 @@ const cartLineSchema = new Schema<CustomerCartLine>(
     itemType: { type: String, enum: ITEM_TYPES, required: true },
     item: { type: Schema.Types.ObjectId, required: true },
     quantity: { type: Number, required: true, min: 1 },
+    lineId: { type: String, default: null },
+    personalization: { type: String, default: null },
   },
   { _id: false }
 );

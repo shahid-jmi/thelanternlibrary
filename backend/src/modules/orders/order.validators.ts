@@ -4,6 +4,7 @@ import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from './order.model.js';
 import { INDIAN_STATES, PINCODE_PATTERN } from './order.constants.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
+import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
 export const MAX_ORDER_LINES = 20;
 export const MAX_LINE_QUANTITY = 20;
@@ -20,6 +21,9 @@ const orderLineSchema = z.object({
     .int('Quantity must be a whole number')
     .min(1, 'Quantity must be at least 1')
     .max(MAX_LINE_QUANTITY, `You can order at most ${MAX_LINE_QUANTITY} of one item`),
+  // Only on personalized lines (see common/constants/personalization.ts).
+  lineId: lineIdInput.optional(),
+  personalization: personalizationInput.optional(),
 });
 
 const orderLinesSchema = z

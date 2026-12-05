@@ -13,6 +13,7 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
+import OrderPersonalization from '@/app/components/OrderPersonalization';
 
 const PROGRESS: OrderStatus[] = ['placed', 'packed', 'shipped', 'delivered'];
 
@@ -174,8 +175,8 @@ export default function AccountOrderPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <ul className="divide-y divide-border rounded-sm border border-border bg-card">
-          {order.items.map((item) => (
-            <li key={`${item.itemType}-${item.itemId}`} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+          {order.items.map((item, index) => (
+            <li key={index} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
               <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
                 {item.coverImageUrl ? (
                   <img src={item.coverImageUrl} alt="" className="h-full w-full object-cover" />
@@ -196,6 +197,14 @@ export default function AccountOrderPage() {
                   <p className="text-sm opacity-70">
                     {item.quantity} × {formatPrice(item.unitPrice)}
                   </p>
+                  {item.personalization && (
+                    <OrderPersonalization
+                      personalization={item.personalization}
+                      itemTitle={item.title}
+                      orderNumber={order.orderNumber}
+                      className="mt-2"
+                    />
+                  )}
                 </div>
                 <p className="shrink-0">{formatPrice(item.lineTotal)}</p>
               </div>

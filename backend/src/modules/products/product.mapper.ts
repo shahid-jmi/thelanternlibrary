@@ -11,6 +11,7 @@ import { getLocalizedField } from '../../common/utils/localize.js';
 import type { ProductLean } from './product.model.js';
 import type { ShippingClass, StockStatus } from '../../common/constants/catalog.js';
 import { getStockInfo } from '../../common/utils/stock.js';
+import { DEFAULT_PERSONALIZATION_MAX_LENGTH } from '../../common/constants/personalization.js';
 import { DEFAULT_SETTINGS } from '../settings/settings.model.js';
 
 const DEFAULT_THRESHOLD = DEFAULT_SETTINGS.inventory.defaultLowStockThreshold;
@@ -51,6 +52,9 @@ export interface PublicProductDto {
   // Published reviews: average 1–5 (0 with none) and how many.
   ratingAverage: number;
   ratingCount: number;
+  // Set when the customer writes a message for this product: what the box is
+  // called (null = "Your message") and the most characters it takes.
+  personalization: { label: string | null; maxLength: number } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,6 +70,10 @@ export interface AdminProductDto extends Omit<
   lowStockThreshold: number | null;
   // The product's own class; null = inherits the category's.
   shippingClass: ShippingClass | null;
+  personalizationEnabled: boolean;
+  personalizationLabel: LocalizedText | null;
+  // null = the default limit.
+  personalizationMaxLength: number | null;
 }
 
 // Defensive default for products created before isFeatured existed — .lean()
@@ -98,6 +106,14 @@ export const toPublicProductDto = (
     isFeatured: isFeaturedOf(product),
     stockStatus: stockInfo.status,
     stockRemaining: stockInfo.remaining,
+    personalization: product.personalizationEnabled
+      ? {
+          label: product.personalizationLabel
+            ? getLocalizedField(product.personalizationLabel, lang)
+            : null,
+          maxLength: product.personalizationMaxLength ?? DEFAULT_PERSONALIZATION_MAX_LENGTH,
+        }
+      : null,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };
@@ -133,6 +149,15 @@ export const toAdminProductDto = (
     stock: product.stock ?? null,
     lowStockThreshold: product.lowStockThreshold ?? null,
     shippingClass: product.shippingClass ?? null,
+    personalization: product.personalizationEnabled
+      ? {
+          label: product.personalizationLabel?.en ?? null,
+          maxLength: product.personalizationMaxLength ?? DEFAULT_PERSONALIZATION_MAX_LENGTH,
+        }
+      : null,
+    personalizationEnabled: product.personalizationEnabled ?? false,
+    personalizationLabel: product.personalizationLabel ?? null,
+    personalizationMaxLength: product.personalizationMaxLength ?? null,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };

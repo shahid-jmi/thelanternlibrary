@@ -20,6 +20,9 @@ export interface CreateProductPayload {
   stock?: number | null;
   lowStockThreshold?: number | null;
   shippingClass?: ShippingClass | null;
+  personalizationEnabled?: boolean;
+  personalizationLabel?: LocalizedText | null;
+  personalizationMaxLength?: number | null;
 }
 
 // $unset clears the legacy single coverImage once images are written.

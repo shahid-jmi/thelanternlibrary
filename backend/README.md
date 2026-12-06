@@ -59,6 +59,10 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
 | GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
 | GET / PATCH / DELETE | `/admin/reviews` | admin | List, approve, hide/show, delete reviews (approval is optional, in Settings) |
+| GET | `/catalog/items?items=book:<id>,product:<id>` | — | Current details for up to 12 items (recently viewed) |
+| POST | `/newsletter/subscribe`, `/newsletter/unsubscribe` | — | Join or leave the newsletter (welcome email has the unsubscribe link) |
+| GET / PUT | `/customer/newsletter` | customer | The customer's own subscription |
+| GET / DELETE | `/admin/newsletter`, `/admin/newsletter/export.csv` | admin | Subscriber list, CSV export for a mailing tool, remove |
 | GET | `/products` | — | One page of products: `{ products, total, page, pageSize }` (filters: `category`, `available`, `featured`, `search`; `sort`; `page`, `pageSize` ≤ 60) |
 | POST | `/customer/orders/:id/cancel` | customer | Cancel own order while awaiting payment or placed (stock and coupon given back; paid orders flagged for refund) |
 | POST | `/customer/orders/:id/return` | customer | Ask to return a delivered order, once, within 7 days |

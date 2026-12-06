@@ -1,4 +1,5 @@
 import type { Types } from 'mongoose';
+import { RETURN_WINDOW_DAYS } from './order.constants.js';
 import {
   DEFAULT_SHIPPING_CLASS,
   type ItemType,
@@ -47,6 +48,9 @@ export interface AdminOrderDto {
   deliveryCharge: number;
   paymentPlan: PaymentPlan;
   codFee: number;
+  giftWrap: boolean;
+  giftWrapFee: number;
+  giftNote: string | null;
   total: number;
   deliveryRegion: DeliveryRegion;
   deliveryEstimate: string;
@@ -101,6 +105,9 @@ export interface PublicOrderDto {
   deliveryCharge: number;
   paymentPlan: PaymentPlan;
   codFee: number;
+  giftWrap: boolean;
+  giftWrapFee: number;
+  giftNote: string | null;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
@@ -169,6 +176,9 @@ export const normalizeOrder = (raw: StoredOrder): OrderLean => {
     deliveryCharge,
     paymentPlan: 'prepaid',
     codFee: 0,
+    giftWrap: false,
+    giftWrapFee: 0,
+    giftNote: null,
     returnRequest: null,
     total: price + deliveryCharge,
     status: legacyStatus.status,
@@ -221,6 +231,9 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     deliveryCharge: order.deliveryCharge ?? 0,
     paymentPlan: order.paymentPlan ?? 'prepaid',
     codFee: order.codFee ?? 0,
+    giftWrap: order.giftWrap ?? false,
+    giftWrapFee: order.giftWrapFee ?? 0,
+    giftNote: order.giftNote ?? null,
     total: order.total,
     deliveryRegion: order.deliveryRegion ?? 'domestic',
     deliveryEstimate: order.deliveryEstimate ?? '',
@@ -276,6 +289,9 @@ export const toPublicOrderDto = (stored: StoredOrder): PublicOrderDto => {
     deliveryCharge: order.deliveryCharge ?? 0,
     paymentPlan: order.paymentPlan ?? 'prepaid',
     codFee: order.codFee ?? 0,
+    giftWrap: order.giftWrap ?? false,
+    giftWrapFee: order.giftWrapFee ?? 0,
+    giftNote: order.giftNote ?? null,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',
     status: order.status,
@@ -309,6 +325,9 @@ export interface CustomerOrderDto {
   deliveryCharge: number;
   paymentPlan: PaymentPlan;
   codFee: number;
+  giftWrap: boolean;
+  giftWrapFee: number;
+  giftNote: string | null;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -340,8 +359,7 @@ export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ['awaiting_payment',
 export const customerCanCancel = (order: Pick<OrderLean, 'status'>): boolean =>
   CUSTOMER_CANCELLABLE_STATUSES.includes(order.status);
 
-// A return can be asked for once, within this many days of delivery.
-export const RETURN_WINDOW_DAYS = 7;
+export { RETURN_WINDOW_DAYS };
 export const customerCanRequestReturn = (
   order: Pick<OrderLean, 'status' | 'shipment' | 'returnRequest'>,
   now = Date.now()
@@ -374,6 +392,9 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
     deliveryCharge: order.deliveryCharge ?? 0,
     paymentPlan: order.paymentPlan ?? 'prepaid',
     codFee: order.codFee ?? 0,
+    giftWrap: order.giftWrap ?? false,
+    giftWrapFee: order.giftWrapFee ?? 0,
+    giftNote: order.giftNote ?? null,
     total: order.total,
     deliveryEstimate: order.deliveryEstimate ?? '',
     customerName: order.customerName,

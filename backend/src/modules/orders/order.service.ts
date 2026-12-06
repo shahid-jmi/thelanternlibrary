@@ -65,6 +65,7 @@ import { ORDER_VIEWS } from './order.validators.js';
 import { buildReceiptPdf } from './receipt.pdf.js';
 import { clearCart } from '../customers/customer.cart.js';
 import * as couponService from '../coupons/coupon.service.js';
+import * as newsletterService from '../newsletter/newsletter.service.js';
 import Order from './order.model.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
@@ -121,6 +122,9 @@ export interface OrderQuote {
   paymentPlan: PaymentPlan;
   // The COD fee when COD is picked and allowed; part of the total.
   codFee: number;
+  // Whether gift wrapping is offered, its fee, and what this quote charges.
+  giftWrap: { available: boolean; fee: number };
+  giftWrapFee: number;
   total: number | null;
   canOrder: boolean;
 }
@@ -282,7 +286,8 @@ const buildQuote = async (
   items: OrderLineInput[],
   state?: string,
   couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid'
+  paymentPlan: PaymentPlan = 'prepaid',
+  wantsGiftWrap = false
 ): Promise<BuiltQuote> => {
   const [lines, settings] = await Promise.all([priceLines(items), getSettings()]);
   const orderable = lines.filter((line) => !line.problem);
@@ -299,7 +304,8 @@ const buildQuote = async (
     threshold !== null && payable < threshold ? threshold - payable : null;
 
   const delivery = state ? calculateDelivery(orderable, payable, state, settings.delivery) : null;
-  const totalBeforeFee = delivery ? payable + delivery.charge : null;
+  const giftWrapFee = wantsGiftWrap && settings.giftWrap.enabled ? settings.giftWrap.fee : 0;
+  const totalBeforeFee = delivery ? payable + delivery.charge + giftWrapFee : null;
   const cod = codFor(settings.cod, delivery?.region ?? null, totalBeforeFee);
   const codFee = paymentPlan === 'cod' && cod.available ? cod.fee : 0;
 
@@ -320,6 +326,8 @@ const buildQuote = async (
     cod,
     paymentPlan,
     codFee,
+    giftWrap: { available: settings.giftWrap.enabled, fee: settings.giftWrap.fee },
+    giftWrapFee,
     total: totalBeforeFee === null ? null : totalBeforeFee + codFee,
     canOrder: lines.length > 0 && lines.every((line) => !line.problem),
   };
@@ -330,7 +338,8 @@ export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> =>
     input.items,
     input.state,
     input.couponCode,
-    input.paymentPlan
+    input.paymentPlan,
+    input.giftWrap
   );
   return quote;
 };
@@ -394,7 +403,8 @@ export const createOrder = async (
     payload.items,
     payload.state,
     payload.couponCode,
-    payload.paymentPlan
+    payload.paymentPlan,
+    payload.giftWrap
   );
   const cod = payload.paymentPlan === 'cod';
   if (cod && !quote.cod.available) {
@@ -510,6 +520,9 @@ export const createOrder = async (
         deliveryCharge: quote.deliveryCharge ?? 0,
         paymentPlan: payload.paymentPlan,
         codFee: quote.codFee,
+        giftWrap: quote.giftWrapFee > 0,
+        giftWrapFee: quote.giftWrapFee,
+        giftNote: payload.giftNote ?? null,
         returnRequest: null,
         total: quote.total ?? quote.subtotal - quote.discount,
         deliveryRegion: quote.deliveryRegion ?? 'domestic',
@@ -543,6 +556,21 @@ export const createOrder = async (
   // An online order isn't real until it's paid: the shop is told, and the
   // saved cart emptied, when the payment comes in (see markOrderPaid).
   if (!online) await announceNewOrder(order);
+
+  // Ticked "email me about new arrivals" at checkout.
+  if (payload.newsletter && payload.customerEmail) {
+    notify(
+      newsletterService
+        .subscribe({
+          email: payload.customerEmail,
+          name: payload.customerName,
+          source: 'checkout',
+          customerId,
+        })
+        .then(() => undefined),
+      'Failed to add newsletter subscriber at checkout'
+    );
+  }
 
   return { ...toPublicOrderDto(order), accessToken, expiresAt };
 };
@@ -1136,7 +1164,12 @@ export const updateDeliveryCharge = async (
       {
         $set: {
           deliveryCharge,
-          total: order.subtotal - (order.discount ?? 0) + (order.codFee ?? 0) + deliveryCharge,
+          total:
+            order.subtotal -
+            (order.discount ?? 0) +
+            (order.codFee ?? 0) +
+            (order.giftWrapFee ?? 0) +
+            deliveryCharge,
         },
         $push: {
           internalNotes: {

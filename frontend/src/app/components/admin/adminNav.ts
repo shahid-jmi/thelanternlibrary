@@ -4,6 +4,7 @@ import {
   CalendarHeart,
   ClipboardList,
   Images,
+  Mail,
   MessageSquareQuote,
   Package,
   Settings,
@@ -25,6 +26,7 @@ export const DASHBOARD_TABS = [
   'stock',
   'customers',
   'coupons',
+  'newsletter',
   'reviews',
   'gallery',
   'testimonials',
@@ -44,6 +46,7 @@ export const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   stock: Boxes,
   customers: UserRound,
   coupons: TicketPercent,
+  newsletter: Mail,
   reviews: Star,
   gallery: Images,
   testimonials: MessageSquareQuote,
@@ -70,7 +73,7 @@ export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab
   {
     labelKey: 'admin.nav.group.sales',
     tone: GROUP_TONES.sales,
-    tabs: ['orders', 'customers', 'coupons'],
+    tabs: ['orders', 'customers', 'coupons', 'newsletter'],
   },
   {
     labelKey: 'admin.nav.group.catalog',

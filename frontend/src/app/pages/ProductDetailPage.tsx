@@ -8,6 +8,7 @@ import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
 import BackInStockForm from '@/app/components/BackInStockForm';
 import RelatedShelf from '@/app/components/RelatedShelf';
+import RecentlyViewedShelf from '@/app/components/RecentlyViewedShelf';
 import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
 import ProductCard from '@/app/components/ProductCard';
 import PageFrame from '@/app/components/PageFrame';
@@ -212,6 +213,8 @@ export default function ProductDetailPage() {
           <ProductCard key={relatedProduct._id} product={relatedProduct} compact />
         ))}
       </RelatedShelf>
+
+      <RecentlyViewedShelf current={{ itemType: 'product', id: product._id }} />
 
       <BuyBar
         item={item}

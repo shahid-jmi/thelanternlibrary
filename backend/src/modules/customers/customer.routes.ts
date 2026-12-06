@@ -1,11 +1,13 @@
 import express, { type Request, type Response, type Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
 import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
+import * as newsletterService from '../newsletter/newsletter.service.js';
 import {
   cancelMyOrderBodySchema,
   requestReturnBodySchema,
@@ -264,6 +266,32 @@ export const createCustomerRouter = (): Router => {
     validate({ params: customerOrderParamsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await orderService.getCustomerOrder(customerId(req), req.params.id as string));
+    })
+  );
+  // The customer's own newsletter subscription (by their account email).
+  signedIn.get(
+    '/newsletter',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json({ subscribed: await newsletterService.isSubscribed(req.customer!.email) });
+    })
+  );
+  signedIn.put(
+    '/newsletter',
+    validate({ body: z.object({ subscribed: z.boolean() }) }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { subscribed } = req.body as { subscribed: boolean };
+      if (subscribed) {
+        const me = await customerService.getMe(customerId(req));
+        await newsletterService.subscribe({
+          email: req.customer!.email,
+          name: me.name,
+          source: 'account',
+          customerId: customerId(req),
+        });
+      } else {
+        await newsletterService.unsubscribeByEmail(req.customer!.email);
+      }
+      res.json({ subscribed });
     })
   );
   signedIn.post(

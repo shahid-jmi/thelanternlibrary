@@ -166,6 +166,11 @@ export interface OrderAttrs {
   paymentPlan: PaymentPlan;
   // Extra charged for cash on delivery (0 for prepaid); part of the total.
   codFee: number;
+  // Gift wrapping asked for, and what it cost (part of the total).
+  giftWrap: boolean;
+  giftWrapFee: number;
+  // A message to include in the parcel, written by the customer. Free.
+  giftNote: string | null;
   total: number;
   deliveryRegion: DeliveryRegion;
   deliveryEstimate: string;
@@ -342,6 +347,9 @@ const orderSchema = new Schema<OrderAttrs>(
     },
     paymentPlan: { type: String, enum: PAYMENT_PLANS, default: 'prepaid' },
     codFee: { type: Number, default: 0, min: 0 },
+    giftWrap: { type: Boolean, default: false },
+    giftWrapFee: { type: Number, default: 0, min: 0 },
+    giftNote: { type: String, trim: true, default: null },
     returnRequest: {
       type: new Schema<ReturnRequest>(
         {

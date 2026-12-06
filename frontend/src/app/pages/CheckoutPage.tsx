@@ -32,6 +32,7 @@ export default function CheckoutPage() {
   const [state, setState] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
+  const [giftWrap, setGiftWrap] = useState(false);
   usePageMeta({ title: t('checkout.title'), noindex: true });
   // whatsappUrl is null for cash-on-delivery orders: nothing to arrange.
   const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string | null } | null>(
@@ -41,6 +42,7 @@ export default function CheckoutPage() {
     state: state || undefined,
     couponCode: couponCode || undefined,
     paymentPlan,
+    giftWrap,
   });
   // COD can stop applying (another state, a bigger cart): fall back to paying first.
   useEffect(() => {
@@ -142,6 +144,12 @@ export default function CheckoutPage() {
                     <span className="tabular-nums">{formatPrice(order.codFee)}</span>
                   </div>
                 )}
+                {order.giftWrapFee > 0 && (
+                  <div className="flex justify-between">
+                    <span className="opacity-70">{t('gift.wrapRow')}</span>
+                    <span className="tabular-nums">{formatPrice(order.giftWrapFee)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between pt-1 text-base text-ember">
                   <span>{t('cart.total')}</span>
                   <span className="tabular-nums">{formatPrice(order.total)}</span>
@@ -238,6 +246,8 @@ export default function CheckoutPage() {
           onStateChange={setState}
           paymentPlan={paymentPlan}
           onPaymentPlanChange={setPaymentPlan}
+          giftWrap={giftWrap}
+          onGiftWrapChange={setGiftWrap}
           onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">

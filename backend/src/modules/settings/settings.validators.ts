@@ -67,6 +67,13 @@ export const updateSettingsBodySchema = z.object({
     })
     .optional(),
   reviews: z.object({ requireApproval: z.boolean() }).optional(),
+  giftWrap: z.object({ enabled: z.boolean(), fee: rupees('Gift wrap fee') }).optional(),
+  legal: z
+    .object({
+      businessName: z.string().trim().max(160, 'Business name is too long'),
+      grievanceOfficer: z.string().trim().max(120, 'Name is too long'),
+    })
+    .optional(),
 });
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsBodySchema>;

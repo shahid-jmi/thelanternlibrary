@@ -14,6 +14,7 @@ import { lineIdInput, personalizationInput } from '../../common/validation/perso
 
 export const MAX_ORDER_LINES = 20;
 export const MAX_LINE_QUANTITY = 20;
+export const GIFT_NOTE_MAX_LENGTH = 300;
 
 export const orderIdParamsSchema = z.object({
   id: objectId('Invalid order id'),
@@ -93,6 +94,10 @@ export const createOrderBodySchema = z.preprocess(
     note: optionalText(500, 'Note'),
     couponCode: couponCodeInput,
     paymentPlan: paymentPlanInput,
+    // "Email me about new arrivals and gatherings" at checkout (needs an email).
+    newsletter: z.boolean().optional(),
+    giftWrap: z.boolean().default(false),
+    giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),
   })
 );
 
@@ -102,6 +107,7 @@ export const quoteOrderBodySchema = z.object({
   state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }).optional(),
   couponCode: couponCodeInput,
   paymentPlan: paymentPlanInput,
+  giftWrap: z.boolean().default(false),
 });
 
 export const ORDER_VIEWS = [

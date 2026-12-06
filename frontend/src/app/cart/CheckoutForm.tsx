@@ -59,6 +59,9 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
     `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
     order.codFee > 0 ? `Cash on delivery fee: ${formatPrice(order.codFee)}` : '',
     order.giftWrapFee > 0 ? `Gift wrap: ${formatPrice(order.giftWrapFee)}` : '',
+    order.giftCardAmount > 0
+      ? `Gift card (${order.giftCardCode ?? ''}): −${formatPrice(order.giftCardAmount)}`
+      : '',
     `Total: ${formatPrice(order.total)}`,
     '',
     `Name: ${customer.name}`,
@@ -85,6 +88,7 @@ export default function CheckoutForm({
   onPaymentPlanChange,
   giftWrap,
   onGiftWrapChange,
+  onlinePayments,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
@@ -95,6 +99,8 @@ export default function CheckoutForm({
   onPaymentPlanChange: (plan: PaymentPlan) => void;
   giftWrap: boolean;
   onGiftWrapChange: (giftWrap: boolean) => void;
+  /** Pay on the site (Razorpay) instead of over WhatsApp. */
+  onlinePayments: boolean;
   /** whatsappUrl is null for cash on delivery: there's no payment to arrange. */
   onPlaced: (order: PublicOrder, whatsappUrl: string | null) => void;
 }) {
@@ -156,6 +162,8 @@ export default function CheckoutForm({
 
   const blocked = !quote || !quote.canOrder;
   const cod = paymentPlan === 'cod';
+  // Paying on the site: no WhatsApp hand-off, the page opens the payment.
+  const payOnline = onlinePayments && !cod && (quote?.total ?? 0) > 0;
   // Shown when the shop offers COD at all (reason is null only when it's off).
   const showPaymentChoice = Boolean(quote && (quote.cod.available || quote.cod.reason));
 
@@ -181,7 +189,7 @@ export default function CheckoutForm({
     // breaks the "user gesture" chain — then redirect it once the message
     // is ready.
     // Cash on delivery needs no WhatsApp hand-off.
-    const whatsappWindow = cod ? null : window.open('', '_blank', 'noreferrer');
+    const whatsappWindow = cod || payOnline ? null : window.open('', '_blank', 'noreferrer');
 
     setError('');
     try {
@@ -201,6 +209,7 @@ export default function CheckoutForm({
         newsletter: newsletter && Boolean(email.trim()),
         giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
         giftNote: giftNote.trim() || undefined,
+        giftCardCode: quote?.giftCard?.code,
         paymentPlan,
       });
 
@@ -215,9 +224,12 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim(),
       });
-      const url = cod
-        ? null
-        : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      // No WhatsApp hand-off for cash on delivery, paying on the site, or an
+      // order a gift card already paid.
+      const url =
+        cod || order.payment || order.paymentStatus === 'paid'
+          ? null
+          : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
       if (url && whatsappWindow) {
         whatsappWindow.location.href = url;
@@ -501,14 +513,18 @@ export default function CheckoutForm({
                     <span className="block">
                       {plan === 'cod'
                         ? t('checkout.payCod', { fee: formatPrice(quote.cod.fee) })
-                        : t('checkout.payFirst')}
+                        : onlinePayments
+                          ? t('checkout.payOnline')
+                          : t('checkout.payFirst')}
                     </span>
                     <span className="block text-xs opacity-70">
                       {plan === 'cod'
                         ? disabled
                           ? quote.cod.reason
                           : t('checkout.payCodHint')
-                        : t('checkout.payFirstHint')}
+                        : onlinePayments
+                          ? t('checkout.payOnlineHint')
+                          : t('checkout.payFirstHint')}
                     </span>
                   </span>
                 </label>
@@ -559,14 +575,18 @@ export default function CheckoutForm({
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
           >
-            {!createOrder.isPending && !cod && (
+            {!createOrder.isPending && !cod && !payOnline && (
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
             )}
-            {cod ? t('order.submitCod') : t('order.submit')}
+            {cod ? t('order.submitCod') : payOnline ? t('order.submitOnline') : t('order.submit')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
           <p className="text-center text-xs italic opacity-60 sm:text-start">
-            {cod ? t('checkout.codExplain') : t('checkout.whatsappExplain')}
+            {cod
+              ? t('checkout.codExplain')
+              : payOnline
+                ? t('checkout.onlineExplain')
+                : t('checkout.whatsappExplain')}
           </p>
         </div>
       </FormActions>

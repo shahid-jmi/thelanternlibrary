@@ -66,6 +66,16 @@ import { buildReceiptPdf } from './receipt.pdf.js';
 import { clearCart } from '../customers/customer.cart.js';
 import * as couponService from '../coupons/coupon.service.js';
 import * as newsletterService from '../newsletter/newsletter.service.js';
+import * as giftCardService from '../gift-cards/giftCard.service.js';
+import env from '../../config/env.js';
+import AppError from '../../common/errors/AppError.js';
+import {
+  createRazorpayOrder,
+  fetchOrderPayments,
+  isValidPaymentSignature,
+  razorpayEnabled,
+  refundPayment,
+} from '../payments/razorpay.client.js';
 import Order from './order.model.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
@@ -125,6 +135,10 @@ export interface OrderQuote {
   // Whether gift wrapping is offered, its fee, and what this quote charges.
   giftWrap: { available: boolean; fee: number };
   giftWrapFee: number;
+  // A gift card paying part (or all) of the total.
+  giftCard: { code: string; balance: number; applied: number } | null;
+  giftCardError: string | null;
+  giftCardAmount: number;
   total: number | null;
   canOrder: boolean;
 }
@@ -280,14 +294,27 @@ const priceLines = async (input: OrderLineInput[]): Promise<PricedLine[]> => {
 interface BuiltQuote extends OrderQuote {
   // The coupon itself, for redeeming when the order is placed.
   couponDoc: { _id: Types.ObjectId; oncePerCustomer: boolean } | null;
+  // The gift card, for spending when the order is placed.
+  giftCardDoc: { _id: Types.ObjectId; code: string } | null;
+}
+
+interface QuoteOptions {
+  state?: string;
+  couponCode?: string;
+  paymentPlan?: PaymentPlan;
+  giftWrap?: boolean;
+  giftCardCode?: string;
 }
 
 const buildQuote = async (
   items: OrderLineInput[],
-  state?: string,
-  couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid',
-  wantsGiftWrap = false
+  {
+    state,
+    couponCode,
+    paymentPlan = 'prepaid',
+    giftWrap: wantsGiftWrap = false,
+    giftCardCode,
+  }: QuoteOptions = {}
 ): Promise<BuiltQuote> => {
   const [lines, settings] = await Promise.all([priceLines(items), getSettings()]);
   const orderable = lines.filter((line) => !line.problem);
@@ -308,6 +335,13 @@ const buildQuote = async (
   const totalBeforeFee = delivery ? payable + delivery.charge + giftWrapFee : null;
   const cod = codFor(settings.cod, delivery?.region ?? null, totalBeforeFee);
   const codFee = paymentPlan === 'cod' && cod.available ? cod.fee : 0;
+  // A gift card pays from the total due (or, before delivery is known, from
+  // the items and wrapping).
+  const due = totalBeforeFee === null ? payable + giftWrapFee : totalBeforeFee + codFee;
+  const giftCardCheck = giftCardCode
+    ? await giftCardService.checkGiftCard(giftCardCode, due)
+    : null;
+  const giftCardAmount = giftCardCheck?.ok ? giftCardCheck.amount : 0;
 
   return {
     lines,
@@ -328,19 +362,33 @@ const buildQuote = async (
     codFee,
     giftWrap: { available: settings.giftWrap.enabled, fee: settings.giftWrap.fee },
     giftWrapFee,
-    total: totalBeforeFee === null ? null : totalBeforeFee + codFee,
+    giftCard: giftCardCheck?.ok
+      ? {
+          code: giftCardCheck.card.code,
+          balance: giftCardCheck.card.balance,
+          applied: giftCardAmount,
+        }
+      : null,
+    giftCardError: giftCardCheck && !giftCardCheck.ok ? giftCardCheck.error : null,
+    giftCardAmount,
+    giftCardDoc: giftCardCheck?.ok ? giftCardCheck.card : null,
+    total: totalBeforeFee === null ? null : totalBeforeFee + codFee - giftCardAmount,
     canOrder: lines.length > 0 && lines.every((line) => !line.problem),
   };
 };
 
 export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> => {
-  const { couponDoc: _couponDoc, ...quote } = await buildQuote(
-    input.items,
-    input.state,
-    input.couponCode,
-    input.paymentPlan,
-    input.giftWrap
-  );
+  const {
+    couponDoc: _couponDoc,
+    giftCardDoc: _giftCardDoc,
+    ...quote
+  } = await buildQuote(input.items, {
+    state: input.state,
+    couponCode: input.couponCode,
+    paymentPlan: input.paymentPlan,
+    giftWrap: input.giftWrap,
+    giftCardCode: input.giftCardCode,
+  });
   return quote;
 };
 
@@ -379,10 +427,45 @@ const notify = (task: Promise<void>, context: string): void => {
   task.catch((error: unknown) => logger.error({ err: error }, context));
 };
 
-// Which channel the site's checkout creates orders on. Stays "whatsapp" until
-// the payment gateway is wired in; "online" orders hold stock and expire, which
-// would strand customers who are still paying over WhatsApp.
-export const CHECKOUT_CHANNEL: OrderChannel = 'whatsapp';
+// Which channel a checkout order goes on: "online" (pay on the site, stock
+// held while paying) when Razorpay is set up and there is something to pay
+// before shipping; otherwise "whatsapp" (paid over WhatsApp, on delivery, or
+// already covered by a gift card).
+const checkoutChannelFor = (paymentPlan: PaymentPlan, totalDue: number | null): OrderChannel =>
+  razorpayEnabled() && paymentPlan !== 'cod' && (totalDue ?? 0) > 0 ? 'online' : 'whatsapp';
+
+// What the browser needs to open Razorpay's checkout for an order.
+export interface PaymentSession {
+  provider: 'razorpay';
+  keyId: string;
+  razorpayOrderId: string;
+  // Paise.
+  amount: number;
+  currency: 'INR';
+  name: string;
+  description: string;
+  prefill: { name: string; email: string; contact: string };
+  expiresAt: Date | null;
+}
+
+const paymentSessionFor = async (order: OrderLean): Promise<PaymentSession> => {
+  const { store } = await getSettings();
+  return {
+    provider: 'razorpay',
+    keyId: env.razorpay!.keyId,
+    razorpayOrderId: order.gateway!.orderId!,
+    amount: order.gateway!.amount,
+    currency: 'INR',
+    name: store.name,
+    description: `Order ${order.orderNumber}`,
+    prefill: {
+      name: order.customerName,
+      email: order.customerEmail ?? '',
+      contact: order.customerPhone,
+    },
+    expiresAt: order.expiresAt ?? null,
+  };
+};
 
 // How long an online order holds its stock while the customer pays.
 export const PAYMENT_WINDOW_MINUTES = 30;
@@ -392,21 +475,35 @@ const hashAccessToken = (token: string): string => createHash('sha256').update(t
 // What the customer gets back right after placing an order. The access token
 // is shown only here: it is the private link to the order for guests, and only
 // its hash is stored.
-export type PlacedOrderDto = PublicOrderDto & { accessToken: string; expiresAt: Date | null };
+export type PlacedOrderDto = PublicOrderDto & {
+  accessToken: string;
+  expiresAt: Date | null;
+  // Set when the customer pays on the site next (Razorpay).
+  payment: PaymentSession | null;
+};
 
 export const createOrder = async (
   payload: CreateOrderInput,
   customerId: string | null = null,
-  channel: OrderChannel = CHECKOUT_CHANNEL
+  requestedChannel?: OrderChannel
 ): Promise<PlacedOrderDto> => {
-  const quote = await buildQuote(
-    payload.items,
-    payload.state,
-    payload.couponCode,
-    payload.paymentPlan,
-    payload.giftWrap
-  );
+  const quote = await buildQuote(payload.items, {
+    state: payload.state,
+    couponCode: payload.couponCode,
+    paymentPlan: payload.paymentPlan,
+    giftWrap: payload.giftWrap,
+    giftCardCode: payload.giftCardCode,
+  });
   const cod = payload.paymentPlan === 'cod';
+  if (cod && quote.total === 0) {
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'paymentPlan',
+        msg: 'Your gift card covers the whole order, so there is nothing to pay on delivery',
+      },
+    ]);
+  }
+  const channel = requestedChannel ?? checkoutChannelFor(payload.paymentPlan, quote.total);
   if (cod && !quote.cod.available) {
     throw new ValidationError('Validation failed', [
       {
@@ -431,6 +528,11 @@ export const createOrder = async (
   // A code that stopped working since the cart was priced is reported, not
   // silently dropped, so the customer never pays more than they were shown.
   if (quote.couponError) throw couponProblem(quote.couponError);
+  if (quote.giftCardError) {
+    throw new ValidationError('Validation failed', [
+      { path: 'giftCardCode', msg: quote.giftCardError },
+    ]);
+  }
   const coupon = quote.coupon;
   if (coupon && quote.couponDoc) {
     if (
@@ -460,11 +562,30 @@ export const createOrder = async (
 
   // If the order doesn't go through after the code was redeemed, give the
   // use back.
+  const ref = { _id: new Types.ObjectId(), orderNumber: await generateOrderNumber() };
+
+  // The gift card's share comes off its balance now, in one guarded update.
+  const giftCard = quote.giftCardDoc;
+  if (giftCard && quote.giftCardAmount > 0) {
+    if (!(await giftCardService.spendGiftCard(giftCard._id, quote.giftCardAmount, ref))) {
+      if (coupon) await couponService.releaseCoupon(coupon.code).catch(() => undefined);
+      throw new ConflictError(
+        'The gift card balance changed. Please check your total and try again.',
+        [{ path: 'giftCardCode', msg: 'The gift card balance changed' }]
+      );
+    }
+  }
+
+  // If the order doesn't go through after this point, give back the coupon
+  // use and the gift card money it took.
   const releaseCoupon = async () => {
     if (coupon) await couponService.releaseCoupon(coupon.code).catch(() => undefined);
+    if (giftCard && quote.giftCardAmount > 0) {
+      await giftCardService
+        .refundGiftCard(giftCard.code, quote.giftCardAmount, ref)
+        .catch(() => undefined);
+    }
   };
-
-  const ref = { _id: new Types.ObjectId(), orderNumber: await generateOrderNumber() };
   const online = channel === 'online';
   // Online orders hold their stock while the customer pays; COD orders take
   // it now because they ship before any money arrives.
@@ -522,6 +643,8 @@ export const createOrder = async (
         codFee: quote.codFee,
         giftWrap: quote.giftWrapFee > 0,
         giftWrapFee: quote.giftWrapFee,
+        giftCardCode: giftCard && quote.giftCardAmount > 0 ? giftCard.code : null,
+        giftCardAmount: quote.giftCardAmount,
         giftNote: payload.giftNote ?? null,
         returnRequest: null,
         total: quote.total ?? quote.subtotal - quote.discount,
@@ -555,7 +678,63 @@ export const createOrder = async (
 
   // An online order isn't real until it's paid: the shop is told, and the
   // saved cart emptied, when the payment comes in (see markOrderPaid).
-  if (!online) await announceNewOrder(order);
+  // Paying on the site: open a Razorpay order for the total. If that fails,
+  // the order is undone (stock, coupon and gift card given back).
+  let payment: PaymentSession | null = null;
+  if (online && razorpayEnabled()) {
+    try {
+      const gatewayOrder = await createRazorpayOrder(order.total * 100, order.orderNumber, {
+        orderNumber: order.orderNumber,
+      });
+      order =
+        (await orderRepository.updateById(order._id.toString(), {
+          $set: {
+            gateway: {
+              provider: 'razorpay',
+              orderId: gatewayOrder.id,
+              paymentId: null,
+              amount: gatewayOrder.amount,
+              attempts: [],
+            },
+          },
+        })) ?? order;
+      payment = await paymentSessionFor(order);
+    } catch (error) {
+      const undone = await orderRepository.updateIf(
+        order._id.toString(),
+        { status: 'awaiting_payment' },
+        {
+          $set: { status: 'cancelled', ...cancellationFields(order) },
+          $push: { statusHistory: event('cancelled', null, 'Online payment could not be started') },
+        }
+      );
+      if (undone) await afterCancellation(order, null);
+      logger.error(
+        { err: error, orderNumber: order.orderNumber },
+        'Could not start Razorpay payment'
+      );
+      throw new AppError(
+        'Online payment is unavailable right now. Please try again in a moment.',
+        502
+      );
+    }
+  }
+
+  // Paid in full by gift card: nothing to collect, so it's paid already.
+  if (order.total === 0 && order.giftCardAmount > 0) {
+    order =
+      (await markOrderPaid(
+        order,
+        {
+          method: 'gift_card',
+          noteText: `Paid in full by gift card ${order.giftCardCode ?? ''}`.trim(),
+          quiet: true,
+        },
+        null
+      )) ?? order;
+  }
+
+  if (!online) await announceNewOrder(order, accessToken);
 
   // Ticked "email me about new arrivals" at checkout.
   if (payload.newsletter && payload.customerEmail) {
@@ -572,17 +751,160 @@ export const createOrder = async (
     );
   }
 
-  return { ...toPublicOrderDto(order), accessToken, expiresAt };
+  return { ...toPublicOrderDto(order), accessToken, expiresAt, payment };
+};
+
+// ── Paying online (Razorpay) ────────────────────────────────────────────────
+
+export interface Payer {
+  customerId: string | null;
+  token: string | null;
+}
+
+// The order, if this visitor may pay for it: its account, or its private link.
+const loadOrderForPayer = async (id: string, payer: Payer): Promise<OrderLean> => {
+  if (payer.token) return loadGuestOrder(id, payer.token);
+  if (payer.customerId) return loadCustomerOrder(payer.customerId, id);
+  throw new NotFoundError('Order not found');
+};
+
+/** Opening the payment again (closed the window, or came back later). */
+export const getPaymentSession = async (id: string, payer: Payer): Promise<PaymentSession> => {
+  const order = await loadOrderForPayer(id, payer);
+  if (order.status !== 'awaiting_payment' || !order.gateway?.orderId || !razorpayEnabled()) {
+    throw new ValidationError('Validation failed', [
+      { path: 'status', msg: 'This order is not waiting for payment' },
+    ]);
+  }
+  return paymentSessionFor(order);
+};
+
+export interface PaymentProof {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+/**
+ * The checkout's "paid" callback. Checks Razorpay's signature (so a browser
+ * can't fake it), then records the payment. The webhook may have recorded it
+ * already; that's fine.
+ */
+export const confirmOnlinePayment = async (
+  id: string,
+  payer: Payer,
+  proof: PaymentProof
+): Promise<CustomerOrderDto> => {
+  const order = await loadOrderForPayer(id, payer);
+  const gatewayOrderId = order.gateway?.orderId;
+  if (
+    !razorpayEnabled() ||
+    !gatewayOrderId ||
+    proof.razorpay_order_id !== gatewayOrderId ||
+    !isValidPaymentSignature(gatewayOrderId, proof.razorpay_payment_id, proof.razorpay_signature)
+  ) {
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'payment',
+        msg: 'We could not verify this payment. If money left your account, message us.',
+      },
+    ]);
+  }
+  await recordGatewayPayment(order, proof.razorpay_payment_id, payer.token ?? undefined);
+  return toCustomerOrderDto(normalizeOrder((await orderRepository.findById(id))!));
+};
+
+// Marks an online order paid by a Razorpay payment (once, whoever gets here
+// first: the checkout callback, the webhook, or the expiry job).
+const recordGatewayPayment = async (
+  order: OrderLean,
+  paymentId: string,
+  guestToken?: string
+): Promise<void> => {
+  if (order.paymentStatus === 'paid') return;
+  const paid = await markOrderPaid(
+    order,
+    { method: 'online', noteText: `Paid online (Razorpay ${paymentId})` },
+    null,
+    { guestToken }
+  );
+  if (paid) {
+    await orderRepository.updateById(order._id.toString(), {
+      $set: { 'gateway.paymentId': paymentId },
+    });
+  }
+};
+
+interface RazorpayWebhookEvent {
+  event: string;
+  payload?: {
+    payment?: {
+      entity?: {
+        id: string;
+        order_id: string;
+        status: string;
+        method?: string;
+        error_code?: string | null;
+        error_description?: string | null;
+      };
+    };
+    refund?: { entity?: { id: string; payment_id: string; amount: number } };
+  };
+}
+
+/** Razorpay's server-to-server updates (signature already checked). */
+export const handleRazorpayWebhook = async (body: RazorpayWebhookEvent): Promise<void> => {
+  const payment = body.payload?.payment?.entity;
+  if (payment && (body.event === 'payment.captured' || body.event === 'order.paid')) {
+    const stored = await Order.findOne({ 'gateway.orderId': payment.order_id })
+      .lean<OrderLean>()
+      .exec();
+    if (stored) await recordGatewayPayment(normalizeOrder(stored), payment.id);
+    return;
+  }
+  if (payment && body.event === 'payment.failed') {
+    await Order.updateOne(
+      { 'gateway.orderId': payment.order_id },
+      {
+        $push: {
+          'gateway.attempts': {
+            paymentId: payment.id,
+            status: 'failed',
+            method: payment.method ?? null,
+            errorCode: payment.error_code ?? null,
+            errorDescription: payment.error_description ?? null,
+            at: new Date(),
+          },
+        },
+      }
+    ).exec();
+    return;
+  }
+  const refund = body.payload?.refund?.entity;
+  if (refund && body.event === 'refund.processed') {
+    await Order.updateOne(
+      { 'gateway.paymentId': refund.payment_id },
+      {
+        $push: {
+          internalNotes: {
+            text: `Razorpay refund ${refund.id} processed (₹${refund.amount / 100})`,
+            byEmail: null,
+            at: new Date(),
+          },
+        },
+      }
+    ).exec();
+  }
 };
 
 // Tells the shop about a new order and empties the customer's saved cart —
 // otherwise it would reappear when they sign in somewhere else. Neither may
 // fail an order that has already been placed.
-const announceNewOrder = async (order: OrderLean): Promise<void> => {
+const announceNewOrder = async (order: OrderLean, guestToken?: string): Promise<void> => {
   const dto = toAdminOrderDto(order);
   notify(sendNewOrderAlert(dto), 'Failed to send new-order alert');
   if (dto.customerEmail) {
-    notify(sendOrderConfirmationEmail(dto), 'Failed to send order confirmation');
+    notify(sendOrderConfirmationEmail(dto, guestToken), 'Failed to send order confirmation');
   }
   if (order.customer) {
     await clearCart(order.customer.toString()).catch((error: unknown) =>
@@ -595,7 +917,7 @@ const announceNewOrder = async (order: OrderLean): Promise<void> => {
 
 // A guest's view of their own order, via the token from the private link.
 // A wrong token looks exactly like a missing order.
-export const getOrderWithToken = async (id: string, token: string): Promise<CustomerOrderDto> => {
+const loadGuestOrder = async (id: string, token: string): Promise<OrderLean> => {
   const stored = await orderRepository.findById(id);
   const expected = stored?.accessTokenHash;
   if (!stored || !expected) throw new NotFoundError('Order not found');
@@ -605,7 +927,32 @@ export const getOrderWithToken = async (id: string, token: string): Promise<Cust
   if (given.length !== actual.length || !timingSafeEqual(given, actual)) {
     throw new NotFoundError('Order not found');
   }
-  return toCustomerOrderDto(normalizeOrder(stored));
+  return normalizeOrder(stored);
+};
+
+export const getOrderWithToken = async (id: string, token: string): Promise<CustomerOrderDto> =>
+  toCustomerOrderDto(await loadGuestOrder(id, token));
+
+// The same self-service a signed-in customer has, through the private link.
+export const cancelGuestOrder = async (
+  id: string,
+  token: string,
+  input: CancelMyOrderInput
+): Promise<CustomerOrderDto> => cancelLoadedOrder(await loadGuestOrder(id, token), input);
+
+export const requestGuestReturn = async (
+  id: string,
+  token: string,
+  input: RequestReturnInput
+): Promise<CustomerOrderDto> => requestReturnForOrder(await loadGuestOrder(id, token), input);
+
+export const getGuestReceiptPdf = async (
+  id: string,
+  token: string
+): Promise<{ order: AdminOrderDto; pdf: Buffer }> => {
+  const order = await loadGuestOrder(id, token);
+  if (order.paymentStatus === 'unpaid') throw new NotFoundError('No receipt yet');
+  return getReceiptPdf(id);
 };
 
 // ── Admin: reading ──────────────────────────────────────────────────────────
@@ -771,6 +1118,14 @@ const afterCancellation = async (order: OrderLean, actor: Actor | null): Promise
   // Give the coupon use back, so the customer (or someone else, if the code
   // has a limit) can use it again.
   if (order.couponCode) await couponService.releaseCoupon(order.couponCode);
+  await refundOrderGiftCard(order);
+};
+
+// Puts an order's gift card money back on the card.
+const refundOrderGiftCard = async (order: OrderLean): Promise<void> => {
+  if (order.giftCardCode && (order.giftCardAmount ?? 0) > 0) {
+    await giftCardService.refundGiftCard(order.giftCardCode, order.giftCardAmount, stockRef(order));
+  }
 };
 
 // The customer cancels their own order, while the shop hasn't started on it.
@@ -779,8 +1134,13 @@ export const cancelMyOrder = async (
   customerId: string,
   id: string,
   input: CancelMyOrderInput
+): Promise<CustomerOrderDto> => cancelLoadedOrder(await loadCustomerOrder(customerId, id), input);
+
+const cancelLoadedOrder = async (
+  order: OrderLean,
+  input: CancelMyOrderInput
 ): Promise<CustomerOrderDto> => {
-  const order = await loadCustomerOrder(customerId, id);
+  const id = order._id.toString();
   if (!customerCanCancel(order)) {
     throw new ValidationError('Validation failed', [
       {
@@ -822,8 +1182,14 @@ export const requestReturn = async (
   customerId: string,
   id: string,
   input: RequestReturnInput
+): Promise<CustomerOrderDto> =>
+  requestReturnForOrder(await loadCustomerOrder(customerId, id), input);
+
+const requestReturnForOrder = async (
+  order: OrderLean,
+  input: RequestReturnInput
 ): Promise<CustomerOrderDto> => {
-  const order = await loadCustomerOrder(customerId, id);
+  const id = order._id.toString();
   if (!customerCanRequestReturn(order)) {
     throw new ValidationError('Validation failed', [
       {
@@ -921,6 +1287,8 @@ export interface PaymentRecord {
   method: PaymentMethod;
   // The line written to the order's internal notes.
   noteText: string;
+  // Skip the "payment received" email (the confirmation already says paid).
+  quiet?: boolean;
 }
 
 // Records a payment on an unpaid order and takes whatever stock it doesn't
@@ -935,7 +1303,8 @@ export interface PaymentRecord {
 export const markOrderPaid = async (
   order: OrderLean,
   payment: PaymentRecord,
-  actor: Actor | null
+  actor: Actor | null,
+  { guestToken }: { guestToken?: string } = {}
 ): Promise<OrderLean | null> => {
   const id = order._id.toString();
   const now = new Date();
@@ -1007,8 +1376,8 @@ export const markOrderPaid = async (
 
   if (becomesPlaced) {
     // Online: this is the moment the order becomes real (confirmation says paid).
-    await announceNewOrder(result);
-  } else if (result.customerEmail && result.paymentPlan !== 'cod') {
+    await announceNewOrder(result, guestToken);
+  } else if (result.customerEmail && result.paymentPlan !== 'cod' && !payment.quiet) {
     // WhatsApp orders: the customer was told about the order already; now
     // tell them the money arrived. (COD is paid on the doorstep.)
     notify(
@@ -1116,6 +1485,20 @@ export const updatePayment = async (
       },
     ]);
   }
+  // Paid on the site: send the money back through Razorpay first. If that
+  // fails, the order stays "paid" so it can be tried again.
+  let refundNote = '';
+  const paymentId = order.gateway?.paymentId;
+  if (paymentId && razorpayEnabled()) {
+    const amount = input.refundAmount ?? order.total;
+    if (amount > order.total) {
+      throw new ValidationError('Validation failed', [
+        { path: 'refundAmount', msg: `At most ₹${order.total} can be refunded` },
+      ]);
+    }
+    const refund = await refundPayment(paymentId, amount * 100, { orderNumber: order.orderNumber });
+    refundNote = ` (Razorpay refund ${refund.id}, ₹${amount})`;
+  }
   return saved(
     await orderRepository.updateIf(
       id,
@@ -1124,7 +1507,7 @@ export const updatePayment = async (
         $set: { paymentStatus: 'refunded', needsAttention: false, attentionReason: null },
         $push: {
           internalNotes: {
-            text: `Marked refunded${input.note ? `: ${input.note}` : ''}`,
+            text: `Marked refunded${refundNote}${input.note ? `: ${input.note}` : ''}`,
             byEmail: actor.email,
             at: new Date(),
           },
@@ -1169,7 +1552,8 @@ export const updateDeliveryCharge = async (
             (order.discount ?? 0) +
             (order.codFee ?? 0) +
             (order.giftWrapFee ?? 0) +
-            deliveryCharge,
+            deliveryCharge -
+            (order.giftCardAmount ?? 0),
         },
         $push: {
           internalNotes: {
@@ -1259,6 +1643,16 @@ export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Prom
 
   for (const order of due) {
     try {
+      // Paid at the last moment (or the callback never came back)? Ask
+      // Razorpay before letting the order go.
+      if (razorpayEnabled() && order.gateway?.orderId) {
+        const payments = await fetchOrderPayments(order.gateway.orderId).catch(() => []);
+        const captured = payments.find((p) => p.status === 'captured');
+        if (captured) {
+          await recordGatewayPayment(normalizeOrder(order), captured.id);
+          continue;
+        }
+      }
       const claimed = await orderRepository.updateIf(
         order._id.toString(),
         { status: 'awaiting_payment', paymentStatus: 'unpaid' },
@@ -1282,6 +1676,7 @@ export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Prom
         null
       );
       if (order.couponCode) await couponService.releaseCoupon(order.couponCode);
+      await refundOrderGiftCard(order);
       expired += 1;
     } catch (error) {
       logger.error({ err: error, orderId: order._id }, 'Failed to expire unpaid order');

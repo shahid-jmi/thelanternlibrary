@@ -11,7 +11,9 @@ export const api = axios.create({
 const ADMIN_URL = /^\/?admin\//;
 // Customer account endpoints, plus placing an order (which links the order
 // to the signed-in customer).
-const CUSTOMER_URL = /^\/?(customer\/|orders\/?$)/;
+// Customer endpoints, placing an order, and paying for one (so a signed-in
+// customer can pay for their own order without its private link).
+const CUSTOMER_URL = /^\/?(customer\/|orders\/?$|orders\/[^/]+\/payment)/;
 
 // Each request carries only the token it is meant for, so an admin token is
 // never sent to customer endpoints or the other way round.

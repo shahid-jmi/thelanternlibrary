@@ -258,6 +258,17 @@ const openApiDocument = {
       name: 'Admin Newsletter',
       description: 'Subscriber list and CSV export (admin token required)',
     },
+    { name: 'Payments', description: 'Online payment through Razorpay (off until keys are set)' },
+    {
+      name: 'Guest Orders',
+      description: "A guest's own order, opened with the private link token",
+    },
+    {
+      name: 'Admin Reports',
+      description: 'Sales report and CSV exports (admin token required)',
+    },
+    { name: 'Admin Activity', description: 'Who changed what, and when (admin token required)' },
+    { name: 'Admin Gift Cards', description: 'Issue and manage gift cards (admin token required)' },
   ],
   components: {
     securitySchemes: {
@@ -3776,6 +3787,256 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Removed', 'MessageResponse'),
           404: errorResponse('Subscriber not found'),
+        },
+      },
+    },
+    '/orders/{id}/payment': {
+      get: {
+        tags: ['Payments'],
+        summary: 'A fresh Razorpay checkout session for an order waiting on payment',
+        parameters: [
+          {
+            name: 'token',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Guest orders: the private token from the order link',
+          },
+        ],
+        responses: {
+          200: {
+            description:
+              '{ provider, keyId, razorpayOrderId, amount (paise), currency, name, description, prefill, expiresAt }',
+          },
+          400: errorResponse('Not waiting for payment'),
+          404: errorResponse('Order not found'),
+        },
+      },
+    },
+    '/orders/{id}/payment/confirm': {
+      post: {
+        tags: ['Payments'],
+        summary:
+          "Confirm a payment with Razorpay's signed response (signature checked server-side)",
+        parameters: [
+          {
+            name: 'token',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Guest orders: the private token from the order link',
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+                properties: {
+                  razorpay_order_id: { type: 'string' },
+                  razorpay_payment_id: { type: 'string' },
+                  razorpay_signature: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'The order, now paid' },
+          400: errorResponse('Payment could not be verified'),
+        },
+      },
+    },
+    '/payments/razorpay/webhook': {
+      post: {
+        tags: ['Payments'],
+        summary:
+          'Razorpay webhook (X-Razorpay-Signature over the raw body); marks orders paid, records failures and refunds',
+        responses: {
+          200: { description: 'Accepted' },
+          400: errorResponse('Bad signature'),
+        },
+      },
+    },
+    '/orders/{id}/cancel': {
+      post: {
+        tags: ['Guest Orders'],
+        summary: 'Cancel a guest order before it is packed',
+        parameters: [
+          {
+            name: 'token',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Guest orders: the private token from the order link',
+          },
+        ],
+        responses: {
+          200: { description: 'The cancelled order' },
+          400: errorResponse('Cannot cancel'),
+        },
+      },
+    },
+    '/orders/{id}/return': {
+      post: {
+        tags: ['Guest Orders'],
+        summary: 'Ask to return a delivered guest order (once, within 7 days)',
+        parameters: [
+          {
+            name: 'token',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Guest orders: the private token from the order link',
+          },
+        ],
+        responses: {
+          200: { description: 'The order with its return request' },
+          400: errorResponse('Cannot return'),
+        },
+      },
+    },
+    '/orders/{id}/receipt': {
+      get: {
+        tags: ['Guest Orders'],
+        summary: 'Receipt PDF for a paid guest order',
+        parameters: [
+          {
+            name: 'token',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Guest orders: the private token from the order link',
+          },
+        ],
+        responses: { 200: { description: 'application/pdf' }, 404: errorResponse('No receipt') },
+      },
+    },
+    '/admin/reports/sales': {
+      get: {
+        tags: ['Admin Reports'],
+        summary:
+          'Paid orders between two dates (India time): totals, per-day or per-month series, top 10 best sellers',
+        security: bearer,
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          {
+            name: 'groupBy',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['day', 'month'] },
+          },
+        ],
+        responses: {
+          200: { description: '{ totals, series, bestSellers }' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/admin/reports/orders.csv': {
+      get: {
+        tags: ['Admin Reports'],
+        summary: 'Orders placed between two dates, as CSV',
+        security: bearer,
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: { 200: { description: 'text/csv' } },
+      },
+    },
+    '/admin/reports/stock.csv': {
+      get: {
+        tags: ['Admin Reports'],
+        summary: 'Every book and product with its stock, as CSV',
+        security: bearer,
+        responses: { 200: { description: 'text/csv' } },
+      },
+    },
+    '/admin/books/import': {
+      post: {
+        tags: ['Admin Books'],
+        summary:
+          'Add books from a CSV (up to 500 rows; duplicates skipped). dryRun=true only checks.',
+        security: bearer,
+        parameters: [{ name: 'dryRun', in: 'query', required: false, schema: { type: 'boolean' } }],
+        requestBody: { required: true, content: { 'text/csv': { schema: { type: 'string' } } } },
+        responses: {
+          200: { description: '{ created, skipped, errors, rows }' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/admin/activity': {
+      get: {
+        tags: ['Admin Activity'],
+        summary: 'Admin changes, newest first (kept for a year)',
+        security: bearer,
+        parameters: [
+          { name: 'admin', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'entityType', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'page', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: {
+          200: { description: '{ entries, total, page, pageSize, admins, entityTypes }' },
+        },
+      },
+    },
+    '/admin/gift-cards': {
+      get: {
+        tags: ['Admin Gift Cards'],
+        summary: 'All gift cards, newest first',
+        security: bearer,
+        responses: { 200: { description: 'Gift cards with balance and redemptions' } },
+      },
+      post: {
+        tags: ['Admin Gift Cards'],
+        summary: 'Issue a gift card (₹100–₹50,000), optionally emailing the recipient',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['value'],
+                properties: {
+                  value: { type: 'integer', minimum: 100, maximum: 50000 },
+                  recipientName: { type: 'string' },
+                  recipientEmail: { type: 'string', format: 'email' },
+                  senderName: { type: 'string' },
+                  message: { type: 'string', maxLength: 300 },
+                  sendEmail: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'The new gift card' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/admin/gift-cards/{id}': {
+      patch: {
+        tags: ['Admin Gift Cards'],
+        summary: 'Switch a gift card on or off',
+        security: bearer,
+        responses: { 200: { description: 'The gift card' }, 404: errorResponse('Not found') },
+      },
+    },
+    '/admin/gift-cards/{id}/resend': {
+      post: {
+        tags: ['Admin Gift Cards'],
+        summary: 'Email the gift card to its recipient again',
+        security: bearer,
+        responses: {
+          200: jsonResponse('Sent', 'MessageResponse'),
+          404: errorResponse('Not found'),
         },
       },
     },

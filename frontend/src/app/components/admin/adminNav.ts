@@ -2,7 +2,10 @@ import {
   BookOpen,
   Boxes,
   CalendarHeart,
+  ChartColumn,
   ClipboardList,
+  Gift,
+  History,
   Images,
   Mail,
   MessageSquareQuote,
@@ -26,7 +29,10 @@ export const DASHBOARD_TABS = [
   'stock',
   'customers',
   'coupons',
+  'giftCards',
   'newsletter',
+  'reports',
+  'activity',
   'reviews',
   'gallery',
   'testimonials',
@@ -46,7 +52,10 @@ export const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   stock: Boxes,
   customers: UserRound,
   coupons: TicketPercent,
+  giftCards: Gift,
   newsletter: Mail,
+  reports: ChartColumn,
+  activity: History,
   reviews: Star,
   gallery: Images,
   testimonials: MessageSquareQuote,
@@ -73,7 +82,7 @@ export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab
   {
     labelKey: 'admin.nav.group.sales',
     tone: GROUP_TONES.sales,
-    tabs: ['orders', 'customers', 'coupons', 'newsletter'],
+    tabs: ['orders', 'customers', 'coupons', 'giftCards', 'newsletter', 'reports'],
   },
   {
     labelKey: 'admin.nav.group.catalog',
@@ -85,7 +94,7 @@ export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab
     tone: GROUP_TONES.content,
     tabs: ['gatherings', 'reviews', 'testimonials', 'gallery'],
   },
-  { labelKey: 'admin.nav.group.store', tone: GROUP_TONES.store, tabs: ['settings'] },
+  { labelKey: 'admin.nav.group.store', tone: GROUP_TONES.store, tabs: ['settings', 'activity'] },
 ];
 
 export const toneOf = (id: DashboardTab) =>

@@ -17,6 +17,7 @@ import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Order from '../modules/orders/order.model.js';
 import Coupon from '../modules/coupons/coupon.model.js';
+import GiftCard from '../modules/gift-cards/giftCard.model.js';
 import Customer from '../modules/customers/customer.model.js';
 import StockMovement from '../modules/inventory/stockMovement.model.js';
 import Counter from '../common/models/counter.js';
@@ -92,6 +93,7 @@ beforeEach(async () => {
     Book.deleteMany({}),
     Order.deleteMany({}),
     Coupon.deleteMany({}),
+    GiftCard.deleteMany({}),
     Customer.deleteMany({}),
     StockMovement.deleteMany({}),
     Counter.deleteMany({}),
@@ -440,5 +442,145 @@ describe('gift wrap and note', () => {
 
     const tooLong = await placeOrder(null, { giftNote: 'x'.repeat(301) });
     expect(tooLong.status).toBe(400);
+  });
+});
+
+describe('guest order link', () => {
+  it('lets a guest see, cancel and later return an order with the private link only', async () => {
+    const placed = await placeOrder(null);
+    const id = placed.body._id as string;
+    const token = placed.body.accessToken as string;
+    expect(token).toBeTruthy();
+
+    // The confirmation email carries the private link.
+    const confirmation = await mailWhere(
+      (mail) => mail.to === 'mehak@test.com' && /confirmed$/.test(mail.subject)
+    );
+    expect(confirmation.text).toContain(`/order/${id}?token=${token}`);
+
+    const seen = await request(app).get(`/api/v1/orders/${id}`).query({ token });
+    expect(seen.body).toMatchObject({ canCancel: true, status: 'placed' });
+
+    const wrong = await request(app)
+      .post(`/api/v1/orders/${id}/cancel`)
+      .query({ token: 'x'.repeat(32) })
+      .send({});
+    expect(wrong.status).toBe(404);
+
+    const cancelled = await request(app)
+      .post(`/api/v1/orders/${id}/cancel`)
+      .query({ token })
+      .send({ reason: 'Wrong address' });
+    expect(cancelled.body).toMatchObject({ status: 'cancelled', canCancel: false });
+
+    // A second order, delivered: the return goes through the link too.
+    const second = await placeOrder(null);
+    await Order.updateOne(
+      { _id: second.body._id },
+      {
+        $set: {
+          status: 'delivered',
+          paymentStatus: 'paid',
+          'shipment.deliveredAt': new Date(),
+        },
+      }
+    );
+    const asked = await request(app)
+      .post(`/api/v1/orders/${second.body._id as string}/return`)
+      .query({ token: second.body.accessToken as string })
+      .send({ reason: 'damaged' });
+    expect(asked.body.returnRequest).toMatchObject({ status: 'requested' });
+
+    const receipt = await request(app)
+      .get(`/api/v1/orders/${second.body._id as string}/receipt`)
+      .query({ token: second.body.accessToken as string });
+    expect(receipt.status).toBe(200);
+    expect(receipt.headers['content-type']).toBe('application/pdf');
+  });
+});
+
+describe('gift cards', () => {
+  const issue = (body: Record<string, unknown>) =>
+    request(app).post('/api/v1/admin/gift-cards').set(admin()).send(body);
+
+  it('issues a card, emails it, and spends it across orders until used up', async () => {
+    const issued = await issue({
+      value: 700,
+      recipientName: 'Asha',
+      recipientEmail: 'asha@test.com',
+      senderName: 'Mehak',
+      message: 'Happy birthday!',
+    });
+    expect(issued.status).toBe(201);
+    const code = issued.body.code as string;
+    expect(code).toMatch(/^GIFT-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    const email = await mailWhere((mail) => mail.to === 'asha@test.com');
+    expect(email.text).toContain(code);
+
+    // Typed loosely: lower case, spaces instead of dashes.
+    const loose = code.toLowerCase().replace(/-/g, ' ');
+    const quote = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [line()], state: 'Jammu and Kashmir', giftCardCode: loose });
+    const fullTotal = 500 + (quote.body.deliveryCharge as number);
+    expect(quote.body.giftCard).toMatchObject({
+      code,
+      balance: 700,
+      applied: Math.min(700, fullTotal),
+    });
+
+    // First order: the card covers it all, so it's paid at once.
+    const first = await placeOrder(null, { giftCardCode: loose });
+    expect(first.status).toBe(201);
+    const paid = await Order.findById(first.body._id).lean();
+    expect(paid).toMatchObject({
+      total: 0,
+      giftCardCode: code,
+      paymentStatus: 'paid',
+      paymentMethod: 'gift_card',
+    });
+    let card = await request(app).get('/api/v1/admin/gift-cards').set(admin());
+    expect(card.body[0].balance).toBe(700 - fullTotal);
+
+    // Second order: the rest of the balance, then pay the difference.
+    const second = await placeOrder(null, { giftCardCode: code });
+    const partly = await Order.findById(second.body._id).lean();
+    expect(partly).toMatchObject({ giftCardAmount: 700 - fullTotal, paymentStatus: 'unpaid' });
+    expect(partly!.total).toBe(fullTotal - (700 - fullTotal));
+
+    // Used up now.
+    const empty = await placeOrder(null, { giftCardCode: code });
+    expect(empty.status).toBe(400);
+    expect(empty.body.details[0]).toMatchObject({ path: 'giftCardCode' });
+
+    // Cancelling the second order puts its share back.
+    await request(app)
+      .patch(`/api/v1/admin/orders/${second.body._id as string}/status`)
+      .set(admin())
+      .send({ status: 'cancelled' });
+    card = await request(app).get('/api/v1/admin/gift-cards').set(admin());
+    expect(card.body[0].balance).toBe(700 - fullTotal);
+  });
+
+  it('refuses unknown or switched-off cards, and too-short validity', async () => {
+    expect((await placeOrder(null, { giftCardCode: 'GIFT-AAAA-BBBB' })).status).toBe(400);
+    const issued = await issue({ value: 500, sendEmail: false });
+    await request(app)
+      .patch(`/api/v1/admin/gift-cards/${issued.body._id as string}`)
+      .set(admin())
+      .send({ isActive: false });
+    const off = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [line()], giftCardCode: issued.body.code });
+    expect(off.body).toMatchObject({
+      giftCardAmount: 0,
+      giftCardError: "That gift card code isn't valid",
+    });
+
+    const soon = await issue({
+      value: 500,
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    expect(soon.status).toBe(400);
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, FileUp, Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminBook } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -89,13 +89,22 @@ export default function BooksPanel() {
             className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
-        <Link
-          to="/admin/books/new"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-        >
-          <Plus className="h-4 w-4" />
-          {t('admin.dashboard.addBook')}
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            to="/admin/books/import"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border px-4 text-sm transition hover:border-ember/60 hover:text-ember sm:h-10"
+          >
+            <FileUp className="h-4 w-4" />
+            {t('admin.import.button')}
+          </Link>
+          <Link
+            to="/admin/books/new"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
+          >
+            <Plus className="h-4 w-4" />
+            {t('admin.dashboard.addBook')}
+          </Link>
+        </div>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}

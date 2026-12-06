@@ -98,6 +98,7 @@ export const createOrderBodySchema = z.preprocess(
     newsletter: z.boolean().optional(),
     giftWrap: z.boolean().default(false),
     giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),
+    giftCardCode: optionalText(30, 'Gift card code'),
   })
 );
 
@@ -108,6 +109,7 @@ export const quoteOrderBodySchema = z.object({
   couponCode: couponCodeInput,
   paymentPlan: paymentPlanInput,
   giftWrap: z.boolean().default(false),
+  giftCardCode: optionalText(30, 'Gift card code'),
 });
 
 export const ORDER_VIEWS = [
@@ -174,6 +176,8 @@ export const updatePaymentBodySchema = z
     paymentStatus: z.enum(PAYMENT_STATUSES, { message: 'Invalid payment status' }),
     method: z.enum(PAYMENT_METHODS, { message: 'Invalid payment method' }).optional(),
     note: shortText(300, 'Note'),
+    // Online payments: how much to send back (whole rupees). Default: all of it.
+    refundAmount: z.coerce.number().int().min(1, 'Refund at least ₹1').optional(),
   })
   .refine((data) => data.paymentStatus !== 'paid' || data.method !== undefined, {
     message: 'Payment method is required when marking an order paid',
@@ -233,3 +237,17 @@ export type UpdatePaymentInput = z.infer<typeof updatePaymentBodySchema>;
 export type UpdateDeliveryChargeInput = z.infer<typeof updateDeliveryChargeBodySchema>;
 export type AddOrderNoteInput = z.infer<typeof addOrderNoteBodySchema>;
 export type ResolveAttentionInput = z.infer<typeof resolveAttentionBodySchema>;
+
+export const paymentProofBodySchema = z.object({
+  razorpay_order_id: z.string().trim().min(1).max(100),
+  razorpay_payment_id: z.string().trim().min(1).max(100),
+  razorpay_signature: z.string().trim().min(1).max(200),
+});
+
+// The private link token is optional here: signed-in customers don't need it.
+export const optionalTokenQuerySchema = z.object({
+  token: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{20,100}$/, 'Invalid order link')
+    .optional(),
+});

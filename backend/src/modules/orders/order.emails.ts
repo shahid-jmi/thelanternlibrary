@@ -37,6 +37,9 @@ export const sendNewOrderAlert = async (order: AdminOrderDto): Promise<void> => 
     `Delivery: ${rupees(order.deliveryCharge)}`,
     ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
     ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
+    ...(order.giftCardAmount > 0
+      ? [`Gift card (${order.giftCardCode ?? ''}): −${rupees(order.giftCardAmount)}`]
+      : []),
     `Total: ${rupees(order.total)}${order.paymentPlan === 'cod' ? ' (cash on delivery)' : ''}`,
     ...(order.giftWrap || order.giftNote
       ? ['', 'Gift order: check the gift wrap and note in the admin before packing.']
@@ -100,13 +103,25 @@ const totalsLines = (order: AdminOrderDto): string[] => [
   `Delivery: ${order.deliveryCharge === 0 ? 'Free' : rupees(order.deliveryCharge)}`,
   ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
   ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
+  ...(order.giftCardAmount > 0
+    ? [`Gift card (${order.giftCardCode ?? ''}): −${rupees(order.giftCardAmount)}`]
+    : []),
   `Total: ${rupees(order.total)}`,
 ];
 
 // Signed-in customers can follow the order in their account; guests have no
 // page to link to yet.
-const orderLink = (order: AdminOrderDto): string | null =>
-  order.customerId ? `${env.frontendUrl}/account/orders/${order._id.toString()}` : null;
+// Signed-in customers follow the order in their account; a guest gets their
+// private link, but only in the confirmation (the token isn't stored).
+const orderLink = (order: AdminOrderDto, guestToken?: string): string | null =>
+  order.customerId
+    ? `${env.frontendUrl}/account/orders/${order._id.toString()}`
+    : guestToken
+      ? guestOrderUrl(order._id.toString(), guestToken)
+      : null;
+
+export const guestOrderUrl = (id: string, token: string): string =>
+  `${env.frontendUrl}/order/${id}?token=${encodeURIComponent(token)}`;
 
 const URL_LINE = /^(.*?)(https?:\/\/\S+)$/;
 
@@ -116,11 +131,11 @@ const sendCustomerEmail = async (
   order: AdminOrderDto,
   subject: string,
   paragraphs: string[],
-  { withItems = true }: { withItems?: boolean } = {}
+  { withItems = true, guestToken }: { withItems?: boolean; guestToken?: string } = {}
 ): Promise<void> => {
   if (!order.customerEmail) return;
   const { store } = await getSettings();
-  const link = orderLink(order);
+  const link = orderLink(order, guestToken);
   const lines = [
     `Hi ${order.customerName},`,
     '',
@@ -155,13 +170,21 @@ const payingHow = (order: AdminOrderDto): string =>
       ? 'You chose cash on delivery: please keep the total ready for the courier.'
       : "We'll confirm payment with you on WhatsApp.";
 
-export const sendOrderConfirmationEmail = (order: AdminOrderDto): Promise<void> =>
-  sendCustomerEmail(order, `Order ${order.orderNumber} confirmed`, [
-    `Thank you for your order ${order.orderNumber}. ${payingHow(order)}`,
-    order.deliveryEstimate
-      ? `Expected delivery: ${order.deliveryEstimate} after dispatch.`
-      : "We'll let you know as soon as it ships.",
-  ]);
+export const sendOrderConfirmationEmail = (
+  order: AdminOrderDto,
+  guestToken?: string
+): Promise<void> =>
+  sendCustomerEmail(
+    order,
+    `Order ${order.orderNumber} confirmed`,
+    [
+      `Thank you for your order ${order.orderNumber}. ${payingHow(order)}`,
+      order.deliveryEstimate
+        ? `Expected delivery: ${order.deliveryEstimate} after dispatch.`
+        : "We'll let you know as soon as it ships.",
+    ],
+    { guestToken }
+  );
 
 export const sendPaymentReceivedEmail = (order: AdminOrderDto): Promise<void> =>
   sendCustomerEmail(order, `Payment received for order ${order.orderNumber}`, [

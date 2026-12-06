@@ -23,6 +23,8 @@ import { useCustomer } from '@/app/auth/CustomerContext';
 import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
 import CouponField from '@/app/cart/CouponField';
+import GiftCardField from '@/app/cart/GiftCardField';
+import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 
@@ -33,29 +35,40 @@ export default function CheckoutPage() {
   const [couponCode, setCouponCode] = useState('');
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
   const [giftWrap, setGiftWrap] = useState(false);
+  const [giftCardCode, setGiftCardCode] = useState('');
   usePageMeta({ title: t('checkout.title'), noindex: true });
   // whatsappUrl is null for cash-on-delivery orders: nothing to arrange.
   const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string | null } | null>(
     null
   );
+  const [paidOnline, setPaidOnline] = useState(false);
   const { quoteQuery, quote } = useCartQuote({
     state: state || undefined,
     couponCode: couponCode || undefined,
     paymentPlan,
     giftWrap,
+    giftCardCode: giftCardCode || undefined,
   });
   // COD can stop applying (another state, a bigger cart): fall back to paying first.
   useEffect(() => {
     if (paymentPlan === 'cod' && quote && !quote.cod.available) setPaymentPlan('prepaid');
   }, [paymentPlan, quote]);
   const couponField = (className: string) => (
-    <CouponField
-      appliedCode={couponCode}
-      onApply={setCouponCode}
-      quote={quote}
-      loading={quoteQuery.isFetching}
-      className={className}
-    />
+    <div className={className}>
+      <CouponField
+        appliedCode={couponCode}
+        onApply={setCouponCode}
+        quote={quote}
+        loading={quoteQuery.isFetching}
+      />
+      <GiftCardField
+        appliedCode={giftCardCode}
+        onApply={setGiftCardCode}
+        quote={quote}
+        loading={quoteQuery.isFetching}
+        className="mt-4"
+      />
+    </div>
   );
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);
@@ -69,6 +82,18 @@ export default function CheckoutPage() {
 
   if (placed) {
     const { order, whatsappUrl } = placed;
+    // Online orders open Razorpay straight away; until it's paid the order
+    // is only held for a short while.
+    const awaitingOnline = Boolean(order.payment) && !paidOnline;
+    const message = order.payment
+      ? paidOnline
+        ? t('payment.placedPaid')
+        : t('payment.placedAwaiting')
+      : whatsappUrl
+        ? t('order.success')
+        : order.paymentStatus === 'paid'
+          ? t('payment.placedPaid')
+          : t('order.successCod');
     return (
       <PageFrame>
         <div
@@ -86,9 +111,28 @@ export default function CheckoutPage() {
             <h1 className="mt-2 text-2xl tracking-[0.04em] sm:text-3xl">
               {t('checkout.placedTitle', { number: order.orderNumber })}
             </h1>
-            <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">
-              {whatsappUrl ? t('order.success') : t('order.successCod')}
-            </p>
+            <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">{message}</p>
+            {order.payment && (
+              <div className="mx-auto mt-5 max-w-sm">
+                <OnlinePayment
+                  orderId={order._id}
+                  token={order.accessToken}
+                  session={order.payment}
+                  autoStart
+                  onPaid={() => setPaidOnline(true)}
+                />
+                {awaitingOnline && order.payment.expiresAt && (
+                  <p className="mt-2 text-xs opacity-60">
+                    {t('payment.holdUntil', {
+                      time: new Date(order.payment.expiresAt).toLocaleTimeString(undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      }),
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Receipt */}
             <div className="mt-7 border-y border-dashed border-border py-4 text-start text-sm">
@@ -150,6 +194,12 @@ export default function CheckoutPage() {
                     <span className="tabular-nums">{formatPrice(order.giftWrapFee)}</span>
                   </div>
                 )}
+                {order.giftCardAmount > 0 && (
+                  <div className="flex justify-between text-ember">
+                    <span>{t('giftCard.row', { code: order.giftCardCode })}</span>
+                    <span className="tabular-nums">−{formatPrice(order.giftCardAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between pt-1 text-base text-ember">
                   <span>{t('cart.total')}</span>
                   <span className="tabular-nums">{formatPrice(order.total)}</span>
@@ -176,13 +226,20 @@ export default function CheckoutPage() {
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
                 </a>
               )}
-              {isSignedIn && (
+              {(isSignedIn || order.accessToken) && (
                 <Link
-                  to={`/account/orders/${order._id}`}
+                  to={
+                    isSignedIn
+                      ? `/account/orders/${order._id}`
+                      : `/order/${order._id}?token=${encodeURIComponent(order.accessToken!)}`
+                  }
                   className="inline-flex h-12 items-center justify-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
                 >
                   {t('checkout.viewOrder')}
                 </Link>
+              )}
+              {!isSignedIn && order.accessToken && (
+                <p className="text-xs opacity-60">{t('guestOrder.keepLink')}</p>
               )}
               <Link to="/catalog" className="mt-1 text-sm opacity-75 hover:opacity-100">
                 {t('cart.continueShopping')}
@@ -248,6 +305,7 @@ export default function CheckoutPage() {
           onPaymentPlanChange={setPaymentPlan}
           giftWrap={giftWrap}
           onGiftWrapChange={setGiftWrap}
+          onlinePayments={settingsQuery.data?.onlinePayments ?? false}
           onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">

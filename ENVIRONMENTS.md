@@ -48,6 +48,11 @@ branch with its own environment variables.
      don't reuse the prod one
    - Everything else (`R2_*`, `SMTP_*`, `SENTRY_DSN`, `LOG_LEVEL`) — either point at
      dev/staging equivalents if you have them, or leave the optional ones unset
+   - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` → on staging use
+     Razorpay **test mode** keys (`rzp_test_…`); live keys (`rzp_live_…`) only on production.
+     Without them checkout keeps the WhatsApp flow. Add a webhook in each Razorpay mode pointing
+     at that environment's `<API>/api/v1/payments/razorpay/webhook` (events `payment.captured`,
+     `payment.failed`, `order.paid`, `refund.processed`) with the webhook secret you set here.
 3. Your existing Render service (on `main`) stays as-is — that's production. Just confirm its
    `CORS_ORIGIN` only lists the production frontend domain.
 
@@ -91,6 +96,7 @@ and Vercel's stored values.
 - [ ] Stable staging frontend URL established (branch alias or fixed domain)
 - [ ] Staging backend's `CORS_ORIGIN` updated to match that stable staging URL
 - [ ] Production backend's `CORS_ORIGIN` confirmed to list only the production domain
+- [ ] Razorpay test keys + webhook on staging, live keys + webhook on production
 - [ ] `npm run backfill-slugs` run once against each database (readable `/book/<slug>` URLs)
 - [ ] At launch only: Vercel `VITE_ALLOW_INDEXING=true` in the **Production** scope, then
       redeploy. Until then robots.txt blocks all crawling and pages carry `noindex`, so

@@ -1,0 +1,277 @@
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy, Gift, Mail, Plus } from 'lucide-react';
+import type { AdminGiftCard } from '@/app/api/types';
+import { getErrorMessage } from '@/app/api/client';
+import {
+  getGiftCards,
+  issueGiftCard,
+  resendGiftCard,
+  setGiftCardActive,
+} from '@/app/api/giftCards';
+import { formatPrice } from '@/app/lib/format';
+import { cn } from '@/app/lib/cn';
+import StatusMessage from '@/app/components/StatusMessage';
+import Loader from '@/app/components/Loader';
+import { FieldInput, FieldTextArea } from '@/app/components/FormField';
+import { Button, Toggle } from '@/app/components/ui';
+
+const KEY = ['admin', 'gift-cards'] as const;
+
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+/**
+ * Store gift cards. Sold in the shop or over WhatsApp for now: take the
+ * payment, issue the card here, and the recipient gets the code by email.
+ */
+export default function GiftCardsPanel() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const cardsQuery = useQuery({ queryKey: KEY, queryFn: getGiftCards });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
+
+  const toggle = useMutation({
+    meta: { toast: 'toast.giftCardUpdated' },
+    mutationFn: (card: AdminGiftCard) => setGiftCardActive(card._id, !card.isActive),
+    onSuccess: refresh,
+    onError: (error) => setActionError(getErrorMessage(error)),
+  });
+  const resend = useMutation({
+    meta: { toast: 'toast.giftCardSent' },
+    mutationFn: (card: AdminGiftCard) => resendGiftCard(card._id),
+    onError: (error) => setActionError(getErrorMessage(error)),
+  });
+
+  const cards = cardsQuery.data ?? [];
+  const now = Date.now();
+
+  return (
+    <section>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-2xl text-sm opacity-70">{t('admin.giftCards.intro')}</p>
+        {!showForm && (
+          <Button onClick={() => setShowForm(true)}>
+            <Plus className="h-4 w-4" />
+            {t('admin.giftCards.issue')}
+          </Button>
+        )}
+      </div>
+
+      {showForm && (
+        <IssueForm
+          onDone={() => {
+            setShowForm(false);
+            void refresh();
+          }}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
+
+      {(actionError || cardsQuery.isError) && (
+        <StatusMessage tone="error">
+          {actionError || getErrorMessage(cardsQuery.error)}
+        </StatusMessage>
+      )}
+      {cardsQuery.isPending ? (
+        <Loader />
+      ) : cards.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
+          <Gift className="h-8 w-8 text-accent" strokeWidth={1.25} />
+          <p className="max-w-sm text-sm italic opacity-70">{t('admin.giftCards.empty')}</p>
+        </div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {cards.map((card) => {
+            const expired = Date.parse(card.expiresAt) <= now;
+            const state = !card.isActive
+              ? 'off'
+              : expired
+                ? 'expired'
+                : card.balance === 0
+                  ? 'used'
+                  : 'active';
+            return (
+              <li
+                key={card._id}
+                className="flex flex-col rounded-sm border border-border bg-card p-5"
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void navigator.clipboard?.writeText(card.code)}
+                    className="flex items-center gap-1.5 font-mono tracking-wider hover:text-ember"
+                    title={t('admin.giftCards.copy')}
+                  >
+                    {card.code}
+                    <Copy className="h-3.5 w-3.5 opacity-60" />
+                  </button>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em]',
+                      state === 'active'
+                        ? 'bg-ember text-ember-foreground'
+                        : 'border border-border opacity-70'
+                    )}
+                  >
+                    {t(`admin.giftCards.state.${state}`)}
+                  </span>
+                </div>
+                <p className="text-lg tabular-nums">
+                  {formatPrice(card.balance)}
+                  <span className="text-sm opacity-60"> / {formatPrice(card.initialValue)}</span>
+                </p>
+                <dl className="mt-2 flex-1 space-y-1 text-xs opacity-75">
+                  {(card.recipientName || card.recipientEmail) && (
+                    <div>
+                      {t('admin.giftCards.for')} {card.recipientName}
+                      {card.recipientEmail && ` · ${card.recipientEmail}`}
+                    </div>
+                  )}
+                  <div>{t('admin.giftCards.expires', { date: formatDate(card.expiresAt) })}</div>
+                  {card.redemptions.length > 0 && (
+                    <div>
+                      {t('admin.giftCards.usedOn', {
+                        orders: card.redemptions
+                          .filter((r) => r.amount > 0)
+                          .map((r) => r.orderNumber)
+                          .join(', '),
+                      })}
+                    </div>
+                  )}
+                </dl>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {card.recipientEmail && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={resend.isPending}
+                      onClick={() => resend.mutate(card)}
+                    >
+                      <Mail className="h-4 w-4" />
+                      {t('admin.giftCards.resend')}
+                    </Button>
+                  )}
+                  <Button
+                    variant={card.isActive ? 'destructive-outline' : 'outline'}
+                    size="sm"
+                    disabled={toggle.isPending}
+                    onClick={() => toggle.mutate(card)}
+                  >
+                    {card.isActive ? t('admin.giftCards.switchOff') : t('admin.giftCards.switchOn')}
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function IssueForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState('');
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [senderName, setSenderName] = useState('');
+  const [message, setMessage] = useState('');
+  const [sendEmail, setSendEmail] = useState(true);
+  const issue = useMutation({
+    meta: { toast: 'toast.giftCardIssued' },
+    mutationFn: issueGiftCard,
+    onSuccess: onDone,
+  });
+  const valueOk = /^\d+$/.test(value) && Number(value) >= 100 && Number(value) <= 50_000;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!valueOk) return;
+    issue.mutate({
+      value: Number(value),
+      recipientName: recipientName.trim(),
+      recipientEmail: recipientEmail.trim(),
+      senderName: senderName.trim(),
+      message: message.trim(),
+      sendEmail: sendEmail && Boolean(recipientEmail.trim()),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="mb-6 rounded-sm border border-border bg-card p-5">
+      <h3 className="mb-1 text-lg">{t('admin.giftCards.issueTitle')}</h3>
+      <p className="mb-4 text-sm opacity-70">{t('admin.giftCards.issueHint')}</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <FieldInput
+          id="gift-value"
+          type="number"
+          min="100"
+          step="1"
+          label={t('admin.giftCards.value')}
+          hint={t('admin.giftCards.valueHint')}
+          value={value}
+          onChange={setValue}
+          error={value && !valueOk ? t('admin.giftCards.valueInvalid') : undefined}
+        />
+        <FieldInput
+          id="gift-recipient-email"
+          type="email"
+          label={t('admin.giftCards.recipientEmail')}
+          value={recipientEmail}
+          onChange={setRecipientEmail}
+        />
+        <FieldInput
+          id="gift-recipient-name"
+          label={t('admin.giftCards.recipientName')}
+          value={recipientName}
+          onChange={setRecipientName}
+        />
+        <FieldInput
+          id="gift-sender-name"
+          label={t('admin.giftCards.senderName')}
+          value={senderName}
+          onChange={setSenderName}
+        />
+        <div className="md:col-span-2">
+          <FieldTextArea
+            id="gift-message"
+            label={t('admin.giftCards.message')}
+            value={message}
+            onChange={(next) => setMessage(next.slice(0, 300))}
+          />
+        </div>
+        {recipientEmail.trim() && (
+          <div className="md:col-span-2">
+            <Toggle
+              id="gift-send-email"
+              checked={sendEmail}
+              onChange={setSendEmail}
+              label={t('admin.giftCards.sendEmail')}
+            />
+          </div>
+        )}
+      </div>
+      {issue.isError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {getErrorMessage(issue.error)}
+        </p>
+      )}
+      <div className="mt-4 flex gap-2">
+        <Button type="submit" loading={issue.isPending} disabled={!valueOk}>
+          {t('admin.giftCards.issueButton')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('admin.form.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}

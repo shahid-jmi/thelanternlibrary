@@ -4,6 +4,7 @@ import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { escapeRegex } from '../../common/utils/regex.js';
+import { toCsv } from '../../common/utils/csv.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import NewsletterSubscriber, {
@@ -164,13 +165,6 @@ export const listSubscribers = async (query: {
   };
 };
 
-// A spreadsheet-safe CSV cell: quoted, and a leading = + - @ neutralised so
-// Excel/Sheets never run it as a formula.
-const csvCell = (value: string): string => {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
-
 // Everyone currently subscribed, ready to import into a mailing tool.
 export const exportSubscribersCsv = async (): Promise<string> => {
   const subscribers = await NewsletterSubscriber.find({ status: 'subscribed' })
@@ -181,7 +175,7 @@ export const exportSubscribersCsv = async (): Promise<string> => {
     ['email', 'name', 'source', 'subscribed_at'],
     ...subscribers.map((s) => [s.email, s.name, s.source, s.subscribedAt.toISOString()]),
   ];
-  return `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  return toCsv(rows);
 };
 
 export const deleteSubscriber = async (id: string): Promise<void> => {

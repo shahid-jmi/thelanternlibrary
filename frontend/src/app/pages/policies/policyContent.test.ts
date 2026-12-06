@@ -17,6 +17,7 @@ const settings: PublicSettings = {
   },
   cod: { enabled: true, fee: 40, maxOrderTotal: 3000, localOnly: true },
   returnWindowDays: 7,
+  onlinePayments: false,
 };
 const fallback = { email: 'hello@example.com', phone: '', location: 'Srinagar, Kashmir' };
 const text = (policy: ReturnType<typeof buildPolicies>[keyof ReturnType<typeof buildPolicies>]) =>

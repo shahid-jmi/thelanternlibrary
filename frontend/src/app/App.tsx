@@ -17,6 +17,7 @@ import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
 import PolicyPage from '@/app/pages/policies/PolicyPage';
 import ContactPage from '@/app/pages/policies/ContactPage';
+import GuestOrderPage from '@/app/pages/GuestOrderPage';
 import NewsletterUnsubscribePage from '@/app/pages/NewsletterUnsubscribePage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
@@ -48,6 +49,7 @@ const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage
 const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
 const AdminGatheringFormPage = lazy(() => import('@/app/pages/AdminGatheringFormPage'));
 const AdminCouponFormPage = lazy(() => import('@/app/pages/AdminCouponFormPage'));
+const AdminBookImportPage = lazy(() => import('@/app/pages/AdminBookImportPage'));
 const AdminGatheringRegistrationsPage = lazy(
   () => import('@/app/pages/AdminGatheringRegistrationsPage')
 );
@@ -130,6 +132,7 @@ export default function App() {
                                 element={<PolicyPage policy="shipping" />}
                               />
                               <Route path="/contact" element={<ContactPage />} />
+                              <Route path="/order/:id" element={<GuestOrderPage />} />
                               <Route
                                 path="/newsletter/unsubscribe"
                                 element={<NewsletterUnsubscribePage />}
@@ -187,6 +190,7 @@ export default function App() {
                               />
                               <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                               <Route path="/admin/books/new" element={<AdminBookFormPage />} />
+                              <Route path="/admin/books/import" element={<AdminBookImportPage />} />
                               <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
                               <Route
                                 path="/admin/products/new"

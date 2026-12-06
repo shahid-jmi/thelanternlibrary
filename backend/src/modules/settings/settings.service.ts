@@ -5,6 +5,7 @@ import StoreSettings, {
 } from './settings.model.js';
 import type { UpdateSettingsInput } from './settings.validators.js';
 import { RETURN_WINDOW_DAYS } from '../orders/order.constants.js';
+import { razorpayEnabled } from '../payments/razorpay.client.js';
 
 export type StoreSettingsDto = Omit<StoreSettingsAttrs, 'key'>;
 
@@ -24,6 +25,8 @@ export interface PublicSettingsDto {
   };
   cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
   returnWindowDays: number;
+  // Pay on the site (Razorpay) at checkout; otherwise over WhatsApp.
+  onlinePayments: boolean;
 }
 
 const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
@@ -63,6 +66,7 @@ export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
     },
     cod,
     returnWindowDays: RETURN_WINDOW_DAYS,
+    onlinePayments: razorpayEnabled(),
   };
 };
 

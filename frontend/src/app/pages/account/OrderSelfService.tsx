@@ -4,8 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, XCircle } from 'lucide-react';
 import { RETURN_REASONS, type CustomerOrder, type ReturnReason } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { cancelMyOrder, requestReturn } from '@/app/api/customer';
-import { customerKeys } from '@/app/auth/CustomerContext';
+import type { OrderAccess } from './OrderDetail';
 import { FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 
@@ -17,7 +16,13 @@ const formatDate = (value: string) =>
  * or ask to return it within a week of delivery. The server decides what's
  * allowed (canCancel / canRequestReturn); this only offers it.
  */
-export default function OrderSelfService({ order }: { order: CustomerOrder }) {
+export default function OrderSelfService({
+  order,
+  access,
+}: {
+  order: CustomerOrder;
+  access: OrderAccess;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'idle' | 'cancel' | 'return'>('idle');
@@ -26,19 +31,19 @@ export default function OrderSelfService({ order }: { order: CustomerOrder }) {
   const [details, setDetails] = useState('');
 
   const onUpdated = (updated: CustomerOrder) => {
-    queryClient.setQueryData(customerKeys.order(order._id), updated);
+    queryClient.setQueryData(access.queryKey, updated);
     void queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
     setMode('idle');
   };
 
   const cancel = useMutation({
     meta: { toast: 'toast.orderCancelled' },
-    mutationFn: () => cancelMyOrder(order._id, cancelReason.trim()),
+    mutationFn: () => access.cancel(cancelReason.trim()),
     onSuccess: onUpdated,
   });
   const askReturn = useMutation({
     meta: { toast: 'toast.returnRequested' },
-    mutationFn: () => requestReturn(order._id, { reason: returnReason, details: details.trim() }),
+    mutationFn: () => access.requestReturn({ reason: returnReason, details: details.trim() }),
     onSuccess: onUpdated,
   });
 

@@ -536,16 +536,34 @@ export default function OrdersPanel() {
       {action?.kind === 'refund' && (
         <ConfirmOrderActionDialog
           title={t('admin.orders.refundTitle')}
-          message={t('admin.orders.refundMessage', { amount: formatPrice(action.order.total) })}
-          confirmLabel={t('admin.orders.markRefunded')}
+          message={
+            action.order.gateway?.paymentId
+              ? t('admin.orders.refundOnlineMessage')
+              : t('admin.orders.refundMessage', { amount: formatPrice(action.order.total) })
+          }
+          confirmLabel={
+            action.order.gateway?.paymentId
+              ? t('admin.orders.refundOnline')
+              : t('admin.orders.markRefunded')
+          }
+          amount={
+            action.order.gateway?.paymentId
+              ? {
+                  max: action.order.total,
+                  label: t('admin.orders.refundAmount'),
+                  hint: t('admin.orders.refundAmountHint'),
+                }
+              : undefined
+          }
           submitting={submitting}
           onCancel={() => setAction(null)}
-          onConfirm={(note) =>
+          onConfirm={(note, refundAmount) =>
             run(() =>
               updatePayment.mutateAsync({
                 id: action.order._id,
                 paymentStatus: 'refunded',
                 note: note || undefined,
+                refundAmount,
               })
             )
           }
@@ -651,6 +669,12 @@ function OrderDetails({
             <div className="flex justify-between">
               <span>{t('gift.wrapRow')}</span>
               <span>{formatPrice(order.giftWrapFee)}</span>
+            </div>
+          )}
+          {order.giftCardAmount > 0 && (
+            <div className="flex justify-between">
+              <span>{t('giftCard.row', { code: order.giftCardCode })}</span>
+              <span>−{formatPrice(order.giftCardAmount)}</span>
             </div>
           )}
           <div className="flex justify-between text-ember">

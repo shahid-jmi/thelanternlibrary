@@ -71,6 +71,12 @@ export default function OrderSummary({
                 : formatPrice(quote.deliveryCharge)}
           </span>
         </div>
+        {quote && quote.giftWrapFee > 0 && (
+          <div className="flex justify-between gap-3">
+            <span className="opacity-75">{t('gift.wrapRow')}</span>
+            <span>{formatPrice(quote.giftWrapFee)}</span>
+          </div>
+        )}
         {quote && quote.codFee > 0 && (
           <div className="flex justify-between gap-3">
             <span className="opacity-75">{t('cart.codFee')}</span>

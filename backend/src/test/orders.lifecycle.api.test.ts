@@ -377,3 +377,68 @@ describe('cart reminders', () => {
     expect(await sendCartReminders()).toBe(0);
   });
 });
+
+describe('public settings', () => {
+  it('share the contact, COD and return details the policy pages quote', async () => {
+    await setSettings({
+      store: {
+        name: 'The Lantern Library',
+        address: 'Rajbagh, Srinagar',
+        phone: '+91 1',
+        email: 'shop@test.com',
+      },
+      legal: { businessName: '', grievanceOfficer: 'Mehak Shafi' },
+      cod: { enabled: true, fee: 40, maxOrderTotal: 3000, localOnly: true },
+    });
+    const response = await request(app).get('/api/v1/settings');
+    expect(response.body).toMatchObject({
+      contact: {
+        // Blank business name falls back to the store name.
+        businessName: 'The Lantern Library',
+        address: 'Rajbagh, Srinagar',
+        email: 'shop@test.com',
+        grievanceOfficer: 'Mehak Shafi',
+      },
+      cod: { enabled: true, fee: 40 },
+      returnWindowDays: 7,
+    });
+  });
+});
+
+describe('gift wrap and note', () => {
+  it('adds the wrap fee when switched on, and keeps a free note either way', async () => {
+    // Off by default: asking for wrap costs nothing and isn't recorded.
+    const off = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [line()], state: 'Jammu and Kashmir', giftWrap: true });
+    expect(off.body).toMatchObject({ giftWrap: { available: false }, giftWrapFee: 0 });
+
+    await setSettings({ giftWrap: { enabled: true, fee: 50 } });
+    const quote = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [line()], state: 'Jammu and Kashmir', giftWrap: true });
+    expect(quote.body).toMatchObject({ giftWrap: { available: true, fee: 50 }, giftWrapFee: 50 });
+    expect(quote.body.total).toBe(500 + quote.body.deliveryCharge + 50);
+
+    const placed = await placeOrder(null, { giftWrap: true, giftNote: 'Happy Eid, Ammi!' });
+    expect(placed.status).toBe(201);
+    const stored = await Order.findById(placed.body._id).lean();
+    expect(stored).toMatchObject({
+      giftWrap: true,
+      giftWrapFee: 50,
+      giftNote: 'Happy Eid, Ammi!',
+    });
+    expect(stored!.total).toBe(500 + stored!.deliveryCharge + 50);
+
+    // A note without wrapping is free.
+    const noteOnly = await placeOrder(null, { giftNote: 'With love' });
+    expect(await Order.findById(noteOnly.body._id).lean()).toMatchObject({
+      giftWrap: false,
+      giftWrapFee: 0,
+      giftNote: 'With love',
+    });
+
+    const tooLong = await placeOrder(null, { giftNote: 'x'.repeat(301) });
+    expect(tooLong.status).toBe(400);
+  });
+});

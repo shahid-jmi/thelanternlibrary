@@ -120,6 +120,7 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     }
     totalRow('Delivery', order.deliveryCharge === 0 ? 'Free' : formatRupees(order.deliveryCharge));
     if (order.codFee > 0) totalRow('Cash on delivery fee', formatRupees(order.codFee));
+    if (order.giftWrapFee > 0) totalRow('Gift wrap', formatRupees(order.giftWrapFee));
     totalRow('Total', formatRupees(order.total), 12);
 
     doc

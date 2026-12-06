@@ -1,6 +1,14 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, PenLine, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Gift,
+  PenLine,
+  Search,
+} from 'lucide-react';
 import { ORDER_VIEWS, type AdminOrder, type OrderView, type PaymentMethod } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -355,6 +363,12 @@ export default function OrdersPanel() {
                           {t(`admin.orders.payment.${order.paymentStatus}`)}
                           {order.paymentPlan === 'cod' && ` · ${t('admin.orders.cod')}`}
                         </span>
+                        {(order.giftWrap || order.giftNote) && (
+                          <span className="inline-flex items-center gap-1 text-xs text-accent">
+                            <Gift className="h-3.5 w-3.5" />
+                            {t('gift.badge')}
+                          </span>
+                        )}
                         {order.returnRequest?.status === 'requested' && (
                           <span className="text-xs text-ember">
                             {t('admin.orders.returnRequested')}
@@ -633,6 +647,12 @@ function OrderDetails({
               <span>{formatPrice(order.codFee)}</span>
             </div>
           )}
+          {order.giftWrapFee > 0 && (
+            <div className="flex justify-between">
+              <span>{t('gift.wrapRow')}</span>
+              <span>{formatPrice(order.giftWrapFee)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-ember">
             <span>{t('admin.orders.orderTotal')}</span>
             <span>{formatPrice(order.total)}</span>
@@ -671,6 +691,17 @@ function OrderDetails({
           <p className="mt-2 italic opacity-80">
             {t('admin.orders.customerNote')}: {order.note}
           </p>
+        )}
+        {(order.giftWrap || order.giftNote) && (
+          <div className="mt-3 rounded-sm border border-gold/50 bg-gold/10 p-3">
+            <p className="flex items-center gap-1.5 text-xs uppercase tracking-label text-accent">
+              <Gift className="h-3.5 w-3.5" />
+              {order.giftWrap ? t('gift.adminWrap') : t('gift.adminNoteOnly')}
+            </p>
+            {order.giftNote && (
+              <p className="mt-1.5 whitespace-pre-line italic">“{order.giftNote}”</p>
+            )}
+          </div>
         )}
         {order.returnRequest && (
           <div className="mt-3 rounded-sm border border-ember/40 p-3">

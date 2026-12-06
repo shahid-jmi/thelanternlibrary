@@ -4,6 +4,8 @@ import { Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, CONTACT_EMAIL, WHATSAPP_URL } from '@/app/lib/site';
+import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
+import NewsletterSignup from '@/app/components/NewsletterSignup';
 
 // Labels are i18n keys.
 const QUICK_LINKS: { labelKey: string; href: string }[] = [
@@ -33,6 +35,7 @@ export default function Footer() {
           <p className="mx-auto mt-3 max-w-xs text-sm italic leading-7 opacity-70 sm:mt-5 md:mx-0">
             {t('footer.blurb')}
           </p>
+          <NewsletterSignup className="mx-auto mt-6 max-w-sm text-start md:mx-0" />
         </div>
         {/* Phones: Quick links and Find us side by side; md+: their own columns. */}
         <div className="grid grid-cols-[2fr_3fr] gap-6 border-t border-border/60 pt-8 md:contents">
@@ -100,7 +103,21 @@ export default function Footer() {
       </div>
       {/* Phones: the tagline is already above, and the bottom padding keeps the
           floating WhatsApp button off the copyright line. */}
-      <div className="border-t border-border/60 pb-24 pt-5 text-center text-[10px] uppercase tracking-[0.3em] opacity-55 md:py-5">
+      <nav
+        aria-label={t('policies.navLabel')}
+        className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-border/60 px-4 pt-5 text-xs sm:px-6 lg:px-8"
+      >
+        {POLICY_LINKS.map((link) => (
+          <Link
+            key={link.key}
+            to={link.href}
+            className="opacity-70 transition hover:text-lake hover:opacity-100"
+          >
+            {t(`policies.title.${link.key}`)}
+          </Link>
+        ))}
+      </nav>
+      <div className="pb-24 pt-4 text-center text-[10px] uppercase tracking-[0.3em] opacity-55 md:py-5">
         © {new Date().getFullYear()} The Lantern Library
         <span className="hidden md:inline">
           <span className="mx-2" aria-hidden="true">

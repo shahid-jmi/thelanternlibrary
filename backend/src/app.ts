@@ -33,6 +33,11 @@ import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes
 import { createCustomerRouter } from './modules/customers/customer.routes.js';
 import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
 import { createPublicSeoRouter } from './modules/seo/seo.routes.js';
+import { createPublicCatalogRouter } from './modules/catalog/catalog.routes.js';
+import {
+  createAdminNewsletterRouter,
+  createPublicNewsletterRouter,
+} from './modules/newsletter/newsletter.routes.js';
 import { createAdminCouponRouter } from './modules/coupons/coupon.routes.js';
 import { createPublicStockAlertRouter } from './modules/stock-alerts/stockAlert.routes.js';
 import {
@@ -88,7 +93,9 @@ const createApp = (): Express => {
     router.use('/testimonials', createPublicTestimonialRouter());
     router.use('/gatherings', createPublicGatheringRouter());
     router.use('/seo', createPublicSeoRouter());
+    router.use('/catalog', createPublicCatalogRouter());
     router.use('/stock-alerts', createPublicStockAlertRouter());
+    router.use('/newsletter', createPublicNewsletterRouter());
     router.use('/reviews', createPublicReviewRouter());
     router.use('/admin/auth', authRouter);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
@@ -111,6 +118,7 @@ const createApp = (): Express => {
     router.use('/admin/customers', authenticateAdmin, createAdminCustomerRouter());
     router.use('/admin/coupons', authenticateAdmin, createAdminCouponRouter());
     router.use('/admin/reviews', authenticateAdmin, createAdminReviewRouter());
+    router.use('/admin/newsletter', authenticateAdmin, createAdminNewsletterRouter());
     router.use('/admin/gallery', authenticateAdmin, createAdminGalleryRouter());
     router.use('/admin/testimonials', authenticateAdmin, createAdminTestimonialRouter());
     router.use('/admin/gatherings', authenticateAdmin, createAdminGatheringRouter());

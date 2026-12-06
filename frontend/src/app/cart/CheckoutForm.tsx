@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MapPin, MessageCircle, MessageSquareText, Plus, UserRound, Wallet } from 'lucide-react';
 import {
+  Gift,
+  MapPin,
+  MessageCircle,
+  MessageSquareText,
+  Plus,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
+import {
+  GIFT_NOTE_MAX_LENGTH,
   INDIAN_STATES,
   type CustomerAddress,
   type OrderQuote,
@@ -49,12 +58,14 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
       : '',
     `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
     order.codFee > 0 ? `Cash on delivery fee: ${formatPrice(order.codFee)}` : '',
+    order.giftWrapFee > 0 ? `Gift wrap: ${formatPrice(order.giftWrapFee)}` : '',
     `Total: ${formatPrice(order.total)}`,
     '',
     `Name: ${customer.name}`,
     `Phone: ${customer.phone}${customer.altPhone ? ` / ${customer.altPhone}` : ''}`,
     `Address: ${customer.addressLine}, ${customer.locality}, ${customer.city}, ${customer.state} - ${customer.pincode}`,
     customer.note ? `Note: ${customer.note}` : '',
+    order.giftNote ? `Gift note: ${order.giftNote}` : '',
   ]
     .filter((line, index, all) => line || all[index - 1])
     .join('\n')
@@ -72,6 +83,8 @@ export default function CheckoutForm({
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
+  giftWrap,
+  onGiftWrapChange,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
@@ -80,6 +93,8 @@ export default function CheckoutForm({
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
+  giftWrap: boolean;
+  onGiftWrapChange: (giftWrap: boolean) => void;
   /** whatsappUrl is null for cash on delivery: there's no payment to arrange. */
   onPlaced: (order: PublicOrder, whatsappUrl: string | null) => void;
 }) {
@@ -89,6 +104,8 @@ export default function CheckoutForm({
   const phone = useValidatedField(validateRequired);
   const [altPhone, setAltPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [newsletter, setNewsletter] = useState(false);
+  const [giftNote, setGiftNote] = useState('');
   const addressLine = useValidatedField(validateRequired);
   const locality = useValidatedField(validateRequired);
   const city = useValidatedField(validateRequired);
@@ -181,6 +198,9 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim() || undefined,
         couponCode: quote?.coupon?.code,
+        newsletter: newsletter && Boolean(email.trim()),
+        giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
+        giftNote: giftNote.trim() || undefined,
         paymentPlan,
       });
 
@@ -300,6 +320,19 @@ export default function CheckoutForm({
             value={email}
             onChange={setEmail}
           />
+          {/* Unticked by default: joining the list is the customer's choice. */}
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={newsletter}
+              onChange={(event) => setNewsletter(event.target.checked)}
+              disabled={!email.trim()}
+              className="mt-1 accent-ember"
+            />
+            <span className={email.trim() ? '' : 'opacity-60'}>
+              {t('newsletter.checkoutOptIn')}
+            </span>
+          </label>
         </div>
       </FormSection>
 
@@ -484,6 +517,30 @@ export default function CheckoutForm({
           </fieldset>
         </FormSection>
       )}
+
+      <FormSection
+        stacked
+        single
+        icon={Gift}
+        title={t('gift.section')}
+        description={t('gift.sectionHint')}
+      >
+        {quote?.giftWrap.available && (
+          <Toggle
+            id="order-gift-wrap"
+            checked={giftWrap}
+            onChange={onGiftWrapChange}
+            label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+          />
+        )}
+        <FieldTextArea
+          id="order-gift-note"
+          label={t('gift.noteLabel')}
+          hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
+          value={giftNote}
+          onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
+        />
+      </FormSection>
 
       <FormSection
         stacked

@@ -365,6 +365,10 @@ export interface CreateOrderPayload {
   note?: string;
   couponCode?: string;
   paymentPlan?: PaymentPlan;
+  /** Ticked "email me about new arrivals and gatherings". */
+  newsletter?: boolean;
+  giftWrap?: boolean;
+  giftNote?: string;
 }
 
 export interface OrderItem {
@@ -404,6 +408,11 @@ export interface PublicOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
@@ -438,6 +447,11 @@ export interface AdminOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
   total: number;
   deliveryRegion: 'local' | 'domestic';
   deliveryEstimate: string;
@@ -633,11 +647,18 @@ export interface OrderQuote {
   paymentPlan: PaymentPlan;
   /** Included in total when COD is picked and allowed. */
   codFee: number;
+  /** Whether gift wrapping is offered, and its fee. */
+  giftWrap: { available: boolean; fee: number };
+  /** Included in total when gift wrap is picked and offered. */
+  giftWrapFee: number;
   total: number | null;
   canOrder: boolean;
 }
 
 export type PaymentPlan = 'prepaid' | 'cod';
+
+/** Mirrors GIFT_NOTE_MAX_LENGTH in backend order.validators.ts. */
+export const GIFT_NOTE_MAX_LENGTH = 300;
 
 export const RETURN_REASONS = [
   'damaged',
@@ -664,6 +685,16 @@ export interface PublicSettings {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  /** For the contact and policy pages. */
+  contact: {
+    businessName: string;
+    address: string;
+    phone: string;
+    email: string | null;
+    grievanceOfficer: string;
+  };
+  cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returnWindowDays: number;
 }
 
 export interface CustomerAddress {
@@ -761,6 +792,11 @@ export interface CustomerOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -824,6 +860,8 @@ export interface StoreSettings {
   };
   cartReminders: { enabled: boolean; delayHours: number };
   reviews: { requireApproval: boolean };
+  legal: { businessName: string; grievanceOfficer: string };
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 export interface DeliveryRegionSettings {

@@ -6,6 +6,7 @@ import type {
   BookPayload,
   PublicBook,
   PublicBookPage,
+  PublicProduct,
 } from '@/app/api/types';
 
 function compactParams(params: BookFilters) {
@@ -109,4 +110,19 @@ export async function toggleAvailability(id: string, isAvailable: boolean): Prom
 export async function toggleFeatured(id: string, isFeatured: boolean): Promise<AdminBook> {
   const { data } = await api.patch<AdminBook>(`/admin/books/${id}/featured`, { isFeatured });
   return data;
+}
+
+export type LookedUpItem =
+  { itemType: 'book'; item: PublicBook } | { itemType: 'product'; item: PublicProduct };
+
+/** Current details for a short list of books/products, in the order asked for. */
+export async function getItems(
+  refs: Array<{ itemType: 'book' | 'product'; id: string }>,
+  lang: string
+): Promise<LookedUpItem[]> {
+  if (refs.length === 0) return [];
+  const { data } = await api.get<LookedUpItem[]>('/catalog/items', {
+    params: { items: refs.map((ref) => `${ref.itemType}:${ref.id}`).join(','), lang },
+  });
+  return Array.isArray(data) ? data : [];
 }

@@ -93,13 +93,15 @@ export async function quoteOrder(
   items: OrderLineInput[],
   state?: string,
   couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid'
+  paymentPlan: PaymentPlan = 'prepaid',
+  giftWrap = false
 ): Promise<OrderQuote> {
   const { data } = await api.post<OrderQuote>('/orders/quote', {
     items,
     state: state || undefined,
     couponCode: couponCode || undefined,
     paymentPlan,
+    giftWrap,
   });
   return data;
 }

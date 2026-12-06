@@ -249,6 +249,17 @@ export default function AccountOrderPage() {
                 <span>{formatPrice(order.codFee)}</span>
               </div>
             )}
+            {order.giftWrapFee > 0 && (
+              <div className="mt-2 flex justify-between">
+                <span className="opacity-75">{t('gift.wrapRow')}</span>
+                <span>{formatPrice(order.giftWrapFee)}</span>
+              </div>
+            )}
+            {order.giftNote && (
+              <p className="mt-3 border-t border-border pt-3 italic opacity-80">
+                {t('gift.yourNote')}: “{order.giftNote}”
+              </p>
+            )}
             <div className="mt-3 flex justify-between border-t border-border pt-3 text-base">
               <span>{t('cart.total')}</span>
               <span className="text-ember">{formatPrice(order.total)}</span>

@@ -1,11 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
   KeyRound,
+  Mail,
   MailWarning,
   MapPin,
   Package,
@@ -621,52 +623,93 @@ function ProfileTab() {
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={revealErrorsOnSubmit((event) => {
-        event.preventDefault();
-        if (name.validateNow()) return;
-        setProfileMessage('');
-        saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
-      })}
-      className={cn(PROFILE_CARD, 'max-w-xl')}
-    >
-      <CardHeading icon={UserRound} tone="profile">
-        {t('account.details')}
-      </CardHeading>
-      <FieldInput
-        id="profile-name"
-        autoComplete="name"
-        label={t('order.name')}
-        value={name.value}
-        onChange={name.onChange}
-        onBlur={name.onBlur}
-        error={name.error ? t(name.error) : undefined}
-      />
-      <FieldInput
-        id="profile-phone"
-        type="tel"
-        autoComplete="tel"
-        label={t('order.phone')}
-        value={phone}
-        onChange={setPhone}
-      />
-      <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-        <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
-        <p className="mt-1 truncate">{customer?.email}</p>
-      </div>
-      <div className="mb-5">
-        <Toggle
-          id="profile-cart-reminders"
-          checked={cartReminders}
-          onChange={setCartReminders}
-          label={t('account.cartReminders')}
+    <div className="space-y-6">
+      <form
+        noValidate
+        onSubmit={revealErrorsOnSubmit((event) => {
+          event.preventDefault();
+          if (name.validateNow()) return;
+          setProfileMessage('');
+          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
+        })}
+        className={cn(PROFILE_CARD, 'max-w-xl')}
+      >
+        <CardHeading icon={UserRound} tone="profile">
+          {t('account.details')}
+        </CardHeading>
+        <FieldInput
+          id="profile-name"
+          autoComplete="name"
+          label={t('order.name')}
+          value={name.value}
+          onChange={name.onChange}
+          onBlur={name.onBlur}
+          error={name.error ? t(name.error) : undefined}
         />
-        <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
-      </div>
-      {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-      <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
-    </form>
+        <FieldInput
+          id="profile-phone"
+          type="tel"
+          autoComplete="tel"
+          label={t('order.phone')}
+          value={phone}
+          onChange={setPhone}
+        />
+        <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
+          <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
+          <p className="mt-1 truncate">{customer?.email}</p>
+        </div>
+        <div className="mb-5">
+          <Toggle
+            id="profile-cart-reminders"
+            checked={cartReminders}
+            onChange={setCartReminders}
+            label={t('account.cartReminders')}
+          />
+          <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
+        </div>
+        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
+        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
+      </form>
+      <NewsletterCard />
+    </div>
+  );
+}
+
+/** The customer's own newsletter subscription; saves as soon as it's switched. */
+function NewsletterCard() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const subscription = useQuery({ queryKey: ['customer', 'newsletter'], queryFn: getMyNewsletter });
+  const change = useMutation({
+    meta: { toast: 'account.saved' },
+    mutationFn: setMyNewsletter,
+    onSuccess: (data) => queryClient.setQueryData(['customer', 'newsletter'], data),
+  });
+
+  return (
+    <div className={cn(PROFILE_CARD, 'max-w-xl')}>
+      <CardHeading icon={Mail} tone="profile">
+        {t('newsletter.title')}
+      </CardHeading>
+      {subscription.isPending ? (
+        <Loader />
+      ) : (
+        <>
+          <Toggle
+            id="profile-newsletter"
+            checked={Boolean(subscription.data?.subscribed)}
+            onChange={(value) => change.mutate(value)}
+            label={t('newsletter.accountToggle')}
+          />
+          <p className="mt-1 text-xs opacity-60">{t('newsletter.pitch')}</p>
+          {change.isError && (
+            <p role="alert" className="mt-2 text-xs text-destructive">
+              {getErrorMessage(change.error)}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

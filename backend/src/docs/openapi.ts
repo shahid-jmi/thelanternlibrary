@@ -253,6 +253,11 @@ const openApiDocument = {
     { name: 'Reviews', description: 'Ratings and reviews from customers who received the item' },
     { name: 'Admin Coupons', description: 'Discount codes (admin token required)' },
     { name: 'Admin Reviews', description: 'Hide or delete reviews (admin token required)' },
+    { name: 'Newsletter', description: 'Sign-up and unsubscribe for the shop newsletter' },
+    {
+      name: 'Admin Newsletter',
+      description: 'Subscriber list and CSV export (admin token required)',
+    },
   ],
   components: {
     securitySchemes: {
@@ -3654,6 +3659,123 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Deleted', 'MessageResponse'),
           404: errorResponse('Review not found'),
+        },
+      },
+    },
+    '/catalog/items': {
+      get: {
+        tags: ['Books'],
+        summary: 'Current details for up to 12 books/products (recently viewed)',
+        parameters: [
+          {
+            name: 'items',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description: 'Comma-separated book:<id> / product:<id>, in the order wanted',
+          },
+          langQueryParam,
+        ],
+        responses: {
+          200: { description: '[{ itemType, item }] in the order asked; missing items left out' },
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/newsletter/subscribe': {
+      post: {
+        tags: ['Newsletter'],
+        summary: 'Join the newsletter (same answer whether or not already on it)',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: {
+                  email: { type: 'string', format: 'email' },
+                  name: { type: 'string', maxLength: 120 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse('Subscribed', 'MessageResponse'),
+          400: errorResponse('Validation failed'),
+        },
+      },
+    },
+    '/newsletter/unsubscribe': {
+      post: {
+        tags: ['Newsletter'],
+        summary: 'Leave the newsletter with the token from the welcome email',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['token'],
+                properties: { token: { type: 'string' } },
+              },
+            },
+          },
+        },
+        responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
+      },
+    },
+    '/customer/newsletter': {
+      get: {
+        tags: ['Customer Account'],
+        summary: "Whether the signed-in customer's email is subscribed",
+        security: bearer,
+        responses: { 200: { description: '{ subscribed }' } },
+      },
+      put: {
+        tags: ['Customer Account'],
+        summary: 'Subscribe or unsubscribe the signed-in customer',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['subscribed'],
+                properties: { subscribed: { type: 'boolean' } },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: '{ subscribed }' } },
+      },
+    },
+    '/admin/newsletter': {
+      get: {
+        tags: ['Admin Newsletter'],
+        summary: 'Subscribers, newest first, with counts',
+        security: bearer,
+        responses: { 200: { description: '{ subscribers, total, page, pageSize, counts }' } },
+      },
+    },
+    '/admin/newsletter/export.csv': {
+      get: {
+        tags: ['Admin Newsletter'],
+        summary: 'Everyone subscribed, as CSV for a mailing tool',
+        security: bearer,
+        responses: { 200: { description: 'text/csv: email, name, source, subscribed_at' } },
+      },
+    },
+    '/admin/newsletter/{id}': {
+      delete: {
+        tags: ['Admin Newsletter'],
+        summary: 'Remove a subscriber completely',
+        security: bearer,
+        responses: {
+          200: jsonResponse('Removed', 'MessageResponse'),
+          404: errorResponse('Subscriber not found'),
         },
       },
     },

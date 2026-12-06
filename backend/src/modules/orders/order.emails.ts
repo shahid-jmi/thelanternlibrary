@@ -36,7 +36,11 @@ export const sendNewOrderAlert = async (order: AdminOrderDto): Promise<void> => 
       : []),
     `Delivery: ${rupees(order.deliveryCharge)}`,
     ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
+    ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
     `Total: ${rupees(order.total)}${order.paymentPlan === 'cod' ? ' (cash on delivery)' : ''}`,
+    ...(order.giftWrap || order.giftNote
+      ? ['', 'Gift order: check the gift wrap and note in the admin before packing.']
+      : []),
     '',
     `${order.city}, ${order.state}`,
     '',
@@ -95,6 +99,7 @@ const totalsLines = (order: AdminOrderDto): string[] => [
     : []),
   `Delivery: ${order.deliveryCharge === 0 ? 'Free' : rupees(order.deliveryCharge)}`,
   ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
+  ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
   `Total: ${rupees(order.total)}`,
 ];
 

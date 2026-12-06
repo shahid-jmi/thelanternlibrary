@@ -19,11 +19,13 @@ export function useCartQuote({
   state,
   couponCode,
   paymentPlan = 'prepaid',
+  giftWrap = false,
 }: {
   enabled?: boolean;
   state?: string;
   couponCode?: string;
   paymentPlan?: PaymentPlan;
+  giftWrap?: boolean;
 } = {}) {
   const { lines, orderLines } = useCart();
   const settledLines = useDebouncedValue(orderLines, QUOTE_DELAY_MS);
@@ -31,7 +33,8 @@ export function useCartQuote({
     enabled ? settledLines : NO_LINES,
     state,
     couponCode,
-    paymentPlan
+    paymentPlan,
+    giftWrap
   );
   const quote = enabled && lines.length > 0 ? quoteQuery.data : undefined;
 

@@ -15,6 +15,9 @@ import { toastMutationSuccess } from '@/app/lib/toast';
 import HomePage from '@/app/pages/HomePage';
 import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
+import PolicyPage from '@/app/pages/policies/PolicyPage';
+import ContactPage from '@/app/pages/policies/ContactPage';
+import NewsletterUnsubscribePage from '@/app/pages/NewsletterUnsubscribePage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import ProductDetailPage from '@/app/pages/ProductDetailPage';
@@ -113,6 +116,24 @@ export default function App() {
                               <Route path="/" element={<HomePage />} />
                               <Route path="/catalog" element={<CatalogPage />} />
                               <Route path="/about" element={<AboutPage />} />
+                              <Route path="/terms" element={<PolicyPage policy="terms" />} />
+                              <Route
+                                path="/privacy-policy"
+                                element={<PolicyPage policy="privacy" />}
+                              />
+                              <Route
+                                path="/refund-policy"
+                                element={<PolicyPage policy="refunds" />}
+                              />
+                              <Route
+                                path="/shipping-policy"
+                                element={<PolicyPage policy="shipping" />}
+                              />
+                              <Route path="/contact" element={<ContactPage />} />
+                              <Route
+                                path="/newsletter/unsubscribe"
+                                element={<NewsletterUnsubscribePage />}
+                              />
                               <Route path="/category/:slug" element={<CategoryPage />} />
                               <Route path="/book/:id" element={<BookDetailPage />} />
                               <Route path="/product/:id" element={<ProductDetailPage />} />

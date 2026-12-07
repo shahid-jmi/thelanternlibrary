@@ -1634,9 +1634,6 @@ export const resolveAttention = async (
 // and marks them expired. Each order is claimed with a guarded update, so it
 // is safe to run on several servers at once, and a payment recorded a moment
 // earlier always wins. Returns how many orders were expired.
-//
-// TODO(payments): before expiring, ask the gateway whether a payment for the
-// order was captured, and record it instead.
 export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Promise<number> => {
   const due = await orderRepository.findExpiredHolds(now, batchSize);
   let expired = 0;

@@ -21,11 +21,14 @@ export default function OfferSection() {
   const error = categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '';
 
   return (
-    <section id="offer" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8">
+    <section
+      id="offer"
+      className="mx-auto max-w-7xl scroll-mt-32 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+    >
       <Reveal>
         <Eyebrow className="mb-3 text-center">i.</Eyebrow>
         <h2 className="mb-4 text-center text-3xl tracking-tight">{t('offer.title')}</h2>
-        <p className="mx-auto mb-12 max-w-xl text-center italic leading-7 opacity-70">
+        <p className="mx-auto mb-8 max-w-xl text-center italic leading-7 opacity-70 sm:mb-12">
           {t('offer.subtitle')}
         </p>
       </Reveal>
@@ -37,7 +40,7 @@ export default function OfferSection() {
           the heading. Each photo sits on a cream mat like a framed print: the
           photos are dark and detailed, and the mat plus wide gutters keep
           neighbouring tiles from blurring into one block. */}
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-14 lg:gap-x-10">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-6 sm:gap-x-8 sm:gap-y-14 lg:gap-x-10">
         {loading
           ? Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className={TILE_WIDTH}>
@@ -57,11 +60,13 @@ export default function OfferSection() {
                       }
                     />
                   </div>
-                  <h3 className="mt-4 text-base leading-snug transition group-hover:text-ember sm:text-lg">
+                  <h3 className="mt-3 text-base leading-snug transition group-hover:text-ember sm:mt-4 sm:text-lg">
                     {category.name}
                   </h3>
                   {category.tagline && (
-                    <p className="mt-1 text-sm italic leading-6 opacity-65">{category.tagline}</p>
+                    <p className="mt-1 hidden text-sm italic leading-6 opacity-65 sm:block">
+                      {category.tagline}
+                    </p>
                   )}
                 </Link>
               </Reveal>

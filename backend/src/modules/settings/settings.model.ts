@@ -31,6 +31,32 @@ export interface StoreDetails {
   email: string | null;
 }
 
+export interface CodSettings {
+  enabled: boolean;
+  // Added to the order total when the customer picks cash on delivery.
+  fee: number;
+  // Largest order total COD is offered for. null = any.
+  maxOrderTotal: number | null;
+  // Only offer COD in the local states (where the shop's courier is trusted).
+  localOnly: boolean;
+}
+
+export interface CartReminderSettings {
+  enabled: boolean;
+  // How long a signed-in cart sits untouched before the one reminder email.
+  delayHours: number;
+}
+
+// Shown on the policy and contact pages. Blank = use the store name / leave
+// the line out.
+export interface LegalDetails {
+  // The registered business or owner's name, if different from the store name.
+  businessName: string;
+  // The person customers can escalate complaints to (Consumer Protection
+  // (E-Commerce) Rules, 2020). Contacted through the store email/phone.
+  grievanceOfficer: string;
+}
+
 export interface StoreSettingsAttrs {
   key: 'store';
   store: StoreDetails;
@@ -38,6 +64,13 @@ export interface StoreSettingsAttrs {
   notificationEmail: string | null;
   delivery: DeliverySettings;
   inventory: { defaultLowStockThreshold: number };
+  cod: CodSettings;
+  cartReminders: CartReminderSettings;
+  // Hold new and edited reviews until an admin approves them.
+  reviews: { requireApproval: boolean };
+  legal: LegalDetails;
+  // Optional paid gift wrapping at checkout. (A gift note is always free.)
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 export interface StoreSettingsLean extends StoreSettingsAttrs {
@@ -72,6 +105,11 @@ export const DEFAULT_SETTINGS: StoreSettingsAttrs = {
     processingTime: 'Ships within 1–2 business days',
   },
   inventory: { defaultLowStockThreshold: 2 },
+  cod: { enabled: false, fee: 40, maxOrderTotal: 3000, localOnly: true },
+  cartReminders: { enabled: false, delayHours: 24 },
+  reviews: { requireApproval: false },
+  legal: { businessName: '', grievanceOfficer: '' },
+  giftWrap: { enabled: false, fee: 50 },
 };
 
 const classRatesSchema = new Schema<ClassRates>(
@@ -113,6 +151,27 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
     },
     inventory: {
       defaultLowStockThreshold: { type: Number, required: true, min: 0 },
+    },
+    cod: {
+      enabled: { type: Boolean, default: false },
+      fee: { type: Number, default: 40, min: 0 },
+      maxOrderTotal: { type: Number, default: 3000, min: 0 },
+      localOnly: { type: Boolean, default: true },
+    },
+    cartReminders: {
+      enabled: { type: Boolean, default: false },
+      delayHours: { type: Number, default: 24, min: 1 },
+    },
+    reviews: {
+      requireApproval: { type: Boolean, default: false },
+    },
+    legal: {
+      businessName: { type: String, trim: true, default: '' },
+      grievanceOfficer: { type: String, trim: true, default: '' },
+    },
+    giftWrap: {
+      enabled: { type: Boolean, default: false },
+      fee: { type: Number, default: 50, min: 0 },
     },
   },
   { timestamps: true, versionKey: false }

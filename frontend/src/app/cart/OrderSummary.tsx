@@ -12,19 +12,26 @@ export default function OrderSummary({
   loading,
   showItems = false,
   processingTime,
+  bare = false,
 }: {
   quote: OrderQuote | undefined;
   loading: boolean;
   showItems?: boolean;
   processingTime?: string;
+  /** Just the figures, no box or heading (inside another panel). */
+  bare?: boolean;
 }) {
   const { t } = useTranslation();
 
   return (
     <div
-      className={cn('rounded-sm border border-border bg-card p-5 text-sm', loading && 'opacity-70')}
+      className={cn(
+        'text-sm',
+        !bare && 'rounded-sm border border-border bg-card p-5',
+        loading && 'opacity-70'
+      )}
     >
-      <h2 className="mb-4 text-lg tracking-[0.05em]">{t('cart.summary')}</h2>
+      {!bare && <h2 className="mb-4 text-lg tracking-[0.05em]">{t('cart.summary')}</h2>}
 
       {showItems && quote && (
         <ul className="mb-4 space-y-2 border-b border-border pb-4">
@@ -44,6 +51,16 @@ export default function OrderSummary({
           <span className="opacity-75">{t('cart.subtotal')}</span>
           <span>{quote ? formatPrice(quote.subtotal) : '—'}</span>
         </div>
+        {quote && quote.discount > 0 && (
+          <div className="flex justify-between gap-3 text-ember">
+            <span>
+              {quote.coupon
+                ? t('cart.discountWithCode', { code: quote.coupon.code })
+                : t('cart.discount')}
+            </span>
+            <span>−{formatPrice(quote.discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-3">
           <span className="opacity-75">{t('cart.delivery')}</span>
           <span className="text-right">
@@ -54,6 +71,24 @@ export default function OrderSummary({
                 : formatPrice(quote.deliveryCharge)}
           </span>
         </div>
+        {quote && quote.giftWrapFee > 0 && (
+          <div className="flex justify-between gap-3">
+            <span className="opacity-75">{t('gift.wrapRow')}</span>
+            <span>{formatPrice(quote.giftWrapFee)}</span>
+          </div>
+        )}
+        {quote && quote.giftCardAmount > 0 && (
+          <div className="flex justify-between gap-3 text-ember">
+            <span>{t('giftCard.row', { code: quote.giftCard?.code })}</span>
+            <span>−{formatPrice(quote.giftCardAmount)}</span>
+          </div>
+        )}
+        {quote && quote.codFee > 0 && (
+          <div className="flex justify-between gap-3">
+            <span className="opacity-75">{t('cart.codFee')}</span>
+            <span>{formatPrice(quote.codFee)}</span>
+          </div>
+        )}
         {quote?.freeDeliveryRemaining ? (
           <p className="text-xs text-ember">
             {t('cart.freeDeliveryHint', { amount: formatPrice(quote.freeDeliveryRemaining) })}
@@ -62,7 +97,7 @@ export default function OrderSummary({
         <div className="flex justify-between border-t border-border pt-3 text-base">
           <span>{t('cart.total')}</span>
           <span className="text-ember">
-            {quote ? formatPrice(quote.total ?? quote.subtotal) : '—'}
+            {quote ? formatPrice(quote.total ?? quote.subtotal - quote.discount) : '—'}
           </span>
         </div>
         {quote?.deliveryEstimate && (

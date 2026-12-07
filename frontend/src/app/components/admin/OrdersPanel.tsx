@@ -1,6 +1,14 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Gift,
+  PenLine,
+  Search,
+} from 'lucide-react';
 import { ORDER_VIEWS, type AdminOrder, type OrderView, type PaymentMethod } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -8,6 +16,7 @@ import {
   useDownloadReceipt,
   useOrderViewCounts,
   useResolveAttention,
+  useResolveReturn,
   useUpdateDeliveryCharge,
   useUpdateOrderStatus,
   useUpdatePayment,
@@ -15,6 +24,7 @@ import {
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
+import { orderStatusTone } from '@/app/lib/orderStatus';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Badge, Button, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
@@ -23,6 +33,8 @@ import {
   RecordPaymentDialog,
   ShipDialog,
 } from '@/app/components/admin/OrderActionDialogs';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
+import OrderPersonalization from '@/app/components/OrderPersonalization';
 
 const PAGE_SIZE = 25;
 
@@ -32,7 +44,8 @@ type PendingAction =
   | { kind: 'cancel'; order: AdminOrder }
   | { kind: 'unpay'; order: AdminOrder }
   | { kind: 'refund'; order: AdminOrder }
-  | { kind: 'resolve'; order: AdminOrder; skipStock: boolean };
+  | { kind: 'resolve'; order: AdminOrder; skipStock: boolean }
+  | { kind: 'return'; order: AdminOrder; decision: 'approved' | 'declined' };
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString(undefined, {
@@ -72,6 +85,7 @@ export default function OrdersPanel() {
   const updatePayment = useUpdatePayment();
   const updateDeliveryCharge = useUpdateDeliveryCharge();
   const resolveAttention = useResolveAttention();
+  const resolveReturn = useResolveReturn();
   const downloadReceipt = useDownloadReceipt();
 
   const orders = ordersQuery.data?.orders ?? [];
@@ -143,6 +157,12 @@ export default function OrdersPanel() {
   const rowActions = (order: AdminOrder) => {
     const paid = order.paymentStatus === 'paid';
     const open = order.status === 'placed' || order.status === 'packed';
+    // Online orders that haven't been paid yet. The admin can still record a
+    // payment that came in another way, or cancel one that's waiting.
+    const unpaidOnline = order.status === 'awaiting_payment' || order.status === 'expired';
+    // Cash on delivery ships unpaid; the cash is recorded once collected.
+    const cod = order.paymentPlan === 'cod';
+    const codCollectable = cod && (order.status === 'shipped' || order.status === 'delivered');
     return (
       <div className="flex flex-wrap gap-2">
         {order.needsAttention && (
@@ -154,7 +174,7 @@ export default function OrdersPanel() {
             {t('admin.orders.resolve')}
           </Button>
         )}
-        {open && !paid && (
+        {(open || unpaidOnline || codCollectable) && !paid && (
           <Button size="sm" onClick={() => setAction({ kind: 'pay', order })}>
             {t('admin.orders.recordPayment')}
           </Button>
@@ -164,7 +184,7 @@ export default function OrdersPanel() {
             {t('admin.orders.markPacked')}
           </Button>
         )}
-        {((open && paid) || order.status === 'returned') && (
+        {((open && (paid || cod)) || order.status === 'returned') && (
           <Button size="sm" onClick={() => setAction({ kind: 'ship', order })}>
             {order.status === 'returned' ? t('admin.orders.reship') : t('admin.orders.ship')}
           </Button>
@@ -190,7 +210,7 @@ export default function OrdersPanel() {
             {t('admin.orders.receipt')}
           </Button>
         )}
-        {(open || order.status === 'returned') && (
+        {(open || order.status === 'returned' || order.status === 'awaiting_payment') && (
           <Button
             variant="destructive-outline"
             size="sm"
@@ -205,7 +225,7 @@ export default function OrdersPanel() {
 
   return (
     <section>
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
+      <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {ORDER_VIEWS.map((item) => {
           const count = countsQuery.data?.[item];
           return (
@@ -240,17 +260,17 @@ export default function OrdersPanel() {
               setPage(1);
             }}
             placeholder={t('admin.orders.search')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
-        <select
+        <SelectControl
           value={sort}
           onChange={(event) => setSort(event.target.value as 'newest' | 'oldest')}
-          className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
         >
           <option value="newest">{t('admin.orders.sortNewest')}</option>
           <option value="oldest">{t('admin.orders.sortOldest')}</option>
-        </select>
+        </SelectControl>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
@@ -278,7 +298,7 @@ export default function OrdersPanel() {
               return (
                 <Fragment key={order._id}>
                   <TableRow className={cn(order.needsAttention && 'bg-destructive/5')}>
-                    <Td>
+                    <Td primary>
                       <button
                         type="button"
                         onClick={() => setExpandedId(expanded ? null : order._id)}
@@ -297,8 +317,8 @@ export default function OrdersPanel() {
                         <div className="text-xs italic opacity-60">{t('admin.orders.legacy')}</div>
                       )}
                     </Td>
-                    <Td>
-                      <div className="max-w-[220px] truncate">
+                    <Td label={t('admin.orders.items')}>
+                      <div className="max-w-[220px] truncate max-md:max-w-[180px]">
                         {firstItem && `${firstItem.quantity} × ${firstItem.title}`}
                       </div>
                       {otherItems.length > 0 && (
@@ -306,15 +326,22 @@ export default function OrdersPanel() {
                           {t('admin.orders.moreItems', { count: otherItems.length })}
                         </div>
                       )}
+                      {/* So orders with a message to write stand out before opening. */}
+                      {order.items.some((item) => item.personalization) && (
+                        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
+                          <PenLine aria-hidden="true" className="h-3 w-3" />
+                          {t('personalization.included')}
+                        </div>
+                      )}
                     </Td>
-                    <Td>
+                    <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
                       <div className="text-xs opacity-60">{order.customerPhone}</div>
                       <div className="text-xs opacity-60">
                         {order.city}, {order.state}
                       </div>
                     </Td>
-                    <Td>
+                    <Td label={t('admin.orders.orderTotal')}>
                       <div>{formatPrice(order.total)}</div>
                       <div className="text-xs opacity-60">
                         {order.deliveryCharge === 0
@@ -322,19 +349,31 @@ export default function OrdersPanel() {
                           : `${t('admin.orders.delivery')} ${formatPrice(order.deliveryCharge)}`}
                       </div>
                     </Td>
-                    <Td>
-                      <div className="flex flex-col items-start gap-1.5">
-                        <Badge className={order.status === 'cancelled' ? 'text-destructive' : ''}>
+                    <Td label={t('admin.admins.status')}>
+                      <div className="flex flex-col items-start gap-1.5 max-md:items-end">
+                        <Badge tone={orderStatusTone(order.status)}>
                           {t(`admin.orders.status.${order.status}`)}
                         </Badge>
                         <span
                           className={cn(
                             'text-xs',
-                            order.paymentStatus === 'paid' ? 'text-emerald-600' : 'opacity-70'
+                            order.paymentStatus === 'paid' ? 'text-lake' : 'opacity-70'
                           )}
                         >
                           {t(`admin.orders.payment.${order.paymentStatus}`)}
+                          {order.paymentPlan === 'cod' && ` · ${t('admin.orders.cod')}`}
                         </span>
+                        {(order.giftWrap || order.giftNote) && (
+                          <span className="inline-flex items-center gap-1 text-xs text-accent">
+                            <Gift className="h-3.5 w-3.5" />
+                            {t('gift.badge')}
+                          </span>
+                        )}
+                        {order.returnRequest?.status === 'requested' && (
+                          <span className="text-xs text-ember">
+                            {t('admin.orders.returnRequested')}
+                          </span>
+                        )}
                         {order.needsAttention && (
                           <span className="inline-flex items-center gap-1 text-xs text-destructive">
                             <AlertTriangle className="h-3.5 w-3.5" />
@@ -343,7 +382,7 @@ export default function OrdersPanel() {
                         )}
                       </div>
                     </Td>
-                    <Td>{rowActions(order)}</Td>
+                    <Td actions>{rowActions(order)}</Td>
                   </TableRow>
                   {expanded && (
                     <tr className="border-b border-border/70 bg-secondary/40">
@@ -353,6 +392,9 @@ export default function OrdersPanel() {
                           onUnpay={() => setAction({ kind: 'unpay', order })}
                           onResolveSkip={() =>
                             setAction({ kind: 'resolve', order, skipStock: true })
+                          }
+                          onReturnDecision={(decision) =>
+                            setAction({ kind: 'return', order, decision })
                           }
                         />
                       </td>
@@ -440,6 +482,38 @@ export default function OrdersPanel() {
           }
         />
       )}
+      {action?.kind === 'return' && (
+        <ConfirmOrderActionDialog
+          title={t(
+            action.decision === 'approved'
+              ? 'admin.orders.returnApproveTitle'
+              : 'admin.orders.returnDeclineTitle',
+            { number: action.order.orderNumber }
+          )}
+          message={t(
+            action.decision === 'approved'
+              ? 'admin.orders.returnApproveMessage'
+              : 'admin.orders.returnDeclineMessage'
+          )}
+          confirmLabel={t(
+            action.decision === 'approved'
+              ? 'admin.orders.returnApprove'
+              : 'admin.orders.returnDecline'
+          )}
+          destructive={action.decision === 'declined'}
+          submitting={submitting}
+          onCancel={() => setAction(null)}
+          onConfirm={(note) =>
+            run(() =>
+              resolveReturn.mutateAsync({
+                id: action.order._id,
+                decision: action.decision,
+                note: note || undefined,
+              })
+            )
+          }
+        />
+      )}
       {action?.kind === 'unpay' && (
         <ConfirmOrderActionDialog
           title={t('admin.orders.unpayTitle')}
@@ -462,16 +536,34 @@ export default function OrdersPanel() {
       {action?.kind === 'refund' && (
         <ConfirmOrderActionDialog
           title={t('admin.orders.refundTitle')}
-          message={t('admin.orders.refundMessage', { amount: formatPrice(action.order.total) })}
-          confirmLabel={t('admin.orders.markRefunded')}
+          message={
+            action.order.gateway?.paymentId
+              ? t('admin.orders.refundOnlineMessage')
+              : t('admin.orders.refundMessage', { amount: formatPrice(action.order.total) })
+          }
+          confirmLabel={
+            action.order.gateway?.paymentId
+              ? t('admin.orders.refundOnline')
+              : t('admin.orders.markRefunded')
+          }
+          amount={
+            action.order.gateway?.paymentId
+              ? {
+                  max: action.order.total,
+                  label: t('admin.orders.refundAmount'),
+                  hint: t('admin.orders.refundAmountHint'),
+                }
+              : undefined
+          }
           submitting={submitting}
           onCancel={() => setAction(null)}
-          onConfirm={(note) =>
+          onConfirm={(note, refundAmount) =>
             run(() =>
               updatePayment.mutateAsync({
                 id: action.order._id,
                 paymentStatus: 'refunded',
                 note: note || undefined,
+                refundAmount,
               })
             )
           }
@@ -509,10 +601,12 @@ function OrderDetails({
   order,
   onUnpay,
   onResolveSkip,
+  onReturnDecision,
 }: {
   order: AdminOrder;
   onUnpay: () => void;
   onResolveSkip: () => void;
+  onReturnDecision: (decision: 'approved' | 'declined') => void;
 }) {
   const { t } = useTranslation();
   const { shipment } = order;
@@ -524,13 +618,25 @@ function OrderDetails({
           {t('admin.orders.items')}
         </h3>
         <ul className="space-y-1">
-          {order.items.map((item) => (
-            <li key={`${item.itemType}-${item.itemId}`} className="flex justify-between gap-3">
-              <span>
-                {item.quantity} × {item.title}
-                {item.subtitle && <span className="opacity-60"> — {item.subtitle}</span>}
-              </span>
-              <span>{formatPrice(item.lineTotal)}</span>
+          {/* By position: two personalized lines can be for the same product. */}
+          {order.items.map((item, index) => (
+            <li key={index}>
+              <div className="flex justify-between gap-3">
+                <span>
+                  {item.quantity} × {item.title}
+                  {item.subtitle && <span className="opacity-60"> — {item.subtitle}</span>}
+                </span>
+                <span>{formatPrice(item.lineTotal)}</span>
+              </div>
+              {item.personalization && (
+                <OrderPersonalization
+                  personalization={item.personalization}
+                  itemTitle={item.title}
+                  orderNumber={order.orderNumber}
+                  admin
+                  className="mb-3 mt-1.5"
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -539,10 +645,38 @@ function OrderDetails({
             <span>{t('admin.orders.subtotal')}</span>
             <span>{formatPrice(order.subtotal)}</span>
           </div>
+          {order.discount > 0 && (
+            <div className="flex justify-between">
+              <span>
+                {order.couponCode
+                  ? t('cart.discountWithCode', { code: order.couponCode })
+                  : t('cart.discount')}
+              </span>
+              <span>−{formatPrice(order.discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span>{t('admin.orders.delivery')}</span>
             <span>{formatPrice(order.deliveryCharge)}</span>
           </div>
+          {order.codFee > 0 && (
+            <div className="flex justify-between">
+              <span>{t('cart.codFee')}</span>
+              <span>{formatPrice(order.codFee)}</span>
+            </div>
+          )}
+          {order.giftWrapFee > 0 && (
+            <div className="flex justify-between">
+              <span>{t('gift.wrapRow')}</span>
+              <span>{formatPrice(order.giftWrapFee)}</span>
+            </div>
+          )}
+          {order.giftCardAmount > 0 && (
+            <div className="flex justify-between">
+              <span>{t('giftCard.row', { code: order.giftCardCode })}</span>
+              <span>−{formatPrice(order.giftCardAmount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-ember">
             <span>{t('admin.orders.orderTotal')}</span>
             <span>{formatPrice(order.total)}</span>
@@ -581,6 +715,47 @@ function OrderDetails({
           <p className="mt-2 italic opacity-80">
             {t('admin.orders.customerNote')}: {order.note}
           </p>
+        )}
+        {(order.giftWrap || order.giftNote) && (
+          <div className="mt-3 rounded-sm border border-gold/50 bg-gold/10 p-3">
+            <p className="flex items-center gap-1.5 text-xs uppercase tracking-label text-accent">
+              <Gift className="h-3.5 w-3.5" />
+              {order.giftWrap ? t('gift.adminWrap') : t('gift.adminNoteOnly')}
+            </p>
+            {order.giftNote && (
+              <p className="mt-1.5 whitespace-pre-line italic">“{order.giftNote}”</p>
+            )}
+          </div>
+        )}
+        {order.returnRequest && (
+          <div className="mt-3 rounded-sm border border-ember/40 p-3">
+            <p className="text-xs uppercase tracking-label text-ember">
+              {t(`admin.orders.returnStatus.${order.returnRequest.status}`)}
+            </p>
+            <p className="mt-1">{t(`returns.reason.${order.returnRequest.reason}`)}</p>
+            {order.returnRequest.details && (
+              <p className="mt-1 whitespace-pre-line italic opacity-80">
+                {order.returnRequest.details}
+              </p>
+            )}
+            {order.returnRequest.resolutionNote && (
+              <p className="mt-1 text-xs opacity-70">{order.returnRequest.resolutionNote}</p>
+            )}
+            {order.returnRequest.status === 'requested' && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => onReturnDecision('approved')}>
+                  {t('admin.orders.returnApprove')}
+                </Button>
+                <Button
+                  variant="destructive-outline"
+                  size="sm"
+                  onClick={() => onReturnDecision('declined')}
+                >
+                  {t('admin.orders.returnDecline')}
+                </Button>
+              </div>
+            )}
+          </div>
         )}
         {(shipment.courier || shipment.trackingNumber) && (
           <div className="mt-3">

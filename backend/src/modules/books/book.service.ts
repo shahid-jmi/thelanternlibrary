@@ -1,6 +1,5 @@
 import type { FilterQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import logger from '../../common/utils/logger.js';
 import * as bookRepository from './book.repository.js';
 import {
   toAdminBookDto,
@@ -9,20 +8,27 @@ import {
   type PublicBookDto,
 } from './book.mapper.js';
 import {
-  PLACEHOLDER_COVER_URL,
-  uploadCoverImageAsset,
-  deleteCoverImageAsset,
-} from '../../common/services/cover-image.service.js';
+  applyImagePlan,
+  deleteItemImagesQuietly,
+  imagesOf,
+  planImages,
+} from '../../common/services/item-images.service.js';
 import type { TranslationLanguage } from './book.constants.js';
-import type { BookAttrs, CoverImage } from './book.model.js';
+import type { BookAttrs } from './book.model.js';
 import type { ListPublicBooksQuery, UpsertBookInput } from './book.validators.js';
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { escapeRegex } from '../../common/utils/regex.js';
+import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
+import Book from './book.model.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 interface UploadedFile {
   buffer: Buffer;
 }
+
+const IMAGE_PREFIX = 'books';
 
 const buildPublicBookQuery = ({
   genre,
@@ -50,35 +56,82 @@ const buildPublicBookQuery = ({
   }
 
   if (search) {
-    query.$or = [
-      { 'title.en': { $regex: search, $options: 'i' } },
-      { 'title.ur': { $regex: search, $options: 'i' } },
-    ];
+    const pattern = { $regex: escapeRegex(search), $options: 'i' };
+    query.$or = [{ 'title.en': pattern }, { 'title.ur': pattern }, { author: pattern }];
   }
 
   return query;
 };
 
-export const listPublicBooks = async (filters: ListPublicBooksQuery): Promise<PublicBookDto[]> => {
+export interface PublicBookPage {
+  books: PublicBookDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export const listPublicBooks = async (filters: ListPublicBooksQuery): Promise<PublicBookPage> => {
+  const { page, pageSize, sort } = filters;
   const query = buildPublicBookQuery(filters);
-  const [books, threshold] = await Promise.all([
-    bookRepository.findPublicBooks(query),
+  const [{ books, total }, threshold] = await Promise.all([
+    bookRepository.findPublicBooks(query, {
+      skip: (page - 1) * pageSize,
+      limit: pageSize,
+      sort,
+    }),
     getDefaultLowStockThreshold(),
   ]);
-  return books.map((book) => toPublicBookDto(book, filters.lang, threshold));
+  return {
+    books: books.map((book) => toPublicBookDto(book, filters.lang, threshold)),
+    total,
+    page,
+    pageSize,
+  };
 };
 
 export const getPublicBookById = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicBookDto> => {
-  const book = await bookRepository.findById(id);
+  const book = await bookRepository.findByIdOrSlug(id);
 
   if (!book) {
     throw new NotFoundError('Book not found');
   }
 
   return toPublicBookDto(book, lang, await getDefaultLowStockThreshold());
+};
+
+export const RELATED_LIMIT = 8;
+
+// "You may also like": more by the same author first, then the same genre,
+// newest first, only books that can be bought. Never the book itself.
+export const listRelatedBooks = async (
+  id: string,
+  lang: TranslationLanguage = 'en'
+): Promise<PublicBookDto[]> => {
+  const book = await bookRepository.findByIdOrSlug(id);
+  if (!book) throw new NotFoundError('Book not found');
+
+  const base = { _id: { $ne: book._id }, isAvailable: true };
+  const page = { skip: 0, limit: RELATED_LIMIT, sort: 'newest' as const };
+  const [{ books: byAuthor }, threshold] = await Promise.all([
+    bookRepository.findPublicBooks({ ...base, author: book.author }, page),
+    getDefaultLowStockThreshold(),
+  ]);
+  const seen = new Set(byAuthor.map((item) => item._id.toString()));
+  const room = RELATED_LIMIT - byAuthor.length;
+  const { books: byGenre } =
+    room > 0
+      ? await bookRepository.findPublicBooks(
+          { ...base, genre: book.genre, author: { $ne: book.author } },
+          { ...page, limit: room }
+        )
+      : { books: [] };
+
+  return [...byAuthor, ...byGenre.filter((item) => !seen.has(item._id.toString()))].map((item) =>
+    toPublicBookDto(item, lang, threshold)
+  );
 };
 
 export const listAdminBooks = async (): Promise<AdminBookDto[]> => {
@@ -94,26 +147,36 @@ const toAdminDto = async (book: Parameters<typeof toAdminBookDto>[0]): Promise<A
 
 export const createBook = async (
   payload: UpsertBookInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock = null, ...fields } = payload;
-  let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
+  const { stock = null, imageOrder, slug, ...fields } = payload;
+  if (slug && !(await isSlugFree(Book, slug))) throw slugTaken(slug);
+  const { images, uploaded } = await applyImagePlan(
+    planImages([], files.length, imageOrder),
+    files,
+    IMAGE_PREFIX
+  );
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+  let book;
+  try {
+    book = await bookRepository.createBook({
+      ...fields,
+      ...(slug ? { slug } : {}),
+      compareAtPrice: fields.compareAtPrice ?? null,
+      lowStockThreshold: fields.lowStockThreshold ?? null,
+      shippingClass: fields.shippingClass ?? null,
+      ratingAverage: 0,
+      ratingCount: 0,
+      stock: null,
+      isAvailable: fields.isAvailable ?? true,
+      isFeatured: fields.isFeatured ?? false,
+      images,
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
-
-  const book = await bookRepository.createBook({
-    ...fields,
-    lowStockThreshold: fields.lowStockThreshold ?? null,
-    shippingClass: fields.shippingClass ?? null,
-    stock: null,
-    isAvailable: fields.isAvailable ?? true,
-    isFeatured: fields.isFeatured ?? false,
-    coverImage,
-  });
 
   if (stock !== null) {
     await applyStockFromForm(
@@ -131,34 +194,45 @@ export const createBook = async (
 export const updateBook = async (
   id: string,
   payload: UpsertBookInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminBookDto> => {
-  const { stock, ...fields } = payload;
+  const { stock, imageOrder, slug, ...fields } = payload;
   const existingBook = await bookRepository.findById(id);
 
   if (!existingBook) {
     throw new NotFoundError('Book not found');
   }
 
-  const updatePayload: Partial<BookAttrs> = { ...fields };
-  let previousKey: string | null = null;
+  const plan = planImages(imagesOf(existingBook), files.length, imageOrder);
+  const { images, uploaded } = await applyImagePlan(plan, files, IMAGE_PREFIX);
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingBook.coverImage?.key ?? null;
+  let updatedBook;
+  try {
+    updatedBook = await bookRepository.updateBookById(id, {
+      ...fields,
+      ...(await slugUpdate(Book, existingBook, {
+        requested: slug,
+        oldTitle: existingBook.title.en,
+        newTitle: fields.title.en,
+        fallback: 'book',
+      })),
+      images,
+      $unset: { coverImage: 1 },
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
 
-  const updatedBook = await bookRepository.updateBookById(id, updatePayload);
-
   if (!updatedBook) {
+    await deleteItemImagesQuietly(uploaded);
     throw new NotFoundError('Book not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
-  }
+  // Only now that the book points at its new images is it safe to delete
+  // the ones it dropped.
+  await deleteItemImagesQuietly(plan.removed);
 
   // Stock goes through the inventory service so the change is recorded in
   // the item's stock history. Left out of the form = unchanged.
@@ -172,6 +246,9 @@ export const updateBook = async (
     updatedBook.stock = stock;
   }
 
+  // Back on sale (made available, or restocked from the form)? Tell anyone waiting.
+  if (updatedBook.isAvailable) queueBackInStockCheck({ itemType: 'book', itemId: id });
+
   return toAdminDto(updatedBook);
 };
 
@@ -182,15 +259,7 @@ export const deleteBook = async (id: string): Promise<void> => {
     throw new NotFoundError('Book not found');
   }
 
-  const key = deletedBook.coverImage?.key;
-
-  if (key) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error({ key, err: error }, 'Failed to delete R2 cover image object for deleted book');
-    }
-  }
+  await deleteItemImagesQuietly(imagesOf(deletedBook));
 };
 
 export const updateAvailability = async (
@@ -202,6 +271,8 @@ export const updateAvailability = async (
   if (!updatedBook) {
     throw new NotFoundError('Book not found');
   }
+
+  if (isAvailable) queueBackInStockCheck({ itemType: 'book', itemId: id });
 
   return toAdminDto(updatedBook);
 };

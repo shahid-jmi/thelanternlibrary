@@ -1,19 +1,28 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createBook,
   deleteBook,
   getAdminBooks,
   getBook,
   getBooks,
+  getRelatedBooks,
   toggleAvailability,
   toggleFeatured,
   updateBook,
 } from '@/app/api/books';
-import type { BookFilters, BookPayload } from '@/app/api/types';
+import type { ImageUpload, BookFilters, BookPayload } from '@/app/api/types';
+import { CATALOG_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const bookKeys = {
   all: ['books'] as const,
   public: (filters: BookFilters) => ['books', 'public', filters] as const,
+  catalog: (filters: BookFilters) => ['books', 'catalog', filters] as const,
   detail: (id: string, lang: string) => ['books', 'detail', id, lang] as const,
   admin: ['books', 'admin'] as const,
 };
@@ -23,6 +32,24 @@ export function useBooks(filters: BookFilters) {
     queryKey: bookKeys.public(filters),
     queryFn: () => getBooks(filters),
     placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+/**
+ * The catalogue grid: pages are fetched one after another ("Load more") and
+ * kept together, so the shopper's place survives as they scroll. Changing a
+ * filter changes the key and starts again from page 1.
+ */
+export function useBookCatalog(filters: Omit<BookFilters, 'page'>) {
+  return useInfiniteQuery({
+    queryKey: bookKeys.catalog(filters),
+    queryFn: ({ pageParam }) => getBooks({ ...filters, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 
@@ -31,6 +58,16 @@ export function useBook(id: string | undefined, lang: string) {
     queryKey: bookKeys.detail(id ?? '', lang),
     queryFn: () => getBook(id!, lang),
     enabled: Boolean(id),
+    staleTime: CATALOG_STALE_TIME,
+  });
+}
+
+export function useRelatedBooks(id: string | undefined, lang: string) {
+  return useQuery({
+    queryKey: ['books', 'related', id ?? '', lang] as const,
+    queryFn: () => getRelatedBooks(id!, lang),
+    enabled: Boolean(id),
+    staleTime: CATALOG_STALE_TIME,
   });
 }
 
@@ -44,14 +81,15 @@ export function useAdminBooks() {
 interface SaveBookInput {
   id?: string;
   payload: BookPayload;
-  coverImageFile: File | null;
+  images: ImageUpload;
 }
 
 export function useSaveBook() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload, coverImageFile }: SaveBookInput) =>
-      id ? updateBook(id, payload, coverImageFile) : createBook(payload, coverImageFile),
+    meta: { toast: (v: { id?: string }) => (v.id ? 'toast.bookUpdated' : 'toast.bookAdded') },
+    mutationFn: ({ id, payload, images }: SaveBookInput) =>
+      id ? updateBook(id, payload, images) : createBook(payload, images),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
   });
 }
@@ -59,6 +97,7 @@ export function useSaveBook() {
 export function useDeleteBook() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast: 'toast.bookDeleted' },
     mutationFn: deleteBook,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
   });
@@ -67,6 +106,10 @@ export function useDeleteBook() {
 export function useToggleAvailability() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isAvailable: boolean }) =>
+        v.isAvailable ? 'toast.markedAvailable' : 'toast.markedUnavailable',
+    },
     mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
       toggleAvailability(id, isAvailable),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),
@@ -76,6 +119,10 @@ export function useToggleAvailability() {
 export function useToggleBookFeatured() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      toast: (v: { isFeatured: boolean }) =>
+        v.isFeatured ? 'toast.featuredOn' : 'toast.featuredOff',
+    },
     mutationFn: ({ id, isFeatured }: { id: string; isFeatured: boolean }) =>
       toggleFeatured(id, isFeatured),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookKeys.all }),

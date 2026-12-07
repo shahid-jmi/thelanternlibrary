@@ -40,7 +40,8 @@ export const upsertCategoryBodySchema = z.object({
       CATEGORY_SLUG_PATTERN,
       'Slug may only contain lowercase letters, numbers, and single hyphens'
     ),
-  tagline: localizedText('tagline').optional(),
+  // Required: admin lists and the product form identify categories by it.
+  tagline: localizedText('tagline'),
   description: localizedText('description').optional(),
   isActive: booleanFromString('isActive must be a boolean').optional(),
   shippingClass: z

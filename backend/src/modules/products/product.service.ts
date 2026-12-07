@@ -1,14 +1,13 @@
 import type { FilterQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import ValidationError from '../../common/errors/ValidationError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
-import type { CoverImage } from '../../common/models/coverImage.js';
 import {
-  PLACEHOLDER_COVER_URL,
-  uploadCoverImageAsset,
-  deleteCoverImageAsset,
-} from '../../common/services/cover-image.service.js';
+  applyImagePlan,
+  deleteItemImagesQuietly,
+  imagesOf,
+  planImages,
+} from '../../common/services/item-images.service.js';
 import * as productRepository from './product.repository.js';
 import * as categoryRepository from '../categories/category.repository.js';
 import {
@@ -22,6 +21,10 @@ import type { ListPublicProductsQuery, UpsertProductInput } from './product.vali
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { escapeRegex } from '../../common/utils/regex.js';
+import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
+import Product from './product.model.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 
 const toAdminDto = async (
   product: Parameters<typeof toAdminProductDto>[0]
@@ -30,6 +33,8 @@ const toAdminDto = async (
 interface UploadedFile {
   buffer: Buffer;
 }
+
+const IMAGE_PREFIX = 'products';
 
 // A product may only ever be assigned to a category that exists and is active.
 const assertAssignableCategory = async (categoryId: string): Promise<void> => {
@@ -48,9 +53,18 @@ const assertAssignableCategory = async (categoryId: string): Promise<void> => {
   }
 };
 
+export interface PublicProductPage {
+  products: PublicProductDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export const listPublicProducts = async (
   filters: ListPublicProductsQuery
-): Promise<PublicProductDto[]> => {
+): Promise<PublicProductPage> => {
+  const { page, pageSize, sort } = filters;
+  const empty = { products: [], total: 0, page, pageSize };
   const query: FilterQuery<ProductAttrs> = {};
 
   if (filters.category) {
@@ -58,7 +72,7 @@ export const listPublicProducts = async (
 
     // An unknown or deactivated category has no public products.
     if (!category || !category.isActive) {
-      return [];
+      return empty;
     }
 
     query.category = category._id;
@@ -73,30 +87,58 @@ export const listPublicProducts = async (
   }
 
   if (filters.search) {
-    query.$or = [
-      { 'name.en': { $regex: filters.search, $options: 'i' } },
-      { 'name.ur': { $regex: filters.search, $options: 'i' } },
-    ];
+    const pattern = { $regex: escapeRegex(filters.search), $options: 'i' };
+    query.$or = [{ 'name.en': pattern }, { 'name.ur': pattern }];
   }
 
-  const [products, threshold] = await Promise.all([
-    productRepository.findPublicProducts(query),
+  const [{ products, total }, threshold] = await Promise.all([
+    productRepository.findPublicProducts(query, {
+      sort,
+      skip: (page - 1) * pageSize,
+      limit: pageSize,
+    }),
     getDefaultLowStockThreshold(),
   ]);
-  return products.map((product) => toPublicProductDto(product, filters.lang, threshold));
+  return {
+    products: products.map((product) => toPublicProductDto(product, filters.lang, threshold)),
+    total,
+    page,
+    pageSize,
+  };
 };
 
 export const getPublicProductById = async (
   id: string,
   lang: TranslationLanguage = 'en'
 ): Promise<PublicProductDto> => {
-  const product = await productRepository.findById(id);
+  const product = await productRepository.findByIdOrSlug(id);
 
   if (!product) {
     throw new NotFoundError('Product not found');
   }
 
   return toPublicProductDto(product, lang, await getDefaultLowStockThreshold());
+};
+
+export const RELATED_LIMIT = 8;
+
+// "You may also like": other products in the same category that can be
+// bought, newest first.
+export const listRelatedProducts = async (
+  id: string,
+  lang: TranslationLanguage = 'en'
+): Promise<PublicProductDto[]> => {
+  const product = await productRepository.findByIdOrSlug(id);
+  if (!product) throw new NotFoundError('Product not found');
+
+  const [{ products: related }, threshold] = await Promise.all([
+    productRepository.findPublicProducts(
+      { _id: { $ne: product._id }, category: product.category._id, isAvailable: true },
+      { sort: 'newest', skip: 0, limit: RELATED_LIMIT }
+    ),
+    getDefaultLowStockThreshold(),
+  ]);
+  return related.map((item) => toPublicProductDto(item, lang, threshold));
 };
 
 export const listAdminProducts = async (): Promise<AdminProductDto[]> => {
@@ -109,28 +151,41 @@ export const listAdminProducts = async (): Promise<AdminProductDto[]> => {
 
 export const createProduct = async (
   payload: UpsertProductInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminProductDto> => {
-  const { stock = null, ...fields } = payload;
+  const { stock = null, imageOrder, slug, ...fields } = payload;
+  if (slug && !(await isSlugFree(Product, slug))) throw slugTaken(slug);
   await assertAssignableCategory(fields.category);
 
-  let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
+  const { images, uploaded } = await applyImagePlan(
+    planImages([], files.length, imageOrder),
+    files,
+    IMAGE_PREFIX
+  );
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+  let product;
+  try {
+    product = await productRepository.createProduct({
+      ...fields,
+      ...(slug ? { slug } : {}),
+      compareAtPrice: fields.compareAtPrice ?? null,
+      lowStockThreshold: fields.lowStockThreshold ?? null,
+      shippingClass: fields.shippingClass ?? null,
+      personalizationEnabled: fields.personalizationEnabled ?? false,
+      personalizationLabel: fields.personalizationLabel ?? null,
+      personalizationMaxLength: fields.personalizationMaxLength ?? null,
+      ratingAverage: 0,
+      ratingCount: 0,
+      stock: null,
+      isAvailable: fields.isAvailable ?? true,
+      isFeatured: fields.isFeatured ?? false,
+      images,
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
-
-  const product = await productRepository.createProduct({
-    ...fields,
-    lowStockThreshold: fields.lowStockThreshold ?? null,
-    shippingClass: fields.shippingClass ?? null,
-    stock: null,
-    isAvailable: fields.isAvailable ?? true,
-    isFeatured: fields.isFeatured ?? false,
-    coverImage,
-  });
 
   if (stock !== null) {
     await applyStockFromForm(
@@ -148,10 +203,10 @@ export const createProduct = async (
 export const updateProduct = async (
   id: string,
   payload: UpsertProductInput,
-  file: UploadedFile | undefined,
+  files: UploadedFile[],
   actor: Actor
 ): Promise<AdminProductDto> => {
-  const { stock, ...fields } = payload;
+  const { stock, imageOrder, slug, ...fields } = payload;
   const existingProduct = await productRepository.findById(id);
 
   if (!existingProduct) {
@@ -160,24 +215,35 @@ export const updateProduct = async (
 
   await assertAssignableCategory(fields.category);
 
-  const updatePayload: productRepository.UpdateProductPayload = { ...fields };
-  let previousKey: string | null = null;
+  const plan = planImages(imagesOf(existingProduct), files.length, imageOrder);
+  const { images, uploaded } = await applyImagePlan(plan, files, IMAGE_PREFIX);
 
-  if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingProduct.coverImage?.key ?? null;
+  let updatedProduct;
+  try {
+    updatedProduct = await productRepository.updateProductById(id, {
+      ...fields,
+      ...(await slugUpdate(Product, existingProduct, {
+        requested: slug,
+        oldTitle: existingProduct.name.en,
+        newTitle: fields.name.en,
+        fallback: 'item',
+      })),
+      images,
+      $unset: { coverImage: 1 },
+    });
+  } catch (error) {
+    await deleteItemImagesQuietly(uploaded);
+    throw error;
   }
 
-  const updatedProduct = await productRepository.updateProductById(id, updatePayload);
-
   if (!updatedProduct) {
+    await deleteItemImagesQuietly(uploaded);
     throw new NotFoundError('Product not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
-  }
+  // Only now that the product points at its new images is it safe to delete
+  // the ones it dropped.
+  await deleteItemImagesQuietly(plan.removed);
 
   // Stock goes through the inventory service so the change is recorded in
   // the item's stock history. Left out of the form = unchanged.
@@ -191,6 +257,9 @@ export const updateProduct = async (
     updatedProduct.stock = stock;
   }
 
+  // Back on sale (made available, or restocked from the form)? Tell anyone waiting.
+  if (updatedProduct.isAvailable) queueBackInStockCheck({ itemType: 'product', itemId: id });
+
   return toAdminDto(updatedProduct);
 };
 
@@ -201,18 +270,7 @@ export const deleteProduct = async (id: string): Promise<void> => {
     throw new NotFoundError('Product not found');
   }
 
-  const key = deletedProduct.coverImage?.key;
-
-  if (key) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error(
-        { key, err: error },
-        'Failed to delete R2 cover image object for deleted product'
-      );
-    }
-  }
+  await deleteItemImagesQuietly(imagesOf(deletedProduct));
 };
 
 export const updateAvailability = async (
@@ -224,6 +282,8 @@ export const updateAvailability = async (
   if (!updatedProduct) {
     throw new NotFoundError('Product not found');
   }
+
+  if (isAvailable) queueBackInStockCheck({ itemType: 'product', itemId: id });
 
   return toAdminDto(updatedProduct);
 };

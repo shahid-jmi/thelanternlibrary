@@ -1,3 +1,4 @@
+import type { ToastMeta } from '@/app/lib/toast';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createOrder,
@@ -8,6 +9,7 @@ import {
   getPublicSettings,
   quoteOrder,
   resolveAttention,
+  resolveReturn,
   updateDeliveryCharge,
   updateOrderStatus,
   updatePayment,
@@ -17,8 +19,10 @@ import type {
   OrderLineInput,
   OrderFilters,
   OrderStatusUpdate,
+  PaymentPlan,
   PaymentUpdate,
 } from '@/app/api/types';
+import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
 
 export const orderKeys = {
   all: ['orders'] as const,
@@ -28,16 +32,39 @@ export const orderKeys = {
 };
 
 export function useCreateOrder() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateOrderPayload) => createOrder(payload),
+    onSuccess: () => {
+      // The new order belongs in "My orders", and its items' stock moved.
+      void queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['books'] });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
   });
 }
 
-// Re-priced by the server whenever the cart or delivery state changes.
-export function useOrderQuote(items: OrderLineInput[], state?: string) {
+// Re-priced by the server whenever the cart, delivery state or coupon changes.
+export function useOrderQuote(
+  items: OrderLineInput[],
+  state?: string,
+  couponCode?: string,
+  paymentPlan: PaymentPlan = 'prepaid',
+  giftWrap = false,
+  giftCardCode?: string
+) {
   return useQuery({
-    queryKey: ['orders', 'quote', items, state ?? ''] as const,
-    queryFn: () => quoteOrder(items, state),
+    queryKey: [
+      'orders',
+      'quote',
+      items,
+      state ?? '',
+      couponCode ?? '',
+      paymentPlan,
+      giftWrap,
+      giftCardCode ?? '',
+    ] as const,
+    queryFn: () => quoteOrder(items, state, couponCode, paymentPlan, giftWrap, giftCardCode),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,
@@ -45,7 +72,11 @@ export function useOrderQuote(items: OrderLineInput[], state?: string) {
 }
 
 export function usePublicSettings() {
-  return useQuery({ queryKey: ['settings', 'public'] as const, queryFn: getPublicSettings });
+  return useQuery({
+    queryKey: ['settings', 'public'] as const,
+    queryFn: getPublicSettings,
+    staleTime: CONTENT_STALE_TIME,
+  });
 }
 
 export function useAdminOrders(filters: OrderFilters) {
@@ -60,15 +91,19 @@ export function useOrderViewCounts() {
   return useQuery({ queryKey: orderKeys.counts, queryFn: getOrderViewCounts });
 }
 
-export function useAdminDashboard() {
-  return useQuery({ queryKey: orderKeys.dashboard, queryFn: getAdminDashboard });
+export function useAdminDashboard({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: orderKeys.dashboard, queryFn: getAdminDashboard, enabled });
 }
 
 // Every order action can change counts, stock and the dashboard, so refresh
 // everything order-related (and the catalog, whose stock may have moved).
-function useOrderMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>) {
+function useOrderMutation<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<unknown>,
+  toast?: ToastMeta
+) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { toast },
     mutationFn,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });
@@ -79,26 +114,40 @@ function useOrderMutation<TVariables>(mutationFn: (variables: TVariables) => Pro
 }
 
 export function useUpdateOrderStatus() {
-  return useOrderMutation(({ id, ...body }: { id: string } & OrderStatusUpdate) =>
-    updateOrderStatus(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string } & OrderStatusUpdate) => updateOrderStatus(id, body),
+    'toast.orderStatusUpdated'
   );
 }
 
 export function useUpdatePayment() {
-  return useOrderMutation(({ id, ...body }: { id: string } & PaymentUpdate) =>
-    updatePayment(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string } & PaymentUpdate) => updatePayment(id, body),
+    'toast.paymentUpdated'
   );
 }
 
 export function useUpdateDeliveryCharge() {
   return useOrderMutation(({ id, deliveryCharge }: { id: string; deliveryCharge: number }) =>
+    // No toast of its own: it only runs just before recording a payment,
+    // which shows the toast for both.
     updateDeliveryCharge(id, deliveryCharge)
   );
 }
 
 export function useResolveAttention() {
-  return useOrderMutation(({ id, ...body }: { id: string; skipStock?: boolean; note?: string }) =>
-    resolveAttention(id, body)
+  return useOrderMutation(
+    ({ id, ...body }: { id: string; skipStock?: boolean; note?: string }) =>
+      resolveAttention(id, body),
+    'toast.attentionResolved'
+  );
+}
+
+export function useResolveReturn() {
+  return useOrderMutation(
+    ({ id, ...body }: { id: string; decision: 'approved' | 'declined'; note?: string }) =>
+      resolveReturn(id, body),
+    'toast.returnResolved'
   );
 }
 

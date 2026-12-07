@@ -1,4 +1,7 @@
 import type { Request, Response } from 'express';
+
+// Photos from the multipart "images" field (see uploadItemImages).
+const filesOf = (req: Request) => (req.files as Express.Multer.File[] | undefined) ?? [];
 import * as bookService from './book.service.js';
 import { actorOf } from '../../common/utils/actor.js';
 import type {
@@ -11,8 +14,7 @@ import type {
 
 export const listPublicBooks = async (req: Request, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListPublicBooksQuery;
-  const books = await bookService.listPublicBooks(filters);
-  res.json(books);
+  res.json(await bookService.listPublicBooks(filters));
 };
 
 export const getPublicBookById = async (req: Request, res: Response): Promise<void> => {
@@ -21,13 +23,22 @@ export const getPublicBookById = async (req: Request, res: Response): Promise<vo
   res.json(book);
 };
 
+export const listRelatedBooks = async (req: Request, res: Response): Promise<void> => {
+  const { lang } = req.query as unknown as GetPublicBookQuery;
+  res.json(await bookService.listRelatedBooks(req.params.id as string, lang));
+};
+
 export const listAdminBooks = async (req: Request, res: Response): Promise<void> => {
   const books = await bookService.listAdminBooks();
   res.json(books);
 };
 
 export const createBook = async (req: Request, res: Response): Promise<void> => {
-  const book = await bookService.createBook(req.body as UpsertBookInput, req.file, actorOf(req));
+  const book = await bookService.createBook(
+    req.body as UpsertBookInput,
+    filesOf(req),
+    actorOf(req)
+  );
   res.status(201).json(book);
 };
 
@@ -35,7 +46,7 @@ export const updateBook = async (req: Request, res: Response): Promise<void> => 
   const book = await bookService.updateBook(
     req.params.id as string,
     req.body as UpsertBookInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.json(book);

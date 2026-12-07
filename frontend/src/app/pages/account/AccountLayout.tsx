@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { Heart, LogOut, MapPin, Package, ShieldCheck, UserRound } from 'lucide-react';
+import { useCustomer } from '@/app/auth/CustomerContext';
+import { cn } from '@/app/lib/cn';
+import PageFrame, { InsideLayoutFrame } from '@/app/components/PageFrame';
+import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
+import { useWishlist } from '@/app/wishlist/WishlistContext';
+import { usePageMeta } from '@/app/lib/usePageMeta';
+
+export const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
+export type AccountTab = (typeof TABS)[number];
+
+/** The tab named in the URL, or Orders. */
+export const accountTabOf = (value: string | null): AccountTab =>
+  TABS.includes(value as AccountTab) ? (value as AccountTab) : 'orders';
+
+/**
+ * The frame around the signed-in account pages (/account and a single order):
+ * the icon rail on phones and tablets — expanding into the full sidebar — and
+ * the sidebar on desktop, with the page beside them. A single order lights up
+ * Orders.
+ */
+export default function AccountLayout() {
+  const { t } = useTranslation();
+  usePageMeta({ title: t('account.title'), noindex: true });
+  const { customer, logout } = useCustomer();
+  const { count: wishlistCount } = useWishlist();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const tab: AccountTab = pathname.startsWith('/account/orders/')
+    ? 'orders'
+    : accountTabOf(searchParams.get('tab'));
+
+  if (!customer) return <Outlet />;
+
+  const select = (item: AccountTab) => navigate(`/account?tab=${item}`);
+
+  return (
+    <PageFrame>
+      {/* Small screens: the icon rail runs down the page edge beside the
+          content (pulled out of the frame's padding), sticky under the header,
+          and stops where the account content ends so it never covers the
+          footer. */}
+      <div className="-my-10 -ms-4 flex sm:-ms-6 lg:m-0 lg:block">
+        <SideRail
+          label={t('account.title')}
+          expandLabel={t('account.menu')}
+          expanded={menuOpen}
+          onExpand={() => setMenuOpen(true)}
+          className="sticky top-[var(--header-h,4rem)] h-[calc(100dvh-var(--header-h,4rem))] shrink-0 self-start"
+          footer={
+            <RailItem icon={LogOut} onClick={logout} label={t('account.signOut')} destructive />
+          }
+        >
+          <RailDivider className="bg-ember" />
+          <div className="flex flex-col items-center gap-1">
+            {TABS.map((item) => (
+              <RailItem
+                key={item}
+                icon={TAB_ICONS[item]}
+                label={t(`account.tab.${item}`)}
+                onClick={() => select(item)}
+                active={tab === item}
+                activeClass={RAIL_ACTIVE}
+                toneClass={TAB_TONES[item].text}
+              />
+            ))}
+          </div>
+          <RailDivider className="bg-border" />
+          <RailItem
+            icon={Heart}
+            to="/wishlist"
+            label={t('account.tab.wishlist')}
+            toneClass="text-ember"
+            dot={wishlistCount > 0 ? 'info' : null}
+          />
+        </SideRail>
+        <SideDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          label={t('account.title')}
+          closeLabel={t('account.closeMenu')}
+        >
+          <AccountSidebarContent tab={tab} onSelect={select} />
+        </SideDrawer>
+
+        <div className="min-w-0 flex-1 py-10 ps-4 sm:ps-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:p-0">
+          {/* Sidebar (desktop) */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+              <AccountSidebarContent tab={tab} onSelect={select} />
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            <InsideLayoutFrame.Provider value={true}>
+              <Outlet />
+            </InsideLayoutFrame.Provider>
+          </div>
+        </div>
+      </div>
+    </PageFrame>
+  );
+}
+
+export const TAB_ICONS = {
+  orders: Package,
+  addresses: MapPin,
+  profile: UserRound,
+  security: ShieldCheck,
+};
+
+// The rail's selected section: the same ember tint as the desktop sidebar.
+const RAIL_ACTIVE =
+  'bg-ember/10 text-ember shadow-[inset_3px_0_0_var(--ember)] rtl:shadow-[inset_-3px_0_0_var(--ember)]';
+
+/**
+ * The account sidebar: who's signed in, the sections, the wishlist and Sign
+ * Out. Shown beside the page on desktop and in the rail's slide-out panel on
+ * small screens.
+ */
+function AccountSidebarContent({
+  tab,
+  onSelect,
+}: {
+  tab: AccountTab;
+  onSelect: (tab: AccountTab) => void;
+}) {
+  const { t } = useTranslation();
+  const { customer, logout } = useCustomer();
+  const { count: wishlistCount } = useWishlist();
+  if (!customer) return null;
+  return (
+    <>
+      <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
+        <Avatar name={customer.name} />
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
+          <p className="mt-0.5 truncate">{customer.name}</p>
+          <p className="truncate text-xs opacity-60">{customer.email}</p>
+        </div>
+      </div>
+      <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
+        {TABS.map((item) => {
+          const Icon = TAB_ICONS[item];
+          const active = tab === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => onSelect(item)}
+              className={cn(
+                'flex items-center gap-3 rounded-sm px-3 py-2.5 text-start text-sm transition',
+                active ? RAIL_ACTIVE : 'hover:bg-secondary'
+              )}
+            >
+              <Icon className={cn('h-4 w-4 shrink-0', !active && TAB_TONES[item].text)} />
+              {t(`account.tab.${item}`)}
+            </button>
+          );
+        })}
+        <Link
+          to="/wishlist"
+          className="mt-2 flex items-center gap-3 rounded-sm border-t border-border/70 px-3 pb-2.5 pt-4 text-sm transition hover:bg-secondary"
+        >
+          <Heart className="h-4 w-4 shrink-0 text-ember" />
+          <span className="flex-1">{t('account.tab.wishlist')}</span>
+          {wishlistCount > 0 && (
+            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[11px] leading-none">
+              {wishlistCount > 99 ? '99+' : wishlistCount}
+            </span>
+          )}
+        </Link>
+      </nav>
+      <div className="mt-3 border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={logout}
+          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {t('account.signOut')}
+        </button>
+      </div>
+    </>
+  );
+}
+
+// One brand colour per section, like the admin sidebar groups.
+export const TAB_TONES: Record<AccountTab, { text: string; tile: string }> = {
+  orders: { text: 'text-ember', tile: 'bg-ember/10 text-ember' },
+  addresses: { text: 'text-lake', tile: 'bg-lake/12 text-lake' },
+  profile: { text: 'text-accent', tile: 'bg-gold/15 text-accent' },
+  security: { text: 'text-[var(--icon-color)]', tile: 'bg-primary/10 text-primary' },
+};
+
+/** Initials in an ember disc — a little warmth beside the customer's name. */
+export function Avatar({ name }: { name: string }) {
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || '?';
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ember text-base tracking-wide text-ember-foreground shadow-[inset_0_0_0_2px_rgba(255,255,255,0.15)]"
+    >
+      {initials}
+    </span>
+  );
+}

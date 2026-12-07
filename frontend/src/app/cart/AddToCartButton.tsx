@@ -1,13 +1,16 @@
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, ShoppingBag } from 'lucide-react';
+import { Link } from 'react-router';
+import { Check, PenLine, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
-import { useCart, type CartLine } from '@/app/cart/CartContext';
+import { useCart, useCartDrawer, type CartLine } from '@/app/cart/CartContext';
+import { toast } from '@/app/lib/toast';
 
 export interface CartableItem extends Omit<CartLine, 'quantity'> {
   isAvailable: boolean;
   stockStatus: StockStatus;
+  /** The customer writes a message for it on the product page before buying. */
+  needsPersonalization?: boolean;
 }
 
 export const canBuy = (item: { isAvailable: boolean; stockStatus: StockStatus }) =>
@@ -48,8 +51,10 @@ export default function AddToCartButton({
 }) {
   const { t } = useTranslation();
   const cart = useCart();
+  const { openDrawer } = useCartDrawer();
   const inCart = cart.has(item.itemType as ItemType, item.itemId);
-  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-9 px-3 text-xs';
+  // The small size is a thumb-friendly 40px on phones, 36px from sm up.
+  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-10 px-3 text-xs sm:h-9';
 
   if (!canBuy(item)) {
     return (
@@ -67,10 +72,28 @@ export default function AddToCartButton({
     );
   }
 
-  if (inCart) {
+  // The message is written on the product page, so cards send the customer there.
+  if (item.needsPersonalization) {
     return (
       <Link
-        to="/cart"
+        to={`/${item.itemType}/${item.itemId}#personalize`}
+        className={cn(
+          'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
+          sizing,
+          className
+        )}
+      >
+        <PenLine className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
+        {t('personalization.personalize')}
+      </Link>
+    );
+  }
+
+  if (inCart) {
+    return (
+      <button
+        type="button"
+        onClick={() => openDrawer()}
         className={cn(
           'inline-flex items-center justify-center gap-2 rounded-sm border border-ember text-ember transition hover:bg-ember/10',
           sizing,
@@ -79,15 +102,28 @@ export default function AddToCartButton({
       >
         <Check className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
         {t('cart.inCart')}
-      </Link>
+      </button>
     );
   }
 
-  const { isAvailable: _isAvailable, stockStatus: _stockStatus, ...line } = item;
+  const {
+    isAvailable: _isAvailable,
+    stockStatus: _stockStatus,
+    needsPersonalization: _needs,
+    ...line
+  } = item;
   return (
     <button
       type="button"
-      onClick={() => cart.add(line)}
+      onClick={() => {
+        cart.add(line);
+        // A toast instead of sliding the drawer open, so shoppers can keep
+        // browsing; "View cart" opens it when they want it.
+        toast.success(t('toast.addedToCart'), {
+          description: line.title,
+          action: { label: t('cart.viewCart'), onClick: () => openDrawer() },
+        });
+      }}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
         sizing,

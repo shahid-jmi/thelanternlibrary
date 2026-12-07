@@ -1,5 +1,12 @@
 import { api } from '@/app/api/client';
-import type { AdminProduct, ProductFilters, ProductPayload, PublicProduct } from '@/app/api/types';
+import type {
+  ImageUpload,
+  AdminProduct,
+  ProductFilters,
+  ProductPayload,
+  PublicProduct,
+  PublicProductPage,
+} from '@/app/api/types';
 
 function compactParams(params: ProductFilters) {
   return Object.fromEntries(
@@ -7,9 +14,11 @@ function compactParams(params: ProductFilters) {
   );
 }
 
-export async function getProducts(filters: ProductFilters): Promise<PublicProduct[]> {
-  const { data } = await api.get<PublicProduct[]>('/products', { params: compactParams(filters) });
-  if (!Array.isArray(data)) {
+export async function getProducts(filters: ProductFilters): Promise<PublicProductPage> {
+  const { data } = await api.get<PublicProductPage>('/products', {
+    params: compactParams(filters),
+  });
+  if (!data || !Array.isArray(data.products)) {
     throw new Error(
       'The products API did not return a product list. Check VITE_API_URL or start the backend server.'
     );
@@ -27,6 +36,13 @@ export async function getProduct(id: string, lang: string): Promise<PublicProduc
   return data;
 }
 
+export async function getRelatedProducts(id: string, lang: string): Promise<PublicProduct[]> {
+  const { data } = await api.get<PublicProduct[]>(`/products/${id}/related`, {
+    params: { lang },
+  });
+  return Array.isArray(data) ? data : [];
+}
+
 export async function getAdminProducts(): Promise<AdminProduct[]> {
   const { data } = await api.get<AdminProduct[]>('/admin/products');
   if (!Array.isArray(data)) {
@@ -37,12 +53,18 @@ export async function getAdminProducts(): Promise<AdminProduct[]> {
   return data;
 }
 
-function buildProductFormData(payload: ProductPayload, coverImageFile: File | null): FormData {
+function buildProductFormData(payload: ProductPayload, images: ImageUpload): FormData {
   const formData = new FormData();
   formData.append('name', JSON.stringify(payload.name));
   formData.append('description', JSON.stringify(payload.description));
   formData.append('category', payload.category);
   formData.append('price', String(payload.price));
+  formData.append('slug', payload.slug);
+  // Blank clears the sale price.
+  formData.append(
+    'compareAtPrice',
+    payload.compareAtPrice === null ? '' : String(payload.compareAtPrice)
+  );
   formData.append('isAvailable', String(payload.isAvailable));
   formData.append('isFeatured', String(payload.isFeatured));
   formData.append('stock', payload.stock === null ? '' : String(payload.stock));
@@ -51,19 +73,28 @@ function buildProductFormData(payload: ProductPayload, coverImageFile: File | nu
     payload.lowStockThreshold === null ? '' : String(payload.lowStockThreshold)
   );
   formData.append('shippingClass', payload.shippingClass ?? '');
-  if (coverImageFile) {
-    formData.append('coverImage', coverImageFile);
+  formData.append('personalizationEnabled', String(payload.personalizationEnabled));
+  formData.append('personalizationLabel', JSON.stringify(payload.personalizationLabel));
+  // Blank = the default limit.
+  formData.append(
+    'personalizationMaxLength',
+    payload.personalizationMaxLength === null ? '' : String(payload.personalizationMaxLength)
+  );
+  // Always sent, so removing or reordering photos is saved too.
+  formData.append('imageOrder', JSON.stringify(images.order));
+  for (const file of images.files) {
+    formData.append('images', file);
   }
   return formData;
 }
 
 export async function createProduct(
   payload: ProductPayload,
-  coverImageFile: File | null
+  images: ImageUpload
 ): Promise<AdminProduct> {
   const { data } = await api.post<AdminProduct>(
     '/admin/products',
-    buildProductFormData(payload, coverImageFile)
+    buildProductFormData(payload, images)
   );
   return data;
 }
@@ -71,11 +102,11 @@ export async function createProduct(
 export async function updateProduct(
   id: string,
   payload: ProductPayload,
-  coverImageFile: File | null
+  images: ImageUpload
 ): Promise<AdminProduct> {
   const { data } = await api.put<AdminProduct>(
     `/admin/products/${id}`,
-    buildProductFormData(payload, coverImageFile)
+    buildProductFormData(payload, images)
   );
   return data;
 }

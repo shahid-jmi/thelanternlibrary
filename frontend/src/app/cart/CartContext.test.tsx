@@ -26,7 +26,7 @@ describe('CartContext', () => {
     expect(result.current.lines).toHaveLength(2);
     expect(result.current.lines[0]?.quantity).toBe(3);
     expect(result.current.itemCount).toBe(4);
-    expect(result.current.toOrderLines()).toEqual([
+    expect(result.current.orderLines).toEqual([
       { itemType: 'book', itemId: 'b1', quantity: 3 },
       { itemType: 'product', itemId: 'p1', quantity: 1 },
     ]);
@@ -35,9 +35,9 @@ describe('CartContext', () => {
   it('keeps quantities between 1 and the maximum', () => {
     const { result } = renderHook(() => useCart(), { wrapper });
     act(() => result.current.add(book));
-    act(() => result.current.setQuantity('book', 'b1', 0));
+    act(() => result.current.setQuantity('book:b1', 0));
     expect(result.current.lines[0]?.quantity).toBe(1);
-    act(() => result.current.setQuantity('book', 'b1', 999));
+    act(() => result.current.setQuantity('book:b1', 999));
     expect(result.current.lines[0]?.quantity).toBe(MAX_LINE_QUANTITY);
   });
 
@@ -58,10 +58,33 @@ describe('CartContext', () => {
   it('removes and clears', () => {
     const { result } = renderHook(() => useCart(), { wrapper });
     act(() => result.current.add(book));
-    act(() => result.current.remove('book', 'b1'));
+    act(() => result.current.remove('book:b1'));
     expect(result.current.lines).toEqual([]);
     act(() => result.current.add(book));
     act(() => result.current.clear());
     expect(result.current.itemCount).toBe(0);
+  });
+
+  it('keeps every personalized item as its own line of one copy', () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    const letter = { ...book, itemType: 'product' as const, itemId: 'p1' };
+    act(() => result.current.add({ ...letter, lineId: 'a', personalization: 'Eid Mubarak' }));
+    act(() => result.current.add({ ...letter, lineId: 'b', personalization: 'Get well soon' }));
+    // Putting the same line back (undo) does not add it twice.
+    act(() => result.current.add({ ...letter, lineId: 'b', personalization: 'Get well soon' }));
+    act(() => result.current.setQuantity('personalized:a', 5));
+
+    expect(result.current.lines).toHaveLength(2);
+    expect(result.current.itemCount).toBe(2);
+    expect(result.current.orderLines[0]).toEqual({
+      itemType: 'product',
+      itemId: 'p1',
+      quantity: 1,
+      lineId: 'a',
+      personalization: 'Eid Mubarak',
+    });
+
+    act(() => result.current.remove('personalized:a'));
+    expect(result.current.lines.map((line) => line.lineId)).toEqual(['b']);
   });
 });

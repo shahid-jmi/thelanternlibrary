@@ -21,20 +21,59 @@ export interface CoverImage {
   key: string | null;
 }
 
+// Books and products hold up to this many photos (mirrors MAX_ITEM_IMAGES
+// in backend/src/common/models/itemImage.ts). The first is the cover.
+export const MAX_ITEM_IMAGES = 5;
+
+/**
+ * A book/product photo, stored in two sizes: `url` is the large copy
+ * (1200px, detail-page gallery), `thumbUrl` the small one (480px, cards,
+ * thumbnails, cart).
+ */
+export interface ItemImage {
+  _id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** The first image (or the placeholder), in both sizes. */
+export interface ItemCover extends CoverImage {
+  thumbUrl: string;
+}
+
+/** What the admin form sends: new files plus the final order. */
+export interface ImageUpload {
+  files: File[];
+  /** "existing:<image _id>" or "new:<index into files>". */
+  order: string[];
+}
+
+/** Storefront orderings (mirrors CATALOG_SORTS on the backend). */
+export const CATALOG_SORTS = ['newest', 'price_asc', 'price_desc', 'title'] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
 export interface PublicBook {
   _id: string;
+  /** Readable page address, e.g. "the-alchemist" (/book/the-alchemist). */
+  slug: string;
   title: string;
   description: string;
   author: string;
   price: number;
   genre: BookGenre;
   language: BookLanguage;
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
   /** Copies left — only set when stock is low. */
   stockRemaining: number | null;
+  /** Crossed-out "was" price while on sale; null = not on sale. */
+  compareAtPrice: number | null;
+  /** Average of published reviews (0 with none) and how many there are. */
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -57,6 +96,8 @@ export interface BookPayload {
   description: LocalizedText;
   author: string;
   price: number;
+  /** Blank (null) = not on sale. */
+  compareAtPrice: number | null;
   genre: BookGenre;
   language: BookLanguage;
   isAvailable: boolean;
@@ -64,6 +105,8 @@ export interface BookPayload {
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  /** Web address ("the-alchemist"); blank keeps the current one or makes one from the title. */
+  slug: string;
 }
 
 export interface BookFilters {
@@ -73,6 +116,28 @@ export interface BookFilters {
   language?: string;
   available?: string;
   featured?: string;
+  sort?: CatalogSort;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of the public book list, newest first. */
+export interface PublicBookPage {
+  books: PublicBook[];
+  /** Matching books across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * A product with personalization on: the customer writes a message for it
+ * (a letter, a name to engrave…). `label` is what the box is called (null =
+ * "Your message"); `maxLength` is the most characters it takes.
+ */
+export interface PersonalizationSpec {
+  label: string | null;
+  maxLength: number;
 }
 
 export interface PublicCategory {
@@ -100,7 +165,7 @@ export interface AdminCategory {
 export interface CategoryPayload {
   name: LocalizedText;
   slug: string;
-  tagline?: LocalizedText;
+  tagline: LocalizedText;
   description?: LocalizedText;
   isActive: boolean;
   shippingClass: ShippingClass;
@@ -108,6 +173,8 @@ export interface CategoryPayload {
 
 export interface PublicProduct {
   _id: string;
+  /** Readable page address, e.g. "the-alchemist" (/book/the-alchemist). */
+  slug: string;
   name: string;
   description: string;
   price: number;
@@ -116,12 +183,20 @@ export interface PublicProduct {
     name: string;
     slug: string;
   };
-  coverImage: CoverImage;
+  coverImage: ItemCover;
+  images: ItemImage[];
   isAvailable: boolean;
   isFeatured: boolean;
   stockStatus: StockStatus;
   /** Copies left — only set when stock is low. */
   stockRemaining: number | null;
+  /** Crossed-out "was" price while on sale; null = not on sale. */
+  compareAtPrice: number | null;
+  /** Average of published reviews (0 with none) and how many there are. */
+  ratingAverage: number;
+  ratingCount: number;
+  /** Set when the customer writes a message for this product; null otherwise. */
+  personalization: PersonalizationSpec | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -132,12 +207,17 @@ export interface AdminProduct extends Omit<PublicProduct, 'name' | 'description'
   category: {
     _id: string;
     name: LocalizedText;
+    tagline: LocalizedText | null;
     slug: string;
     isActive: boolean;
   };
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  personalizationEnabled: boolean;
+  personalizationLabel: LocalizedText | null;
+  /** null = the default limit. */
+  personalizationMaxLength: number | null;
 }
 
 export interface ProductPayload {
@@ -145,19 +225,40 @@ export interface ProductPayload {
   description: LocalizedText;
   category: string;
   price: number;
+  /** Blank (null) = not on sale. */
+  compareAtPrice: number | null;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: number | null;
   lowStockThreshold: number | null;
   shippingClass: ShippingClass | null;
+  personalizationEnabled: boolean;
+  /** Blank English = the default "Your message". */
+  personalizationLabel: LocalizedText;
+  /** null = the default limit. */
+  personalizationMaxLength: number | null;
+  /** Web address ("the-alchemist"); blank keeps the current one or makes one from the title. */
+  slug: string;
 }
 
 export interface ProductFilters {
   lang?: string;
+  sort?: CatalogSort;
   category?: string;
   available?: string;
   featured?: string;
   search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** One page of the public product list. */
+export interface PublicProductPage {
+  products: PublicProduct[];
+  /** Matching products across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export const ITEM_TYPES = ['book', 'product'] as const;
@@ -170,6 +271,9 @@ export type ShippingClass = (typeof SHIPPING_CLASSES)[number];
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'untracked';
 
 export const ORDER_STATUSES = [
+  // Online orders: stock is held while the customer pays; "expired" if they never did.
+  'awaiting_payment',
+  'expired',
   'placed',
   'packed',
   'shipped',
@@ -182,8 +286,10 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+/** Ways the admin can record a payment by hand. */
 export const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other'] as const;
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** Any recorded method, including ones the system sets itself. */
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number] | 'gift_card' | 'online';
 
 export const ORDER_VIEWS = [
   'to_ship',
@@ -193,6 +299,8 @@ export const ORDER_VIEWS = [
   'delivered',
   'returned',
   'cancelled',
+  'awaiting_payment',
+  'expired',
   'all',
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
@@ -240,6 +348,9 @@ export interface OrderLineInput {
   itemType: ItemType;
   itemId: string;
   quantity: number;
+  /** Personalized lines only: the cart's id for the line, and the message. */
+  lineId?: string;
+  personalization?: string;
 }
 
 export interface CreateOrderPayload {
@@ -254,6 +365,13 @@ export interface CreateOrderPayload {
   state: string;
   pincode: string;
   note?: string;
+  couponCode?: string;
+  paymentPlan?: PaymentPlan;
+  /** Ticked "email me about new arrivals and gatherings". */
+  newsletter?: boolean;
+  giftWrap?: boolean;
+  giftNote?: string;
+  giftCardCode?: string;
 }
 
 export interface OrderItem {
@@ -267,21 +385,49 @@ export interface OrderItem {
   coverImageUrl: string | null;
   shippingClass: ShippingClass;
   stockDeducted: boolean;
+  /** The message written for this line, and what the product called it. */
+  personalization: OrderPersonalization | null;
+}
+
+export interface OrderPersonalization {
+  /** e.g. "Your letter"; null = "Your message". */
+  label: string | null;
+  message: string;
 }
 
 export interface PublicOrder {
   _id: string;
   orderNumber: string;
   items: Array<
-    Pick<OrderItem, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'>
+    Pick<OrderItem, 'itemType' | 'title' | 'subtitle' | 'unitPrice' | 'quantity' | 'lineTotal'> & {
+      hasPersonalization: boolean;
+    }
   >;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   createdAt: string;
+  /** Guests only, right after ordering: the private link to this order. */
+  accessToken?: string;
+  /** Set when the customer pays on the site next. */
+  payment?: PaymentSession | null;
 }
 
 export interface StatusEvent {
@@ -300,11 +446,25 @@ export interface InternalNote {
 export interface AdminOrder {
   _id: string;
   orderNumber: string;
-  channel: 'whatsapp';
+  channel: 'whatsapp' | 'online';
   items: OrderItem[];
   itemCount: number;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryRegion: 'local' | 'domestic';
   deliveryEstimate: string;
@@ -324,6 +484,14 @@ export interface AdminOrder {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paidAt: string | null;
+  gateway: {
+    provider: 'razorpay';
+    orderId: string | null;
+    paymentId: string | null;
+    amount: number;
+  } | null;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   stockPending: boolean;
   shipment: {
     courier: string | null;
@@ -335,6 +503,7 @@ export interface AdminOrder {
   internalNotes: InternalNote[];
   needsAttention: boolean;
   attentionReason: string | null;
+  returnRequest: (ReturnRequest & { resolvedByEmail: string | null }) | null;
   receiptNumber: string | null;
   receiptGeneratedAt: string | null;
   isLegacy: boolean;
@@ -369,6 +538,8 @@ export interface PaymentUpdate {
   paymentStatus: PaymentStatus;
   method?: PaymentMethod;
   note?: string;
+  /** Online payments: how much Razorpay sends back (whole rupees). Default: all. */
+  refundAmount?: number;
 }
 
 export interface AdminDashboard {
@@ -440,6 +611,8 @@ export type StockReason =
   | 'tracking_started'
   | 'tracking_stopped'
   | 'order_paid'
+  | 'order_placed'
+  | 'order_expired'
   | 'order_cancelled'
   | 'payment_reverted';
 
@@ -466,19 +639,63 @@ export interface OrderQuoteLine {
   lineTotal: number;
   shippingClass: ShippingClass;
   available: number | null;
+  /** The cart's id for a personalized line; null for ordinary lines. */
+  lineId: string | null;
   problem: string | null;
 }
 
 export interface OrderQuote {
   lines: OrderQuoteLine[];
   subtotal: number;
+  /** Coupon savings (0 without a valid code). */
+  discount: number;
+  coupon: { code: string; description: string } | null;
+  /** Why the code entered can't be used, if it can't. */
+  couponError: string | null;
   deliveryCharge: number | null;
   freeDelivery: boolean;
   deliveryRegion: 'local' | 'domestic' | null;
   deliveryEstimate: string | null;
   freeDeliveryRemaining: number | null;
+  /** Whether cash on delivery can be picked; reason is null when COD is off (hide it). */
+  cod: { available: boolean; fee: number; reason: string | null };
+  paymentPlan: PaymentPlan;
+  /** Included in total when COD is picked and allowed. */
+  codFee: number;
+  /** Whether gift wrapping is offered, and its fee. */
+  giftWrap: { available: boolean; fee: number };
+  /** Included in total when gift wrap is picked and offered. */
+  giftWrapFee: number;
+  /** A gift card applied to this quote, what it holds and what it covers. */
+  giftCard: { code: string; balance: number; applied: number } | null;
+  giftCardError: string | null;
+  giftCardAmount: number;
   total: number | null;
   canOrder: boolean;
+}
+
+export type PaymentPlan = 'prepaid' | 'cod';
+
+/** Mirrors GIFT_NOTE_MAX_LENGTH in backend order.validators.ts. */
+export const GIFT_NOTE_MAX_LENGTH = 300;
+
+export const RETURN_REASONS = [
+  'damaged',
+  'wrong_item',
+  'not_as_described',
+  'changed_mind',
+  'other',
+] as const;
+export type ReturnReason = (typeof RETURN_REASONS)[number];
+
+export interface ReturnRequest {
+  reason: ReturnReason;
+  details: string;
+  requestedAt: string;
+  status: 'requested' | 'approved' | 'declined';
+  resolvedAt: string | null;
+  /** Shown to the customer with the decision. */
+  resolutionNote: string | null;
 }
 
 export interface PublicSettings {
@@ -487,6 +704,18 @@ export interface PublicSettings {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  /** For the contact and policy pages. */
+  contact: {
+    businessName: string;
+    address: string;
+    phone: string;
+    email: string | null;
+    grievanceOfficer: string;
+  };
+  cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returnWindowDays: number;
+  /** Checkout takes payment on the site (Razorpay); otherwise over WhatsApp. */
+  onlinePayments: boolean;
 }
 
 export interface CustomerAddress {
@@ -505,6 +734,39 @@ export interface CustomerAddress {
 
 export type CustomerAddressInput = Omit<CustomerAddress, '_id'>;
 
+/** A line of the signed-in customer's saved cart, with display details. */
+/** A line of the signed-in customer's saved cart (personalized lines keep their message). */
+export interface SavedCartItem extends OrderLineInput {
+  title: string;
+  subtitle: string;
+  price: number;
+  coverImageUrl: string | null;
+}
+
+export interface SavedCart {
+  items: SavedCartItem[];
+}
+
+export interface WishlistItemRef {
+  itemType: ItemType;
+  itemId: string;
+}
+
+export interface SavedWishlistItem extends WishlistItemRef {
+  title: string;
+  subtitle: string;
+  price: number;
+  coverImageUrl: string | null;
+  isAvailable: boolean;
+  stockStatus: StockStatus;
+  needsPersonalization?: boolean;
+  addedAt: string;
+}
+
+export interface SavedWishlist {
+  items: SavedWishlistItem[];
+}
+
 export interface Customer {
   _id: string;
   email: string;
@@ -515,6 +777,8 @@ export interface Customer {
   hasPassword: boolean;
   googleLinked: boolean;
   facebookLinked: boolean;
+  /** "You left something in your cart" emails on. */
+  cartReminders: boolean;
   addresses: CustomerAddress[];
   createdAt: string;
 }
@@ -538,10 +802,25 @@ export interface CustomerOrder {
       | 'quantity'
       | 'lineTotal'
       | 'coverImageUrl'
+      | 'personalization'
     >
   >;
   subtotal: number;
+  /** Coupon savings; total = subtotal − discount + delivery. */
+  discount: number;
+  couponCode: string | null;
   deliveryCharge: number;
+  paymentPlan: PaymentPlan;
+  /** Cash-on-delivery fee, part of the total (0 for prepaid). */
+  codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -554,8 +833,16 @@ export interface CustomerOrder {
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: string }>;
   paymentStatus: PaymentStatus;
+  // Online orders awaiting payment: when the held stock is released.
+  expiresAt: string | null;
   shipment: AdminOrder['shipment'];
   receiptAvailable: boolean;
+  returnRequest: ReturnRequest | null;
+  /** What the customer can do with the order right now. */
+  canCancel: boolean;
+  canRequestReturn: boolean;
+  /** An online order still waiting on payment that can be paid now. */
+  canPayOnline: boolean;
   createdAt: string;
 }
 
@@ -591,6 +878,16 @@ export interface StoreSettings {
     processingTime: string;
   };
   inventory: { defaultLowStockThreshold: number };
+  cod: {
+    enabled: boolean;
+    fee: number;
+    maxOrderTotal: number | null;
+    localOnly: boolean;
+  };
+  cartReminders: { enabled: boolean; delayHours: number };
+  reviews: { requireApproval: boolean };
+  legal: { businessName: string; grievanceOfficer: string };
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 export interface DeliveryRegionSettings {
@@ -635,4 +932,222 @@ export interface AdminGalleryPhoto {
 export interface GalleryPhotoPayload {
   caption: LocalizedText;
   eventYear: number | null;
+}
+
+// Mirrors TESTIMONIAL_QUOTE_MAX_LENGTH on the backend (testimonial.constants.ts).
+export const TESTIMONIAL_QUOTE_MAX_LENGTH = 400;
+// The homepage hides its reader-notes section until at least this many are published.
+export const TESTIMONIALS_MIN_TO_SHOW = 3;
+
+export interface PublicTestimonial {
+  _id: string;
+  quote: string;
+  name: string;
+  city: string | null;
+}
+
+export interface AdminTestimonial {
+  _id: string;
+  quote: LocalizedText;
+  name: LocalizedText;
+  city: LocalizedText | null;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestimonialPayload {
+  quote: LocalizedText;
+  name: LocalizedText;
+  /** Omit to show no city. */
+  city?: LocalizedText;
+  isPublished: boolean;
+}
+
+// ── Chai Khana gatherings ──
+
+// Mirrors GATHERING_MAX_SEATS_PER_REGISTRATION on the backend.
+export const GATHERING_MAX_SEATS_PER_REGISTRATION = 4;
+
+export interface PublicGathering {
+  _id: string;
+  title: string;
+  description: string | null;
+  venue: string;
+  startsAt: string;
+  capacity: number | null;
+  /** null when there is no seat limit. */
+  seatsLeft: number | null;
+  registrationOpen: boolean;
+}
+
+export interface AdminGathering {
+  _id: string;
+  title: LocalizedText;
+  description: LocalizedText | null;
+  venue: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+  registrationCount: number;
+  seatsTaken: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GatheringPayload {
+  title: LocalizedText;
+  venue: LocalizedText;
+  description?: LocalizedText;
+  startsAt: string;
+  capacity: number | null;
+  isLive: boolean;
+}
+
+export interface GatheringRegistrationPayload {
+  name: string;
+  phone: string;
+  email?: string;
+  seats: number;
+  note?: string;
+}
+
+export interface AdminGatheringRegistration {
+  _id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  seats: number;
+  note: string | null;
+  createdAt: string;
+}
+
+// ── Coupons ──
+
+export const DISCOUNT_TYPES = ['percent', 'fixed'] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+export interface CouponPayload {
+  code: string;
+  description: string;
+  discountType: DiscountType;
+  /** Percent (1–100) or whole rupees off. */
+  value: number;
+  /** Cap on a percent discount; null = none. */
+  maxDiscount: number | null;
+  minSubtotal: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  usageLimit: number | null;
+  oncePerCustomer: boolean;
+  isActive: boolean;
+}
+
+export interface AdminCoupon extends CouponPayload {
+  _id: string;
+  usedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ── Reviews ──
+
+export const REVIEW_BODY_MAX_LENGTH = 1000;
+
+export interface PublicReview {
+  _id: string;
+  displayName: string;
+  rating: number;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ItemReviewPage {
+  reviews: PublicReview[];
+  total: number;
+  page: number;
+  pageSize: number;
+  average: number;
+  /** How many 1★ … 5★ reviews (index 0 = 1 star). */
+  distribution: [number, number, number, number, number];
+}
+
+export interface MyReviewStatus {
+  canReview: boolean;
+  review: (PublicReview & { isHidden: boolean; isApproved: boolean }) | null;
+}
+
+export interface ReviewPayload {
+  itemType: ItemType;
+  itemId: string;
+  rating: number;
+  body: string;
+}
+
+export interface AdminReview extends PublicReview {
+  itemType: ItemType;
+  itemId: string;
+  itemTitle: string;
+  customerId: string;
+  isHidden: boolean;
+  /** False while waiting for approval (when the store requires it). */
+  isApproved: boolean;
+}
+
+export interface AdminReviewPage {
+  reviews: AdminReview[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type AdminReviewStatus = 'all' | 'pending' | 'visible' | 'hidden';
+
+// ── Gift cards ──
+
+export interface AdminGiftCard {
+  _id: string;
+  code: string;
+  initialValue: number;
+  balance: number;
+  recipientName: string;
+  recipientEmail: string | null;
+  senderName: string;
+  message: string;
+  expiresAt: string;
+  isActive: boolean;
+  issuedByEmail: string | null;
+  redemptions: Array<{ order: string; orderNumber: string; amount: number; at: string }>;
+  createdAt: string;
+}
+
+export interface IssueGiftCardPayload {
+  value: number;
+  recipientName: string;
+  recipientEmail: string;
+  senderName: string;
+  message: string;
+  sendEmail: boolean;
+}
+
+// ── Online payment (Razorpay) ──
+
+export interface PaymentSession {
+  provider: 'razorpay';
+  keyId: string;
+  razorpayOrderId: string;
+  /** Paise. */
+  amount: number;
+  currency: 'INR';
+  name: string;
+  description: string;
+  prefill: { name: string; email: string; contact: string };
+  expiresAt: string | null;
+}
+
+export interface PaymentProof {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
 }

@@ -8,8 +8,13 @@ import type {
   CustomerOrder,
   CustomerOrderPage,
   CustomerSession,
+  OrderLineInput,
+  SavedCart,
+  SavedWishlist,
   SignInIntent,
   SocialSignInResult,
+  WishlistItemRef,
+  ReturnReason,
 } from '@/app/api/types';
 
 export async function registerCustomer(payload: {
@@ -69,7 +74,11 @@ export async function getMe(): Promise<Customer> {
   return data;
 }
 
-export async function updateProfile(payload: { name: string; phone: string }): Promise<Customer> {
+export async function updateProfile(payload: {
+  name: string;
+  phone: string;
+  cartReminders?: boolean;
+}): Promise<Customer> {
   const { data } = await api.patch<Customer>('/customer/me', payload);
   return data;
 }
@@ -127,6 +136,21 @@ export async function getMyOrder(id: string): Promise<CustomerOrder> {
   return data;
 }
 
+export async function cancelMyOrder(id: string, reason?: string): Promise<CustomerOrder> {
+  const { data } = await api.post<CustomerOrder>(`/customer/orders/${id}/cancel`, {
+    reason: reason || undefined,
+  });
+  return data;
+}
+
+export async function requestReturn(
+  id: string,
+  body: { reason: ReturnReason; details: string }
+): Promise<CustomerOrder> {
+  const { data } = await api.post<CustomerOrder>(`/customer/orders/${id}/return`, body);
+  return data;
+}
+
 export async function downloadMyReceipt(id: string): Promise<Blob> {
   const { data } = await api.get<Blob>(`/customer/orders/${id}/receipt`, {
     responseType: 'blob',
@@ -150,5 +174,25 @@ export async function getAdminCustomer(
   const { data } = await api.get<AdminCustomerSummary & { orders: AdminOrder[] }>(
     `/admin/customers/${id}`
   );
+  return data;
+}
+
+export async function getSavedCart(): Promise<SavedCart> {
+  const { data } = await api.get<SavedCart>('/customer/cart');
+  return data;
+}
+
+export async function saveCart(items: OrderLineInput[]): Promise<SavedCart> {
+  const { data } = await api.put<SavedCart>('/customer/cart', { items });
+  return data;
+}
+
+export async function getSavedWishlist(): Promise<SavedWishlist> {
+  const { data } = await api.get<SavedWishlist>('/customer/wishlist');
+  return data;
+}
+
+export async function saveWishlist(items: WishlistItemRef[]): Promise<SavedWishlist> {
+  const { data } = await api.put<SavedWishlist>('/customer/wishlist', { items });
   return data;
 }

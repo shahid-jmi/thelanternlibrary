@@ -1,10 +1,14 @@
-import express, { type Router } from 'express';
+import express, { type Request, type Response, type Router } from 'express';
+import AppError from '../../common/errors/AppError.js';
+import { actorOf } from '../../common/utils/actor.js';
+import { importBooks } from './book.import.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
-import uploadCoverImage from '../../common/middleware/uploadCoverImage.js';
+import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   bookIdParamsSchema,
+  bookKeyParamsSchema,
   getPublicBookQuerySchema,
   listPublicBooksQuerySchema,
   updateAvailabilityBodySchema,
@@ -17,6 +21,7 @@ import {
   getPublicBookById,
   listAdminBooks,
   listPublicBooks,
+  listRelatedBooks,
   updateAvailability,
   updateBook,
   updateFeatured,
@@ -28,8 +33,13 @@ export const createPublicBookRouter = (): Router => {
   router.get('/', validate({ query: listPublicBooksQuerySchema }), asyncHandler(listPublicBooks));
   router.get(
     '/:id',
-    validate({ params: bookIdParamsSchema, query: getPublicBookQuerySchema }),
+    validate({ params: bookKeyParamsSchema, query: getPublicBookQuerySchema }),
     asyncHandler(getPublicBookById)
+  );
+  router.get(
+    '/:id/related',
+    validate({ params: bookKeyParamsSchema, query: getPublicBookQuerySchema }),
+    asyncHandler(listRelatedBooks)
   );
 
   return router;
@@ -39,17 +49,33 @@ export const createAdminBookRouter = (): Router => {
   const router = express.Router();
 
   router.get('/', asyncHandler(listAdminBooks));
+  // CSV import: the file is sent as text/csv; ?dryRun=true only checks it.
+  router.post(
+    '/import',
+    express.text({ type: ['text/csv', 'text/plain'], limit: '5mb' }),
+    asyncHandler(async (req: Request, res: Response) => {
+      if (typeof req.body !== 'string' || !req.body.trim()) {
+        throw new AppError('Send the CSV file as text/csv', 400);
+      }
+      res.json(
+        await importBooks(req.body, {
+          dryRun: req.query.dryRun === 'true',
+          actor: actorOf(req),
+        })
+      );
+    })
+  );
   router.post(
     '/',
-    uploadCoverImage,
-    parseJsonFormFields(['title', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['title', 'description', 'imageOrder']),
     validate({ body: upsertBookBodySchema }),
     asyncHandler(createBook)
   );
   router.put(
     '/:id',
-    uploadCoverImage,
-    parseJsonFormFields(['title', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['title', 'description', 'imageOrder']),
     validate({ params: bookIdParamsSchema, body: upsertBookBodySchema }),
     asyncHandler(updateBook)
   );

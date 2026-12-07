@@ -1,19 +1,30 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, BookOpen, Boxes, Eye, Images } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminBooks, useSaveBook } from '@/app/queries/books';
-import { validatePrice, validateRequired } from '@/app/lib/validation';
+import {
+  toCompareAtPrice,
+  validateCompareAtPrice,
+  validateItemSlug,
+  validatePrice,
+  validateRequired,
+} from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import ImageUploadField from '@/app/components/ImageUploadField';
+import MultiImageField, {
+  slotsFromImages,
+  toImageUpload,
+  type ImageSlot,
+} from '@/app/components/admin/MultiImageField';
+import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 import StockFormFields, {
   toStockFormValues,
   toStockPayload,
@@ -52,6 +63,8 @@ export default function AdminBookFormPage() {
   const descEn = book?.description.en ?? '';
   const descUr = book?.description.ur ?? '';
   const price = book ? String(book.price) : '';
+  const compareAtPrice = book?.compareAtPrice != null ? String(book.compareAtPrice) : '';
+  const slug = book?.slug ?? '';
   const genre = book?.genre ?? 'fiction';
   const language = book?.language ?? 'english';
   const isAvailable = book?.isAvailable ?? true;
@@ -61,16 +74,11 @@ export default function AdminBookFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to="/admin/dashboard?tab=books"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}
-      </h1>
+      <AdminFormHeader
+        icon={BookOpen}
+        tone="lake"
+        title={book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}
+      />
       <BookForm
         key={book?._id ?? 'new'}
         initial={{
@@ -80,16 +88,18 @@ export default function AdminBookFormPage() {
           descEn,
           descUr,
           price,
+          compareAtPrice,
+          slug,
           genre,
           language,
           isAvailable,
           isFeatured,
           stock: toStockFormValues(book),
         }}
-        coverImageUrl={book?.coverImage?.url}
+        images={book?.images}
         onCancel={goBack}
-        onSave={async (payload, coverImageFile) => {
-          await saveBook.mutateAsync({ id: book?._id, payload, coverImageFile });
+        onSave={async (payload, images) => {
+          await saveBook.mutateAsync({ id: book?._id, payload, images });
           goBack();
         }}
       />
@@ -104,6 +114,8 @@ interface BookFormInitial {
   descEn: string;
   descUr: string;
   price: string;
+  compareAtPrice: string;
+  slug: string;
   genre: BookGenre;
   language: BookLanguage;
   isAvailable: boolean;
@@ -113,12 +125,12 @@ interface BookFormInitial {
 
 function BookForm({
   initial,
-  coverImageUrl,
+  images,
   onCancel,
   onSave,
 }: {
   initial: BookFormInitial;
-  coverImageUrl?: string;
+  images?: ItemImage[];
   onCancel: () => void;
   onSave: (
     payload: {
@@ -126,12 +138,14 @@ function BookForm({
       description: { en: string; ur: string };
       author: string;
       price: number;
+      compareAtPrice: number | null;
+      slug: string;
       genre: BookGenre;
       language: BookLanguage;
       isAvailable: boolean;
       isFeatured: boolean;
     } & ReturnType<typeof toStockPayload>,
-    coverImageFile: File | null
+    images: ImageUpload
   ) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -141,13 +155,18 @@ function BookForm({
   const descEn = useValidatedField(validateRequired, initial.descEn);
   const [descUr, setDescUr] = useState(initial.descUr);
   const price = useValidatedField(validatePrice, initial.price);
+  const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
+  const [showCompareAtError, setShowCompareAtError] = useState(false);
+  const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
+  const [slug, setSlug] = useState(initial.slug);
+  const slugError = validateItemSlug(slug);
   const [genre, setGenre] = useState<BookGenre>(initial.genre);
   const [language, setLanguage] = useState<BookLanguage>(initial.language);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
   const [showStockErrors, setShowStockErrors] = useState(false);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [imageSlots, setImageSlots] = useState<ImageSlot[]>(() => slotsFromImages(images));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
@@ -156,16 +175,19 @@ function BookForm({
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
+    setShowCompareAtError(true);
     const errors = [
       titleEn.validateNow(),
       author.validateNow(),
       descEn.validateNow(),
       price.validateNow(),
+      compareAtError,
+      slugError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 
@@ -178,13 +200,16 @@ function BookForm({
           description: { en: descEn.value, ur: descUr },
           author: author.value,
           price: Number(price.value),
+          compareAtPrice: toCompareAtPrice(compareAtPrice),
+          // Only an edited address is sent; otherwise it follows the title.
+          slug: slug.trim().toLowerCase() === initial.slug ? '' : slug.trim().toLowerCase(),
           genre,
           language,
           isAvailable,
           isFeatured,
           ...toStockPayload(stock),
         },
-        coverImageFile
+        toImageUpload(imageSlots)
       );
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -194,8 +219,12 @@ function BookForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={BookOpen}
+        title={t('admin.form.section.details')}
+        description={t('admin.form.section.detailsHint')}
+      >
         <FieldInput
           id="book-title-en"
           label={t('admin.form.titleEn')}
@@ -211,22 +240,6 @@ function BookForm({
           dir="rtl"
           value={titleUr}
           onChange={setTitleUr}
-        />
-        <FieldTextArea
-          id="book-desc-en"
-          label={t('admin.form.descEn')}
-          dir="ltr"
-          value={descEn.value}
-          onChange={descEn.onChange}
-          onBlur={descEn.onBlur}
-          error={descEn.error ? t(descEn.error) : undefined}
-        />
-        <FieldTextArea
-          id="book-desc-ur"
-          label={t('admin.form.descUr')}
-          dir="rtl"
-          value={descUr}
-          onChange={setDescUr}
         />
         <FieldInput
           id="book-author"
@@ -246,6 +259,29 @@ function BookForm({
           onChange={price.onChange}
           onBlur={price.onBlur}
           error={price.error ? t(price.error) : undefined}
+        />
+        <FieldInput
+          id="book-compare-at-price"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.form.compareAtPrice')}
+          hint={t('admin.form.compareAtPriceHint')}
+          value={compareAtPrice}
+          onChange={setCompareAtPrice}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
+        />
+        <FieldInput
+          id="book-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.itemSlugHint', { path: `/book/${slug.trim().toLowerCase() || '…'}` })}
+          dir="ltr"
+          autoCapitalize="none"
+          value={slug}
+          onChange={setSlug}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && slugError ? t(slugError) : undefined}
         />
         <FieldSelect
           id="book-genre"
@@ -271,6 +307,49 @@ function BookForm({
             </option>
           ))}
         </FieldSelect>
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.description')}
+        description={t('admin.form.section.descriptionHint')}
+      >
+        <FieldTextArea
+          id="book-desc-en"
+          label={t('admin.form.descEn')}
+          dir="ltr"
+          value={descEn.value}
+          onChange={descEn.onChange}
+          onBlur={descEn.onBlur}
+          error={descEn.error ? t(descEn.error) : undefined}
+        />
+        <FieldTextArea
+          id="book-desc-ur"
+          label={t('admin.form.descUr')}
+          dir="rtl"
+          value={descUr}
+          onChange={setDescUr}
+        />
+      </FormSection>
+      <FormSection
+        icon={Images}
+        title={t('admin.form.section.photos')}
+        description={t('admin.form.section.photosHint')}
+        single
+      >
+        <div>
+          <MultiImageField
+            label={t('admin.images.label')}
+            slots={imageSlots}
+            onChange={setImageSlots}
+            onPreparingChange={setImagePreparing}
+          />
+        </div>
+      </FormSection>
+      <FormSection
+        icon={Boxes}
+        title={t('admin.form.section.stock')}
+        description={t('admin.form.section.stockHint')}
+      >
         <StockFormFields
           idPrefix="book"
           values={stock}
@@ -278,14 +357,13 @@ function BookForm({
           showErrors={showStockErrors}
           inheritLabel={t('admin.stock.classDefault')}
         />
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
-        <div className="flex items-center gap-6 pt-6">
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.visibilityHint')}
+      >
+        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
           <Toggle
             id="book-available"
             checked={isAvailable}
@@ -299,16 +377,15 @@ function BookForm({
             label={t('admin.dashboard.featured')}
           />
         </div>
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-5 flex gap-3">
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

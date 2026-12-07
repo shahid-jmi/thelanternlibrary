@@ -36,30 +36,15 @@ export const MOSAIC: { numeral: string; labelKey: string; icon: LucideIcon; imag
   },
 ];
 
-export const AVATAR_COLORS: Record<string, string> = {
-  blue: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
-  amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  teal: 'bg-teal-500/15 text-teal-700 dark:text-teal-300',
-};
-
-// Quote, name and city live in the locale files under testimonials.<id>.*
-export const TESTIMONIALS = [
-  {
-    id: 'mehak',
-    numeral: 'i',
-    color: 'blue',
-  },
-  {
-    id: 'arjun',
-    numeral: 'ii',
-    color: 'amber',
-  },
-  {
-    id: 'zoya',
-    numeral: 'iii',
-    color: 'teal',
-  },
+// Resting angles for the reader postcards, cycled across however many are
+// published so neighbouring cards never sit at the same tilt.
+export const POSTCARD_TILTS = [
+  'md:-rotate-[1.25deg]',
+  'md:rotate-[0.75deg] md:translate-y-3',
+  'md:-rotate-[0.5deg]',
 ];
+
+export const ROMAN_NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
 
 // Fallback tiles for the Instagram section, shown when the live feed
 // (GET /instagram) is unavailable or returns nothing — e.g. before
@@ -94,15 +79,3 @@ export const INSTAGRAM_POSTS = [
       'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?cs=tinysrgb&w=600',
   },
 ];
-
-export const STEP_COLORS: Record<string, string> = {
-  blue: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  green: 'bg-green-500/15 text-green-600 dark:text-green-400',
-  amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-};
-
-export const CONTACT_ICON_COLORS = {
-  green: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  pink: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
-  blue: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-} as const;

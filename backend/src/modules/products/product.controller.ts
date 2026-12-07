@@ -1,4 +1,7 @@
 import type { Request, Response } from 'express';
+
+// Photos from the multipart "images" field (see uploadItemImages).
+const filesOf = (req: Request) => (req.files as Express.Multer.File[] | undefined) ?? [];
 import * as productService from './product.service.js';
 import { actorOf } from '../../common/utils/actor.js';
 import type {
@@ -11,14 +14,18 @@ import type {
 
 export const listPublicProducts = async (req: Request, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListPublicProductsQuery;
-  const products = await productService.listPublicProducts(filters);
-  res.json(products);
+  res.json(await productService.listPublicProducts(filters));
 };
 
 export const getPublicProductById = async (req: Request, res: Response): Promise<void> => {
   const { lang } = req.query as unknown as GetPublicProductQuery;
   const product = await productService.getPublicProductById(req.params.id as string, lang);
   res.json(product);
+};
+
+export const listRelatedProducts = async (req: Request, res: Response): Promise<void> => {
+  const { lang } = req.query as unknown as GetPublicProductQuery;
+  res.json(await productService.listRelatedProducts(req.params.id as string, lang));
 };
 
 export const listAdminProducts = async (req: Request, res: Response): Promise<void> => {
@@ -29,7 +36,7 @@ export const listAdminProducts = async (req: Request, res: Response): Promise<vo
 export const createProduct = async (req: Request, res: Response): Promise<void> => {
   const product = await productService.createProduct(
     req.body as UpsertProductInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.status(201).json(product);
@@ -39,7 +46,7 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
   const product = await productService.updateProduct(
     req.params.id as string,
     req.body as UpsertProductInput,
-    req.file,
+    filesOf(req),
     actorOf(req)
   );
   res.json(product);

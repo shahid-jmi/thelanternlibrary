@@ -4,10 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import type { ItemType, OrderLineInput } from '@/app/api/types';
+import type { ItemType, OrderLineInput, SavedCartItem } from '@/app/api/types';
+import { getSavedCart, saveCart } from '@/app/api/customer';
+import { useOptionalCustomer } from '@/app/auth/CustomerContext';
+import { getCustomerToken } from '@/app/auth/customerStorage';
 
 export const MAX_LINE_QUANTITY = 20;
 export const MAX_CART_LINES = 20;
@@ -25,22 +29,57 @@ export interface CartLine {
   subtitle: string;
   price: number;
   coverImageUrl: string | null;
+  /**
+   * Personalized lines carry the customer's message and their own id: every
+   * message is a separate line, always one copy, even for the same product.
+   */
+  lineId?: string;
+  personalization?: string;
 }
+
+/** What identifies a line: its own id when personalized, else the item. */
+export const cartLineKey = (
+  line: Pick<CartLine, 'itemType' | 'itemId' | 'lineId' | 'personalization'>
+) =>
+  line.personalization && line.lineId
+    ? `personalized:${line.lineId}`
+    : `${line.itemType}:${line.itemId}`;
 
 interface CartContextValue {
   lines: CartLine[];
   itemCount: number;
+  /** Adds the item, or more of it. A personalized line is always added as a new line. */
   add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void;
-  setQuantity: (itemType: ItemType, itemId: string, quantity: number) => void;
-  remove: (itemType: ItemType, itemId: string) => void;
+  /** Lines are addressed by cartLineKey(). Personalized lines stay at one copy. */
+  setQuantity: (key: string, quantity: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
+  /** Whether any line holds this item. */
   has: (itemType: ItemType, itemId: string) => boolean;
-  toOrderLines: () => OrderLineInput[];
+  /** Whether there is room for another line. */
+  hasRoom: boolean;
+  /** The lines as the server wants them; stable between unrelated renders. */
+  orderLines: OrderLineInput[];
+}
+
+/**
+ * The slide-out cart drawer. Kept in its own context so opening/closing it
+ * doesn't re-render every product card that reads the cart.
+ */
+interface CartDrawerContextValue {
+  open: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
 }
 
 const STORAGE_KEY = 'lantern-cart';
+// Which account (if any) this browser's cart belongs to, and whether it has
+// changes the server hasn't confirmed yet. No owner means a guest cart.
+const OWNER_KEY = 'lantern-cart-owner';
+const SAVE_DELAY_MS = 400;
 
 const CartContext = createContext<CartContextValue | null>(null);
+const CartDrawerContext = createContext<CartDrawerContextValue | null>(null);
 
 const isCartLine = (value: unknown): value is CartLine => {
   if (!value || typeof value !== 'object') return false;
@@ -50,7 +89,10 @@ const isCartLine = (value: unknown): value is CartLine => {
     typeof line.itemId === 'string' &&
     typeof line.quantity === 'number' &&
     typeof line.title === 'string' &&
-    typeof line.price === 'number'
+    typeof line.price === 'number' &&
+    // A personalized line needs both its id and its message.
+    (line.personalization === undefined ||
+      (typeof line.personalization === 'string' && typeof line.lineId === 'string'))
   );
 };
 
@@ -73,16 +115,153 @@ function saveLines(lines: CartLine[]): void {
   }
 }
 
+interface CartOwner {
+  customerId: string;
+  pending: boolean;
+}
+
+function loadOwner(): CartOwner | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(OWNER_KEY) ?? 'null') as unknown;
+    if (stored && typeof stored === 'object' && 'customerId' in stored) {
+      const owner = stored as Record<string, unknown>;
+      if (typeof owner.customerId === 'string') {
+        return { customerId: owner.customerId, pending: owner.pending === true };
+      }
+    }
+  } catch {
+    // Fall through.
+  }
+  return null;
+}
+
+function saveOwner(owner: CartOwner | null): void {
+  try {
+    if (owner) localStorage.setItem(OWNER_KEY, JSON.stringify(owner));
+    else localStorage.removeItem(OWNER_KEY);
+  } catch {
+    // Ignore — worst case the next sign-in merges instead of replacing.
+  }
+}
+
+const toRefs = (lines: CartLine[]): OrderLineInput[] =>
+  lines.map(({ itemType, itemId, quantity, lineId, personalization }) =>
+    personalization && lineId
+      ? { itemType, itemId, quantity: 1, lineId, personalization }
+      : { itemType, itemId, quantity }
+  );
+
+const fromSaved = (item: SavedCartItem): CartLine => ({ ...item });
+
+/**
+ * Signing in with a guest cart: keep everything from both. An item in both
+ * keeps the larger quantity, so nothing is accidentally doubled.
+ */
+export function mergeCarts(saved: CartLine[], local: CartLine[]): CartLine[] {
+  const merged = saved.map((line) => {
+    const mine = local.find((item) => cartLineKey(item) === cartLineKey(line));
+    return mine ? { ...line, quantity: Math.max(line.quantity, mine.quantity) } : line;
+  });
+  for (const line of local) {
+    if (merged.length >= MAX_CART_LINES) break;
+    if (!merged.some((item) => cartLineKey(item) === cartLineKey(line))) merged.push(line);
+  }
+  return merged;
+}
+
 const clampQuantity = (quantity: number) =>
   Math.max(1, Math.min(MAX_LINE_QUANTITY, Math.floor(quantity)));
 
 const sameItem = (line: CartLine, itemType: ItemType, itemId: string) =>
   line.itemType === itemType && line.itemId === itemId;
 
+// Lines without a message: the one ordinary line for an item.
+const samePlainItem = (line: CartLine, itemType: ItemType, itemId: string) =>
+  !line.personalization && sameItem(line, itemType, itemId);
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(loadLines);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
 
   useEffect(() => saveLines(lines), [lines]);
+
+  // ── Server copy for signed-in customers ──
+  // Guests keep a browser-only cart. Once signed in, the cart is loaded from
+  // (or merged into) the account and every change is saved back, so it
+  // follows the customer to other browsers.
+  const customerContext = useOptionalCustomer();
+  const customerId = customerContext?.customer?._id ?? null;
+  const sessionLoading = customerContext?.isLoading ?? false;
+  const hasCustomerContext = customerContext !== null;
+  // The account whose saved cart this browser is now mirroring.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  // What the server last confirmed, to skip saves that change nothing.
+  const lastSaved = useRef('');
+
+  useEffect(() => {
+    if (!hasCustomerContext || sessionLoading) return;
+
+    if (!customerId) {
+      setSyncedFor(null);
+      // Signed out (or the session expired): the items are safe on the
+      // account, so empty this browser's cart for whoever uses it next. A
+      // token still present means the account just failed to load — keep it.
+      if (loadOwner() && !getCustomerToken()) {
+        saveOwner(null);
+        setLines([]);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    getSavedCart()
+      .then((saved) => {
+        if (cancelled) return;
+        const savedLines = saved.items.map(fromSaved);
+        const owner = loadOwner();
+        let next: CartLine[];
+        if (!owner) next = mergeCarts(savedLines, linesRef.current);
+        else if (owner.customerId === customerId && owner.pending) next = linesRef.current;
+        else next = savedLines;
+
+        lastSaved.current = JSON.stringify(toRefs(savedLines));
+        saveOwner({ customerId, pending: owner?.customerId === customerId && owner.pending });
+        setLines(next);
+        setSyncedFor(customerId);
+      })
+      .catch(() => {
+        // Offline or server trouble: keep the browser cart and try again on
+        // the next sign-in or page load.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasCustomerContext, customerId, sessionLoading]);
+
+  useEffect(() => {
+    if (!customerId || syncedFor !== customerId) return;
+    const refs = toRefs(lines);
+    const key = JSON.stringify(refs);
+    if (key === lastSaved.current) return;
+
+    // Remember there is an unsaved change, so a reload before the save lands
+    // keeps this browser's version instead of the older server one.
+    saveOwner({ customerId, pending: true });
+    const timer = window.setTimeout(() => {
+      saveCart(refs)
+        .then(() => {
+          lastSaved.current = key;
+          if (JSON.stringify(toRefs(linesRef.current)) === key) {
+            saveOwner({ customerId, pending: false });
+          }
+        })
+        .catch(() => {
+          // Stays pending; the next change or page load retries.
+        });
+    }, SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [lines, customerId, syncedFor]);
 
   // Keep several open tabs in sync.
   useEffect(() => {
@@ -95,7 +274,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((line: Omit<CartLine, 'quantity'>, quantity = 1) => {
     setLines((current) => {
-      const existing = current.find((item) => sameItem(item, line.itemType, line.itemId));
+      if (line.personalization && line.lineId) {
+        // Putting back the same line (undo) must not duplicate it.
+        if (current.some((item) => cartLineKey(item) === cartLineKey(line))) return current;
+        if (current.length >= MAX_CART_LINES) return current;
+        return [...current, { ...line, quantity: 1 }];
+      }
+      const existing = current.find((item) => samePlainItem(item, line.itemType, line.itemId));
       if (existing) {
         return current.map((item) =>
           item === existing
@@ -108,16 +293,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setQuantity = useCallback((itemType: ItemType, itemId: string, quantity: number) => {
+  const setQuantity = useCallback((key: string, quantity: number) => {
     setLines((current) =>
       current.map((item) =>
-        sameItem(item, itemType, itemId) ? { ...item, quantity: clampQuantity(quantity) } : item
+        cartLineKey(item) === key && !item.personalization
+          ? { ...item, quantity: clampQuantity(quantity) }
+          : item
       )
     );
   }, []);
 
-  const remove = useCallback((itemType: ItemType, itemId: string) => {
-    setLines((current) => current.filter((item) => !sameItem(item, itemType, itemId)));
+  const remove = useCallback((key: string) => {
+    setLines((current) => current.filter((item) => cartLineKey(item) !== key));
   }, []);
 
   const clear = useCallback(() => setLines([]), []);
@@ -131,17 +318,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
-      toOrderLines: () =>
-        lines.map(({ itemType, itemId, quantity }) => ({ itemType, itemId, quantity })),
+      hasRoom: lines.length < MAX_CART_LINES,
+      orderLines: toRefs(lines),
     }),
     [lines, add, setQuantity, remove, clear]
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  // Stable callbacks: the drawer closes itself in an effect keyed on them.
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const drawer = useMemo<CartDrawerContextValue>(
+    () => ({ open: drawerOpen, openDrawer, closeDrawer }),
+    [drawerOpen, openDrawer, closeDrawer]
+  );
+
+  return (
+    <CartContext.Provider value={value}>
+      <CartDrawerContext.Provider value={drawer}>{children}</CartDrawerContext.Provider>
+    </CartContext.Provider>
+  );
 }
 
 export function useCart(): CartContextValue {
   const context = useContext(CartContext);
   if (!context) throw new Error('useCart must be used inside <CartProvider>');
+  return context;
+}
+
+export function useCartDrawer(): CartDrawerContextValue {
+  const context = useContext(CartDrawerContext);
+  if (!context) throw new Error('useCartDrawer must be used inside <CartProvider>');
   return context;
 }

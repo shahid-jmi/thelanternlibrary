@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import { resetInstagramCacheForTests } from '../modules/instagram/instagram.service.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const MEDIA = [
   {

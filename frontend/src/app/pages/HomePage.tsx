@@ -9,8 +9,15 @@ import ChaiKhanaSection from './home/ChaiKhanaSection';
 import HowToOrderSection from './home/HowToOrderSection';
 import InstagramSection from './home/InstagramSection';
 import ContactSection from './home/ContactSection';
+import { usePageMeta } from '@/app/lib/usePageMeta';
+import { storeJsonLd } from '@/app/lib/seoShared';
+import { INSTAGRAM_URL } from '@/app/lib/site';
 
 export default function HomePage() {
+  usePageMeta({
+    path: '/',
+    jsonLd: storeJsonLd(window.location.origin, [INSTAGRAM_URL]),
+  });
   return (
     <main id="home">
       <HeroSection />
@@ -18,9 +25,9 @@ export default function HomePage() {
       <OfferSection />
       <Divider />
       <FeaturedSection />
-      <LibraryCabinetBanner />
       <FeelingSection />
       <TestimonialsSection />
+      <LibraryCabinetBanner />
       <Divider />
       <ChaiKhanaSection />
       <Divider />

@@ -39,6 +39,8 @@ The server validates its environment at boot and exits with a descriptive error 
 | `npm run create-super-admin` | Interactive prompt to create the first super admin |
 | `npm run migrate-auth-fields` | **Run once against your real database** before/after deploying the password-management feature — backfills `mustChangePassword`, `passwordChangedAt`, etc. onto admin accounts created before it existed. Safe to re-run. |
 
+| `npm run backfill-slugs` | **Run once per database** after deploying readable URLs — gives existing books and products a slug from their English title (`-- --dry-run` to preview). New items get one automatically; old `/book/<id>` links keep working either way. Safe to re-run. |
+
 The remaining `migrate-*` / `remove-*` scripts are historical one-time data migrations, kept for reference.
 
 ## API
@@ -47,8 +49,32 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 
 | Method | Path | Auth | Description |
 | ------ | ---- | ---- | ----------- |
-| GET | `/books` | — | List books (filters: `lang`, `genre`, `language`, `available`, `search`) |
-| GET | `/books/:id` | — | Single book, localized via `lang` |
+| GET | `/books` | — | One page of books: `{ books, total, page, pageSize }` (filters: `lang`, `genre`, `language`, `available`, `featured`, `search` over title and author; `sort` = `newest` / `price_asc` / `price_desc` / `title`; `page`, `pageSize` ≤ 60) |
+| GET | `/books/:id` | — | Single book by slug (`the-alchemist`), old slug, or id; localized via `lang` |
+| GET | `/seo/sitemap` | — | Slugs of every indexable page (the storefront serves `/sitemap.xml` from it) |
+| GET | `/books/:id/related`, `/products/:id/related` | — | Up to 8 suggestions (same author then genre; same category) |
+| POST | `/orders/quote` | — | Price a cart; optional `couponCode` returns `discount`, `coupon`, `couponError` |
+| POST | `/stock-alerts` | — | "Email me when it's back" for a sold-out item (`{ itemType, itemId, email }`) |
+| GET | `/reviews` | — | Visible reviews of an item with average and star counts |
+| GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
+| GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
+| GET / PATCH / DELETE | `/admin/reviews` | admin | List, approve, hide/show, delete reviews (approval is optional, in Settings) |
+| GET | `/catalog/items?items=book:<id>,product:<id>` | — | Current details for up to 12 items (recently viewed) |
+| POST | `/newsletter/subscribe`, `/newsletter/unsubscribe` | — | Join or leave the newsletter (welcome email has the unsubscribe link) |
+| GET / PUT | `/customer/newsletter` | customer | The customer's own subscription |
+| GET / DELETE | `/admin/newsletter`, `/admin/newsletter/export.csv` | admin | Subscriber list, CSV export for a mailing tool, remove |
+| GET | `/orders/:id/payment` | customer or `?token` | Fresh Razorpay checkout session for an order awaiting payment |
+| POST | `/orders/:id/payment/confirm` | customer or `?token` | Confirm a payment with Razorpay's signed response (signature checked) |
+| POST | `/payments/razorpay/webhook` | Razorpay signature | Marks orders paid, records failed attempts and refunds |
+| GET / POST | `/orders/:id`, `/orders/:id/cancel`, `/orders/:id/return`, `/orders/:id/receipt` | `?token` | A guest's order by its private link: view, cancel, ask to return, receipt |
+| GET / POST / PATCH | `/admin/gift-cards`, `/admin/gift-cards/:id`, `/admin/gift-cards/:id/resend` | admin | Issue gift cards (₹100–₹50,000), switch on/off, resend the email |
+| GET | `/admin/reports/sales`, `/admin/reports/orders.csv`, `/admin/reports/stock.csv` | admin | Sales report (paid orders, India time), order and stock CSV exports |
+| POST | `/admin/books/import?dryRun=true` | admin | Add books from a CSV (`text/csv`, ≤ 500 rows, duplicates skipped) |
+| GET | `/admin/activity` | admin | Who changed what (every admin change is recorded; kept a year) |
+| GET | `/products` | — | One page of products: `{ products, total, page, pageSize }` (filters: `category`, `available`, `featured`, `search`; `sort`; `page`, `pageSize` ≤ 60) |
+| POST | `/customer/orders/:id/cancel` | customer | Cancel own order while awaiting payment or placed (stock and coupon given back; paid orders flagged for refund) |
+| POST | `/customer/orders/:id/return` | customer | Ask to return a delivered order, once, within 7 days |
+| POST | `/admin/orders/:id/return` | admin | Approve or decline a return request (customer is emailed) |
 | POST | `/admin/auth/login` | — | Login, returns `{ token, mustChangePassword, admin: {id, email, role} }` (rate limited) |
 | POST | `/admin/auth/change-password` | admin | Change your own password (`{ currentPassword, newPassword }`) |
 | POST | `/admin/auth/forgot-password` | — | Request a reset link by email; always returns the same generic response (rate limited) |
@@ -64,6 +90,10 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | PATCH | `/admin/admins/:id/reactivate` | super_admin | Reactivate |
 | PATCH | `/admin/admins/:id/role` | super_admin | Change role (not your own) |
 | PATCH | `/admin/admins/:id/force-password-reset` | super_admin | Force-generate a temporary password for another admin (not yourself); returned once in the response, revokes their existing sessions |
+
+**Online payments** (Razorpay) switch on when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set; until then checkout keeps the WhatsApp flow. Online orders hold stock for 30 minutes; before expiring one the job asks Razorpay whether it was paid. Marking an online-paid order refunded sends the refund through Razorpay (full or a chosen amount).
+
+**Background jobs** run inside the API process (no separate worker): unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On a sleeping free-tier instance they run only while it's awake.
 
 Error responses share one shape: `{ "message": string, "details"?: [{ "path": string, "msg": string }] }`.
 

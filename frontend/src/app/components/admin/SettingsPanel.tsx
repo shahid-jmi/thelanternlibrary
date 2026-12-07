@@ -1,4 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import {
+  Banknote,
+  Boxes,
+  Check,
+  ChevronDown,
+  Gift,
+  Map as MapIcon,
+  MapPin,
+  ShoppingCart,
+  Star,
+  Store,
+  Truck,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getErrorMessage } from '@/app/api/client';
@@ -12,7 +25,9 @@ import { useAuth } from '@/app/auth/AuthContext';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
-import { Button, Card } from '@/app/components/ui';
+import { Button } from '@/app/components/ui';
+import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import Toggle from '@/app/components/ui/Toggle';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -44,12 +59,23 @@ type Draft = {
   storePhone: string;
   storeEmail: string;
   notificationEmail: string;
+  businessName: string;
+  grievanceOfficer: string;
   localStates: string[];
   local: RegionDraft;
   domestic: RegionDraft;
   freeDeliveryThreshold: string;
   processingTime: string;
   defaultLowStockThreshold: string;
+  codEnabled: boolean;
+  codFee: string;
+  codMaxOrderTotal: string;
+  codLocalOnly: boolean;
+  cartRemindersEnabled: boolean;
+  cartReminderDelayHours: string;
+  reviewsRequireApproval: boolean;
+  giftWrapEnabled: boolean;
+  giftWrapFee: string;
 };
 
 type RegionDraft = {
@@ -76,6 +102,8 @@ const toDraft = (settings: StoreSettings): Draft => ({
   storePhone: settings.store.phone,
   storeEmail: settings.store.email ?? '',
   notificationEmail: settings.notificationEmail ?? '',
+  businessName: settings.legal.businessName,
+  grievanceOfficer: settings.legal.grievanceOfficer,
   localStates: settings.delivery.localStates,
   local: toRegionDraft(settings.delivery.local),
   domestic: toRegionDraft(settings.delivery.domestic),
@@ -85,6 +113,15 @@ const toDraft = (settings: StoreSettings): Draft => ({
       : String(settings.delivery.freeDeliveryThreshold),
   processingTime: settings.delivery.processingTime,
   defaultLowStockThreshold: String(settings.inventory.defaultLowStockThreshold),
+  codEnabled: settings.cod.enabled,
+  codFee: String(settings.cod.fee),
+  codMaxOrderTotal: settings.cod.maxOrderTotal === null ? '' : String(settings.cod.maxOrderTotal),
+  codLocalOnly: settings.cod.localOnly,
+  cartRemindersEnabled: settings.cartReminders.enabled,
+  cartReminderDelayHours: String(settings.cartReminders.delayHours),
+  reviewsRequireApproval: settings.reviews.requireApproval,
+  giftWrapEnabled: settings.giftWrap.enabled,
+  giftWrapFee: String(settings.giftWrap.fee),
 });
 
 const isWhole = (value: string, min = 0) => /^\d+$/.test(value.trim()) && Number(value) >= min;
@@ -108,12 +145,12 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [showErrors, setShowErrors] = useState(false);
   const [message, setMessage] = useState('');
   const save = useMutation({
+    meta: { toast: 'admin.settings.saved' },
     mutationFn: saveSettings,
     onSuccess: (saved) => {
       queryClient.setQueryData(settingsKey, saved);
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
-      setMessage(t('admin.settings.saved'));
     },
     onError: (error) => setMessage(getErrorMessage(error)),
   });
@@ -133,6 +170,10 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const invalid =
     !draft.storeName.trim() ||
     !isWhole(draft.defaultLowStockThreshold) ||
+    !isWhole(draft.codFee) ||
+    !isWhole(draft.giftWrapFee) ||
+    (draft.codMaxOrderTotal.trim() !== '' && !isWhole(draft.codMaxOrderTotal)) ||
+    !isWhole(draft.cartReminderDelayHours, 1) ||
     (draft.freeDeliveryThreshold.trim() !== '' && !isWhole(draft.freeDeliveryThreshold)) ||
     (['local', 'domestic'] as const).some((region) =>
       (['light', 'standard', 'heavy', 'itemsIncluded', 'extraItemCharge'] as const).some(
@@ -153,6 +194,10 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         email: draft.storeEmail.trim() || null,
       },
       notificationEmail: draft.notificationEmail.trim() || null,
+      legal: {
+        businessName: draft.businessName.trim(),
+        grievanceOfficer: draft.grievanceOfficer.trim(),
+      },
       delivery: {
         localStates: draft.localStates,
         local: toRegion(draft.local),
@@ -163,12 +208,28 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         processingTime: draft.processingTime.trim(),
       },
       inventory: { defaultLowStockThreshold: Number(draft.defaultLowStockThreshold) },
+      cod: {
+        enabled: draft.codEnabled,
+        fee: Number(draft.codFee),
+        maxOrderTotal: draft.codMaxOrderTotal.trim() ? Number(draft.codMaxOrderTotal) : null,
+        localOnly: draft.codLocalOnly,
+      },
+      cartReminders: {
+        enabled: draft.cartRemindersEnabled,
+        delayHours: Number(draft.cartReminderDelayHours),
+      },
+      reviews: { requireApproval: draft.reviewsRequireApproval },
+      giftWrap: { enabled: draft.giftWrapEnabled, fee: Number(draft.giftWrapFee) },
     });
   };
 
   const region = (key: 'local' | 'domestic') => (
-    <Card className="p-5">
-      <h3 className="mb-4">{t(`admin.settings.region.${key}`)}</h3>
+    <FormSection
+      single
+      icon={key === 'local' ? MapPin : MapIcon}
+      title={t(`admin.settings.region.${key}`)}
+      description={t(`admin.settings.regionHint.${key}`)}
+    >
       <div className="grid gap-x-4 sm:grid-cols-3">
         {SHIPPING_CLASSES.map((shippingClass) => (
           <FieldInput
@@ -213,17 +274,34 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         value={draft[key].estimate}
         onChange={(value) => updateRegion(key, 'estimate', value)}
       />
-    </Card>
+    </FormSection>
   );
 
+  const toggleLocalState = (state: string, on: boolean) =>
+    update(
+      'localStates',
+      on ? [...draft.localStates, state] : draft.localStates.filter((item) => item !== state)
+    );
+
   return (
-    <form onSubmit={submit} noValidate>
-      {!isSuperAdmin && <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>}
-      <fieldset disabled={!isSuperAdmin || save.isPending} className="space-y-6">
-        <Card className="p-5">
-          <h3 className="mb-4">{t('admin.settings.storeDetails')}</h3>
-          <p className="-mt-2 mb-4 text-sm opacity-70">{t('admin.settings.storeDetailsHint')}</p>
-          <div className="grid gap-x-4 md:grid-cols-2">
+    <>
+      {!isSuperAdmin && (
+        <div className="mb-4">
+          <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>
+        </div>
+      )}
+      <FormCard onSubmit={submit}>
+        {/* One fieldset so read-only admins (and a save in flight) can't edit;
+            it keeps the card's hairlines between sections. */}
+        <fieldset
+          disabled={!isSuperAdmin || save.isPending}
+          className="min-w-0 divide-y divide-border/70"
+        >
+          <FormSection
+            icon={Store}
+            title={t('admin.settings.storeDetails')}
+            description={t('admin.settings.storeDetailsHint')}
+          >
             <FieldInput
               id="store-name"
               label={t('admin.settings.storeName')}
@@ -233,16 +311,19 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             />
             <FieldInput
               id="store-phone"
+              type="tel"
               label={t('order.phone')}
               value={draft.storePhone}
               onChange={(value) => update('storePhone', value)}
             />
-            <FieldInput
-              id="store-address"
-              label={t('admin.settings.storeAddress')}
-              value={draft.storeAddress}
-              onChange={(value) => update('storeAddress', value)}
-            />
+            <div className="md:col-span-2">
+              <FieldInput
+                id="store-address"
+                label={t('admin.settings.storeAddress')}
+                value={draft.storeAddress}
+                onChange={(value) => update('storeAddress', value)}
+              />
+            </div>
             <FieldInput
               id="store-email"
               type="email"
@@ -258,13 +339,27 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               value={draft.notificationEmail}
               onChange={(value) => update('notificationEmail', value)}
             />
-          </div>
-        </Card>
+            <FieldInput
+              id="business-name"
+              label={t('admin.settings.businessName')}
+              hint={t('admin.settings.businessNameHint')}
+              value={draft.businessName}
+              onChange={(value) => update('businessName', value)}
+            />
+            <FieldInput
+              id="grievance-officer"
+              label={t('admin.settings.grievanceOfficer')}
+              hint={t('admin.settings.grievanceOfficerHint')}
+              value={draft.grievanceOfficer}
+              onChange={(value) => update('grievanceOfficer', value)}
+            />
+          </FormSection>
 
-        <Card className="p-5">
-          <h3 className="mb-1">{t('admin.settings.delivery')}</h3>
-          <p className="mb-4 text-sm opacity-70">{t('admin.settings.deliveryHint')}</p>
-          <div className="grid gap-x-4 md:grid-cols-2">
+          <FormSection
+            icon={Truck}
+            title={t('admin.settings.delivery')}
+            description={t('admin.settings.deliveryHint')}
+          >
             <FieldInput
               id="free-delivery"
               type="number"
@@ -289,69 +384,200 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               value={draft.processingTime}
               onChange={(value) => update('processingTime', value)}
             />
-          </div>
-          <details className="mb-2 text-sm">
-            <summary className="cursor-pointer">
-              {t('admin.settings.localStates', { count: draft.localStates.length })}
-            </summary>
-            <div className="mt-3 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-              {INDIAN_STATES.map((state) => (
-                <label key={state} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.localStates.includes(state)}
-                    onChange={(event) =>
-                      update(
-                        'localStates',
-                        event.target.checked
-                          ? [...draft.localStates, state]
-                          : draft.localStates.filter((item) => item !== state)
-                      )
-                    }
-                  />
-                  {state}
-                </label>
-              ))}
-            </div>
-          </details>
-        </Card>
+            <details className="group mb-2 rounded-sm border border-border md:col-span-2">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm transition hover:bg-secondary [&::-webkit-details-marker]:hidden">
+                {t('admin.settings.localStates', { count: draft.localStates.length })}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+                />
+              </summary>
+              <div className="flex flex-wrap gap-2 border-t border-border p-3">
+                {INDIAN_STATES.map((state) => {
+                  const on = draft.localStates.includes(state);
+                  return (
+                    <label
+                      key={state}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ember/30 ${
+                        on
+                          ? 'border-ember bg-ember/10 text-ember'
+                          : 'border-border hover:bg-secondary'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={(event) => toggleLocalState(state, event.target.checked)}
+                        className="sr-only"
+                      />
+                      {on && <Check aria-hidden="true" className="h-3 w-3" />}
+                      {state}
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
+          </FormSection>
 
-        <div className="grid gap-6 lg:grid-cols-2">
           {region('local')}
           {region('domestic')}
-        </div>
 
-        <Card className="p-5">
-          <h3 className="mb-4">{t('admin.dashboard.tab.stock')}</h3>
-          <div className="max-w-xs">
+          <FormSection
+            single
+            icon={Boxes}
+            title={t('admin.dashboard.tab.stock')}
+            description={t('admin.settings.stockHint')}
+          >
+            <div className="max-w-xs">
+              <FieldInput
+                id="default-low-stock"
+                type="number"
+                min="0"
+                step="1"
+                label={t('admin.settings.defaultLowStock')}
+                hint={t('admin.settings.defaultLowStockHint')}
+                value={draft.defaultLowStockThreshold}
+                onChange={(value) => update('defaultLowStockThreshold', value)}
+                error={
+                  showErrors && !isWhole(draft.defaultLowStockThreshold)
+                    ? t('validation.wholeNumber')
+                    : undefined
+                }
+              />
+            </div>
+          </FormSection>
+
+          <FormSection
+            icon={Banknote}
+            title={t('admin.settings.cod.title')}
+            description={t('admin.settings.cod.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="cod-enabled"
+                checked={draft.codEnabled}
+                onChange={(value) => update('codEnabled', value)}
+                label={t('admin.settings.cod.enabled')}
+              />
+            </div>
             <FieldInput
-              id="default-low-stock"
+              id="cod-fee"
               type="number"
               min="0"
               step="1"
-              label={t('admin.settings.defaultLowStock')}
-              hint={t('admin.settings.defaultLowStockHint')}
-              value={draft.defaultLowStockThreshold}
-              onChange={(value) => update('defaultLowStockThreshold', value)}
+              label={t('admin.settings.cod.fee')}
+              hint={t('admin.settings.cod.feeHint')}
+              value={draft.codFee}
+              onChange={(value) => update('codFee', value)}
+              error={showErrors && !isWhole(draft.codFee) ? t('validation.wholeNumber') : undefined}
+            />
+            <FieldInput
+              id="cod-max"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.settings.cod.maxOrderTotal')}
+              hint={t('admin.settings.cod.maxOrderTotalHint')}
+              value={draft.codMaxOrderTotal}
+              onChange={(value) => update('codMaxOrderTotal', value)}
               error={
-                showErrors && !isWhole(draft.defaultLowStockThreshold)
+                showErrors &&
+                draft.codMaxOrderTotal.trim() !== '' &&
+                !isWhole(draft.codMaxOrderTotal)
                   ? t('validation.wholeNumber')
                   : undefined
               }
             />
-          </div>
-        </Card>
-      </fieldset>
+            <div className="md:col-span-2">
+              <Toggle
+                id="cod-local-only"
+                checked={draft.codLocalOnly}
+                onChange={(value) => update('codLocalOnly', value)}
+                label={t('admin.settings.cod.localOnly')}
+              />
+            </div>
+          </FormSection>
 
-      {isSuperAdmin && (
-        <div className="mt-6 flex items-center gap-4">
-          <Button loading={save.isPending}>{t('admin.form.save')}</Button>
-          {message && <span className="text-sm">{message}</span>}
-          {showErrors && invalid && (
-            <span className="text-sm text-destructive">{t('admin.settings.fixErrors')}</span>
-          )}
-        </div>
-      )}
-    </form>
+          <FormSection
+            icon={Gift}
+            title={t('admin.settings.giftWrap.title')}
+            description={t('admin.settings.giftWrap.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="gift-wrap-enabled"
+                checked={draft.giftWrapEnabled}
+                onChange={(value) => update('giftWrapEnabled', value)}
+                label={t('admin.settings.giftWrap.enabled')}
+              />
+            </div>
+            <FieldInput
+              id="gift-wrap-fee"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.settings.giftWrap.fee')}
+              value={draft.giftWrapFee}
+              onChange={(value) => update('giftWrapFee', value)}
+              error={
+                showErrors && !isWhole(draft.giftWrapFee) ? t('validation.wholeNumber') : undefined
+              }
+            />
+          </FormSection>
+
+          <FormSection
+            icon={ShoppingCart}
+            title={t('admin.settings.cartReminders.title')}
+            description={t('admin.settings.cartReminders.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="cart-reminders-enabled"
+                checked={draft.cartRemindersEnabled}
+                onChange={(value) => update('cartRemindersEnabled', value)}
+                label={t('admin.settings.cartReminders.enabled')}
+              />
+            </div>
+            <FieldInput
+              id="cart-reminder-delay"
+              type="number"
+              min="1"
+              step="1"
+              label={t('admin.settings.cartReminders.delayHours')}
+              hint={t('admin.settings.cartReminders.delayHoursHint')}
+              value={draft.cartReminderDelayHours}
+              onChange={(value) => update('cartReminderDelayHours', value)}
+              error={
+                showErrors && !isWhole(draft.cartReminderDelayHours, 1)
+                  ? t('validation.wholeNumber')
+                  : undefined
+              }
+            />
+          </FormSection>
+
+          <FormSection
+            single
+            icon={Star}
+            title={t('admin.settings.reviews.title')}
+            description={t('admin.settings.reviews.hint')}
+          >
+            <Toggle
+              id="reviews-require-approval"
+              checked={draft.reviewsRequireApproval}
+              onChange={(value) => update('reviewsRequireApproval', value)}
+              label={t('admin.settings.reviews.requireApproval')}
+            />
+          </FormSection>
+        </fieldset>
+
+        {isSuperAdmin && (
+          <FormActions
+            error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
+          >
+            <Button loading={save.isPending}>{t('admin.form.save')}</Button>
+          </FormActions>
+        )}
+      </FormCard>
+    </>
   );
 }

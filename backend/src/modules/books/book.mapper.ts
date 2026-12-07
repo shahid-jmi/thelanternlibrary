@@ -1,5 +1,11 @@
 import type { Types } from 'mongoose';
-import type { BookLean, CoverImage, LocalizedText } from './book.model.js';
+import type { BookLean, LocalizedText } from './book.model.js';
+import {
+  coverOf,
+  toImageDtos,
+  type CoverDto,
+  type ItemImageDto,
+} from '../../common/services/item-images.service.js';
 import type { BookGenre, BookLanguage, TranslationLanguage } from './book.constants.js';
 import type { ShippingClass, StockStatus } from '../../common/constants/catalog.js';
 import { getStockInfo } from '../../common/utils/stock.js';
@@ -9,18 +15,27 @@ const DEFAULT_THRESHOLD = DEFAULT_SETTINGS.inventory.defaultLowStockThreshold;
 
 export interface PublicBookDto {
   _id: Types.ObjectId;
+  // For the page URL (/book/<slug>); the id for items not yet given one.
+  slug: string;
   title: string;
   description: string;
   author: string;
   price: number;
+  // Crossed-out "was" price; null = not on sale.
+  compareAtPrice: number | null;
   genre: BookGenre;
-  coverImage: CoverImage;
+  // First image (large + small URLs), or the placeholder when there are none.
+  coverImage: CoverDto;
+  images: ItemImageDto[];
   isAvailable: boolean;
   isFeatured: boolean;
   language: BookLanguage;
   stockStatus: StockStatus;
   // Only set when stock is low ("Only 2 left").
   stockRemaining: number | null;
+  // Published reviews: average 1–5 (0 with none) and how many.
+  ratingAverage: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,12 +63,17 @@ export const toPublicBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: getLocalizedField(book.title, lang),
     description: getLocalizedField(book.description, lang),
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
-    coverImage: book.coverImage,
+    coverImage: coverOf(book),
+    images: toImageDtos(book),
     isAvailable: book.isAvailable,
     isFeatured: isFeaturedOf(book),
     language: book.language,
@@ -71,12 +91,17 @@ export const toAdminBookDto = (
   const stockInfo = getStockInfo(book, defaultLowStockThreshold);
   return {
     _id: book._id,
+    slug: book.slug ?? book._id.toString(),
     title: book.title,
     description: book.description,
     author: book.author,
     price: book.price,
+    compareAtPrice: book.compareAtPrice ?? null,
+    ratingAverage: book.ratingAverage ?? 0,
+    ratingCount: book.ratingCount ?? 0,
     genre: book.genre,
-    coverImage: book.coverImage,
+    coverImage: coverOf(book),
+    images: toImageDtos(book),
     isAvailable: book.isAvailable,
     isFeatured: isFeaturedOf(book),
     language: book.language,

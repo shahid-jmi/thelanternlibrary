@@ -265,3 +265,55 @@ describe('PATCH /api/v1/admin/books/:id/featured', () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe('POST /api/v1/admin/books/import', () => {
+  const header =
+    'title_en*,title_ur,author*,description_en*,description_ur,price*,compare_at_price,genre*,language*,stock,featured,available';
+  const csv = [
+    header,
+    '"Rumi, Selected",,Rumi,Poems of love,,"₹350",,poetry,english,4,yes,',
+    'The Alchemist,کیمیا گر,Paulo Coelho,A shepherd boy,,400,,fiction,english,,,',
+    'Bad Genre Book,,Someone,Desc,,abc,,cooking,english,,maybe,',
+    '"Rumi, Selected",,Rumi,Duplicate in file,,350,,poetry,english,,,',
+  ].join('\r\n');
+
+  const send = (body: string, dryRun: boolean) =>
+    request(app)
+      .post('/api/v1/admin/books/import')
+      .query(dryRun ? { dryRun: 'true' } : {})
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Content-Type', 'text/csv')
+      .send(body);
+
+  it('checks first, then adds only the good rows, skipping duplicates', async () => {
+    await seedBooks(); // The Alchemist by Paulo Coelho is already in the catalogue.
+
+    const check = await send(csv, true);
+    expect(check.status).toBe(200);
+    expect(check.body).toMatchObject({
+      dryRun: true,
+      total: 4,
+      ready: 1,
+      duplicates: 2,
+      errors: 1,
+    });
+    const bad = check.body.rows.find((row: { line: number }) => row.line === 4);
+    expect(bad.errors.join(' ')).toMatch(/genre must be one of/);
+    expect(bad.errors.join(' ')).toMatch(/featured: "maybe" should be yes or no/);
+    expect(await Book.countDocuments()).toBe(2);
+
+    const run = await send(csv, false);
+    expect(run.body).toMatchObject({ dryRun: false, created: 1 });
+    const added = await Book.findOne({ 'title.en': 'Rumi, Selected' }).lean();
+    expect(added).toMatchObject({ price: 350, stock: 4, isFeatured: true, isAvailable: true });
+
+    // Running the same file again adds nothing new.
+    expect((await send(csv, false)).body.created).toBe(0);
+  });
+
+  it('refuses a file without the required columns', async () => {
+    const response = await send('title,author\nA,B', true);
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/Missing columns/);
+  });
+});

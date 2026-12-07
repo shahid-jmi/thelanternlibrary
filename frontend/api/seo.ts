@@ -54,6 +54,26 @@ const STATIC_PAGES: Record<string, { title: string | null; description: string }
     description:
       'Browse handpicked Urdu, English and Persian books from Kashmir: fiction, poetry, history and more, delivered across India.',
   },
+  '/terms': {
+    title: 'Terms & Conditions',
+    description: 'The terms that apply when you buy from The Lantern Library.',
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy',
+    description: 'What The Lantern Library collects about you, why, and your rights.',
+  },
+  '/refund-policy': {
+    title: 'Refund & Cancellation',
+    description: 'How cancellations, returns and refunds work at The Lantern Library.',
+  },
+  '/shipping-policy': {
+    title: 'Shipping Policy',
+    description: 'Where and how The Lantern Library delivers, and how long it takes.',
+  },
+  '/contact': {
+    title: 'Contact Us',
+    description: 'How to reach The Lantern Library in Srinagar, Kashmir.',
+  },
   '/about': {
     title: 'About',
     description:

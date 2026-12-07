@@ -72,7 +72,19 @@ function OrderSummary({ order, deliveryCharge }: { order: AdminOrder; deliveryCh
       </div>
       <div className="flex justify-between gap-3 text-ember">
         <span>{t('admin.orders.orderTotal')}</span>
-        <span>{formatPrice(order.subtotal - order.discount + order.codFee + deliveryCharge)}</span>
+        <span>
+          {formatPrice(
+            Math.max(
+              order.subtotal -
+                order.discount +
+                order.codFee +
+                order.giftWrapFee +
+                deliveryCharge -
+                order.giftCardAmount,
+              0
+            )
+          )}
+        </span>
       </div>
     </div>
   );
@@ -212,6 +224,7 @@ export function ConfirmOrderActionDialog({
   confirmLabel,
   destructive,
   submitting,
+  amount,
   onConfirm,
   onCancel,
 }: {
@@ -220,11 +233,16 @@ export function ConfirmOrderActionDialog({
   confirmLabel: string;
   destructive?: boolean;
   submitting: boolean;
-  onConfirm: (note: string) => void;
+  /** Ask for an amount too (whole rupees, 1…max), e.g. a partial refund. */
+  amount?: { max: number; label: string; hint?: string };
+  onConfirm: (note: string, amount?: number) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const [note, setNote] = useState('');
+  const [value, setValue] = useState(amount ? String(amount.max) : '');
+  const parsed = Number(value);
+  const amountOk = !amount || (/^\d+$/.test(value) && parsed >= 1 && parsed <= amount.max);
   return (
     <Dialog
       title={title}
@@ -233,8 +251,30 @@ export function ConfirmOrderActionDialog({
       confirmTone={destructive ? 'destructive' : 'primary'}
       submitting={submitting}
       onCancel={onCancel}
-      onConfirm={() => onConfirm(note.trim())}
+      onConfirm={() => {
+        if (!amountOk) return;
+        onConfirm(note.trim(), amount ? parsed : undefined);
+      }}
     >
+      {amount && (
+        <div className="mb-4">
+          <FieldInput
+            id="order-action-amount"
+            type="number"
+            min="1"
+            step="1"
+            label={amount.label}
+            hint={amount.hint}
+            value={value}
+            onChange={setValue}
+            error={
+              amountOk
+                ? undefined
+                : t('admin.orders.amountInvalid', { max: formatPrice(amount.max) })
+            }
+          />
+        </div>
+      )}
       <FieldInput
         id="order-action-note"
         label={t('admin.orders.noteOptional')}

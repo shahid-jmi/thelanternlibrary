@@ -4,6 +4,7 @@ import {
   Boxes,
   Check,
   ChevronDown,
+  Gift,
   Map as MapIcon,
   MapPin,
   ShoppingCart,
@@ -58,6 +59,8 @@ type Draft = {
   storePhone: string;
   storeEmail: string;
   notificationEmail: string;
+  businessName: string;
+  grievanceOfficer: string;
   localStates: string[];
   local: RegionDraft;
   domestic: RegionDraft;
@@ -71,6 +74,8 @@ type Draft = {
   cartRemindersEnabled: boolean;
   cartReminderDelayHours: string;
   reviewsRequireApproval: boolean;
+  giftWrapEnabled: boolean;
+  giftWrapFee: string;
 };
 
 type RegionDraft = {
@@ -97,6 +102,8 @@ const toDraft = (settings: StoreSettings): Draft => ({
   storePhone: settings.store.phone,
   storeEmail: settings.store.email ?? '',
   notificationEmail: settings.notificationEmail ?? '',
+  businessName: settings.legal.businessName,
+  grievanceOfficer: settings.legal.grievanceOfficer,
   localStates: settings.delivery.localStates,
   local: toRegionDraft(settings.delivery.local),
   domestic: toRegionDraft(settings.delivery.domestic),
@@ -113,6 +120,8 @@ const toDraft = (settings: StoreSettings): Draft => ({
   cartRemindersEnabled: settings.cartReminders.enabled,
   cartReminderDelayHours: String(settings.cartReminders.delayHours),
   reviewsRequireApproval: settings.reviews.requireApproval,
+  giftWrapEnabled: settings.giftWrap.enabled,
+  giftWrapFee: String(settings.giftWrap.fee),
 });
 
 const isWhole = (value: string, min = 0) => /^\d+$/.test(value.trim()) && Number(value) >= min;
@@ -162,6 +171,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     !draft.storeName.trim() ||
     !isWhole(draft.defaultLowStockThreshold) ||
     !isWhole(draft.codFee) ||
+    !isWhole(draft.giftWrapFee) ||
     (draft.codMaxOrderTotal.trim() !== '' && !isWhole(draft.codMaxOrderTotal)) ||
     !isWhole(draft.cartReminderDelayHours, 1) ||
     (draft.freeDeliveryThreshold.trim() !== '' && !isWhole(draft.freeDeliveryThreshold)) ||
@@ -184,6 +194,10 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         email: draft.storeEmail.trim() || null,
       },
       notificationEmail: draft.notificationEmail.trim() || null,
+      legal: {
+        businessName: draft.businessName.trim(),
+        grievanceOfficer: draft.grievanceOfficer.trim(),
+      },
       delivery: {
         localStates: draft.localStates,
         local: toRegion(draft.local),
@@ -205,6 +219,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         delayHours: Number(draft.cartReminderDelayHours),
       },
       reviews: { requireApproval: draft.reviewsRequireApproval },
+      giftWrap: { enabled: draft.giftWrapEnabled, fee: Number(draft.giftWrapFee) },
     });
   };
 
@@ -323,6 +338,20 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               hint={t('admin.settings.notificationEmailHint')}
               value={draft.notificationEmail}
               onChange={(value) => update('notificationEmail', value)}
+            />
+            <FieldInput
+              id="business-name"
+              label={t('admin.settings.businessName')}
+              hint={t('admin.settings.businessNameHint')}
+              value={draft.businessName}
+              onChange={(value) => update('businessName', value)}
+            />
+            <FieldInput
+              id="grievance-officer"
+              label={t('admin.settings.grievanceOfficer')}
+              hint={t('admin.settings.grievanceOfficerHint')}
+              value={draft.grievanceOfficer}
+              onChange={(value) => update('grievanceOfficer', value)}
             />
           </FormSection>
 
@@ -467,6 +496,33 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 label={t('admin.settings.cod.localOnly')}
               />
             </div>
+          </FormSection>
+
+          <FormSection
+            icon={Gift}
+            title={t('admin.settings.giftWrap.title')}
+            description={t('admin.settings.giftWrap.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="gift-wrap-enabled"
+                checked={draft.giftWrapEnabled}
+                onChange={(value) => update('giftWrapEnabled', value)}
+                label={t('admin.settings.giftWrap.enabled')}
+              />
+            </div>
+            <FieldInput
+              id="gift-wrap-fee"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.settings.giftWrap.fee')}
+              value={draft.giftWrapFee}
+              onChange={(value) => update('giftWrapFee', value)}
+              error={
+                showErrors && !isWhole(draft.giftWrapFee) ? t('validation.wholeNumber') : undefined
+              }
+            />
           </FormSection>
 
           <FormSection

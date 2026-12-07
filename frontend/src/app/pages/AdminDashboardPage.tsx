@@ -13,6 +13,10 @@ import StockPanel from '@/app/components/admin/StockPanel';
 import CustomersPanel from '@/app/components/admin/CustomersPanel';
 import SettingsPanel from '@/app/components/admin/SettingsPanel';
 import CouponsPanel from '@/app/components/admin/CouponsPanel';
+import NewsletterPanel from '@/app/components/admin/NewsletterPanel';
+import ReportsPanel from '@/app/components/admin/ReportsPanel';
+import GiftCardsPanel from '@/app/components/admin/GiftCardsPanel';
+import ActivityPanel from '@/app/components/admin/ActivityPanel';
 import ReviewsPanel from '@/app/components/admin/ReviewsPanel';
 import {
   TAB_ICONS,
@@ -29,6 +33,10 @@ const PANELS: Record<DashboardTab, () => ReactNode> = {
   stock: () => <StockPanel />,
   customers: () => <CustomersPanel />,
   coupons: () => <CouponsPanel />,
+  newsletter: () => <NewsletterPanel />,
+  reports: () => <ReportsPanel />,
+  giftCards: () => <GiftCardsPanel />,
+  activity: () => <ActivityPanel />,
   reviews: () => <ReviewsPanel />,
   gallery: () => <GalleryPanel />,
   testimonials: () => <TestimonialsPanel />,

@@ -40,7 +40,16 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 // How a manually recorded payment was made. Online payments will add their
 // own method later.
-export const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other'] as const;
+export const PAYMENT_METHODS = [
+  'upi',
+  'bank_transfer',
+  'cash',
+  'card',
+  'gift_card',
+  // Paid on the site through the payment gateway.
+  'online',
+  'other',
+] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 // Where the order came from. "whatsapp" = placed on the site, completed over
@@ -166,6 +175,14 @@ export interface OrderAttrs {
   paymentPlan: PaymentPlan;
   // Extra charged for cash on delivery (0 for prepaid); part of the total.
   codFee: number;
+  // Gift wrapping asked for, and what it cost (part of the total).
+  giftWrap: boolean;
+  giftWrapFee: number;
+  // A message to include in the parcel, written by the customer. Free.
+  giftNote: string | null;
+  // A gift card that paid part of the total, and how much (taken off it).
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryRegion: DeliveryRegion;
   deliveryEstimate: string;
@@ -342,6 +359,11 @@ const orderSchema = new Schema<OrderAttrs>(
     },
     paymentPlan: { type: String, enum: PAYMENT_PLANS, default: 'prepaid' },
     codFee: { type: Number, default: 0, min: 0 },
+    giftWrap: { type: Boolean, default: false },
+    giftWrapFee: { type: Number, default: 0, min: 0 },
+    giftNote: { type: String, trim: true, default: null },
+    giftCardCode: { type: String, default: null },
+    giftCardAmount: { type: Number, default: 0, min: 0 },
     returnRequest: {
       type: new Schema<ReturnRequest>(
         {

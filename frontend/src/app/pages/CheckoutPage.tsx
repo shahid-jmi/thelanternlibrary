@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ChevronDown,
-  ExternalLink,
-  MessageCircle,
-  ShoppingBag,
-  Truck,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronDown, ShoppingBag, Truck } from 'lucide-react';
 import type { OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import { scrollIntoViewCentered } from '@/app/lib/scroll';
-import { WHATSAPP_NUMBER } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { useCart } from '@/app/cart/CartContext';
@@ -37,10 +28,7 @@ export default function CheckoutPage() {
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftCardCode, setGiftCardCode] = useState('');
   usePageMeta({ title: t('checkout.title'), noindex: true });
-  // whatsappUrl is null for cash-on-delivery orders: nothing to arrange.
-  const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string | null } | null>(
-    null
-  );
+  const [placed, setPlaced] = useState<PublicOrder | null>(null);
   const [paidOnline, setPaidOnline] = useState(false);
   const { quoteQuery, quote } = useCartQuote({
     state: state || undefined,
@@ -75,13 +63,13 @@ export default function CheckoutPage() {
   const { isSignedIn } = useCustomer();
 
   // The long form collapses to a short message on success, which can leave a
-  // phone scrolled past it — bring the message (and its WhatsApp link) into view.
+  // phone scrolled past it — bring the message into view.
   useEffect(() => {
     if (placed && successRef.current) scrollIntoViewCentered(successRef.current);
   }, [placed]);
 
   if (placed) {
-    const { order, whatsappUrl } = placed;
+    const order = placed;
     // Online orders open Razorpay straight away; until it's paid the order
     // is only held for a short while.
     const awaitingOnline = Boolean(order.payment) && !paidOnline;
@@ -89,11 +77,9 @@ export default function CheckoutPage() {
       ? paidOnline
         ? t('payment.placedPaid')
         : t('payment.placedAwaiting')
-      : whatsappUrl
-        ? t('order.success')
-        : order.paymentStatus === 'paid'
-          ? t('payment.placedPaid')
-          : t('order.successCod');
+      : order.paymentStatus === 'paid'
+        ? t('payment.placedPaid')
+        : t('order.successCod');
     return (
       <PageFrame>
         <div
@@ -214,18 +200,6 @@ export default function CheckoutPage() {
             )}
 
             <div className="mt-7 flex flex-col gap-3">
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-                >
-                  <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                  {t('checkout.openWhatsapp')}
-                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
-                </a>
-              )}
               {(isSignedIn || order.accessToken) && (
                 <Link
                   to={
@@ -299,14 +273,13 @@ export default function CheckoutPage() {
       <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
         <CheckoutForm
           quote={quote}
-          whatsappNumber={WHATSAPP_NUMBER}
           onStateChange={setState}
           paymentPlan={paymentPlan}
           onPaymentPlanChange={setPaymentPlan}
           giftWrap={giftWrap}
           onGiftWrapChange={setGiftWrap}
           onlinePayments={settingsQuery.data?.onlinePayments ?? false}
-          onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
+          onPlaced={setPlaced}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">
           {couponField('mb-4')}

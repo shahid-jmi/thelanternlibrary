@@ -146,7 +146,23 @@ describe('Placing an online order', () => {
     expect(dashboard.body.orders.placedToday).toBe(0);
   });
 
-  it('WhatsApp checkout still places orders straight away without holding stock', async () => {
+  it('refuses to take a pay-first order when online payment is not set up', async () => {
+    orderService.allowManualPrepaidOrders(false);
+    try {
+      const res = await request(app).post('/api/v1/orders').send(payload(alchemist, 2));
+
+      expect(res.status).toBe(503);
+      expect(res.body.message).toMatch(/online payment is not available/i);
+      expect(await Order.countDocuments()).toBe(0);
+      expect(await stockOf(alchemist._id)).toBe(3);
+    } finally {
+      orderService.allowManualPrepaidOrders(true);
+    }
+  });
+
+  it('places a pay-later order for the test suite without holding stock', async () => {
+    // Only tests can still do this, to cover the admin's manual payment
+    // recording; customers are refused (see above).
     const res = await request(app).post('/api/v1/orders').send(payload(alchemist, 2));
 
     expect(res.status).toBe(201);

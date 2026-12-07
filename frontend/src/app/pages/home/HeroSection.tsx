@@ -70,7 +70,7 @@ export default function HeroSection() {
           <div className="mt-7 grid grid-cols-3 gap-2 border-y border-border/60 py-4 text-[10px] uppercase leading-snug tracking-[0.12em] opacity-75 sm:mt-8 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-6 sm:gap-y-3 sm:border-0 sm:py-0 sm:text-xs sm:tracking-label sm:opacity-70 lg:justify-start">
             {[
               { icon: Truck, label: t('hero.delivery') },
-              { icon: ShoppingBag, label: t('hero.whatsapp') },
+              { icon: ShoppingBag, label: t('hero.secureCheckout') },
               { icon: Sparkles, label: t('hero.handpicked') },
             ].map(({ icon: Icon, label }) => (
               <span

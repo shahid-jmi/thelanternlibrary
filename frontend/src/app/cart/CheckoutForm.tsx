@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  Gift,
-  MapPin,
-  MessageCircle,
-  MessageSquareText,
-  Plus,
-  UserRound,
-  Wallet,
-} from 'lucide-react';
+import { Gift, MapPin, MessageSquareText, Plus, UserRound, Wallet } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
   INDIAN_STATES,
@@ -31,58 +23,14 @@ import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
 import { useCart } from '@/app/cart/CartContext';
 
-export interface CustomerDetails {
-  name: string;
-  phone: string;
-  altPhone: string;
-  addressLine: string;
-  locality: string;
-  city: string;
-  state: string;
-  pincode: string;
-  note: string;
-}
-
-export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetails): string {
-  return [
-    `Order ${order.orderNumber}`,
-    '',
-    ...order.items.map(
-      (item) =>
-        `${item.quantity} × ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''}${item.hasPersonalization ? ' (personalized)' : ''} — ${formatPrice(item.lineTotal)}`
-    ),
-    '',
-    `Subtotal: ${formatPrice(order.subtotal)}`,
-    order.discount > 0
-      ? `Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${formatPrice(order.discount)}`
-      : '',
-    `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
-    order.codFee > 0 ? `Cash on delivery fee: ${formatPrice(order.codFee)}` : '',
-    order.giftWrapFee > 0 ? `Gift wrap: ${formatPrice(order.giftWrapFee)}` : '',
-    order.giftCardAmount > 0
-      ? `Gift card (${order.giftCardCode ?? ''}): −${formatPrice(order.giftCardAmount)}`
-      : '',
-    `Total: ${formatPrice(order.total)}`,
-    '',
-    `Name: ${customer.name}`,
-    `Phone: ${customer.phone}${customer.altPhone ? ` / ${customer.altPhone}` : ''}`,
-    `Address: ${customer.addressLine}, ${customer.locality}, ${customer.city}, ${customer.state} - ${customer.pincode}`,
-    customer.note ? `Note: ${customer.note}` : '',
-    order.giftNote ? `Gift note: ${order.giftNote}` : '',
-  ]
-    .filter((line, index, all) => line || all[index - 1])
-    .join('\n')
-    .trim();
-}
-
 /**
- * Collects delivery details, places the order for everything in the cart,
- * then hands the customer to WhatsApp to arrange payment. `onStateChange`
+ * Collects delivery details and places the order for everything in the cart;
+ * the page then opens the online payment (or confirms a cash-on-delivery or
+ * gift-card-paid order). `onStateChange`
  * lets the page re-quote delivery as soon as a state is picked.
  */
 export default function CheckoutForm({
   quote,
-  whatsappNumber,
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
@@ -93,16 +41,15 @@ export default function CheckoutForm({
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
   quote: OrderQuote | undefined;
-  whatsappNumber: string;
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
   giftWrap: boolean;
   onGiftWrapChange: (giftWrap: boolean) => void;
-  /** Pay on the site (Razorpay) instead of over WhatsApp. */
+  /** Paying on the site (Razorpay) is set up. Without it only cash on
+   *  delivery, or an order a gift card fully covers, can be placed. */
   onlinePayments: boolean;
-  /** whatsappUrl is null for cash on delivery: there's no payment to arrange. */
-  onPlaced: (order: PublicOrder, whatsappUrl: string | null) => void;
+  onPlaced: (order: PublicOrder) => void;
 }) {
   const { t } = useTranslation();
   const cart = useCart();
@@ -160,10 +107,13 @@ export default function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per sign-in
   }, [customer]);
 
-  const blocked = !quote || !quote.canOrder;
   const cod = paymentPlan === 'cod';
-  // Paying on the site: no WhatsApp hand-off, the page opens the payment.
-  const payOnline = onlinePayments && !cod && (quote?.total ?? 0) > 0;
+  // A gift card can cover the whole order: nothing left to pay.
+  const nothingDue = quote?.total === 0;
+  const payOnline = !cod && !nothingDue;
+  // Paying first needs the online payment, which isn't set up yet.
+  const paymentUnavailable = payOnline && !onlinePayments;
+  const blocked = !quote || !quote.canOrder || paymentUnavailable;
   // Shown when the shop offers COD at all (reason is null only when it's off).
   const showPaymentChoice = Boolean(quote && (quote.cod.available || quote.cod.reason));
 
@@ -183,13 +133,6 @@ export default function CheckoutForm({
       return;
     }
     if (blocked) return;
-
-    // Open the tab synchronously, in direct response to the click, so
-    // browsers don't treat it as a blocked popup once the await below
-    // breaks the "user gesture" chain — then redirect it once the message
-    // is ready.
-    // Cash on delivery needs no WhatsApp hand-off.
-    const whatsappWindow = cod || payOnline ? null : window.open('', '_blank', 'noreferrer');
 
     setError('');
     try {
@@ -213,29 +156,6 @@ export default function CheckoutForm({
         paymentPlan,
       });
 
-      const message = buildWhatsappMessage(order, {
-        name: name.value,
-        phone: phone.value,
-        altPhone: altPhone.trim(),
-        addressLine: addressLine.value,
-        locality: locality.value,
-        city: city.value,
-        state: state.value,
-        pincode: pincode.value,
-        note: note.trim(),
-      });
-      // No WhatsApp hand-off for cash on delivery, paying on the site, or an
-      // order a gift card already paid.
-      const url =
-        cod || order.payment || order.paymentStatus === 'paid'
-          ? null
-          : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-
-      if (url && whatsappWindow) {
-        whatsappWindow.location.href = url;
-      } else if (url) {
-        window.open(url, '_blank', 'noreferrer');
-      }
       // Remember a newly typed address for next time (best effort — the order
       // is already placed, so a failure here is not worth bothering anyone).
       if (
@@ -260,9 +180,8 @@ export default function CheckoutForm({
           .catch(() => undefined);
       }
       cart.clear();
-      onPlaced(order, url);
+      onPlaced(order);
     } catch (requestError) {
-      whatsappWindow?.close();
       setError(getErrorMessage(requestError) || t('order.error'));
     }
   };
@@ -524,7 +443,7 @@ export default function CheckoutForm({
                           : t('checkout.payCodHint')
                         : onlinePayments
                           ? t('checkout.payOnlineHint')
-                          : t('checkout.payFirstHint')}
+                          : t('checkout.onlineUnavailable')}
                     </span>
                   </span>
                 </label>
@@ -575,18 +494,17 @@ export default function CheckoutForm({
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
           >
-            {!createOrder.isPending && !cod && !payOnline && (
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            )}
-            {cod ? t('order.submitCod') : payOnline ? t('order.submitOnline') : t('order.submit')}
+            {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
           <p className="text-center text-xs italic opacity-60 sm:text-start">
             {cod
               ? t('checkout.codExplain')
-              : payOnline
-                ? t('checkout.onlineExplain')
-                : t('checkout.whatsappExplain')}
+              : nothingDue
+                ? t('checkout.giftCardCoversExplain')
+                : paymentUnavailable
+                  ? t('checkout.onlineUnavailable')
+                  : t('checkout.onlineExplain')}
           </p>
         </div>
       </FormActions>

@@ -19,6 +19,7 @@ import StockMovement, {
 import type { AdjustStockInput, ListInventoryQuery } from './inventory.validators.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
+import { queueLowStockCheck } from './lowStock.alert.js';
 
 export interface InventoryItemDto {
   itemType: ItemType;
@@ -103,6 +104,14 @@ const recordMovement = async (input: MovementInput): Promise<void> => {
     (input.stockAfter === null || input.stockAfter > 0);
   if (restocked) {
     queueBackInStockCheck({ itemType: input.item.itemType, itemId: input.item._id.toString() });
+  }
+  // Stock went down: tell the shop if it just ran low or sold out.
+  if (input.delta < 0 && input.stockAfter !== null) {
+    queueLowStockCheck(
+      { itemType: input.item.itemType, itemId: input.item._id.toString() },
+      input.stockAfter - input.delta,
+      input.stockAfter
+    );
   }
 };
 

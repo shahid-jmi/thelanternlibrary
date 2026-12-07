@@ -1,3 +1,4 @@
+import asyncHandler from './common/utils/asyncHandler.js';
 import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -33,6 +34,16 @@ import { createAdminDashboardRouter } from './modules/dashboard/dashboard.routes
 import { createCustomerRouter } from './modules/customers/customer.routes.js';
 import { createAdminCustomerRouter } from './modules/customers/customer.admin.js';
 import { createPublicSeoRouter } from './modules/seo/seo.routes.js';
+import { recordAdminActivity } from './modules/activity/activity.middleware.js';
+import { createAdminActivityRouter } from './modules/activity/activity.routes.js';
+import { createAdminReportsRouter } from './modules/reports/reports.routes.js';
+import { createAdminGiftCardRouter } from './modules/gift-cards/giftCard.routes.js';
+import { razorpayWebhook } from './modules/payments/razorpay.webhook.js';
+import { createPublicCatalogRouter } from './modules/catalog/catalog.routes.js';
+import {
+  createAdminNewsletterRouter,
+  createPublicNewsletterRouter,
+} from './modules/newsletter/newsletter.routes.js';
 import { createAdminCouponRouter } from './modules/coupons/coupon.routes.js';
 import { createPublicStockAlertRouter } from './modules/stock-alerts/stockAlert.routes.js';
 import {
@@ -68,6 +79,15 @@ const createApp = (): Express => {
     app.use(httpLogger);
   }
 
+  // Razorpay webhooks are signed over the raw body, so they're read before
+  // the JSON parser turns it into an object.
+  for (const prefix of ['/api', '/api/v1']) {
+    app.post(
+      `${prefix}/payments/razorpay/webhook`,
+      express.raw({ type: 'application/json', limit: '1mb' }),
+      asyncHandler(razorpayWebhook)
+    );
+  }
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/health', (req, res) => {
@@ -88,9 +108,13 @@ const createApp = (): Express => {
     router.use('/testimonials', createPublicTestimonialRouter());
     router.use('/gatherings', createPublicGatheringRouter());
     router.use('/seo', createPublicSeoRouter());
+    router.use('/catalog', createPublicCatalogRouter());
     router.use('/stock-alerts', createPublicStockAlertRouter());
+    router.use('/newsletter', createPublicNewsletterRouter());
     router.use('/reviews', createPublicReviewRouter());
     router.use('/admin/auth', authRouter);
+    // Every admin change is written to the activity log (reads and sign-in aren't).
+    router.use('/admin', asyncHandler(recordAdminActivity));
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
     router.use('/admin/products', authenticateAdmin, createAdminProductRouter());
     // Category reads are open to any admin; mutations are guarded per-route
@@ -111,9 +135,13 @@ const createApp = (): Express => {
     router.use('/admin/customers', authenticateAdmin, createAdminCustomerRouter());
     router.use('/admin/coupons', authenticateAdmin, createAdminCouponRouter());
     router.use('/admin/reviews', authenticateAdmin, createAdminReviewRouter());
+    router.use('/admin/newsletter', authenticateAdmin, createAdminNewsletterRouter());
     router.use('/admin/gallery', authenticateAdmin, createAdminGalleryRouter());
     router.use('/admin/testimonials', authenticateAdmin, createAdminTestimonialRouter());
     router.use('/admin/gatherings', authenticateAdmin, createAdminGatheringRouter());
+    router.use('/admin/activity', authenticateAdmin, createAdminActivityRouter());
+    router.use('/admin/reports', authenticateAdmin, createAdminReportsRouter());
+    router.use('/admin/gift-cards', authenticateAdmin, createAdminGiftCardRouter());
 
     router.get('/docs.json', (req, res) => {
       res.json(openApiDocument);

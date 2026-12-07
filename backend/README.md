@@ -59,6 +59,18 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | GET / PUT | `/customer/reviews/mine`, `/customer/reviews` | customer | Own review status / write or replace (needs a delivered order with the item) |
 | GET / POST / PUT / DELETE | `/admin/coupons` | admin | Discount codes |
 | GET / PATCH / DELETE | `/admin/reviews` | admin | List, approve, hide/show, delete reviews (approval is optional, in Settings) |
+| GET | `/catalog/items?items=book:<id>,product:<id>` | — | Current details for up to 12 items (recently viewed) |
+| POST | `/newsletter/subscribe`, `/newsletter/unsubscribe` | — | Join or leave the newsletter (welcome email has the unsubscribe link) |
+| GET / PUT | `/customer/newsletter` | customer | The customer's own subscription |
+| GET / DELETE | `/admin/newsletter`, `/admin/newsletter/export.csv` | admin | Subscriber list, CSV export for a mailing tool, remove |
+| GET | `/orders/:id/payment` | customer or `?token` | Fresh Razorpay checkout session for an order awaiting payment |
+| POST | `/orders/:id/payment/confirm` | customer or `?token` | Confirm a payment with Razorpay's signed response (signature checked) |
+| POST | `/payments/razorpay/webhook` | Razorpay signature | Marks orders paid, records failed attempts and refunds |
+| GET / POST | `/orders/:id`, `/orders/:id/cancel`, `/orders/:id/return`, `/orders/:id/receipt` | `?token` | A guest's order by its private link: view, cancel, ask to return, receipt |
+| GET / POST / PATCH | `/admin/gift-cards`, `/admin/gift-cards/:id`, `/admin/gift-cards/:id/resend` | admin | Issue gift cards (₹100–₹50,000), switch on/off, resend the email |
+| GET | `/admin/reports/sales`, `/admin/reports/orders.csv`, `/admin/reports/stock.csv` | admin | Sales report (paid orders, India time), order and stock CSV exports |
+| POST | `/admin/books/import?dryRun=true` | admin | Add books from a CSV (`text/csv`, ≤ 500 rows, duplicates skipped) |
+| GET | `/admin/activity` | admin | Who changed what (every admin change is recorded; kept a year) |
 | GET | `/products` | — | One page of products: `{ products, total, page, pageSize }` (filters: `category`, `available`, `featured`, `search`; `sort`; `page`, `pageSize` ≤ 60) |
 | POST | `/customer/orders/:id/cancel` | customer | Cancel own order while awaiting payment or placed (stock and coupon given back; paid orders flagged for refund) |
 | POST | `/customer/orders/:id/return` | customer | Ask to return a delivered order, once, within 7 days |
@@ -78,6 +90,8 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | PATCH | `/admin/admins/:id/reactivate` | super_admin | Reactivate |
 | PATCH | `/admin/admins/:id/role` | super_admin | Change role (not your own) |
 | PATCH | `/admin/admins/:id/force-password-reset` | super_admin | Force-generate a temporary password for another admin (not yourself); returned once in the response, revokes their existing sessions |
+
+**Online payments** (Razorpay) switch on when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set; until then checkout keeps the WhatsApp flow. Online orders hold stock for 30 minutes; before expiring one the job asks Razorpay whether it was paid. Marking an online-paid order refunded sends the refund through Razorpay (full or a chosen amount).
 
 **Background jobs** run inside the API process (no separate worker): unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On a sleeping free-tier instance they run only while it's awake.
 

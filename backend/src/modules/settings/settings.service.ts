@@ -4,6 +4,8 @@ import StoreSettings, {
   type StoreSettingsLean,
 } from './settings.model.js';
 import type { UpdateSettingsInput } from './settings.validators.js';
+import { RETURN_WINDOW_DAYS } from '../orders/order.constants.js';
+import { razorpayEnabled } from '../payments/razorpay.client.js';
 
 export type StoreSettingsDto = Omit<StoreSettingsAttrs, 'key'>;
 
@@ -13,6 +15,18 @@ export interface PublicSettingsDto {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  // For the contact and policy pages.
+  contact: {
+    businessName: string;
+    address: string;
+    phone: string;
+    email: string | null;
+    grievanceOfficer: string;
+  };
+  cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returnWindowDays: number;
+  // Pay on the site (Razorpay) at checkout; otherwise over WhatsApp.
+  onlinePayments: boolean;
 }
 
 const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
@@ -24,6 +38,8 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   cod: settings.cod ?? DEFAULT_SETTINGS.cod,
   cartReminders: settings.cartReminders ?? DEFAULT_SETTINGS.cartReminders,
   reviews: settings.reviews ?? DEFAULT_SETTINGS.reviews,
+  legal: settings.legal ?? DEFAULT_SETTINGS.legal,
+  giftWrap: settings.giftWrap ?? DEFAULT_SETTINGS.giftWrap,
 });
 
 // Returns the stored settings, falling back to the defaults until an admin
@@ -34,13 +50,23 @@ export const getSettings = async (): Promise<StoreSettingsDto> => {
 };
 
 export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
-  const { store, delivery } = await getSettings();
+  const { store, delivery, cod, legal } = await getSettings();
   return {
     storeName: store.name,
     freeDeliveryThreshold: delivery.freeDeliveryThreshold,
     processingTime: delivery.processingTime,
     localStates: delivery.localStates,
     estimates: { local: delivery.local.estimate, domestic: delivery.domestic.estimate },
+    contact: {
+      businessName: legal.businessName || store.name,
+      address: store.address,
+      phone: store.phone,
+      email: store.email,
+      grievanceOfficer: legal.grievanceOfficer,
+    },
+    cod,
+    returnWindowDays: RETURN_WINDOW_DAYS,
+    onlinePayments: razorpayEnabled(),
   };
 };
 

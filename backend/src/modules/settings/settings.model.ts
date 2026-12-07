@@ -47,6 +47,16 @@ export interface CartReminderSettings {
   delayHours: number;
 }
 
+// Shown on the policy and contact pages. Blank = use the store name / leave
+// the line out.
+export interface LegalDetails {
+  // The registered business or owner's name, if different from the store name.
+  businessName: string;
+  // The person customers can escalate complaints to (Consumer Protection
+  // (E-Commerce) Rules, 2020). Contacted through the store email/phone.
+  grievanceOfficer: string;
+}
+
 export interface StoreSettingsAttrs {
   key: 'store';
   store: StoreDetails;
@@ -58,6 +68,9 @@ export interface StoreSettingsAttrs {
   cartReminders: CartReminderSettings;
   // Hold new and edited reviews until an admin approves them.
   reviews: { requireApproval: boolean };
+  legal: LegalDetails;
+  // Optional paid gift wrapping at checkout. (A gift note is always free.)
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 export interface StoreSettingsLean extends StoreSettingsAttrs {
@@ -95,6 +108,8 @@ export const DEFAULT_SETTINGS: StoreSettingsAttrs = {
   cod: { enabled: false, fee: 40, maxOrderTotal: 3000, localOnly: true },
   cartReminders: { enabled: false, delayHours: 24 },
   reviews: { requireApproval: false },
+  legal: { businessName: '', grievanceOfficer: '' },
+  giftWrap: { enabled: false, fee: 50 },
 };
 
 const classRatesSchema = new Schema<ClassRates>(
@@ -149,6 +164,14 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
     },
     reviews: {
       requireApproval: { type: Boolean, default: false },
+    },
+    legal: {
+      businessName: { type: String, trim: true, default: '' },
+      grievanceOfficer: { type: String, trim: true, default: '' },
+    },
+    giftWrap: {
+      enabled: { type: Boolean, default: false },
+      fee: { type: Number, default: 50, min: 0 },
     },
   },
   { timestamps: true, versionKey: false }

@@ -15,6 +15,10 @@ import { toastMutationSuccess } from '@/app/lib/toast';
 import HomePage from '@/app/pages/HomePage';
 import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
+import PolicyPage from '@/app/pages/policies/PolicyPage';
+import ContactPage from '@/app/pages/policies/ContactPage';
+import GuestOrderPage from '@/app/pages/GuestOrderPage';
+import NewsletterUnsubscribePage from '@/app/pages/NewsletterUnsubscribePage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import ProductDetailPage from '@/app/pages/ProductDetailPage';
@@ -45,6 +49,7 @@ const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage
 const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
 const AdminGatheringFormPage = lazy(() => import('@/app/pages/AdminGatheringFormPage'));
 const AdminCouponFormPage = lazy(() => import('@/app/pages/AdminCouponFormPage'));
+const AdminBookImportPage = lazy(() => import('@/app/pages/AdminBookImportPage'));
 const AdminGatheringRegistrationsPage = lazy(
   () => import('@/app/pages/AdminGatheringRegistrationsPage')
 );
@@ -113,6 +118,25 @@ export default function App() {
                               <Route path="/" element={<HomePage />} />
                               <Route path="/catalog" element={<CatalogPage />} />
                               <Route path="/about" element={<AboutPage />} />
+                              <Route path="/terms" element={<PolicyPage policy="terms" />} />
+                              <Route
+                                path="/privacy-policy"
+                                element={<PolicyPage policy="privacy" />}
+                              />
+                              <Route
+                                path="/refund-policy"
+                                element={<PolicyPage policy="refunds" />}
+                              />
+                              <Route
+                                path="/shipping-policy"
+                                element={<PolicyPage policy="shipping" />}
+                              />
+                              <Route path="/contact" element={<ContactPage />} />
+                              <Route path="/order/:id" element={<GuestOrderPage />} />
+                              <Route
+                                path="/newsletter/unsubscribe"
+                                element={<NewsletterUnsubscribePage />}
+                              />
                               <Route path="/category/:slug" element={<CategoryPage />} />
                               <Route path="/book/:id" element={<BookDetailPage />} />
                               <Route path="/product/:id" element={<ProductDetailPage />} />
@@ -166,6 +190,7 @@ export default function App() {
                               />
                               <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                               <Route path="/admin/books/new" element={<AdminBookFormPage />} />
+                              <Route path="/admin/books/import" element={<AdminBookImportPage />} />
                               <Route path="/admin/books/:id/edit" element={<AdminBookFormPage />} />
                               <Route
                                 path="/admin/products/new"

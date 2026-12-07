@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MapPin, MessageCircle, MessageSquareText, Plus, UserRound, Wallet } from 'lucide-react';
 import {
+  Gift,
+  MapPin,
+  MessageCircle,
+  MessageSquareText,
+  Plus,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
+import {
+  GIFT_NOTE_MAX_LENGTH,
   INDIAN_STATES,
   type CustomerAddress,
   type OrderQuote,
@@ -49,12 +58,17 @@ export function buildWhatsappMessage(order: PublicOrder, customer: CustomerDetai
       : '',
     `Delivery: ${order.deliveryCharge === 0 ? 'Free' : formatPrice(order.deliveryCharge)}`,
     order.codFee > 0 ? `Cash on delivery fee: ${formatPrice(order.codFee)}` : '',
+    order.giftWrapFee > 0 ? `Gift wrap: ${formatPrice(order.giftWrapFee)}` : '',
+    order.giftCardAmount > 0
+      ? `Gift card (${order.giftCardCode ?? ''}): −${formatPrice(order.giftCardAmount)}`
+      : '',
     `Total: ${formatPrice(order.total)}`,
     '',
     `Name: ${customer.name}`,
     `Phone: ${customer.phone}${customer.altPhone ? ` / ${customer.altPhone}` : ''}`,
     `Address: ${customer.addressLine}, ${customer.locality}, ${customer.city}, ${customer.state} - ${customer.pincode}`,
     customer.note ? `Note: ${customer.note}` : '',
+    order.giftNote ? `Gift note: ${order.giftNote}` : '',
   ]
     .filter((line, index, all) => line || all[index - 1])
     .join('\n')
@@ -72,6 +86,9 @@ export default function CheckoutForm({
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
+  giftWrap,
+  onGiftWrapChange,
+  onlinePayments,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
@@ -80,6 +97,10 @@ export default function CheckoutForm({
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
+  giftWrap: boolean;
+  onGiftWrapChange: (giftWrap: boolean) => void;
+  /** Pay on the site (Razorpay) instead of over WhatsApp. */
+  onlinePayments: boolean;
   /** whatsappUrl is null for cash on delivery: there's no payment to arrange. */
   onPlaced: (order: PublicOrder, whatsappUrl: string | null) => void;
 }) {
@@ -89,6 +110,8 @@ export default function CheckoutForm({
   const phone = useValidatedField(validateRequired);
   const [altPhone, setAltPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [newsletter, setNewsletter] = useState(false);
+  const [giftNote, setGiftNote] = useState('');
   const addressLine = useValidatedField(validateRequired);
   const locality = useValidatedField(validateRequired);
   const city = useValidatedField(validateRequired);
@@ -139,6 +162,8 @@ export default function CheckoutForm({
 
   const blocked = !quote || !quote.canOrder;
   const cod = paymentPlan === 'cod';
+  // Paying on the site: no WhatsApp hand-off, the page opens the payment.
+  const payOnline = onlinePayments && !cod && (quote?.total ?? 0) > 0;
   // Shown when the shop offers COD at all (reason is null only when it's off).
   const showPaymentChoice = Boolean(quote && (quote.cod.available || quote.cod.reason));
 
@@ -164,7 +189,7 @@ export default function CheckoutForm({
     // breaks the "user gesture" chain — then redirect it once the message
     // is ready.
     // Cash on delivery needs no WhatsApp hand-off.
-    const whatsappWindow = cod ? null : window.open('', '_blank', 'noreferrer');
+    const whatsappWindow = cod || payOnline ? null : window.open('', '_blank', 'noreferrer');
 
     setError('');
     try {
@@ -181,6 +206,10 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim() || undefined,
         couponCode: quote?.coupon?.code,
+        newsletter: newsletter && Boolean(email.trim()),
+        giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
+        giftNote: giftNote.trim() || undefined,
+        giftCardCode: quote?.giftCard?.code,
         paymentPlan,
       });
 
@@ -195,9 +224,12 @@ export default function CheckoutForm({
         pincode: pincode.value,
         note: note.trim(),
       });
-      const url = cod
-        ? null
-        : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      // No WhatsApp hand-off for cash on delivery, paying on the site, or an
+      // order a gift card already paid.
+      const url =
+        cod || order.payment || order.paymentStatus === 'paid'
+          ? null
+          : `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
       if (url && whatsappWindow) {
         whatsappWindow.location.href = url;
@@ -300,6 +332,19 @@ export default function CheckoutForm({
             value={email}
             onChange={setEmail}
           />
+          {/* Unticked by default: joining the list is the customer's choice. */}
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={newsletter}
+              onChange={(event) => setNewsletter(event.target.checked)}
+              disabled={!email.trim()}
+              className="mt-1 accent-ember"
+            />
+            <span className={email.trim() ? '' : 'opacity-60'}>
+              {t('newsletter.checkoutOptIn')}
+            </span>
+          </label>
         </div>
       </FormSection>
 
@@ -468,14 +513,18 @@ export default function CheckoutForm({
                     <span className="block">
                       {plan === 'cod'
                         ? t('checkout.payCod', { fee: formatPrice(quote.cod.fee) })
-                        : t('checkout.payFirst')}
+                        : onlinePayments
+                          ? t('checkout.payOnline')
+                          : t('checkout.payFirst')}
                     </span>
                     <span className="block text-xs opacity-70">
                       {plan === 'cod'
                         ? disabled
                           ? quote.cod.reason
                           : t('checkout.payCodHint')
-                        : t('checkout.payFirstHint')}
+                        : onlinePayments
+                          ? t('checkout.payOnlineHint')
+                          : t('checkout.payFirstHint')}
                     </span>
                   </span>
                 </label>
@@ -484,6 +533,30 @@ export default function CheckoutForm({
           </fieldset>
         </FormSection>
       )}
+
+      <FormSection
+        stacked
+        single
+        icon={Gift}
+        title={t('gift.section')}
+        description={t('gift.sectionHint')}
+      >
+        {quote?.giftWrap.available && (
+          <Toggle
+            id="order-gift-wrap"
+            checked={giftWrap}
+            onChange={onGiftWrapChange}
+            label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+          />
+        )}
+        <FieldTextArea
+          id="order-gift-note"
+          label={t('gift.noteLabel')}
+          hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
+          value={giftNote}
+          onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
+        />
+      </FormSection>
 
       <FormSection
         stacked
@@ -502,14 +575,18 @@ export default function CheckoutForm({
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
           >
-            {!createOrder.isPending && !cod && (
+            {!createOrder.isPending && !cod && !payOnline && (
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
             )}
-            {cod ? t('order.submitCod') : t('order.submit')}
+            {cod ? t('order.submitCod') : payOnline ? t('order.submitOnline') : t('order.submit')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
           <p className="text-center text-xs italic opacity-60 sm:text-start">
-            {cod ? t('checkout.codExplain') : t('checkout.whatsappExplain')}
+            {cod
+              ? t('checkout.codExplain')
+              : payOnline
+                ? t('checkout.onlineExplain')
+                : t('checkout.whatsappExplain')}
           </p>
         </div>
       </FormActions>

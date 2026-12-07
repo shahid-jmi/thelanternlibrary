@@ -49,11 +49,22 @@ export function useOrderQuote(
   items: OrderLineInput[],
   state?: string,
   couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid'
+  paymentPlan: PaymentPlan = 'prepaid',
+  giftWrap = false,
+  giftCardCode?: string
 ) {
   return useQuery({
-    queryKey: ['orders', 'quote', items, state ?? '', couponCode ?? '', paymentPlan] as const,
-    queryFn: () => quoteOrder(items, state, couponCode, paymentPlan),
+    queryKey: [
+      'orders',
+      'quote',
+      items,
+      state ?? '',
+      couponCode ?? '',
+      paymentPlan,
+      giftWrap,
+      giftCardCode ?? '',
+    ] as const,
+    queryFn: () => quoteOrder(items, state, couponCode, paymentPlan, giftWrap, giftCardCode),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,

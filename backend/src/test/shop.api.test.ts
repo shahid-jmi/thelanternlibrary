@@ -488,3 +488,42 @@ describe('review approval', () => {
     expect((await request(app).get('/api/v1/reviews').query(ref)).body.total).toBe(0);
   });
 });
+
+describe('item lookup (recently viewed)', () => {
+  it('returns current details in the order asked, skipping ones that are gone', async () => {
+    const [first, second] = await Book.create(
+      book({ title: { en: 'First' }, price: 100 }),
+      book({ title: { en: 'Second' }, price: 200 })
+    );
+    const cards = await Category.create({ name: { en: 'Cards' }, slug: 'cards' });
+    const product = await Product.create({
+      name: { en: 'Postcard' },
+      description: { en: 'Nice.' },
+      price: 50,
+      category: cards._id,
+    });
+    await Book.updateOne({ _id: second._id }, { $set: { price: 250 } });
+    const gone = '507f1f77bcf86cd799439011';
+
+    const response = await request(app)
+      .get('/api/v1/catalog/items')
+      .query({
+        items: `book:${second._id.toString()},product:${product._id.toString()},book:${gone},book:${first._id.toString()}`,
+      });
+    expect(response.status).toBe(200);
+    expect(
+      response.body.map((entry: { itemType: string; item: { price: number } }) => [
+        entry.itemType,
+        entry.item.price,
+      ])
+    ).toEqual([
+      ['book', 250],
+      ['product', 50],
+      ['book', 100],
+    ]);
+
+    expect(
+      (await request(app).get('/api/v1/catalog/items').query({ items: 'nope:1' })).status
+    ).toBe(400);
+  });
+});

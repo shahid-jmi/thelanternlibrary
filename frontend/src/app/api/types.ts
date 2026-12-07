@@ -286,8 +286,10 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+/** Ways the admin can record a payment by hand. */
 export const PAYMENT_METHODS = ['upi', 'bank_transfer', 'cash', 'card', 'other'] as const;
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** Any recorded method, including ones the system sets itself. */
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number] | 'gift_card' | 'online';
 
 export const ORDER_VIEWS = [
   'to_ship',
@@ -365,6 +367,11 @@ export interface CreateOrderPayload {
   note?: string;
   couponCode?: string;
   paymentPlan?: PaymentPlan;
+  /** Ticked "email me about new arrivals and gatherings". */
+  newsletter?: boolean;
+  giftWrap?: boolean;
+  giftNote?: string;
+  giftCardCode?: string;
 }
 
 export interface OrderItem {
@@ -404,11 +411,23 @@ export interface PublicOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryEstimate: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   createdAt: string;
+  /** Guests only, right after ordering: the private link to this order. */
+  accessToken?: string;
+  /** Set when the customer pays on the site next. */
+  payment?: PaymentSession | null;
 }
 
 export interface StatusEvent {
@@ -438,6 +457,14 @@ export interface AdminOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryRegion: 'local' | 'domestic';
   deliveryEstimate: string;
@@ -511,6 +538,8 @@ export interface PaymentUpdate {
   paymentStatus: PaymentStatus;
   method?: PaymentMethod;
   note?: string;
+  /** Online payments: how much Razorpay sends back (whole rupees). Default: all. */
+  refundAmount?: number;
 }
 
 export interface AdminDashboard {
@@ -633,11 +662,22 @@ export interface OrderQuote {
   paymentPlan: PaymentPlan;
   /** Included in total when COD is picked and allowed. */
   codFee: number;
+  /** Whether gift wrapping is offered, and its fee. */
+  giftWrap: { available: boolean; fee: number };
+  /** Included in total when gift wrap is picked and offered. */
+  giftWrapFee: number;
+  /** A gift card applied to this quote, what it holds and what it covers. */
+  giftCard: { code: string; balance: number; applied: number } | null;
+  giftCardError: string | null;
+  giftCardAmount: number;
   total: number | null;
   canOrder: boolean;
 }
 
 export type PaymentPlan = 'prepaid' | 'cod';
+
+/** Mirrors GIFT_NOTE_MAX_LENGTH in backend order.validators.ts. */
+export const GIFT_NOTE_MAX_LENGTH = 300;
 
 export const RETURN_REASONS = [
   'damaged',
@@ -664,6 +704,18 @@ export interface PublicSettings {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  /** For the contact and policy pages. */
+  contact: {
+    businessName: string;
+    address: string;
+    phone: string;
+    email: string | null;
+    grievanceOfficer: string;
+  };
+  cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returnWindowDays: number;
+  /** Checkout takes payment on the site (Razorpay); otherwise over WhatsApp. */
+  onlinePayments: boolean;
 }
 
 export interface CustomerAddress {
@@ -761,6 +813,14 @@ export interface CustomerOrder {
   paymentPlan: PaymentPlan;
   /** Cash-on-delivery fee, part of the total (0 for prepaid). */
   codFee: number;
+  /** Gift wrapping asked for, and its fee (part of the total). */
+  giftWrap: boolean;
+  giftWrapFee: number;
+  /** The customer's message for the parcel. */
+  giftNote: string | null;
+  /** A gift card that paid part of the total, and how much. */
+  giftCardCode: string | null;
+  giftCardAmount: number;
   total: number;
   deliveryEstimate: string;
   customerName: string;
@@ -781,6 +841,8 @@ export interface CustomerOrder {
   /** What the customer can do with the order right now. */
   canCancel: boolean;
   canRequestReturn: boolean;
+  /** An online order still waiting on payment that can be paid now. */
+  canPayOnline: boolean;
   createdAt: string;
 }
 
@@ -824,6 +886,8 @@ export interface StoreSettings {
   };
   cartReminders: { enabled: boolean; delayHours: number };
   reviews: { requireApproval: boolean };
+  legal: { businessName: string; grievanceOfficer: string };
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 export interface DeliveryRegionSettings {
@@ -1039,3 +1103,51 @@ export interface AdminReviewPage {
 }
 
 export type AdminReviewStatus = 'all' | 'pending' | 'visible' | 'hidden';
+
+// ── Gift cards ──
+
+export interface AdminGiftCard {
+  _id: string;
+  code: string;
+  initialValue: number;
+  balance: number;
+  recipientName: string;
+  recipientEmail: string | null;
+  senderName: string;
+  message: string;
+  expiresAt: string;
+  isActive: boolean;
+  issuedByEmail: string | null;
+  redemptions: Array<{ order: string; orderNumber: string; amount: number; at: string }>;
+  createdAt: string;
+}
+
+export interface IssueGiftCardPayload {
+  value: number;
+  recipientName: string;
+  recipientEmail: string;
+  senderName: string;
+  message: string;
+  sendEmail: boolean;
+}
+
+// ── Online payment (Razorpay) ──
+
+export interface PaymentSession {
+  provider: 'razorpay';
+  keyId: string;
+  razorpayOrderId: string;
+  /** Paise. */
+  amount: number;
+  currency: 'INR';
+  name: string;
+  description: string;
+  prefill: { name: string; email: string; contact: string };
+  expiresAt: string | null;
+}
+
+export interface PaymentProof {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}

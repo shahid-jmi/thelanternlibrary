@@ -25,7 +25,8 @@ export interface PublicSettingsDto {
   };
   cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
   returnWindowDays: number;
-  // Pay on the site (Razorpay) at checkout; otherwise over WhatsApp.
+  // Pay on the site (Razorpay) at checkout. False while the keys are unset:
+  // paying first is then unavailable.
   onlinePayments: boolean;
 }
 

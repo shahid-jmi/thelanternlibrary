@@ -16,7 +16,7 @@ export interface OrderPersonalization {
 }
 
 // Delivery progress. Payment is tracked separately (paymentStatus), so a
-// placed order can be unpaid (waiting on WhatsApp) or paid.
+// placed order can be unpaid (cash on delivery, or an old WhatsApp order) or paid.
 export const ORDER_STATUSES = [
   // Online checkout: the order exists and its stock is held while the
   // customer pays. Becomes "placed" once paid, or "expired" if the payment
@@ -52,13 +52,15 @@ export const PAYMENT_METHODS = [
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-// Where the order came from. "whatsapp" = placed on the site, completed over
-// WhatsApp (stock is taken when the payment is recorded). "online" = paid on
-// the site through the payment gateway (stock is held when the order is placed).
+// How the order is paid. "online" = through the payment gateway on the site
+// (stock is held when the order is placed). "whatsapp" = not through the
+// gateway: cash on delivery, paid in full by gift card, or an old order from
+// when payment was arranged over WhatsApp (stock is taken when the payment is
+// recorded). The name is kept for existing orders.
 export const ORDER_CHANNELS = ['whatsapp', 'online'] as const;
 export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
-// How the customer pays. "prepaid" = before shipping (WhatsApp/UPI or online);
+// How the customer pays. "prepaid" = before shipping (online, or a gift card);
 // "cod" = cash to the courier on delivery, so it ships unpaid.
 export const PAYMENT_PLANS = ['prepaid', 'cod'] as const;
 export type PaymentPlan = (typeof PAYMENT_PLANS)[number];
@@ -143,7 +145,7 @@ export interface PaymentAttempt {
 }
 
 // The payment gateway's side of an online order. Filled in by the payment
-// integration; null for WhatsApp orders.
+// integration; null for orders not paid through the gateway.
 export interface GatewayPayment {
   provider: 'razorpay';
   // The gateway's own order id, created for this order's total.

@@ -428,11 +428,20 @@ const notify = (task: Promise<void>, context: string): void => {
 };
 
 // Which channel a checkout order goes on: "online" (pay on the site, stock
-// held while paying) when Razorpay is set up and there is something to pay
-// before shipping; otherwise "whatsapp" (paid over WhatsApp, on delivery, or
-// already covered by a gift card).
+// held while paying) when there is something to pay before shipping;
+// otherwise "whatsapp", the channel for orders not paid through the gateway
+// (cash on delivery, already covered by a gift card, and old WhatsApp orders).
 const checkoutChannelFor = (paymentPlan: PaymentPlan, totalDue: number | null): OrderChannel =>
-  razorpayEnabled() && paymentPlan !== 'cod' && (totalDue ?? 0) > 0 ? 'online' : 'whatsapp';
+  paymentPlan !== 'cod' && (totalDue ?? 0) > 0 ? 'online' : 'whatsapp';
+
+// Paying first is done on the site only. Without Razorpay keys there is no
+// way to take the money, so such orders are refused. The test suite still
+// places pay-later orders to cover the admin's manual "record payment" (used
+// for cash on delivery and old WhatsApp orders); nothing else can.
+let manualPrepaidAllowed = env.nodeEnv === 'test';
+export const allowManualPrepaidOrders = (allowed: boolean): void => {
+  manualPrepaidAllowed = allowed;
+};
 
 // What the browser needs to open Razorpay's checkout for an order.
 export interface PaymentSession {
@@ -503,7 +512,13 @@ export const createOrder = async (
       },
     ]);
   }
-  const channel = requestedChannel ?? checkoutChannelFor(payload.paymentPlan, quote.total);
+  let channel = requestedChannel ?? checkoutChannelFor(payload.paymentPlan, quote.total);
+  if (channel === 'online' && !requestedChannel && !razorpayEnabled()) {
+    if (!manualPrepaidAllowed) {
+      throw new AppError('Online payment is not available right now. Please try again later.', 503);
+    }
+    channel = 'whatsapp';
+  }
   if (cod && !quote.cod.available) {
     throw new ValidationError('Validation failed', [
       {
@@ -1378,8 +1393,9 @@ export const markOrderPaid = async (
     // Online: this is the moment the order becomes real (confirmation says paid).
     await announceNewOrder(result, guestToken);
   } else if (result.customerEmail && result.paymentPlan !== 'cod' && !payment.quiet) {
-    // WhatsApp orders: the customer was told about the order already; now
-    // tell them the money arrived. (COD is paid on the doorstep.)
+    // Paid outside the gateway (old WhatsApp orders, recorded by the admin):
+    // the customer was told about the order already; now tell them the money
+    // arrived. (COD is paid on the doorstep.)
     notify(
       sendPaymentReceivedEmail(toAdminOrderDto(result)),
       'Failed to send payment-received email'

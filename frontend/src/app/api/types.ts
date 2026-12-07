@@ -714,7 +714,7 @@ export interface PublicSettings {
   };
   cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
   returnWindowDays: number;
-  /** Checkout takes payment on the site (Razorpay); otherwise over WhatsApp. */
+  /** Checkout takes payment on the site (Razorpay). False while the keys are unset: paying first is then unavailable. */
   onlinePayments: boolean;
 }
 

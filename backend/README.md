@@ -91,7 +91,7 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 | PATCH | `/admin/admins/:id/role` | super_admin | Change role (not your own) |
 | PATCH | `/admin/admins/:id/force-password-reset` | super_admin | Force-generate a temporary password for another admin (not yourself); returned once in the response, revokes their existing sessions |
 
-**Online payments** (Razorpay) switch on when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set; until then checkout keeps the WhatsApp flow. Online orders hold stock for 30 minutes; before expiring one the job asks Razorpay whether it was paid. Marking an online-paid order refunded sends the refund through Razorpay (full or a chosen amount).
+**Online payments** (Razorpay) switch on when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set; until then paying first is unavailable at checkout (only cash on delivery, or an order a gift card fully covers, can be placed). Online orders hold stock for 30 minutes; before expiring one the job asks Razorpay whether it was paid. Marking an online-paid order refunded sends the refund through Razorpay (full or a chosen amount).
 
 **Background jobs** run inside the API process (no separate worker): unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On a sleeping free-tier instance they run only while it's awake.
 

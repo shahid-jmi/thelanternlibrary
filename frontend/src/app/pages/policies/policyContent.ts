@@ -98,7 +98,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Orders',
           paragraphs: [
-            'Placing an order is an offer to buy. We confirm it by email or WhatsApp; until then we may decline it, for example if an item is out of stock or a price was shown in error.',
+            'Placing an order is an offer to buy. We confirm it by email (or by phone if you gave no email); until then we may decline it, for example if an item is out of stock or a price was shown in error.',
             'Many of our books and keepsakes are one of a kind or in very small numbers. If something sells out after you order, we will tell you and refund anything you have paid for it.',
           ],
         },
@@ -106,7 +106,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           heading: 'Prices and payment',
           paragraphs: [
             'Prices are in Indian Rupees (₹) and include any taxes that apply. Delivery is charged separately and shown at checkout before you order.',
-            'You can pay before we ship (we confirm UPI or bank transfer with you on WhatsApp) or, where offered, online through our payment partner.',
+            'You pay online through our payment partner (UPI, card, net banking or wallet) before we ship or, where offered, in cash on delivery.',
             ...(cod ? [cod] : []),
             'Discount codes are subject to their own conditions (dates, minimum order, one use per customer) and cannot be exchanged for cash.',
           ],
@@ -171,7 +171,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Payments',
           paragraphs: [
-            'Online payments are handled by our payment partner. We never see or store your card, UPI PIN or bank login. For payments arranged on WhatsApp we keep only a note of how and when you paid.',
+            'Online payments are handled by our payment partner. We never see or store your card, UPI PIN or bank login. For cash on delivery we keep only a note of how and when you paid.',
           ],
         },
         {
@@ -249,7 +249,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           heading: 'Refunds',
           paragraphs: [
             'Refunds are made within 7 business days of a cancellation, or of the returned item reaching us.',
-            'Online payments are refunded to the original card, UPI or bank account; your bank may take a few more days to show it. Payments made by UPI or bank transfer, and cash on delivery, are refunded by UPI or bank transfer to an account you give us.',
+            'Online payments are refunded to the original card, UPI or bank account; your bank may take a few more days to show it. Cash on delivery payments are refunded by UPI or bank transfer to an account you give us.',
             ...(cod && f.cod.fee > 0
               ? [
                   'The cash-on-delivery fee is refunded only when the return is due to our mistake or damage in transit.',

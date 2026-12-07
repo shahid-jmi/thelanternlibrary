@@ -1,6 +1,6 @@
 # The Lantern Library
 
-A full-stack, multilingual (English / Urdu with RTL) bookstore catalogue. Customers browse a curated catalogue and order via WhatsApp; admins manage inventory and admin accounts through a protected dashboard.
+A full-stack, multilingual (English / Urdu with RTL) bookstore catalogue. Customers browse a curated catalogue, add to a cart and pay online (Razorpay) or by cash on delivery; admins manage inventory and admin accounts through a protected dashboard.
 
 ## Repository layout
 

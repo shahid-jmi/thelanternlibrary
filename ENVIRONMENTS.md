@@ -50,7 +50,7 @@ branch with its own environment variables.
      dev/staging equivalents if you have them, or leave the optional ones unset
    - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` → on staging use
      Razorpay **test mode** keys (`rzp_test_…`); live keys (`rzp_live_…`) only on production.
-     Without them checkout keeps the WhatsApp flow. Add a webhook in each Razorpay mode pointing
+     Without them customers can only place cash-on-delivery orders (paying first is refused). Add a webhook in each Razorpay mode pointing
      at that environment's `<API>/api/v1/payments/razorpay/webhook` (events `payment.captured`,
      `payment.failed`, `order.paid`, `refund.processed`) with the webhook secret you set here.
 3. Your existing Render service (on `main`) stays as-is — that's production. Just confirm its

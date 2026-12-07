@@ -3,13 +3,14 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Category, { type CategoryLean } from '../modules/categories/category.model.js';
 import Product from '../modules/products/product.model.js';
 import { PLACEHOLDER_COVER_URL } from '../common/services/cover-image.service.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
 
@@ -95,8 +96,8 @@ describe('GET /api/v1/products', () => {
     const response = await request(app).get('/api/v1/products');
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(3);
-    const dalLake = response.body.find(
+    expect(response.body.products).toHaveLength(3);
+    const dalLake = response.body.products.find(
       (product: { name: string }) => product.name === 'Dal Lake at Dusk'
     );
     expect(dalLake.category.slug).toBe('postcards');
@@ -109,7 +110,7 @@ describe('GET /api/v1/products', () => {
     const response = await request(app).get('/api/v1/products').query({ lang: 'ur' });
 
     expect(response.status).toBe(200);
-    const names = response.body.map((product: { name: string }) => product.name);
+    const names = response.body.products.map((product: { name: string }) => product.name);
     expect(names).toContain('ڈل جھیل شام کے وقت');
     expect(names).toContain('Chinar Leaf Print');
   });
@@ -120,7 +121,7 @@ describe('GET /api/v1/products', () => {
     const response = await request(app).get('/api/v1/products').query({ category: 'postcards' });
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(2);
+    expect(response.body.products).toHaveLength(2);
   });
 
   it('returns an empty list for unknown or inactive category slugs', async () => {
@@ -128,13 +129,13 @@ describe('GET /api/v1/products', () => {
 
     const unknown = await request(app).get('/api/v1/products').query({ category: 'no-such' });
     expect(unknown.status).toBe(200);
-    expect(unknown.body).toHaveLength(0);
+    expect(unknown.body).toMatchObject({ products: [], total: 0 });
 
     const inactive = await request(app)
       .get('/api/v1/products')
       .query({ category: 'retired-section' });
     expect(inactive.status).toBe(200);
-    expect(inactive.body).toHaveLength(0);
+    expect(inactive.body).toMatchObject({ products: [], total: 0 });
   });
 
   it('filters by availability', async () => {
@@ -143,7 +144,7 @@ describe('GET /api/v1/products', () => {
     const response = await request(app).get('/api/v1/products').query({ available: 'true' });
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(2);
+    expect(response.body.products).toHaveLength(2);
   });
 
   it('filters by featured', async () => {
@@ -152,8 +153,45 @@ describe('GET /api/v1/products', () => {
     const response = await request(app).get('/api/v1/products').query({ featured: 'true' });
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0].name).toBe('Dal Lake at Dusk');
+    expect(response.body.products).toHaveLength(1);
+    expect(response.body.products[0].name).toBe('Dal Lake at Dusk');
+  });
+
+  it('sorts by price and pages through the results', async () => {
+    await seedProducts();
+    const cheapFirst = await request(app)
+      .get('/api/v1/products')
+      .query({ sort: 'price_asc', pageSize: 1 });
+    expect(cheapFirst.body).toMatchObject({ page: 1, pageSize: 1 });
+    expect(cheapFirst.body.products).toHaveLength(1);
+    const total = cheapFirst.body.total as number;
+
+    const prices: number[] = [];
+    for (let page = 1; page <= total; page += 1) {
+      const response = await request(app)
+        .get('/api/v1/products')
+        .query({ sort: 'price_asc', pageSize: 1, page });
+      prices.push(response.body.products[0].price as number);
+    }
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect((await request(app).get('/api/v1/products').query({ pageSize: 61 })).status).toBe(400);
+  });
+
+  it('searches names and treats regex characters literally', async () => {
+    await seedProducts();
+
+    const byName = await request(app).get('/api/v1/products').query({ search: 'chinar' });
+    expect(byName.body.products.map((p: { name: string }) => p.name)).toEqual([
+      'Chinar Leaf Print',
+    ]);
+
+    const wildcard = await request(app).get('/api/v1/products').query({ search: '.*' });
+    expect(wildcard.status).toBe(200);
+    expect(wildcard.body.products).toHaveLength(0);
+
+    const broken = await request(app).get('/api/v1/products').query({ search: '[' });
+    expect(broken.status).toBe(200);
+    expect(broken.body.products).toHaveLength(0);
   });
 });
 
@@ -175,11 +213,11 @@ describe('GET /api/v1/products/:id', () => {
     expect(response.body.message).toBe('Product not found');
   });
 
-  it('returns 400 for a malformed id', async () => {
-    const response = await request(app).get('/api/v1/products/not-an-id');
+  it('returns 400 for a malformed address', async () => {
+    const response = await request(app).get('/api/v1/products/not%20a%20slug!');
 
     expect(response.status).toBe(400);
-    expect(response.body.details[0].msg).toBe('Invalid product id');
+    expect(response.body.details[0].msg).toBe('Invalid product address');
   });
 });
 
@@ -236,6 +274,69 @@ describe('POST /api/v1/admin/products', () => {
   });
 });
 
+describe('product personalization', () => {
+  it('saves the toggle, label and limit, and turns them off again', async () => {
+    const created = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Typewritten Letter' }))
+      .field('description', JSON.stringify({ en: 'Typed on a 1960s Olivetti.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationEnabled', 'true')
+      .field('personalizationLabel', JSON.stringify({ en: 'Your letter', ur: '' }))
+      .field('personalizationMaxLength', '1200');
+
+    expect(created.status).toBe(201);
+    expect(created.body.personalizationEnabled).toBe(true);
+    expect(created.body.personalizationLabel).toEqual({ en: 'Your letter' });
+    expect(created.body.personalization).toEqual({ label: 'Your letter', maxLength: 1200 });
+
+    const updated = await request(app)
+      .put(`/api/v1/admin/products/${created.body._id as string}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Typewritten Letter' }))
+      .field('description', JSON.stringify({ en: 'Typed on a 1960s Olivetti.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationEnabled', 'false')
+      .field('personalizationLabel', JSON.stringify({ en: '' }))
+      .field('personalizationMaxLength', '');
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.personalizationEnabled).toBe(false);
+    expect(updated.body.personalizationLabel).toBeNull();
+    expect(updated.body.personalizationMaxLength).toBeNull();
+    expect(updated.body.personalization).toBeNull();
+  });
+
+  it('is off for new products unless turned on', async () => {
+    const response = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Glass Letter Box' }))
+      .field('description', JSON.stringify({ en: 'A brass and glass keepsake box.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '900');
+
+    expect(response.body.personalizationEnabled).toBe(false);
+    expect(response.body.personalization).toBeNull();
+  });
+
+  it('rejects a character limit outside the allowed range', async () => {
+    const response = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', JSON.stringify({ en: 'Letter' }))
+      .field('description', JSON.stringify({ en: 'A letter.' }))
+      .field('category', postcards._id.toString())
+      .field('price', '350')
+      .field('personalizationMaxLength', '50000');
+
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('PUT /api/v1/admin/products/:id', () => {
   it('updates a product', async () => {
     const [product] = await seedProducts();
@@ -251,6 +352,44 @@ describe('PUT /api/v1/admin/products/:id', () => {
     expect(response.status).toBe(200);
     expect(response.body.name.en).toBe('Dal Lake at Dawn');
     expect(response.body.price).toBe(5);
+
+    // Renamed: a new readable address, and the old one still works.
+    expect(response.body.slug).toBe('dal-lake-at-dawn');
+    const byOld = await request(app).get('/api/v1/products/dal-lake-at-dusk');
+    expect(byOld.status).toBe(200);
+    expect(byOld.body.slug).toBe('dal-lake-at-dawn');
+  });
+
+  it('keeps an address the admin chose, and refuses one already in use', async () => {
+    const [product, other] = await seedProducts();
+    const put = (id: string, fields: Record<string, string>) =>
+      request(app)
+        .put(`/api/v1/admin/products/${id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .field('name', JSON.stringify({ en: fields.name ?? 'Dal Lake at Dusk' }))
+        .field('description', JSON.stringify({ en: 'A hand-printed postcard.' }))
+        .field('category', postcards._id.toString())
+        .field('price', fields.price ?? '5')
+        .field('slug', fields.slug ?? '');
+
+    const custom = await put(product._id.toString(), { slug: 'Lake-Postcard' });
+    expect(custom.status).toBe(200);
+    expect(custom.body.slug).toBe('lake-postcard');
+
+    // A later edit that doesn't touch the name or address keeps it.
+    const priceOnly = await put(product._id.toString(), { price: '7' });
+    expect(priceOnly.body.slug).toBe('lake-postcard');
+    // The address it had before still opens it.
+    expect((await request(app).get('/api/v1/products/dal-lake-at-dusk')).body.slug).toBe(
+      'lake-postcard'
+    );
+
+    const taken = await put(other._id.toString(), { name: 'Other', slug: 'lake-postcard' });
+    expect(taken.status).toBe(409);
+    expect(taken.body.details[0].path).toBe('slug');
+
+    const bad = await put(other._id.toString(), { name: 'Other', slug: 'no spaces!' });
+    expect(bad.status).toBe(400);
   });
 
   it('rejects moving a product into an inactive category', async () => {

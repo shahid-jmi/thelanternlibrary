@@ -18,6 +18,8 @@ import StockMovement, {
 } from './stockMovement.model.js';
 import type { AdjustStockInput, ListInventoryQuery } from './inventory.validators.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
+import { queueLowStockCheck } from './lowStock.alert.js';
 
 export interface InventoryItemDto {
   itemType: ItemType;
@@ -95,6 +97,22 @@ const recordMovement = async (input: MovementInput): Promise<void> => {
     byAdmin: input.actor ? new Types.ObjectId(input.actor.id) : null,
     byEmail: input.actor?.email ?? null,
   });
+  // Stock went up (or stopped being counted, which makes it unlimited):
+  // anyone waiting on this item may get their "back in stock" email.
+  const restocked =
+    (input.delta > 0 || input.reason === 'tracking_stopped') &&
+    (input.stockAfter === null || input.stockAfter > 0);
+  if (restocked) {
+    queueBackInStockCheck({ itemType: input.item.itemType, itemId: input.item._id.toString() });
+  }
+  // Stock went down: tell the shop if it just ran low or sold out.
+  if (input.delta < 0 && input.stockAfter !== null) {
+    queueLowStockCheck(
+      { itemType: input.item.itemType, itemId: input.item._id.toString() },
+      input.stockAfter - input.delta,
+      input.stockAfter
+    );
+  }
 };
 
 // ── Low-level atomic stock operations ───────────────────────────────────────
@@ -311,7 +329,8 @@ export type DeductResult =
 export const deductForOrder = async (
   order: { _id: Types.ObjectId; orderNumber: string },
   lines: OrderStockLine[],
-  actor: Actor | null
+  actor: Actor | null,
+  reason: 'order_paid' | 'order_placed' = 'order_paid'
 ): Promise<DeductResult> => {
   const deducted: boolean[] = [];
   const taken: Array<{ line: OrderStockLine; stockAfter: number }> = [];
@@ -352,7 +371,7 @@ export const deductForOrder = async (
       item: { itemType: line.itemType, _id: line.item, title: line.title },
       delta: -line.quantity,
       stockAfter,
-      reason: 'order_paid',
+      reason,
       order,
       actor,
     });
@@ -365,7 +384,7 @@ export const deductForOrder = async (
 export const restoreForOrder = async (
   order: { _id: Types.ObjectId; orderNumber: string },
   lines: Array<OrderStockLine & { stockDeducted: boolean }>,
-  reason: 'order_cancelled' | 'payment_reverted',
+  reason: 'order_cancelled' | 'payment_reverted' | 'order_expired',
   actor: Actor | null
 ): Promise<void> => {
   for (const line of lines) {

@@ -1,27 +1,78 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CheckCircle2, ExternalLink } from 'lucide-react';
-import type { PublicOrder } from '@/app/api/types';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  MessageCircle,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react';
+import type { OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useOrderQuote, usePublicSettings } from '@/app/queries/orders';
+import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import { scrollIntoViewCentered } from '@/app/lib/scroll';
 import { WHATSAPP_NUMBER } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { useCart } from '@/app/cart/CartContext';
+import { useCustomer } from '@/app/auth/CustomerContext';
 import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
+import CouponField from '@/app/cart/CouponField';
+import GiftCardField from '@/app/cart/GiftCardField';
+import OnlinePayment from '@/app/cart/OnlinePayment';
+import { useCartQuote } from '@/app/cart/useCartQuote';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const [state, setState] = useState('');
-  const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string } | null>(null);
-  const quoteQuery = useOrderQuote(cart.toOrderLines(), state || undefined);
+  const [couponCode, setCouponCode] = useState('');
+  const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftCardCode, setGiftCardCode] = useState('');
+  usePageMeta({ title: t('checkout.title'), noindex: true });
+  // whatsappUrl is null for cash-on-delivery orders: nothing to arrange.
+  const [placed, setPlaced] = useState<{ order: PublicOrder; whatsappUrl: string | null } | null>(
+    null
+  );
+  const [paidOnline, setPaidOnline] = useState(false);
+  const { quoteQuery, quote } = useCartQuote({
+    state: state || undefined,
+    couponCode: couponCode || undefined,
+    paymentPlan,
+    giftWrap,
+    giftCardCode: giftCardCode || undefined,
+  });
+  // COD can stop applying (another state, a bigger cart): fall back to paying first.
+  useEffect(() => {
+    if (paymentPlan === 'cod' && quote && !quote.cod.available) setPaymentPlan('prepaid');
+  }, [paymentPlan, quote]);
+  const couponField = (className: string) => (
+    <div className={className}>
+      <CouponField
+        appliedCode={couponCode}
+        onApply={setCouponCode}
+        quote={quote}
+        loading={quoteQuery.isFetching}
+      />
+      <GiftCardField
+        appliedCode={giftCardCode}
+        onApply={setGiftCardCode}
+        quote={quote}
+        loading={quoteQuery.isFetching}
+        className="mt-4"
+      />
+    </div>
+  );
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);
+  const { isSignedIn } = useCustomer();
 
   // The long form collapses to a short message on success, which can leave a
   // phone scrolled past it — bring the message (and its WhatsApp link) into view.
@@ -31,45 +82,170 @@ export default function CheckoutPage() {
 
   if (placed) {
     const { order, whatsappUrl } = placed;
+    // Online orders open Razorpay straight away; until it's paid the order
+    // is only held for a short while.
+    const awaitingOnline = Boolean(order.payment) && !paidOnline;
+    const message = order.payment
+      ? paidOnline
+        ? t('payment.placedPaid')
+        : t('payment.placedAwaiting')
+      : whatsappUrl
+        ? t('order.success')
+        : order.paymentStatus === 'paid'
+          ? t('payment.placedPaid')
+          : t('order.successCod');
     return (
-      <PageFrame compact>
+      <PageFrame>
         <div
           ref={successRef}
-          className="mx-auto max-w-xl rounded-sm border border-border bg-card p-6"
+          className="mx-auto max-w-xl rounded-sm border border-border bg-card p-2.5 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)]"
         >
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-6 w-6 text-ember" />
-            <h1 className="text-2xl tracking-[0.05em]">
+          {/* Inner hairline, like the invitation and sign-in cards. */}
+          <div className="rounded-[2px] border border-accent/40 px-5 pb-7 pt-8 text-center sm:px-10">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ember/10 text-ember ring-8 ring-ember/5">
+              <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
+            </span>
+            <p className="mt-5 text-[11px] uppercase tracking-[0.22em] text-accent">
+              {t('checkout.placedEyebrow')}
+            </p>
+            <h1 className="mt-2 text-2xl tracking-[0.04em] sm:text-3xl">
               {t('checkout.placedTitle', { number: order.orderNumber })}
             </h1>
+            <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">{message}</p>
+            {order.payment && (
+              <div className="mx-auto mt-5 max-w-sm">
+                <OnlinePayment
+                  orderId={order._id}
+                  token={order.accessToken}
+                  session={order.payment}
+                  autoStart
+                  onPaid={() => setPaidOnline(true)}
+                />
+                {awaitingOnline && order.payment.expiresAt && (
+                  <p className="mt-2 text-xs opacity-60">
+                    {t('payment.holdUntil', {
+                      time: new Date(order.payment.expiresAt).toLocaleTimeString(undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      }),
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Receipt */}
+            <div className="mt-7 border-y border-dashed border-border py-4 text-start text-sm">
+              <ul className="space-y-2.5">
+                {order.items.map((item, index) => (
+                  <li key={index} className="flex justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block leading-snug">
+                        <span className="opacity-60">{item.quantity} × </span>
+                        {item.title}
+                      </span>
+                      {item.subtitle && (
+                        <span className="block truncate text-xs italic opacity-60">
+                          {item.subtitle}
+                        </span>
+                      )}
+                      {item.hasPersonalization && (
+                        <span className="block text-xs italic opacity-60">
+                          {t('personalization.included')}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 tabular-nums">{formatPrice(item.lineTotal)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 space-y-1.5 border-t border-border/70 pt-3">
+                <div className="flex justify-between">
+                  <span className="opacity-70">{t('cart.subtotal')}</span>
+                  <span className="tabular-nums">{formatPrice(order.subtotal)}</span>
+                </div>
+                {order.discount > 0 && (
+                  <div className="flex justify-between text-ember">
+                    <span>
+                      {order.couponCode
+                        ? t('cart.discountWithCode', { code: order.couponCode })
+                        : t('cart.discount')}
+                    </span>
+                    <span className="tabular-nums">−{formatPrice(order.discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="opacity-70">{t('cart.delivery')}</span>
+                  <span className="tabular-nums">
+                    {order.deliveryCharge === 0
+                      ? t('cart.free')
+                      : formatPrice(order.deliveryCharge)}
+                  </span>
+                </div>
+                {order.codFee > 0 && (
+                  <div className="flex justify-between">
+                    <span className="opacity-70">{t('cart.codFee')}</span>
+                    <span className="tabular-nums">{formatPrice(order.codFee)}</span>
+                  </div>
+                )}
+                {order.giftWrapFee > 0 && (
+                  <div className="flex justify-between">
+                    <span className="opacity-70">{t('gift.wrapRow')}</span>
+                    <span className="tabular-nums">{formatPrice(order.giftWrapFee)}</span>
+                  </div>
+                )}
+                {order.giftCardAmount > 0 && (
+                  <div className="flex justify-between text-ember">
+                    <span>{t('giftCard.row', { code: order.giftCardCode })}</span>
+                    <span className="tabular-nums">−{formatPrice(order.giftCardAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-1 text-base text-ember">
+                  <span>{t('cart.total')}</span>
+                  <span className="tabular-nums">{formatPrice(order.total)}</span>
+                </div>
+              </div>
+            </div>
+            {order.deliveryEstimate && (
+              <p className="mt-4 inline-flex items-center gap-2 text-sm opacity-75">
+                <Truck aria-hidden="true" className="h-4 w-4 text-accent" />
+                {t('cart.deliveryEstimate', { estimate: order.deliveryEstimate })}
+              </p>
+            )}
+
+            <div className="mt-7 flex flex-col gap-3">
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+                >
+                  <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                  {t('checkout.openWhatsapp')}
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
+                </a>
+              )}
+              {(isSignedIn || order.accessToken) && (
+                <Link
+                  to={
+                    isSignedIn
+                      ? `/account/orders/${order._id}`
+                      : `/order/${order._id}?token=${encodeURIComponent(order.accessToken!)}`
+                  }
+                  className="inline-flex h-12 items-center justify-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+                >
+                  {t('checkout.viewOrder')}
+                </Link>
+              )}
+              {!isSignedIn && order.accessToken && (
+                <p className="text-xs opacity-60">{t('guestOrder.keepLink')}</p>
+              )}
+              <Link to="/catalog" className="mt-1 text-sm opacity-75 hover:opacity-100">
+                {t('cart.continueShopping')}
+              </Link>
+            </div>
           </div>
-          <p className="mt-3 opacity-80">{t('order.success')}</p>
-          <ul className="mt-4 space-y-1 text-sm">
-            {order.items.map((item, index) => (
-              <li key={index} className="flex justify-between gap-3">
-                <span>
-                  {item.quantity} × {item.title}
-                </span>
-                <span>{formatPrice(item.lineTotal)}</span>
-              </li>
-            ))}
-            <li className="flex justify-between gap-3 border-t border-border pt-2 text-ember">
-              <span>{t('cart.total')}</span>
-              <span>{formatPrice(order.total)}</span>
-            </li>
-          </ul>
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-flex h-11 items-center gap-2 rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
-          >
-            <ExternalLink className="h-4 w-4" />
-            {t('checkout.openWhatsapp')}
-          </a>
-          <Link to="/catalog" className="mt-4 block text-sm opacity-75 hover:opacity-100">
-            {t('cart.continueShopping')}
-          </Link>
         </div>
       </PageFrame>
     );
@@ -88,18 +264,25 @@ export default function CheckoutPage() {
     );
   }
 
-  const quote = quoteQuery.data;
-
   return (
     <PageFrame>
       <Link
         to="/cart"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
+        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {t('checkout.backToCart')}
       </Link>
-      <h1 className="mb-8 text-4xl tracking-[0.05em]">{t('checkout.title')}</h1>
+      <h1 className="mb-5 text-3xl tracking-[0.05em] sm:text-4xl lg:mb-8">{t('checkout.title')}</h1>
+
+      {/* Phones and tablets: what's being bought, folded up above the form. */}
+      <MobileOrderSummary
+        quote={quote}
+        loading={quoteQuery.isFetching}
+        itemCount={cart.itemCount}
+        processingTime={settingsQuery.data?.processingTime}
+      />
+      {couponField('mb-6 lg:hidden')}
 
       {quoteQuery.isError && (
         <StatusMessage tone="error">{getErrorMessage(quoteQuery.error)}</StatusMessage>
@@ -118,9 +301,15 @@ export default function CheckoutPage() {
           quote={quote}
           whatsappNumber={WHATSAPP_NUMBER}
           onStateChange={setState}
+          paymentPlan={paymentPlan}
+          onPaymentPlanChange={setPaymentPlan}
+          giftWrap={giftWrap}
+          onGiftWrapChange={setGiftWrap}
+          onlinePayments={settingsQuery.data?.onlinePayments ?? false}
           onPlaced={(order, whatsappUrl) => setPlaced({ order, whatsappUrl })}
         />
-        <div className="lg:sticky lg:top-24">
+        <div className="hidden lg:sticky lg:top-24 lg:block">
+          {couponField('mb-4')}
           <OrderSummary
             quote={quote}
             loading={quoteQuery.isFetching}
@@ -130,5 +319,76 @@ export default function CheckoutPage() {
         </div>
       </div>
     </PageFrame>
+  );
+}
+
+/**
+ * Phones: a strip with the item count and total that opens to show each item
+ * (with its cover) and the full summary — so customers can see what they're
+ * ordering without scrolling past the whole form.
+ */
+function MobileOrderSummary({
+  quote,
+  loading,
+  itemCount,
+  processingTime,
+}: {
+  quote: OrderQuote | undefined;
+  loading: boolean;
+  itemCount: number;
+  processingTime?: string;
+}) {
+  const { t } = useTranslation();
+  const total = quote ? (quote.total ?? quote.subtotal - quote.discount) : null;
+
+  return (
+    <details className="group mb-6 rounded-sm border border-border bg-card lg:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+        <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0 text-ember" />
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="group-open:hidden">{t('checkout.showSummary')}</span>
+          <span className="hidden group-open:inline">{t('checkout.hideSummary')}</span>
+          <span className="ms-1.5 opacity-60">({t('cart.itemCount', { count: itemCount })})</span>
+        </span>
+        <span className="text-base text-ember">{total !== null ? formatPrice(total) : '—'}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+        />
+      </summary>
+
+      <div className="border-t border-border px-4 pb-4 pt-3">
+        {quote && (
+          <ul className="mb-3 space-y-3">
+            {quote.lines.map((line) => (
+              <li key={`${line.itemType}-${line.itemId}`} className="flex items-center gap-3">
+                <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
+                  {line.coverImageUrl && (
+                    <img
+                      src={line.coverImageUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span
+                    className={`line-clamp-2 leading-snug ${line.problem ? 'text-destructive line-through' : ''}`}
+                  >
+                    {line.title}
+                  </span>
+                  <span className="text-xs opacity-60">× {line.quantity}</span>
+                </span>
+                <span className="shrink-0 text-sm">{formatPrice(line.lineTotal)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* Subtotal, delivery and total, without repeating the item list. */}
+        <OrderSummary bare quote={quote} loading={loading} processingTime={processingTime} />
+      </div>
+    </details>
   );
 }

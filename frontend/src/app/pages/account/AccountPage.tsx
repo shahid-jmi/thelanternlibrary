@@ -1,16 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
 import { useTranslation } from 'react-i18next';
 import {
+  BookOpen,
   ChevronRight,
-  LogOut,
+  KeyRound,
+  Mail,
   MailWarning,
   MapPin,
   Package,
   Pencil,
   Trash2,
+  Plus,
+  ShieldCheck,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -22,7 +28,12 @@ import {
   updateAddress,
   updateProfile,
 } from '@/app/api/customer';
-import { INDIAN_STATES, type CustomerAddress, type CustomerAddressInput } from '@/app/api/types';
+import {
+  INDIAN_STATES,
+  type CustomerAddress,
+  type CustomerAddressInput,
+  type CustomerOrder,
+} from '@/app/api/types';
 import { customerKeys, useCustomer } from '@/app/auth/CustomerContext';
 import { FacebookButton } from '@/app/auth/SocialSignIn';
 import { FACEBOOK_APP_ID, startFacebookLogin } from '@/app/auth/facebookLogin';
@@ -35,71 +46,73 @@ import {
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
-import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import { Button } from '@/app/components/ui';
+import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
+import { FormActions, FormCard } from '@/app/components/FormLayout';
+import { orderStatusTone } from '@/app/lib/orderStatus';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import {
+  Avatar,
+  TAB_ICONS,
+  TAB_TONES,
+  accountTabOf,
+  type AccountTab,
+} from '@/app/pages/account/AccountLayout';
 
-const TABS = ['orders', 'addresses', 'profile'] as const;
-type AccountTab = (typeof TABS)[number];
-
+/**
+ * The account's sections. The rail / sidebar around it (and the tab links in
+ * them) come from AccountLayout.
+ */
 export default function AccountPage() {
   const { t } = useTranslation();
-  const { customer, logout } = useCustomer();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab') as AccountTab | null;
-  const tab: AccountTab = tabParam && TABS.includes(tabParam) ? tabParam : 'orders';
+  const { customer } = useCustomer();
+  const [searchParams] = useSearchParams();
+  const tab = accountTabOf(searchParams.get('tab'));
 
   if (!customer) return null;
 
-  const icons = { orders: Package, addresses: MapPin, profile: UserRound };
-
   return (
-    <PageFrame>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-4xl tracking-[0.05em]">{t('account.title')}</h1>
-          <p className="mt-1 opacity-70">
+    <>
+      {/* Who's signed in (mobile / tablet); sections live in the rail. */}
+      <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
+        <Avatar name={customer.name} />
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
+          <p className="truncate text-sm opacity-70">
             {customer.name} · {customer.email}
           </p>
         </div>
-        <Button variant="outline" onClick={logout}>
-          <LogOut className="h-4 w-4" />
-          {t('account.signOut')}
-        </Button>
       </div>
+
+      <SectionHeading tab={tab} />
 
       {!customer.emailVerified && <VerifyBanner />}
-
-      <div className="mb-8 flex flex-wrap gap-2" role="tablist">
-        {TABS.map((item) => {
-          const Icon = icons[item];
-          return (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={tab === item}
-              onClick={() => setSearchParams({ tab: item })}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm transition',
-                tab === item
-                  ? 'border-ember bg-ember/10 text-ember'
-                  : 'border-border opacity-70 hover:opacity-100'
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {t(`account.tab.${item}`)}
-            </button>
-          );
-        })}
-      </div>
 
       {tab === 'orders' && <OrdersTab />}
       {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
       {tab === 'profile' && <ProfileTab />}
-    </PageFrame>
+      {tab === 'security' && <SecurityTab />}
+    </>
+  );
+}
+
+function SectionHeading({ tab }: { tab: AccountTab }) {
+  const { t } = useTranslation();
+  const Icon = TAB_ICONS[tab];
+  return (
+    <div className="mb-6 flex items-center gap-4">
+      <div
+        className={cn(
+          'flex h-12 w-12 shrink-0 items-center justify-center rounded-md',
+          TAB_TONES[tab].tile
+        )}
+      >
+        <Icon className="h-6 w-6" />
+      </div>
+      <h2 className="text-3xl leading-none tracking-[0.03em]">{t(`account.tab.${tab}`)}</h2>
+    </div>
   );
 }
 
@@ -134,6 +147,8 @@ function OrdersTab() {
   const ordersQuery = useQuery({
     queryKey: customerKeys.orders(page),
     queryFn: () => getMyOrders(page),
+    // Keep the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
   });
 
   if (ordersQuery.isPending) return <Loader />;
@@ -149,28 +164,64 @@ function OrdersTab() {
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
         </Link>
+        {' · '}
+        <Link to="/#offer" className="text-ember">
+          {t('cart.browseKeepsakes')}
+        </Link>
       </StatusMessage>
     );
   }
 
   return (
     <div>
-      <ul className="divide-y divide-border rounded-sm border border-border bg-card">
+      <ul className="divide-y divide-border/70 rounded-sm border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
         {orders.map((order) => (
           <li key={order._id}>
+            {/* Phones: a small card — number and status, covers and items,
+                then date and total. */}
             <Link
               to={`/account/orders/${order._id}`}
-              className="flex items-center justify-between gap-4 p-4 transition hover:bg-secondary"
+              className="group block p-4 transition hover:bg-ember/[0.035] sm:hidden"
             >
-              <div className="min-w-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate">{order.orderNumber}</p>
+                  <p className="text-xs opacity-60">{formatOrderDate(order.createdAt)}</p>
+                </div>
+                <Badge tone={orderStatusTone(order.status)} className="shrink-0">
+                  {t(`account.orderStatus.${order.status}`)}
+                </Badge>
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <OrderThumbs items={order.items} />
+                <p className="line-clamp-2 min-w-0 flex-1 text-sm opacity-70">
+                  {order.items.map((item) => `${item.quantity} × ${item.title}`).join(', ')}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+                <span className="text-xs opacity-60">
+                  {t('cart.itemCount', {
+                    count: order.items.reduce((sum, item) => sum + item.quantity, 0),
+                  })}
+                </span>
+                <span className="flex items-center gap-1.5 text-ember tabular-nums">
+                  {formatPrice(order.total)}
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-60 rtl:rotate-180" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Tablet and up: one row. */}
+            <Link
+              to={`/account/orders/${order._id}`}
+              className="group hidden items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035] sm:flex"
+            >
+              <OrderThumbs items={order.items} />
+              <div className="min-w-0 flex-1">
                 <p>
                   {order.orderNumber}
-                  <span className="ml-2 text-sm opacity-60">
-                    {new Date(order.createdAt).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                  <span className="ms-2 text-sm opacity-60">
+                    {formatOrderDate(order.createdAt)}
                   </span>
                 </p>
                 <p className="truncate text-sm opacity-70">
@@ -179,35 +230,66 @@ function OrdersTab() {
               </div>
               <div className="flex shrink-0 items-center gap-3 text-right">
                 <div>
-                  <p>{formatPrice(order.total)}</p>
-                  <p className="text-xs text-ember">{t(`account.orderStatus.${order.status}`)}</p>
+                  <p className="tabular-nums">{formatPrice(order.total)}</p>
+                  <Badge tone={orderStatusTone(order.status)} className="mt-1.5">
+                    {t(`account.orderStatus.${order.status}`)}
+                  </Badge>
                 </div>
-                <ChevronRight className="h-4 w-4 opacity-50" />
+                <ChevronRight className="h-4 w-4 opacity-50 transition group-hover:translate-x-0.5 group-hover:text-ember group-hover:opacity-100 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
               </div>
             </Link>
           </li>
         ))}
       </ul>
       {total > pageSize && (
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            {t('admin.orders.previous')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page * pageSize >= total}
-            onClick={() => setPage(page + 1)}
-          >
-            {t('admin.orders.next')}
-          </Button>
+        <div className="mt-4 flex items-center justify-between gap-2 sm:justify-end">
+          <span className="text-xs opacity-60 sm:me-2">
+            {t('account.pageOf', { page, pages: Math.ceil(total / pageSize) })}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              {t('admin.orders.previous')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page * pageSize >= total}
+              onClick={() => setPage(page + 1)}
+            >
+              {t('admin.orders.next')}
+            </Button>
+          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const formatOrderDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+/** Up to three item covers, overlapped like a small stack of books. */
+function OrderThumbs({ items }: { items: CustomerOrder['items'] }) {
+  const shown = items.slice(0, 3);
+  return (
+    <div className="flex shrink-0" aria-hidden="true">
+      {shown.map((item, index) => (
+        <ItemThumb
+          key={`${item.itemType}-${item.itemId}`}
+          src={item.coverImageUrl}
+          icon={item.itemType === 'book' ? BookOpen : Package}
+          className={cn('h-14 w-10 bg-card shadow-sm', index > 0 && '-ms-4')}
+        />
+      ))}
     </div>
   );
 }
@@ -231,11 +313,13 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
   const remove = useMutation({
+    meta: { toast: 'toast.addressRemoved' },
     mutationFn: deleteAddress,
     onSuccess: setCustomer,
     onError: (requestError) => setError(getErrorMessage(requestError)),
   });
   const makeDefault = useMutation({
+    meta: { toast: 'toast.defaultAddressSet' },
     mutationFn: (address: CustomerAddress) =>
       updateAddress(address._id, { ...address, isDefault: true }),
     onSuccess: setCustomer,
@@ -258,14 +342,24 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
       {addresses.length === 0 && <StatusMessage>{t('account.noAddresses')}</StatusMessage>}
       <div className="grid gap-4 md:grid-cols-2">
         {addresses.map((address) => (
-          <div key={address._id} className="rounded-sm border border-border bg-card p-4 text-sm">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="font-medium">{address.label || address.name}</span>
-              {address.isDefault && (
-                <span className="rounded-full bg-ember/15 px-2 py-0.5 text-xs text-ember">
-                  {t('account.default')}
-                </span>
-              )}
+          <div
+            key={address._id}
+            className={cn(
+              'relative overflow-hidden rounded-sm border bg-card p-5 text-sm shadow-[0_1px_2px_rgba(46,26,8,0.05)] transition hover:shadow-[0_2px_4px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]',
+              address.isDefault ? 'border-lake/50' : 'border-border'
+            )}
+          >
+            {address.isDefault && (
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-lake" />
+            )}
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lake/12 text-lake">
+                <MapPin className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-base">
+                {address.label || address.name}
+              </span>
+              {address.isDefault && <Badge tone="success">{t('account.default')}</Badge>}
             </div>
             <p>{address.name}</p>
             <p className="opacity-80">
@@ -273,7 +367,7 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
               {address.pincode}
             </p>
             <p className="opacity-80">{address.phone}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
               <Button variant="outline" size="sm" onClick={() => setEditing(address)}>
                 <Pencil className="h-4 w-4" />
                 {t('account.edit')}
@@ -300,12 +394,19 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
             </div>
           </div>
         ))}
+        {addresses.length < 10 && (
+          <button
+            type="button"
+            onClick={() => setEditing('new')}
+            className="group flex min-h-40 flex-col items-center justify-center gap-3 rounded-sm border border-dashed border-[var(--button-border)] p-5 text-sm opacity-80 transition hover:border-ember hover:bg-ember/[0.04] hover:text-ember hover:opacity-100"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-current transition group-hover:scale-105">
+              <Plus className="h-5 w-5" />
+            </span>
+            {t('account.addAddress')}
+          </button>
+        )}
       </div>
-      {addresses.length < 10 && (
-        <Button className="mt-6" onClick={() => setEditing('new')}>
-          {t('account.addAddress')}
-        </Button>
-      )}
     </div>
   );
 }
@@ -333,6 +434,7 @@ function AddressForm({
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
   const save = useMutation({
+    meta: { toast: addressId ? 'toast.addressUpdated' : 'toast.addressAdded' },
     mutationFn: (payload: CustomerAddressInput) =>
       addressId ? updateAddress(addressId, payload) : addAddress(payload),
     onSuccess: (customer) => {
@@ -361,24 +463,183 @@ function AddressForm({
   };
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="max-w-2xl rounded-sm border border-border bg-card p-6"
-    >
-      <h2 className="mb-5 text-lg tracking-[0.05em]">
-        {addressId ? t('account.editAddress') : t('account.addAddress')}
-      </h2>
-      <FieldInput
-        id="address-label"
-        label={t('account.addressLabel')}
-        hint={t('account.addressLabelHint')}
-        value={label}
-        onChange={setLabel}
-      />
-      <div className="grid gap-x-4 sm:grid-cols-2">
+    <div className="max-w-2xl">
+      <FormCard onSubmit={submit}>
+        <div className="p-4 sm:p-6">
+          <CardHeading icon={MapPin} tone="addresses">
+            {addressId ? t('account.editAddress') : t('account.addAddress')}
+          </CardHeading>
+          <FieldInput
+            id="address-label"
+            autoComplete="off"
+            label={t('account.addressLabel')}
+            hint={t('account.addressLabelHint')}
+            value={label}
+            onChange={setLabel}
+          />
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <FieldInput
+              id="address-name"
+              autoComplete="name"
+              label={t('order.name')}
+              value={name.value}
+              onChange={name.onChange}
+              onBlur={name.onBlur}
+              error={name.error ? t(name.error) : undefined}
+            />
+            <FieldInput
+              id="address-phone"
+              type="tel"
+              autoComplete="tel"
+              label={t('order.phone')}
+              value={phone.value}
+              onChange={phone.onChange}
+              onBlur={phone.onBlur}
+              error={phone.error ? t(phone.error) : undefined}
+            />
+          </div>
+          <FieldInput
+            id="address-alt-phone"
+            type="tel"
+            label={t('order.altPhone')}
+            value={altPhone}
+            onChange={setAltPhone}
+          />
+          <FieldTextArea
+            id="address-line"
+            autoComplete="street-address"
+            label={t('order.addressLine')}
+            hint={t('order.addressLineHint')}
+            value={addressLine.value}
+            onChange={addressLine.onChange}
+            onBlur={addressLine.onBlur}
+            error={addressLine.error ? t(addressLine.error) : undefined}
+          />
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <FieldInput
+              id="address-locality"
+              autoComplete="address-level3"
+              label={t('order.locality')}
+              value={locality.value}
+              onChange={locality.onChange}
+              onBlur={locality.onBlur}
+              error={locality.error ? t(locality.error) : undefined}
+            />
+            <FieldInput
+              id="address-city"
+              autoComplete="address-level2"
+              label={t('order.city')}
+              value={city.value}
+              onChange={city.onChange}
+              onBlur={city.onBlur}
+              error={city.error ? t(city.error) : undefined}
+            />
+            <FieldSelect
+              id="address-state"
+              autoComplete="address-level1"
+              label={t('order.state')}
+              value={state.value}
+              onChange={state.onChange}
+              error={state.error ? t(state.error) : undefined}
+            >
+              <option value="">{t('order.statePlaceholder')}</option>
+              {INDIAN_STATES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </FieldSelect>
+            <FieldInput
+              id="address-pincode"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              maxLength={6}
+              label={t('order.pincode')}
+              value={pincode.value}
+              onChange={pincode.onChange}
+              onBlur={pincode.onBlur}
+              error={pincode.error ? t(pincode.error) : undefined}
+            />
+          </div>
+          <Toggle
+            id="address-default"
+            checked={isDefault}
+            onChange={setIsDefault}
+            label={t('account.useAsDefault')}
+          />
+        </div>
+        <FormActions error={error}>
+          <Button loading={save.isPending}>{t('account.save')}</Button>
+          <Button type="button" variant="outline" onClick={onDone}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+    </div>
+  );
+}
+
+const PROFILE_CARD =
+  'rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]';
+
+/** Title row for a card on the account page: tinted icon, then the heading. */
+function CardHeading({
+  icon: Icon,
+  tone,
+  children,
+}: {
+  icon: LucideIcon;
+  tone: AccountTab;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex items-center gap-3 border-b border-border/60 pb-4">
+      <span
+        className={cn(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+          TAB_TONES[tone].tile
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <h2 className="text-lg tracking-[0.03em]">{children}</h2>
+    </div>
+  );
+}
+
+/** Who the customer is: name and phone (email shown, not editable). */
+function ProfileTab() {
+  const { t } = useTranslation();
+  const { customer, setCustomer } = useCustomer();
+  const name = useValidatedField(validateRequired, customer?.name ?? '');
+  const [phone, setPhone] = useState(customer?.phone ?? '');
+  const [cartReminders, setCartReminders] = useState(customer?.cartReminders ?? true);
+  const [profileMessage, setProfileMessage] = useState('');
+  const saveProfile = useMutation({
+    meta: { toast: 'account.saved' },
+    mutationFn: updateProfile,
+    onSuccess: setCustomer,
+    onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
+  });
+
+  return (
+    <div className="space-y-6">
+      <form
+        noValidate
+        onSubmit={revealErrorsOnSubmit((event) => {
+          event.preventDefault();
+          if (name.validateNow()) return;
+          setProfileMessage('');
+          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
+        })}
+        className={cn(PROFILE_CARD, 'max-w-xl')}
+      >
+        <CardHeading icon={UserRound} tone="profile">
+          {t('account.details')}
+        </CardHeading>
         <FieldInput
-          id="address-name"
+          id="profile-name"
+          autoComplete="name"
           label={t('order.name')}
           value={name.value}
           onChange={name.onChange}
@@ -386,102 +647,79 @@ function AddressForm({
           error={name.error ? t(name.error) : undefined}
         />
         <FieldInput
-          id="address-phone"
+          id="profile-phone"
+          type="tel"
+          autoComplete="tel"
           label={t('order.phone')}
-          value={phone.value}
-          onChange={phone.onChange}
-          onBlur={phone.onBlur}
-          error={phone.error ? t(phone.error) : undefined}
+          value={phone}
+          onChange={setPhone}
         />
-      </div>
-      <FieldInput
-        id="address-alt-phone"
-        label={t('order.altPhone')}
-        value={altPhone}
-        onChange={setAltPhone}
-      />
-      <FieldTextArea
-        id="address-line"
-        label={t('order.addressLine')}
-        hint={t('order.addressLineHint')}
-        value={addressLine.value}
-        onChange={addressLine.onChange}
-        onBlur={addressLine.onBlur}
-        error={addressLine.error ? t(addressLine.error) : undefined}
-      />
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <FieldInput
-          id="address-locality"
-          label={t('order.locality')}
-          value={locality.value}
-          onChange={locality.onChange}
-          onBlur={locality.onBlur}
-          error={locality.error ? t(locality.error) : undefined}
-        />
-        <FieldInput
-          id="address-city"
-          label={t('order.city')}
-          value={city.value}
-          onChange={city.onChange}
-          onBlur={city.onBlur}
-          error={city.error ? t(city.error) : undefined}
-        />
-        <FieldSelect
-          id="address-state"
-          label={t('order.state')}
-          value={state.value}
-          onChange={state.onChange}
-          error={state.error ? t(state.error) : undefined}
-        >
-          <option value="">{t('order.statePlaceholder')}</option>
-          {INDIAN_STATES.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </FieldSelect>
-        <FieldInput
-          id="address-pincode"
-          label={t('order.pincode')}
-          value={pincode.value}
-          onChange={pincode.onChange}
-          onBlur={pincode.onBlur}
-          error={pincode.error ? t(pincode.error) : undefined}
-        />
-      </div>
-      <label className="mb-4 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={isDefault}
-          onChange={(event) => setIsDefault(event.target.checked)}
-        />
-        {t('account.useAsDefault')}
-      </label>
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      <div className="flex gap-3">
-        <Button loading={save.isPending}>{t('admin.form.save')}</Button>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('admin.form.cancel')}
-        </Button>
-      </div>
-    </form>
+        <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
+          <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
+          <p className="mt-1 truncate">{customer?.email}</p>
+        </div>
+        <div className="mb-5">
+          <Toggle
+            id="profile-cart-reminders"
+            checked={cartReminders}
+            onChange={setCartReminders}
+            label={t('account.cartReminders')}
+          />
+          <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
+        </div>
+        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
+        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
+      </form>
+      <NewsletterCard />
+    </div>
   );
 }
 
-function ProfileTab() {
+/** The customer's own newsletter subscription; saves as soon as it's switched. */
+function NewsletterCard() {
   const { t } = useTranslation();
-  const { customer, setCustomer, applySession } = useCustomer();
-  const name = useValidatedField(validateRequired, customer?.name ?? '');
-  const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [profileMessage, setProfileMessage] = useState('');
-  const saveProfile = useMutation({
-    mutationFn: updateProfile,
-    onSuccess: (updated) => {
-      setCustomer(updated);
-      setProfileMessage(t('account.saved'));
-    },
-    onError: (requestError) => setProfileMessage(getErrorMessage(requestError)),
+  const queryClient = useQueryClient();
+  const subscription = useQuery({ queryKey: ['customer', 'newsletter'], queryFn: getMyNewsletter });
+  const change = useMutation({
+    meta: { toast: 'account.saved' },
+    mutationFn: setMyNewsletter,
+    onSuccess: (data) => queryClient.setQueryData(['customer', 'newsletter'], data),
   });
+
+  return (
+    <div className={cn(PROFILE_CARD, 'max-w-xl')}>
+      <CardHeading icon={Mail} tone="profile">
+        {t('newsletter.title')}
+      </CardHeading>
+      {subscription.isPending ? (
+        <Loader />
+      ) : (
+        <>
+          <Toggle
+            id="profile-newsletter"
+            checked={Boolean(subscription.data?.subscribed)}
+            onChange={(value) => change.mutate(value)}
+            label={t('newsletter.accountToggle')}
+          />
+          <p className="mt-1 text-xs opacity-60">{t('newsletter.pitch')}</p>
+          {change.isError && (
+            <p role="alert" className="mt-2 text-xs text-destructive">
+              {getErrorMessage(change.error)}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * How the customer signs in: their password (change it, or set a first one
+ * for a Google-only account) and the Google/Facebook accounts linked to it.
+ */
+function SecurityTab() {
+  const { t } = useTranslation();
+  const { customer, applySession } = useCustomer();
 
   // Google-only accounts have no password yet; they set a first one.
   const hasPassword = customer?.hasPassword ?? true;
@@ -490,6 +728,7 @@ function ProfileTab() {
   const confirmPassword = useValidatedField(validateConfirmPassword(newPassword.value));
   const [passwordMessage, setPasswordMessage] = useState('');
   const changePassword = useMutation({
+    meta: { toast: 'account.passwordChanged' },
     mutationFn: () =>
       changeCustomerPassword(hasPassword ? currentPassword.value : undefined, newPassword.value),
     onSuccess: (session) => {
@@ -497,54 +736,35 @@ function ProfileTab() {
       currentPassword.set('');
       newPassword.set('');
       confirmPassword.set('');
-      setPasswordMessage(t('account.passwordChanged'));
     },
     onError: (requestError) => setPasswordMessage(getErrorMessage(requestError)),
   });
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.validateNow()) return;
-          setProfileMessage('');
-          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim() });
-        }}
-        className="rounded-sm border border-border bg-card p-6"
-      >
-        <h2 className="mb-5 text-lg tracking-[0.05em]">{t('account.details')}</h2>
-        <FieldInput
-          id="profile-name"
-          label={t('order.name')}
-          value={name.value}
-          onChange={name.onChange}
-          onBlur={name.onBlur}
-          error={name.error ? t(name.error) : undefined}
-        />
-        <FieldInput id="profile-phone" label={t('order.phone')} value={phone} onChange={setPhone} />
-        <p className="mb-4 text-sm opacity-70">
-          {t('account.email')}: {customer?.email}
-          {customer?.googleLinked && ` · ${t('account.googleLinked')}`}
-          {customer?.facebookLinked && ` · ${t('account.facebookLinked')}`}
-        </p>
-        {FACEBOOK_APP_ID && customer && !customer.facebookLinked && (
-          <div className="mb-5 max-w-xs">
-            <p className="mb-2 text-sm opacity-70">{t('account.connectFacebookHint')}</p>
+  const methods: { key: string; label: string; linked: boolean; action?: ReactNode }[] = [
+    { key: 'password', label: t('account.methodPassword'), linked: hasPassword },
+    { key: 'google', label: 'Google', linked: Boolean(customer?.googleLinked) },
+    {
+      key: 'facebook',
+      label: 'Facebook',
+      linked: Boolean(customer?.facebookLinked),
+      action:
+        FACEBOOK_APP_ID && customer && !customer.facebookLinked ? (
+          <div className="mt-3 max-w-xs">
+            <p className="mb-2 text-xs opacity-70">{t('account.connectFacebookHint')}</p>
             <FacebookButton
               label={t('account.connectFacebook')}
-              onClick={() => startFacebookLogin('connect', '/account?tab=profile')}
+              onClick={() => startFacebookLogin('connect', '/account?tab=security')}
             />
           </div>
-        )}
-        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-        <Button loading={saveProfile.isPending}>{t('admin.form.save')}</Button>
-      </form>
+        ) : undefined,
+    },
+  ];
 
+  return (
+    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <form
         noValidate
-        onSubmit={(event) => {
+        onSubmit={revealErrorsOnSubmit((event) => {
           event.preventDefault();
           const errors = [
             hasPassword ? currentPassword.validateNow() : undefined,
@@ -554,18 +774,18 @@ function ProfileTab() {
           if (errors.some(Boolean)) return;
           setPasswordMessage('');
           changePassword.mutate();
-        }}
-        className="rounded-sm border border-border bg-card p-6"
+        })}
+        className={PROFILE_CARD}
       >
-        <h2 className="mb-5 text-lg tracking-[0.05em]">
+        <CardHeading icon={KeyRound} tone="security">
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
-        </h2>
+        </CardHeading>
         {!hasPassword && (
           <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.googleOnlyHint')}</p>
         )}
         {hasPassword && (
           <FieldInput
-            id="profile-current-password"
+            id="security-current-password"
             type="password"
             autoComplete="current-password"
             label={t('account.currentPassword')}
@@ -576,7 +796,7 @@ function ProfileTab() {
           />
         )}
         <FieldInput
-          id="profile-new-password"
+          id="security-new-password"
           type="password"
           autoComplete="new-password"
           label={t('account.newPassword')}
@@ -587,7 +807,7 @@ function ProfileTab() {
           error={newPassword.error ? t(newPassword.error) : undefined}
         />
         <FieldInput
-          id="profile-confirm-password"
+          id="security-confirm-password"
           type="password"
           autoComplete="new-password"
           label={t('account.confirmPassword')}
@@ -601,6 +821,26 @@ function ProfileTab() {
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>
       </form>
+
+      <section className={PROFILE_CARD}>
+        <CardHeading icon={ShieldCheck} tone="security">
+          {t('account.signInMethods')}
+        </CardHeading>
+        <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.signInMethodsHint')}</p>
+        <ul className="divide-y divide-border/70 rounded-sm border border-border/70">
+          {methods.map((method) => (
+            <li key={method.key} className="px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm">{method.label}</span>
+                <Badge tone={method.linked ? 'success' : 'muted'}>
+                  {method.linked ? t('account.methodOn') : t('account.methodOff')}
+                </Badge>
+              </div>
+              {method.action}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

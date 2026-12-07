@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { INDIAN_STATES, PINCODE_PATTERN } from '../orders/order.constants.js';
+import { ITEM_TYPES } from '../../common/constants/catalog.js';
+import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
+import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
 const email = z
   .string({ message: 'A valid email is required' })
@@ -71,7 +74,12 @@ export const changePasswordBodySchema = z
     path: ['newPassword'],
   });
 
-export const updateProfileBodySchema = z.object({ name, phone });
+export const updateProfileBodySchema = z.object({
+  name,
+  phone,
+  // Left out = unchanged (older app builds don't send it).
+  cartReminders: z.boolean().optional(),
+});
 
 export const addressBodySchema = z.object({
   label: z.string().trim().max(40, 'Label is too long').optional().default(''),
@@ -106,6 +114,66 @@ export const listAdminCustomersQuerySchema = z.object({
 
 export const customerIdParamsSchema = z.object({ id: objectId('Invalid customer id') });
 
+// Same limits as an order, except an empty cart is fine. If an item appears
+// twice, the lines are folded into one with the larger quantity.
+export const cartBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        itemType: z.enum(ITEM_TYPES, { message: 'Item type must be "book" or "product"' }),
+        itemId: objectId('Invalid item id'),
+        quantity: z
+          .number({ message: 'Quantity must be a number' })
+          .int('Quantity must be a whole number')
+          .min(1, 'Quantity must be at least 1')
+          .max(MAX_LINE_QUANTITY, `You can order at most ${MAX_LINE_QUANTITY} of one item`),
+        lineId: lineIdInput.optional(),
+        personalization: personalizationInput.optional(),
+      }),
+      { message: 'items must be a list' }
+    )
+    .max(MAX_ORDER_LINES, `A cart can have at most ${MAX_ORDER_LINES} different items`)
+    .transform((lines) => {
+      const byKey = new Map<string, (typeof lines)[number]>();
+      for (const [index, line] of lines.entries()) {
+        // Each message is its own line, so personalized lines are never folded.
+        const key = line.personalization
+          ? `personalized:${line.lineId ?? index}`
+          : `${line.itemType}:${line.itemId}`;
+        const existing = byKey.get(key);
+        if (!existing || line.quantity > existing.quantity) byKey.set(key, line);
+      }
+      return [...byKey.values()];
+    }),
+});
+
+export const MAX_WISHLIST_ITEMS = 100;
+
+// The whole wishlist, newest first. Duplicates keep their first (newest)
+// position.
+export const wishlistBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        itemType: z.enum(ITEM_TYPES, { message: 'Item type must be "book" or "product"' }),
+        itemId: objectId('Invalid item id'),
+      }),
+      { message: 'items must be a list' }
+    )
+    .max(MAX_WISHLIST_ITEMS, `A wishlist can have at most ${MAX_WISHLIST_ITEMS} items`)
+    .transform((entries) => {
+      const seen = new Set<string>();
+      return entries.filter((entry) => {
+        const key = `${entry.itemType}:${entry.itemId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }),
+});
+
+export type WishlistInput = z.infer<typeof wishlistBodySchema>;
+export type CartInput = z.infer<typeof cartBodySchema>;
 export type RegisterInput = z.infer<typeof registerBodySchema>;
 export type LoginInput = z.infer<typeof loginBodySchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordBodySchema>;

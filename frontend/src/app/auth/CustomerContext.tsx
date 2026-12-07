@@ -18,7 +18,6 @@ interface CustomerContextValue {
   /** True while a stored session is being checked on page load. */
   isLoading: boolean;
   login: (email: string, password: string) => Promise<Customer>;
-  /** Signs in (or up) with a Google ID token from the Google button. */
   /**
    * Google sign-in. Signs in when it can; from the sign-in page an unknown
    * account comes back as "no_account" for the customer to confirm.
@@ -97,6 +96,11 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [hasToken, meQuery.data, meQuery.isPending, queryClient]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
+}
+
+/** Like useCustomer, but null outside a <CustomerProvider> (e.g. in tests). */
+export function useOptionalCustomer(): CustomerContextValue | null {
+  return useContext(CustomerContext);
 }
 
 export function useCustomer(): CustomerContextValue {

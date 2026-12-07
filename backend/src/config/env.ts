@@ -28,6 +28,9 @@ const envSchema = z.object({
   FACEBOOK_APP_SECRET: z.string().optional(),
   INSTAGRAM_ACCESS_TOKEN: z.string().optional(),
   INSTAGRAM_USER_ID: z.string().optional(),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -104,6 +107,17 @@ const env = {
       : null,
   // Homepage Instagram feed. Both values are needed; with either unset the
   // feed endpoint returns no posts and the storefront shows placeholder tiles.
+  // Online payments. With the key id and secret set, checkout takes
+  // payment on the site; unset, orders are paid over WhatsApp as before.
+  // The webhook secret is needed for Razorpay's server-to-server updates.
+  razorpay:
+    raw.RAZORPAY_KEY_ID && raw.RAZORPAY_KEY_SECRET
+      ? {
+          keyId: raw.RAZORPAY_KEY_ID,
+          keySecret: raw.RAZORPAY_KEY_SECRET,
+          webhookSecret: raw.RAZORPAY_WEBHOOK_SECRET || null,
+        }
+      : (null as { keyId: string; keySecret: string; webhookSecret: string | null } | null),
   instagram:
     raw.INSTAGRAM_ACCESS_TOKEN && raw.INSTAGRAM_USER_ID
       ? { accessToken: raw.INSTAGRAM_ACCESS_TOKEN, userId: raw.INSTAGRAM_USER_ID }

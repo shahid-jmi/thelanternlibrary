@@ -6,7 +6,12 @@ import {
   type ItemType,
   type ShippingClass,
 } from '../../common/constants/catalog.js';
+import {
+  personalizationSpecOf,
+  type PersonalizationSpec,
+} from '../../common/constants/personalization.js';
 import type { StockFields } from '../../common/utils/stock.js';
+import { imagesOf } from '../../common/services/item-images.service.js';
 
 export interface ItemRef {
   itemType: ItemType;
@@ -28,6 +33,8 @@ export interface CatalogItem {
   lowStockThreshold: number | null;
   // Already resolved: the item's own class, else its category's, else the default.
   shippingClass: ShippingClass;
+  // Set when the customer writes a message for this item.
+  personalization: PersonalizationSpec | null;
 }
 
 export const fromBook = (book: BookLean): CatalogItem => ({
@@ -36,11 +43,13 @@ export const fromBook = (book: BookLean): CatalogItem => ({
   title: book.title.en,
   subtitle: book.author,
   price: book.price,
-  coverImageUrl: book.coverImage?.url ?? null,
+  // The small copy: carts, orders and the stock list only show a thumbnail.
+  coverImageUrl: imagesOf(book)[0]?.thumbUrl ?? null,
   isAvailable: book.isAvailable,
   stock: book.stock ?? null,
   lowStockThreshold: book.lowStockThreshold ?? null,
   shippingClass: book.shippingClass ?? DEFAULT_SHIPPING_CLASS,
+  personalization: null,
 });
 
 export const fromProduct = (product: ProductLean): CatalogItem => ({
@@ -49,11 +58,12 @@ export const fromProduct = (product: ProductLean): CatalogItem => ({
   title: product.name.en,
   subtitle: product.category?.name?.en ?? '',
   price: product.price,
-  coverImageUrl: product.coverImage?.url ?? null,
+  coverImageUrl: imagesOf(product)[0]?.thumbUrl ?? null,
   isAvailable: product.isAvailable,
   stock: product.stock ?? null,
   lowStockThreshold: product.lowStockThreshold ?? null,
   shippingClass: product.shippingClass ?? product.category?.shippingClass ?? DEFAULT_SHIPPING_CLASS,
+  personalization: personalizationSpecOf(product),
 });
 
 // Stock lives on the Book/Product documents themselves; both share the same

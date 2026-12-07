@@ -1,12 +1,13 @@
 import express, { type Router } from 'express';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
-import uploadCoverImage from '../../common/middleware/uploadCoverImage.js';
+import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   getPublicProductQuerySchema,
   listPublicProductsQuerySchema,
   productIdParamsSchema,
+  productKeyParamsSchema,
   updateAvailabilityBodySchema,
   updateFeaturedBodySchema,
   upsertProductBodySchema,
@@ -17,6 +18,7 @@ import {
   getPublicProductById,
   listAdminProducts,
   listPublicProducts,
+  listRelatedProducts,
   updateAvailability,
   updateFeatured,
   updateProduct,
@@ -32,8 +34,13 @@ export const createPublicProductRouter = (): Router => {
   );
   router.get(
     '/:id',
-    validate({ params: productIdParamsSchema, query: getPublicProductQuerySchema }),
+    validate({ params: productKeyParamsSchema, query: getPublicProductQuerySchema }),
     asyncHandler(getPublicProductById)
+  );
+  router.get(
+    '/:id/related',
+    validate({ params: productKeyParamsSchema, query: getPublicProductQuerySchema }),
+    asyncHandler(listRelatedProducts)
   );
 
   return router;
@@ -45,15 +52,15 @@ export const createAdminProductRouter = (): Router => {
   router.get('/', asyncHandler(listAdminProducts));
   router.post(
     '/',
-    uploadCoverImage,
-    parseJsonFormFields(['name', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['name', 'description', 'imageOrder', 'personalizationLabel']),
     validate({ body: upsertProductBodySchema }),
     asyncHandler(createProduct)
   );
   router.put(
     '/:id',
-    uploadCoverImage,
-    parseJsonFormFields(['name', 'description']),
+    uploadItemImages,
+    parseJsonFormFields(['name', 'description', 'imageOrder', 'personalizationLabel']),
     validate({ params: productIdParamsSchema, body: upsertProductBodySchema }),
     asyncHandler(updateProduct)
   );

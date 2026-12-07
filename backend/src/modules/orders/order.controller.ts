@@ -5,8 +5,10 @@ import type {
   AddOrderNoteInput,
   CreateOrderInput,
   ListAdminOrdersQuery,
+  OrderTokenQuery,
   QuoteOrderInput,
   ResolveAttentionInput,
+  ResolveReturnInput,
   UpdateDeliveryChargeInput,
   UpdateOrderStatusInput,
   UpdatePaymentInput,
@@ -20,6 +22,11 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
     req.customer?.id ?? null
   );
   res.status(201).json(order);
+};
+
+export const getOrderWithToken = async (req: Request, res: Response): Promise<void> => {
+  const { token } = req.query as unknown as OrderTokenQuery;
+  res.json(await orderService.getOrderWithToken(orderId(req), token));
 };
 
 export const quoteOrder = async (req: Request, res: Response): Promise<void> => {
@@ -81,4 +88,14 @@ export const getReceipt = async (req: Request, res: Response): Promise<void> => 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="receipt-${filename}.pdf"`);
   res.send(pdf);
+};
+
+export const resolveReturn = async (req: Request, res: Response): Promise<void> => {
+  res.json(
+    await orderService.resolveReturn(
+      req.params.id as string,
+      req.body as ResolveReturnInput,
+      actorOf(req)
+    )
+  );
 };

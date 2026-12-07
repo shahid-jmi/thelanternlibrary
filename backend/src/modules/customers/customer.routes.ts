@@ -1,14 +1,25 @@
 import express, { type Request, type Response, type Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
 import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
+import * as newsletterService from '../newsletter/newsletter.service.js';
+import {
+  cancelMyOrderBodySchema,
+  requestReturnBodySchema,
+  type CancelMyOrderInput,
+  type RequestReturnInput,
+} from '../orders/order.validators.js';
+import * as cartService from './customer.cart.js';
+import * as wishlistService from './customer.wishlist.js';
 import {
   addressBodySchema,
   addressIdParamsSchema,
+  cartBodySchema,
   changePasswordBodySchema,
   customerOrderParamsSchema,
   facebookBodySchema,
@@ -21,13 +32,16 @@ import {
   resetPasswordBodySchema,
   tokenBodySchema,
   updateProfileBodySchema,
+  wishlistBodySchema,
   type AddressInput,
+  type CartInput,
   type ChangePasswordInput,
   type ListCustomerOrdersQuery,
   type LoginInput,
   type RegisterInput,
   type SignInIntent,
   type UpdateProfileInput,
+  type WishlistInput,
 } from './customer.validators.js';
 
 const limiter = (limit: number, message: string, skipSuccessfulRequests = false) =>
@@ -212,6 +226,34 @@ export const createCustomerRouter = (): Router => {
   );
 
   signedIn.get(
+    '/cart',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await cartService.getCart(customerId(req)));
+    })
+  );
+  signedIn.put(
+    '/cart',
+    validate({ body: cartBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await cartService.replaceCart(customerId(req), req.body as CartInput));
+    })
+  );
+
+  signedIn.get(
+    '/wishlist',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await wishlistService.getWishlist(customerId(req)));
+    })
+  );
+  signedIn.put(
+    '/wishlist',
+    validate({ body: wishlistBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await wishlistService.replaceWishlist(customerId(req), req.body as WishlistInput));
+    })
+  );
+
+  signedIn.get(
     '/orders',
     validate({ query: listCustomerOrdersQuerySchema }),
     asyncHandler(async (req: Request, res: Response) => {
@@ -224,6 +266,58 @@ export const createCustomerRouter = (): Router => {
     validate({ params: customerOrderParamsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await orderService.getCustomerOrder(customerId(req), req.params.id as string));
+    })
+  );
+  // The customer's own newsletter subscription (by their account email).
+  signedIn.get(
+    '/newsletter',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json({ subscribed: await newsletterService.isSubscribed(req.customer!.email) });
+    })
+  );
+  signedIn.put(
+    '/newsletter',
+    validate({ body: z.object({ subscribed: z.boolean() }) }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { subscribed } = req.body as { subscribed: boolean };
+      if (subscribed) {
+        const me = await customerService.getMe(customerId(req));
+        await newsletterService.subscribe({
+          email: req.customer!.email,
+          name: me.name,
+          source: 'account',
+          customerId: customerId(req),
+        });
+      } else {
+        await newsletterService.unsubscribeByEmail(req.customer!.email);
+      }
+      res.json({ subscribed });
+    })
+  );
+  signedIn.post(
+    '/orders/:id/cancel',
+    validate({ params: customerOrderParamsSchema, body: cancelMyOrderBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(
+        await orderService.cancelMyOrder(
+          customerId(req),
+          req.params.id as string,
+          req.body as CancelMyOrderInput
+        )
+      );
+    })
+  );
+  signedIn.post(
+    '/orders/:id/return',
+    validate({ params: customerOrderParamsSchema, body: requestReturnBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(
+        await orderService.requestReturn(
+          customerId(req),
+          req.params.id as string,
+          req.body as RequestReturnInput
+        )
+      );
     })
   );
   signedIn.get(

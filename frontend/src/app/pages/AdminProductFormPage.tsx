@@ -1,18 +1,37 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
-import type { AdminCategory } from '@/app/api/types';
+import { AlignLeft, Boxes, Eye, Images, Package, PenLine } from 'lucide-react';
+import type { AdminCategory, ProductPayload } from '@/app/api/types';
+import {
+  DEFAULT_PERSONALIZATION_MAX_LENGTH,
+  MAX_PERSONALIZATION_MAX_LENGTH,
+  MIN_PERSONALIZATION_MAX_LENGTH,
+  PERSONALIZATION_LABEL_MAX,
+  validateMaxLength,
+} from '@/app/lib/personalization';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminProducts, useSaveProduct } from '@/app/queries/products';
 import { useAdminCategories } from '@/app/queries/categories';
-import { validatePrice, validateRequired } from '@/app/lib/validation';
+import {
+  toCompareAtPrice,
+  validateCompareAtPrice,
+  validateItemSlug,
+  validatePrice,
+  validateRequired,
+} from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
-import ImageUploadField from '@/app/components/ImageUploadField';
+import MultiImageField, {
+  slotsFromImages,
+  toImageUpload,
+  type ImageSlot,
+} from '@/app/components/admin/MultiImageField';
+import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
 import StockFormFields, {
   toStockFormValues,
@@ -20,7 +39,6 @@ import StockFormFields, {
   validateStockForm,
   type StockFormValues,
 } from '@/app/components/admin/StockFormFields';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminProductFormPage() {
   const { t } = useTranslation();
@@ -55,16 +73,11 @@ export default function AdminProductFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to="/admin/dashboard?tab=products"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {product ? t('admin.form.editProductHeading') : t('admin.form.addProductHeading')}
-      </h1>
+      <AdminFormHeader
+        icon={Package}
+        tone="lake"
+        title={product ? t('admin.form.editProductHeading') : t('admin.form.addProductHeading')}
+      />
       <ProductForm
         key={product?._id ?? 'new'}
         initial={{
@@ -74,15 +87,24 @@ export default function AdminProductFormPage() {
           descUr: product?.description.ur ?? '',
           category: product?.category._id ?? fallbackCategoryId,
           price: product ? String(product.price) : '',
+          compareAtPrice: product?.compareAtPrice != null ? String(product.compareAtPrice) : '',
+          slug: product?.slug ?? '',
           isAvailable: product?.isAvailable ?? true,
           isFeatured: product?.isFeatured ?? false,
           stock: toStockFormValues(product),
+          personalizationEnabled: product?.personalizationEnabled ?? false,
+          personalizationLabelEn: product?.personalizationLabel?.en ?? '',
+          personalizationLabelUr: product?.personalizationLabel?.ur ?? '',
+          personalizationMaxLength:
+            product?.personalizationMaxLength != null
+              ? String(product.personalizationMaxLength)
+              : '',
         }}
-        coverImageUrl={product?.coverImage?.url}
+        images={product?.images}
         categories={categories}
         onCancel={goBack}
-        onSave={async (payload, coverImageFile) => {
-          await saveProduct.mutateAsync({ id: product?._id, payload, coverImageFile });
+        onSave={async (payload, images) => {
+          await saveProduct.mutateAsync({ id: product?._id, payload, images });
           goBack();
         }}
       />
@@ -97,33 +119,30 @@ interface ProductFormInitial {
   descUr: string;
   category: string;
   price: string;
+  compareAtPrice: string;
+  slug: string;
   isAvailable: boolean;
   isFeatured: boolean;
   stock: StockFormValues;
+  personalizationEnabled: boolean;
+  personalizationLabelEn: string;
+  personalizationLabelUr: string;
+  /** Blank = the default limit. */
+  personalizationMaxLength: string;
 }
 
 function ProductForm({
   initial,
-  coverImageUrl,
+  images,
   categories,
   onCancel,
   onSave,
 }: {
   initial: ProductFormInitial;
-  coverImageUrl?: string;
+  images?: ItemImage[];
   categories: AdminCategory[];
   onCancel: () => void;
-  onSave: (
-    payload: {
-      name: { en: string; ur: string };
-      description: { en: string; ur: string };
-      category: string;
-      price: number;
-      isAvailable: boolean;
-      isFeatured: boolean;
-    } & ReturnType<typeof toStockPayload>,
-    coverImageFile: File | null
-  ) => Promise<void>;
+  onSave: (payload: ProductPayload, images: ImageUpload) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const nameEn = useValidatedField(validateRequired, initial.nameEn);
@@ -132,11 +151,29 @@ function ProductForm({
   const [descUr, setDescUr] = useState(initial.descUr);
   const [category, setCategory] = useState(initial.category);
   const price = useValidatedField(validatePrice, initial.price);
+  const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
+  const [showCompareAtError, setShowCompareAtError] = useState(false);
+  const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
+  const [slug, setSlug] = useState(initial.slug);
+  const slugError = validateItemSlug(slug);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
   const [showStockErrors, setShowStockErrors] = useState(false);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [personalizationEnabled, setPersonalizationEnabled] = useState(
+    initial.personalizationEnabled
+  );
+  const [personalizationLabelEn, setPersonalizationLabelEn] = useState(
+    initial.personalizationLabelEn
+  );
+  const [personalizationLabelUr, setPersonalizationLabelUr] = useState(
+    initial.personalizationLabelUr
+  );
+  const personalizationMaxLength = useValidatedField(
+    validateMaxLength,
+    initial.personalizationMaxLength
+  );
+  const [imageSlots, setImageSlots] = useState<ImageSlot[]>(() => slotsFromImages(images));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
@@ -145,15 +182,19 @@ function ProductForm({
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
+    setShowCompareAtError(true);
     const errors = [
       nameEn.validateNow(),
       descEn.validateNow(),
       price.validateNow(),
+      compareAtError,
+      slugError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
+      personalizationEnabled ? personalizationMaxLength.validateNow() : undefined,
     ];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 
@@ -166,11 +207,22 @@ function ProductForm({
           description: { en: descEn.value, ur: descUr },
           category,
           price: Number(price.value),
+          compareAtPrice: toCompareAtPrice(compareAtPrice),
+          // Only an edited address is sent; otherwise it follows the title.
+          slug: slug.trim().toLowerCase() === initial.slug ? '' : slug.trim().toLowerCase(),
           isAvailable,
           isFeatured,
           ...toStockPayload(stock),
+          personalizationEnabled,
+          personalizationLabel: { en: personalizationLabelEn, ur: personalizationLabelUr },
+          // Blank (or unusable while turned off) = the default.
+          personalizationMaxLength:
+            personalizationMaxLength.value.trim() &&
+            !validateMaxLength(personalizationMaxLength.value)
+              ? Number(personalizationMaxLength.value)
+              : null,
         },
-        coverImageFile
+        toImageUpload(imageSlots)
       );
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -180,8 +232,12 @@ function ProductForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={Package}
+        title={t('admin.form.section.details')}
+        description={t('admin.form.section.detailsHint')}
+      >
         <FieldInput
           id="product-name-en"
           label={t('admin.form.nameEn')}
@@ -198,6 +254,63 @@ function ProductForm({
           value={nameUr}
           onChange={setNameUr}
         />
+        <FieldSelect
+          id="product-category"
+          label={t('admin.form.category')}
+          value={category}
+          onChange={setCategory}
+        >
+          {categories.map((item) => (
+            <option key={item._id} value={item._id} disabled={!item.isActive}>
+              {/* The tagline ("Phone covers") says what the category holds;
+                  the name ("Kashmir in Your Palm") is the storefront title. */}
+              {item.tagline?.en?.trim() || item.name.en}
+              {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
+            </option>
+          ))}
+        </FieldSelect>
+        <FieldInput
+          id="product-price"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.form.price')}
+          value={price.value}
+          onChange={price.onChange}
+          onBlur={price.onBlur}
+          error={price.error ? t(price.error) : undefined}
+        />
+        <FieldInput
+          id="product-compare-at-price"
+          type="number"
+          min="0"
+          step="1"
+          label={t('admin.form.compareAtPrice')}
+          hint={t('admin.form.compareAtPriceHint')}
+          value={compareAtPrice}
+          onChange={setCompareAtPrice}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
+        />
+        <FieldInput
+          id="product-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.itemSlugHint', {
+            path: `/product/${slug.trim().toLowerCase() || '…'}`,
+          })}
+          dir="ltr"
+          autoCapitalize="none"
+          value={slug}
+          onChange={setSlug}
+          onBlur={() => setShowCompareAtError(true)}
+          error={showCompareAtError && slugError ? t(slugError) : undefined}
+        />
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.description')}
+        description={t('admin.form.section.descriptionHint')}
+      >
         <FieldTextArea
           id="product-desc-en"
           label={t('admin.form.descEn')}
@@ -214,30 +327,27 @@ function ProductForm({
           value={descUr}
           onChange={setDescUr}
         />
-        <FieldSelect
-          id="product-category"
-          label={t('admin.form.category')}
-          value={category}
-          onChange={setCategory}
-        >
-          {categories.map((item) => (
-            <option key={item._id} value={item._id} disabled={!item.isActive}>
-              {item.name.en}
-              {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
-            </option>
-          ))}
-        </FieldSelect>
-        <FieldInput
-          id="product-price"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.form.price')}
-          value={price.value}
-          onChange={price.onChange}
-          onBlur={price.onBlur}
-          error={price.error ? t(price.error) : undefined}
-        />
+      </FormSection>
+      <FormSection
+        icon={Images}
+        title={t('admin.form.section.photos')}
+        description={t('admin.form.section.photosHint')}
+        single
+      >
+        <div>
+          <MultiImageField
+            label={t('admin.images.label')}
+            slots={imageSlots}
+            onChange={setImageSlots}
+            onPreparingChange={setImagePreparing}
+          />
+        </div>
+      </FormSection>
+      <FormSection
+        icon={Boxes}
+        title={t('admin.form.section.stock')}
+        description={t('admin.form.section.stockHint')}
+      >
         <StockFormFields
           idPrefix="product"
           values={stock}
@@ -245,14 +355,71 @@ function ProductForm({
           showErrors={showStockErrors}
           inheritLabel={t('admin.stock.classFromCategory')}
         />
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
-        <div className="flex items-center gap-6 pt-6">
+      </FormSection>
+      <FormSection
+        icon={PenLine}
+        title={t('admin.personalization.section')}
+        description={t('admin.personalization.hint')}
+      >
+        <div className="md:col-span-2">
+          <Toggle
+            id="product-personalization"
+            checked={personalizationEnabled}
+            onChange={setPersonalizationEnabled}
+            label={t('admin.personalization.enabled')}
+          />
+        </div>
+        {personalizationEnabled && (
+          <>
+            <FieldInput
+              id="product-personalization-label-en"
+              label={t('admin.personalization.labelEn')}
+              hint={t('admin.personalization.labelHint')}
+              placeholder={t('personalization.defaultLabel')}
+              dir="ltr"
+              maxLength={PERSONALIZATION_LABEL_MAX}
+              value={personalizationLabelEn}
+              onChange={setPersonalizationLabelEn}
+            />
+            <FieldInput
+              id="product-personalization-label-ur"
+              label={t('admin.personalization.labelUr')}
+              dir="rtl"
+              maxLength={PERSONALIZATION_LABEL_MAX}
+              value={personalizationLabelUr}
+              onChange={setPersonalizationLabelUr}
+            />
+            <FieldInput
+              id="product-personalization-max-length"
+              type="number"
+              min={String(MIN_PERSONALIZATION_MAX_LENGTH)}
+              step="1"
+              label={t('admin.personalization.maxLength')}
+              hint={t('admin.personalization.maxLengthHint', {
+                count: DEFAULT_PERSONALIZATION_MAX_LENGTH,
+              })}
+              placeholder={String(DEFAULT_PERSONALIZATION_MAX_LENGTH)}
+              value={personalizationMaxLength.value}
+              onChange={personalizationMaxLength.onChange}
+              onBlur={personalizationMaxLength.onBlur}
+              error={
+                personalizationMaxLength.error
+                  ? t(personalizationMaxLength.error, {
+                      min: MIN_PERSONALIZATION_MAX_LENGTH,
+                      max: MAX_PERSONALIZATION_MAX_LENGTH,
+                    })
+                  : undefined
+              }
+            />
+          </>
+        )}
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.visibilityHint')}
+      >
+        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
           <Toggle
             id="product-available"
             checked={isAvailable}
@@ -266,16 +433,15 @@ function ProductForm({
             label={t('admin.dashboard.featured')}
           />
         </div>
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-5 flex gap-3">
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.saveProduct')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

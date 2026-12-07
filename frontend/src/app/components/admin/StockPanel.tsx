@@ -27,6 +27,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
 import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 type AdjustMode = 'add' | 'remove' | 'set' | 'untrack';
 
@@ -66,7 +67,7 @@ export default function StockPanel() {
     <section>
       <p className="mb-4 max-w-2xl text-sm opacity-70">{t('admin.stock.intro')}</p>
 
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
+      <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {INVENTORY_FILTERS.map((item) => (
           <button
             key={item}
@@ -93,18 +94,18 @@ export default function StockPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.stock.search')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
-        <select
+        <SelectControl
           value={itemType}
           onChange={(event) => setItemType(event.target.value as ItemType | '')}
-          className="h-11 rounded-sm border border-border bg-input-background px-3 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.stock.allItems')}</option>
           <option value="book">{t('admin.dashboard.tab.books')}</option>
           <option value="product">{t('admin.dashboard.tab.products')}</option>
-        </select>
+        </SelectControl>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
@@ -131,7 +132,7 @@ export default function StockPanel() {
             )}
             {items.map((item) => (
               <TableRow key={`${item.itemType}-${item._id}`}>
-                <Td>
+                <Td primary>
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-9 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
                       {item.coverImageUrl ? (
@@ -159,13 +160,13 @@ export default function StockPanel() {
                     </div>
                   </div>
                 </Td>
-                <Td>
+                <Td label={t('admin.stock.inStock')}>
                   <div className="text-lg leading-none">{item.stock ?? '—'}</div>
                   <div className={cn('mt-1 text-xs', STATUS_STYLES[item.stockStatus])}>
                     {t(`admin.stock.status.${item.stockStatus}`)}
                   </div>
                 </Td>
-                <Td>
+                <Td label={t('admin.stock.lowStockLevel')}>
                   {item.stock === null ? (
                     <span className="opacity-50">—</span>
                   ) : (
@@ -175,7 +176,7 @@ export default function StockPanel() {
                     </span>
                   )}
                 </Td>
-                <Td>
+                <Td actions>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"

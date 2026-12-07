@@ -3,13 +3,14 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Category from '../modules/categories/category.model.js';
 import Product from '../modules/products/product.model.js';
 import { PLACEHOLDER_COVER_URL } from '../common/services/cover-image.service.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
-const app = createApp();
+const app = await listenForTests(createApp());
 
 const SUPER_ADMIN = { email: 'super@test.com', password: 'super-secret-1' };
 const REGULAR_ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
@@ -222,6 +223,20 @@ describe('POST /api/v1/admin/categories', () => {
     expect(response.body.message).toBe('A category with this slug already exists');
   });
 
+  it('rejects a category without an English tagline', async () => {
+    const { tagline: _omitted, ...withoutTagline } = payload;
+
+    for (const body of [withoutTagline, { ...payload, tagline: { en: '   ' } }]) {
+      const response = await request(app)
+        .post('/api/v1/admin/categories')
+        .set('Authorization', `Bearer ${superToken}`)
+        .send(body);
+
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe('Validation failed');
+    }
+  });
+
   it('rejects a malformed slug', async () => {
     const response = await request(app)
       .post('/api/v1/admin/categories')
@@ -243,6 +258,7 @@ describe('PUT /api/v1/admin/categories/:id', () => {
       .send({
         name: { en: 'Picture Postcards' },
         slug: 'postcards',
+        tagline: { en: 'Small windows mailed from the valley.' },
         isActive: false,
       });
 
@@ -257,7 +273,11 @@ describe('PUT /api/v1/admin/categories/:id', () => {
     const response = await request(app)
       .put(`/api/v1/admin/categories/${postcards._id.toString()}`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: { en: 'Picture Postcards' }, slug: 'postcards' });
+      .send({
+        name: { en: 'Picture Postcards' },
+        slug: 'postcards',
+        tagline: { en: 'Postcards' },
+      });
 
     expect(response.status).toBe(403);
   });
@@ -266,7 +286,7 @@ describe('PUT /api/v1/admin/categories/:id', () => {
     const response = await request(app)
       .put(`/api/v1/admin/categories/${new Types.ObjectId().toString()}`)
       .set('Authorization', `Bearer ${superToken}`)
-      .send({ name: { en: 'Ghost' }, slug: 'ghost' });
+      .send({ name: { en: 'Ghost' }, slug: 'ghost', tagline: { en: 'Ghost' } });
 
     expect(response.status).toBe(404);
   });

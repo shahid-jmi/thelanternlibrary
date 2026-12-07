@@ -28,6 +28,7 @@ function useInvalidateAdmins() {
 export function useCreateAdmin() {
   const invalidate = useInvalidateAdmins();
   return useMutation({
+    meta: { toast: 'toast.adminCreated' },
     mutationFn: (payload: CreateAdminPayload) => createAdmin(payload),
     onSuccess: invalidate,
   });
@@ -36,6 +37,7 @@ export function useCreateAdmin() {
 export function useDeleteAdmin() {
   const invalidate = useInvalidateAdmins();
   return useMutation({
+    meta: { toast: 'toast.adminDeleted' },
     mutationFn: deleteAdmin,
     onSuccess: invalidate,
   });
@@ -44,6 +46,10 @@ export function useDeleteAdmin() {
 export function useSetAdminActive() {
   const invalidate = useInvalidateAdmins();
   return useMutation({
+    meta: {
+      toast: (v: { isActive: boolean }) =>
+        v.isActive ? 'toast.adminActivated' : 'toast.adminDeactivated',
+    },
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       isActive ? reactivateAdmin(id) : deactivateAdmin(id),
     onSuccess: invalidate,
@@ -53,6 +59,7 @@ export function useSetAdminActive() {
 export function useUpdateAdminRole() {
   const invalidate = useInvalidateAdmins();
   return useMutation({
+    meta: { toast: 'toast.adminRoleUpdated' },
     mutationFn: ({ id, role }: { id: string; role: AdminRole }) => updateAdminRole(id, role),
     onSuccess: invalidate,
   });

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, Eye, Images, Tags, Truck } from 'lucide-react';
 import { SHIPPING_CLASSES, type CategoryPayload, type ShippingClass } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCategories, useSaveCategory } from '@/app/queries/categories';
@@ -9,12 +9,12 @@ import { useAuth } from '@/app/auth/AuthContext';
 import { validateRequired, validateSlug } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import ImageUploadField from '@/app/components/ImageUploadField';
 import { Button, Toggle } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 export default function AdminCategoryFormPage() {
   const { t } = useTranslation();
@@ -50,16 +50,11 @@ export default function AdminCategoryFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to="/admin/dashboard?tab=categories"
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {category ? t('admin.form.editCategoryHeading') : t('admin.form.addCategoryHeading')}
-      </h1>
+      <AdminFormHeader
+        icon={Tags}
+        tone="lake"
+        title={category ? t('admin.form.editCategoryHeading') : t('admin.form.addCategoryHeading')}
+      />
       <CategoryForm
         key={category?._id ?? 'new'}
         initial={{
@@ -110,12 +105,10 @@ function formToPayload(
   const payload: CategoryPayload = {
     name: { en: nameEn, ur: nameUr || undefined },
     slug: slug.trim().toLowerCase(),
+    tagline: { en: taglineEn, ur: taglineUr || undefined },
     isActive,
     shippingClass,
   };
-  if (taglineEn.trim()) {
-    payload.tagline = { en: taglineEn, ur: taglineUr || undefined };
-  }
   if (descriptionEn.trim()) {
     payload.description = { en: descriptionEn, ur: descriptionUr || undefined };
   }
@@ -137,7 +130,7 @@ function CategoryForm({
   const nameEn = useValidatedField(validateRequired, initial.nameEn);
   const [nameUr, setNameUr] = useState(initial.nameUr);
   const slug = useValidatedField(validateSlug, initial.slug);
-  const [taglineEn, setTaglineEn] = useState(initial.taglineEn);
+  const taglineEn = useValidatedField(validateRequired, initial.taglineEn);
   const [taglineUr, setTaglineUr] = useState(initial.taglineUr);
   const [descriptionEn, setDescriptionEn] = useState(initial.descriptionEn);
   const [descriptionUr, setDescriptionUr] = useState(initial.descriptionUr);
@@ -150,9 +143,9 @@ function CategoryForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const errors = [nameEn.validateNow(), slug.validateNow()];
+    const errors = [nameEn.validateNow(), taglineEn.validateNow(), slug.validateNow()];
     if (errors.some(Boolean)) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 
@@ -164,7 +157,7 @@ function CategoryForm({
           nameEn.value,
           nameUr,
           slug.value,
-          taglineEn,
+          taglineEn.value,
           taglineUr,
           descriptionEn,
           descriptionUr,
@@ -181,8 +174,12 @@ function CategoryForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={Tags}
+        title={t('admin.form.section.details')}
+        description={t('admin.form.section.categoryDetailsHint')}
+      >
         <FieldInput
           id="category-name-en"
           label={t('admin.form.nameEn')}
@@ -203,8 +200,10 @@ function CategoryForm({
           id="category-tagline-en"
           label={t('admin.form.taglineEn')}
           dir="ltr"
-          value={taglineEn}
-          onChange={setTaglineEn}
+          value={taglineEn.value}
+          onChange={taglineEn.onChange}
+          onBlur={taglineEn.onBlur}
+          error={taglineEn.error ? t(taglineEn.error) : undefined}
         />
         <FieldInput
           id="category-tagline-ur"
@@ -213,6 +212,23 @@ function CategoryForm({
           value={taglineUr}
           onChange={setTaglineUr}
         />
+        <FieldInput
+          id="category-slug"
+          label={t('admin.form.slug')}
+          hint={t('admin.form.slugHint')}
+          dir="ltr"
+          placeholder="dried-flowers"
+          value={slug.value}
+          onChange={slug.onChange}
+          onBlur={slug.onBlur}
+          error={slug.error ? t(slug.error) : undefined}
+        />
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.description')}
+        description={t('admin.form.section.categoryDescriptionHint')}
+      >
         <FieldTextArea
           id="category-description-en"
           label={t('admin.form.descEn')}
@@ -227,21 +243,27 @@ function CategoryForm({
           value={descriptionUr}
           onChange={setDescriptionUr}
         />
-      </div>
-      <div className="mt-4">
-        <FieldInput
-          id="category-slug"
-          label={t('admin.form.slug')}
-          hint={t('admin.form.slugHint')}
-          dir="ltr"
-          placeholder="dried-flowers"
-          value={slug.value}
-          onChange={slug.onChange}
-          onBlur={slug.onBlur}
-          error={slug.error ? t(slug.error) : undefined}
+      </FormSection>
+      <FormSection
+        icon={Images}
+        title={t('admin.form.section.coverPhoto')}
+        description={t('admin.form.section.categoryCoverHint')}
+        single
+        className="max-w-md"
+      >
+        <ImageUploadField
+          label={t('admin.form.coverImage')}
+          file={coverImageFile}
+          onFileChange={setCoverImageFile}
+          onPreparingChange={setImagePreparing}
+          existingUrl={coverImageUrl}
         />
-      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
+      </FormSection>
+      <FormSection
+        icon={Truck}
+        title={t('admin.form.section.shipping')}
+        description={t('admin.form.section.shippingHint')}
+      >
         <FieldSelect
           id="category-shipping-class"
           label={t('admin.stock.shippingClass')}
@@ -255,16 +277,13 @@ function CategoryForm({
             </option>
           ))}
         </FieldSelect>
-      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
-        <div className="flex items-center gap-6 pt-6">
+      </FormSection>
+      <FormSection
+        icon={Eye}
+        title={t('admin.form.section.visibility')}
+        description={t('admin.form.section.categoryVisibilityHint')}
+      >
+        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
           <Toggle
             id="category-active"
             checked={isActive}
@@ -272,16 +291,15 @@ function CategoryForm({
             label={t('admin.admins.active')}
           />
         </div>
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-5 flex gap-3">
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.saveCategory')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

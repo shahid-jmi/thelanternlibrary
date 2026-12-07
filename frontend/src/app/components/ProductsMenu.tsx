@@ -1,0 +1,193 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
+import { useCategories } from '@/app/queries/categories';
+import { categoryIcon } from '@/app/lib/categoryIcon';
+
+// Navbar mirror of the homepage "What We Offer" section: the same live,
+// admin-managed categories, each linking to its /category/:slug page.
+
+function useCategoryLinks() {
+  const { i18n } = useTranslation();
+  const query = useCategories(i18n.language);
+  return { categories: query.data ?? [], loading: query.isPending, error: query.isError };
+}
+
+export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => string }) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { categories, loading, error } = useCategoryLinks();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const menuId = useId();
+  const isActive = pathname.startsWith('/category/');
+
+  // Close on route change, outside click, and Escape.
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  // Hover opens on desktop pointers; a short delay stops the menu snapping
+  // shut while the cursor crosses the gap between trigger and panel.
+  const openNow = () => {
+    window.clearTimeout(closeTimer.current);
+    setOpen(true);
+  };
+  const closeSoon = () => {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setOpen(false), 150);
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative hidden lg:block"
+      onMouseEnter={openNow}
+      onMouseLeave={closeSoon}
+      onBlur={(event) => {
+        if (!rootRef.current?.contains(event.relatedTarget as Node)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        className={`inline-flex items-center gap-1 ${linkClass(isActive)}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t('nav.products')}
+        <ChevronDown
+          className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div id={menuId} className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-4">
+          <div className="min-w-56 max-w-xs rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgba(46,26,8,0.08),0_12px_28px_rgba(46,26,8,0.14)] backdrop-blur-md">
+            {loading ? (
+              <div className="space-y-1.5 p-1.5">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div key={index} className="shimmer h-5 rounded-sm" />
+                ))}
+              </div>
+            ) : error || categories.length === 0 ? (
+              <p className="px-3 py-2 text-sm italic opacity-70">{t('offer.empty')}</p>
+            ) : (
+              <ul className="max-h-[60vh] overflow-y-auto">
+                {categories.map((category) => {
+                  const href = `/category/${category.slug}`;
+                  const current = pathname === href;
+                  const Icon = categoryIcon(category.slug);
+                  return (
+                    <li key={category._id}>
+                      <Link
+                        to={href}
+                        aria-current={current ? 'page' : undefined}
+                        className={`group/item flex items-center gap-2.5 rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
+                          current ? 'bg-secondary text-ember' : ''
+                        }`}
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          strokeWidth={1.5}
+                          className={`h-4 w-4 shrink-0 transition group-hover/item:text-ember ${
+                            current ? 'text-ember' : 'text-[var(--icon-color)] opacity-80'
+                          }`}
+                        />
+                        <span>{category.tagline || category.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="mt-1 border-t border-border/70 pt-1">
+              <Link
+                to="/#offer"
+                onClick={() => setOpen(false)}
+                className="block rounded-sm px-3 py-2 text-xs italic opacity-70 transition hover:bg-secondary hover:text-ember hover:opacity-100"
+              >
+                {t('nav.viewAllProducts')}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MobileProductsMenu({
+  linkClass,
+  onNavigate,
+}: {
+  linkClass: (active: boolean) => string;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { categories, loading, error } = useCategoryLinks();
+  const [open, setOpen] = useState(pathname.startsWith('/category/'));
+  const menuId = useId();
+
+  return (
+    <div>
+      <button
+        type="button"
+        className={`flex w-full items-center justify-between ${linkClass(pathname.startsWith('/category/'))}`}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t('nav.products')}
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div id={menuId} className="ms-3 mt-1 flex flex-col gap-0.5 border-s border-border/70 ps-2">
+          {loading ? (
+            <div className="shimmer my-1 h-5 rounded-sm" />
+          ) : error || categories.length === 0 ? (
+            <p className="px-3 py-2 text-sm italic opacity-70">{t('offer.empty')}</p>
+          ) : (
+            categories.map((category) => {
+              const href = `/category/${category.slug}`;
+              const Icon = categoryIcon(category.slug);
+              return (
+                <Link
+                  key={category._id}
+                  to={href}
+                  onClick={onNavigate}
+                  aria-current={pathname === href ? 'page' : undefined}
+                  className={`flex items-center gap-2.5 ${linkClass(pathname === href)}`}
+                >
+                  <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                  <span>{category.tagline || category.name}</span>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

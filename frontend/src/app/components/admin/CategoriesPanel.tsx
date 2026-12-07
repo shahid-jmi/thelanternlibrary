@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminCategory } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCategories, useDeleteCategory } from '@/app/queries/categories';
@@ -20,6 +20,7 @@ import {
   TableRow,
   Td,
   Th,
+  EditLink,
 } from '@/app/components/ui';
 
 export default function CategoriesPanel() {
@@ -59,13 +60,13 @@ export default function CategoriesPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchCategories')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         {isSuperAdmin && (
           <Link
             to="/admin/categories/new"
-            className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
           >
             <Plus className="h-4 w-4" />
             {t('admin.dashboard.addCategory')}
@@ -91,30 +92,29 @@ export default function CategoriesPanel() {
         </TableHead>
         <tbody>
           {categories.length > 0 && filteredCategories.length === 0 && (
-            <EmptyTableRow colSpan={isSuperAdmin ? 5 : 4} message={t('admin.dashboard.noResults')} />
+            <EmptyTableRow
+              colSpan={isSuperAdmin ? 5 : 4}
+              message={t('admin.dashboard.noResults')}
+            />
           )}
           {filteredCategories.map((category) => (
             <TableRow key={category._id}>
-              <Td>{category.name.en}</Td>
-              <Td className="font-mono text-xs">{category.slug}</Td>
-              <Td className="max-w-xs truncate italic opacity-75">
-                {category.tagline?.en || '—'}
+              <Td primary>{category.name.en}</Td>
+              <Td label={t('admin.form.slug')} className="font-mono text-xs">
+                {category.slug}
               </Td>
-              <Td>
+              <Td label={t('admin.form.tagline')} className="italic opacity-75">
+                <span className="block max-w-xs truncate">{category.tagline?.en || '—'}</span>
+              </Td>
+              <Td label={t('admin.admins.status')}>
                 <Badge active={category.isActive}>
                   {category.isActive ? t('admin.admins.active') : t('admin.admins.inactive')}
                 </Badge>
               </Td>
               {isSuperAdmin && (
-                <Td>
+                <Td actions>
                   <div className="flex gap-2">
-                    <Link
-                      to={`/admin/categories/${category._id}/edit`}
-                      className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                    >
-                      <Edit className="h-4 w-4" />
-                      {t('admin.dashboard.edit')}
-                    </Link>
+                    <EditLink to={`/admin/categories/${category._id}/edit`} />
                     <Button
                       variant="destructive-outline"
                       size="sm"

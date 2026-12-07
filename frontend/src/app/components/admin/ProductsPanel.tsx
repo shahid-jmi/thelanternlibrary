@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { Package, Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminProduct } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -18,7 +18,6 @@ import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import {
-  Badge,
   Button,
   EmptyTableRow,
   Table,
@@ -26,6 +25,9 @@ import {
   TableRow,
   Td,
   Th,
+  EditLink,
+  ItemThumb,
+  StatusToggle,
 } from '@/app/components/ui';
 
 export default function ProductsPanel() {
@@ -96,7 +98,7 @@ export default function ProductsPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchProducts')}
-            className="h-11 w-full min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         {activeCategories.length === 0 ? (
@@ -107,7 +109,7 @@ export default function ProductsPanel() {
         ) : (
           <Link
             to="/admin/products/new"
-            className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
           >
             <Plus className="h-4 w-4" />
             {t('admin.dashboard.addProduct')}
@@ -138,45 +140,44 @@ export default function ProductsPanel() {
           )}
           {filteredProducts.map((product) => (
             <TableRow key={product._id}>
-              <Td>{product.name.en}</Td>
-              <Td>
-                {product.category.name.en}
+              <Td primary>
+                <div className="flex items-center gap-3">
+                  <ItemThumb src={product.coverImage?.thumbUrl} icon={Package} />
+                  <span className="font-medium leading-snug">{product.name.en}</span>
+                </div>
+              </Td>
+              <Td label={t('admin.form.category')}>
+                {product.category.tagline?.en?.trim() || product.category.name.en}
                 {!product.category.isActive && (
                   <span className="ml-2 text-xs italic opacity-60 rtl:ml-0 rtl:mr-2">
                     ({t('admin.admins.inactive')})
                   </span>
                 )}
               </Td>
-              <Td>{formatPrice(product.price)}</Td>
-              <Td>
-                <button onClick={() => flipAvailability(product)}>
-                  <Badge active={product.isAvailable} className="inline-flex items-center gap-2">
-                    {product.isAvailable && <Check className="h-3.5 w-3.5" />}
-                    {product.isAvailable
-                      ? t('admin.dashboard.available')
-                      : t('admin.dashboard.unavailable')}
-                  </Badge>
-                </button>
+              <Td label={t('book.price')} className="tabular-nums">
+                {formatPrice(product.price)}
               </Td>
-              <Td>
-                <button onClick={() => flipFeatured(product)}>
-                  <Badge active={product.isFeatured} className="inline-flex items-center gap-2">
-                    {product.isFeatured && <Check className="h-3.5 w-3.5" />}
-                    {product.isFeatured
-                      ? t('admin.dashboard.featured')
-                      : t('admin.dashboard.notFeatured')}
-                  </Badge>
-                </button>
+              <Td label={t('admin.admins.status')}>
+                <StatusToggle on={product.isAvailable} onClick={() => flipAvailability(product)}>
+                  {product.isAvailable
+                    ? t('admin.dashboard.available')
+                    : t('admin.dashboard.unavailable')}
+                </StatusToggle>
               </Td>
-              <Td>
+              <Td label={t('admin.dashboard.featured')}>
+                <StatusToggle
+                  on={product.isFeatured}
+                  onTone="gold"
+                  onClick={() => flipFeatured(product)}
+                >
+                  {product.isFeatured
+                    ? t('admin.dashboard.featured')
+                    : t('admin.dashboard.notFeatured')}
+                </StatusToggle>
+              </Td>
+              <Td actions>
                 <div className="flex gap-2">
-                  <Link
-                    to={`/admin/products/${product._id}/edit`}
-                    className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                  >
-                    <Edit className="h-4 w-4" />
-                    {t('admin.dashboard.edit')}
-                  </Link>
+                  <EditLink to={`/admin/products/${product._id}/edit`} />
                   <Button
                     variant="destructive-outline"
                     size="sm"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Loader2, UserRound } from 'lucide-react';
+import { CheckCircle2, Loader2, MapPin, Package, ShoppingBag } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
   requestCustomerPasswordReset,
@@ -18,33 +18,43 @@ import {
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
-import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { FieldInput } from '@/app/components/FormField';
+import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 
+/** Customer auth pages share the split frame with a customer welcome panel. */
 function AuthCard({
   title,
+  subtitle,
   children,
   footer,
 }: {
   title: string;
+  subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
-    <PageFrame compact>
-      <div className="mx-auto max-w-md">
-        <div className="rounded-sm border border-border bg-card p-8">
-          <div className="mb-6 flex items-center gap-3">
-            <UserRound className="h-5 w-5 text-[var(--icon-color)]" />
-            <h1 className="text-3xl tracking-[0.05em]">{title}</h1>
-          </div>
-          {children}
-        </div>
-        {footer && <div className="mt-4 text-center text-sm opacity-80">{footer}</div>}
-      </div>
-    </PageFrame>
+    <AuthSplitFrame
+      title={title}
+      subtitle={subtitle}
+      footer={footer}
+      panel={{
+        eyebrow: t('account.panel.eyebrow'),
+        title: t('account.panel.title'),
+        points: [
+          { icon: Package, text: t('account.panel.perkOrders') },
+          { icon: MapPin, text: t('account.panel.perkAddresses') },
+          { icon: ShoppingBag, text: t('account.panel.perkCart') },
+        ],
+        note: t('account.panel.quote'),
+      }}
+    >
+      {children}
+    </AuthSplitFrame>
   );
 }
 
@@ -101,6 +111,7 @@ export function CustomerLoginPage() {
   return (
     <AuthCard
       title={t('account.signIn')}
+      subtitle={t('account.signInSubtitle')}
       footer={
         <>
           {t('account.noAccount')}{' '}
@@ -110,12 +121,7 @@ export function CustomerLoginPage() {
         </>
       }
     >
-      <SocialSignIn
-        intent="signin"
-        next={next}
-        onSignedIn={() => navigate(next, { replace: true })}
-      />
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
         <FieldInput
           id="customer-email"
           type="email"
@@ -145,6 +151,11 @@ export function CustomerLoginPage() {
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
         <SubmitButton submitting={submitting}>{t('account.signIn')}</SubmitButton>
       </form>
+      <SocialSignIn
+        intent="signin"
+        next={next}
+        onSignedIn={() => navigate(next, { replace: true })}
+      />
     </AuthCard>
   );
 }
@@ -198,12 +209,7 @@ export function CustomerRegisterPage() {
       }
     >
       <p className="-mt-2 mb-5 text-sm opacity-70">{t('account.registerIntro')}</p>
-      <SocialSignIn
-        intent="signup"
-        next={next}
-        onSignedIn={() => navigate(next, { replace: true })}
-      />
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
         <FieldInput
           id="register-name"
           autoComplete="name"
@@ -225,6 +231,7 @@ export function CustomerRegisterPage() {
         />
         <FieldInput
           id="register-phone"
+          type="tel"
           autoComplete="tel"
           label={t('account.phoneOptional')}
           value={phone}
@@ -244,6 +251,11 @@ export function CustomerRegisterPage() {
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
         <SubmitButton submitting={submitting}>{t('account.createAccount')}</SubmitButton>
       </form>
+      <SocialSignIn
+        intent="signup"
+        next={next}
+        onSignedIn={() => navigate(next, { replace: true })}
+      />
     </AuthCard>
   );
 }
@@ -282,7 +294,7 @@ export function CustomerForgotPasswordPage() {
       {sent ? (
         <StatusMessage>{t('account.resetSent')}</StatusMessage>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
           <p className="-mt-2 mb-5 text-sm opacity-70">{t('account.forgotIntro')}</p>
           <FieldInput
             id="forgot-email"
@@ -351,7 +363,7 @@ export function CustomerResetPasswordPage() {
       ) : done ? (
         <StatusMessage>{t('account.passwordUpdated')}</StatusMessage>
       ) : (
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={revealErrorsOnSubmit(submit)} noValidate>
           <FieldInput
             id="reset-password"
             type="password"

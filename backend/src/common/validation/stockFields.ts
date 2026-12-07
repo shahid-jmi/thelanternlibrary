@@ -3,7 +3,7 @@ import { SHIPPING_CLASSES } from '../constants/catalog.js';
 
 // Multipart form fields arrive as strings; an empty string means "clear this
 // value" (null), and leaving the field out means "don't change it".
-const nullableWholeNumber = (label: string) =>
+export const nullableWholeNumber = (label: string) =>
   z
     .union([
       z.null(),

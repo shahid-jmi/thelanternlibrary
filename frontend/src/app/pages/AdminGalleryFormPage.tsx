@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, Images } from 'lucide-react';
 import type { GalleryPhotoPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminGalleryPhotos, useSaveGalleryPhoto } from '@/app/queries/gallery';
 import { validateOptionalYear, validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
+import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import ImageUploadField from '@/app/components/ImageUploadField';
 import { Button } from '@/app/components/ui';
-import { focusFirstInvalid } from '@/app/lib/scroll';
 
 const BACK_TO = '/admin/dashboard?tab=gallery';
 
@@ -45,16 +45,11 @@ export default function AdminGalleryFormPage() {
 
   return (
     <PageFrame compact>
-      <Link
-        to={BACK_TO}
-        className="mb-8 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('admin.admins.backToDashboard')}
-      </Link>
-      <h1 className="mb-8 text-3xl tracking-[0.05em]">
-        {photo ? t('admin.gallery.editHeading') : t('admin.gallery.addHeading')}
-      </h1>
+      <AdminFormHeader
+        icon={Images}
+        tone="gold"
+        title={photo ? t('admin.gallery.editHeading') : t('admin.gallery.addHeading')}
+      />
       <GalleryPhotoForm
         key={photo?._id ?? 'new'}
         initial={{
@@ -101,7 +96,7 @@ function GalleryPhotoForm({
     setImageError(missingImage ? t('admin.gallery.imageRequired') : '');
     const errors = [captionEn.validateNow(), eventYear.validateNow()];
     if (errors.some(Boolean) || missingImage) {
-      focusFirstInvalid(event.currentTarget);
+      // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
 
@@ -123,8 +118,33 @@ function GalleryPhotoForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-sm border border-border bg-card p-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormCard onSubmit={submit}>
+      <FormSection
+        icon={Images}
+        title={t('admin.form.section.photo')}
+        description={t('admin.form.section.galleryPhotoHint')}
+        single
+        className="max-w-md"
+      >
+        <div>
+          <ImageUploadField
+            label={t('admin.gallery.photo')}
+            file={imageFile}
+            onFileChange={(file) => {
+              setImageFile(file);
+              if (file) setImageError('');
+            }}
+            onPreparingChange={setImagePreparing}
+            existingUrl={imageUrl}
+          />
+          {imageError && <p className="mt-1.5 text-xs text-destructive">{imageError}</p>}
+        </div>
+      </FormSection>
+      <FormSection
+        icon={AlignLeft}
+        title={t('admin.form.section.caption')}
+        description={t('admin.form.section.captionHint')}
+      >
         <FieldInput
           id="gallery-caption-en"
           label={t('admin.gallery.captionEn')}
@@ -154,29 +174,15 @@ function GalleryPhotoForm({
           onBlur={eventYear.onBlur}
           error={eventYear.error ? t(eventYear.error) : undefined}
         />
-      </div>
-      <div className="mt-4 md:max-w-md">
-        <ImageUploadField
-          label={t('admin.gallery.photo')}
-          file={imageFile}
-          onFileChange={(file) => {
-            setImageFile(file);
-            if (file) setImageError('');
-          }}
-          onPreparingChange={setImagePreparing}
-          existingUrl={imageUrl}
-        />
-        {imageError && <p className="mt-1.5 text-xs text-destructive">{imageError}</p>}
-      </div>
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-5 flex gap-3">
+      </FormSection>
+      <FormActions error={error}>
         <Button loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.gallery.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('admin.form.cancel')}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormCard>
   );
 }

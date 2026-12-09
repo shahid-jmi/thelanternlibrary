@@ -1740,13 +1740,14 @@ const openApiDocument = {
         tags: ['Orders'],
         summary: 'Place an order',
         description:
-          'WhatsApp orders are placed straight away. Online orders start as "awaiting_payment", hold their stock, and expire if unpaid within the payment window. Rate limited to 10 orders per 15 minutes per connection.',
+          'Pay-first orders start as "awaiting_payment", hold their stock, and expire if unpaid within the payment window; they need Razorpay configured (503 otherwise). Cash-on-delivery orders and orders covered in full by a gift card are placed straight away. Rate limited to 10 orders per 15 minutes per connection.',
         requestBody: jsonBody('OrderPayload'),
         responses: {
           201: jsonResponse('Order placed', 'PublicOrder'),
           400: errorResponse('Validation failed, or an item no longer exists / is hidden'),
           409: errorResponse('An item is out of stock or not available in that quantity'),
           429: errorResponse('Too many orders'),
+          503: errorResponse('Paying first is unavailable (Razorpay not configured)'),
         },
       },
     },

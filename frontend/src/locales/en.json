@@ -519,6 +519,8 @@
   "account.finishSignUp": "Finish signing up",
   "account.signInWithFacebook": "Sign in with Facebook",
   "account.signUpWithFacebook": "Sign up with Facebook",
+  "account.signInWithGoogle": "Sign in with Google",
+  "account.signUpWithGoogle": "Sign up with Google",
   "account.noAccountTitle": "Hi {{name}}, you don't have an account yet",
   "account.noAccountForEmail": "There's no account for {{email}}. Create one with {{provider}}? It only takes this click.",
   "account.noAccountNoEmail": "There's no account linked to this {{provider}} profile. Add your email to create one.",

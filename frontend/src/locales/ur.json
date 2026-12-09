@@ -519,6 +519,8 @@
   "account.finishSignUp": "سائن اپ مکمل کریں",
   "account.signInWithFacebook": "فیس بک سے سائن ان",
   "account.signUpWithFacebook": "فیس بک سے سائن اپ",
+  "account.signInWithGoogle": "گوگل سے سائن ان",
+  "account.signUpWithGoogle": "گوگل سے سائن اپ",
   "account.noAccountTitle": "سلام {{name}}، ابھی آپ کا اکاؤنٹ نہیں ہے",
   "account.noAccountForEmail": "{{email}} کا کوئی اکاؤنٹ نہیں ہے۔ {{provider}} سے بنائیں؟ بس یہ ایک کلک کافی ہے۔",
   "account.noAccountNoEmail": "اس {{provider}} پروفائل سے کوئی اکاؤنٹ منسلک نہیں۔ اکاؤنٹ بنانے کے لیے اپنی ای میل شامل کریں۔",

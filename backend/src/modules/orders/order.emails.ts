@@ -168,7 +168,7 @@ const payingHow = (order: AdminOrderDto): string =>
     ? 'Your payment has been received.'
     : order.paymentPlan === 'cod'
       ? 'You chose cash on delivery: please keep the total ready for the courier.'
-      : "We'll confirm payment with you on WhatsApp.";
+      : "We haven't received the payment yet; we'll be in touch to arrange it.";
 
 export const sendOrderConfirmationEmail = (
   order: AdminOrderDto,

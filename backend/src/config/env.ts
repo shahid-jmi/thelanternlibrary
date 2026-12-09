@@ -108,7 +108,8 @@ const env = {
   // Homepage Instagram feed. Both values are needed; with either unset the
   // feed endpoint returns no posts and the storefront shows placeholder tiles.
   // Online payments. With the key id and secret set, checkout takes
-  // payment on the site; unset, orders are paid over WhatsApp as before.
+  // payment on the site; unset, pay-first orders are refused (only cash on
+  // delivery and orders covered by a gift card can be placed).
   // The webhook secret is needed for Razorpay's server-to-server updates.
   razorpay:
     raw.RAZORPAY_KEY_ID && raw.RAZORPAY_KEY_SECRET

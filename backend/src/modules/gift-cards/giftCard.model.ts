@@ -8,9 +8,17 @@ export interface GiftCardRedemption {
   at: Date;
 }
 
+// Who bought a card on the site, and the payment.
+export interface GiftCardSale {
+  reference: string;
+  buyerName: string;
+  buyerEmail: string;
+  paymentId: string;
+}
+
 // A store gift card: a code with a rupee balance, spent at checkout across
-// as many orders as it lasts. Issued by the shop from the admin for now
-// (sold in person or over WhatsApp); buying online comes with payments.
+// as many orders as it lasts. Bought on the site (see giftCardPurchase), or
+// issued by the shop from the admin when sold in person.
 export interface GiftCardAttrs {
   code: string;
   initialValue: number;
@@ -23,6 +31,8 @@ export interface GiftCardAttrs {
   expiresAt: Date;
   isActive: boolean;
   issuedByEmail: string | null;
+  // Set for cards bought on the site; null for cards issued from the admin.
+  sale: GiftCardSale | null;
   redemptions: GiftCardRedemption[];
 }
 
@@ -44,6 +54,18 @@ const giftCardSchema = new Schema<GiftCardAttrs>(
     expiresAt: { type: Date, required: true },
     isActive: { type: Boolean, default: true },
     issuedByEmail: { type: String, default: null },
+    sale: {
+      type: new Schema<GiftCardSale>(
+        {
+          reference: { type: String, required: true },
+          buyerName: { type: String, required: true },
+          buyerEmail: { type: String, required: true },
+          paymentId: { type: String, required: true },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
     redemptions: {
       type: [
         new Schema<GiftCardRedemption>(

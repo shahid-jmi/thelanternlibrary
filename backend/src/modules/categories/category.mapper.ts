@@ -3,13 +3,18 @@ import type { LocalizedText } from '../../common/models/localizedText.js';
 import type { CoverImage } from '../../common/models/coverImage.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import { getLocalizedField } from '../../common/utils/localize.js';
-import { PLACEHOLDER_COVER_URL } from '../../common/services/cover-image.service.js';
+import {
+  PLACEHOLDER_COVER_URL,
+  isPlaceholderCover,
+} from '../../common/services/cover-image.service.js';
 import type { CategoryLean } from './category.model.js';
 import { DEFAULT_SHIPPING_CLASS, type ShippingClass } from '../../common/constants/catalog.js';
 
-// Defensive default for categories created before coverImage existed.
+// No photo (never set, or a placeholder saved earlier): today's placeholder.
 const coverImageOf = (category: CategoryLean): CoverImage =>
-  category.coverImage ?? { url: PLACEHOLDER_COVER_URL, key: null };
+  category.coverImage && !isPlaceholderCover(category.coverImage.url)
+    ? category.coverImage
+    : { url: PLACEHOLDER_COVER_URL, key: null };
 
 export interface PublicCategoryDto {
   _id: Types.ObjectId;

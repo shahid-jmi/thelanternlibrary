@@ -6,17 +6,21 @@ import { BotanicalCorner } from '@/app/components/Botanicals';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, CONTACT_EMAIL, WHATSAPP_URL } from '@/app/lib/site';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
+import { usePublicSettings } from '@/app/queries/orders';
 
 // Labels are i18n keys.
 const QUICK_LINKS: { labelKey: string; href: string }[] = [
   { labelKey: 'nav.home', href: '/#home' },
   { labelKey: 'nav.library', href: '/catalog' },
+  { labelKey: 'nav.giftCards', href: '/gift-cards' },
   { labelKey: 'nav.about', href: '/about' },
   { labelKey: 'nav.contact', href: '/#contact' },
 ];
 
 export default function Footer() {
   const { t } = useTranslation();
+  // The gift card link shows only while they're sold on the site.
+  const giftCardsOnSale = usePublicSettings().data?.giftCards?.sellOnline ?? false;
 
   return (
     <footer className="relative mt-12 overflow-hidden border-t border-border sm:mt-20">
@@ -44,16 +48,18 @@ export default function Footer() {
               {t('footer.quickLinks')}
             </h3>
             <ul className="space-y-2.5">
-              {QUICK_LINKS.map((link) => (
-                <li key={link.labelKey}>
-                  <Link
-                    to={link.href}
-                    className="text-sm opacity-70 transition hover:text-lake hover:opacity-100"
-                  >
-                    {t(link.labelKey)}
-                  </Link>
-                </li>
-              ))}
+              {QUICK_LINKS.filter((link) => link.href !== '/gift-cards' || giftCardsOnSale).map(
+                (link) => (
+                  <li key={link.labelKey}>
+                    <Link
+                      to={link.href}
+                      className="text-sm opacity-70 transition hover:text-lake hover:opacity-100"
+                    >
+                      {t(link.labelKey)}
+                    </Link>
+                  </li>
+                )
+              )}
             </ul>
           </div>
           <div>

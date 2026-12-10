@@ -6,7 +6,7 @@ import {
   type ShippingClass,
 } from '../../common/constants/catalog.js';
 import type { StoreDetails } from '../settings/settings.model.js';
-import { INDIAN_STATES } from './order.constants.js';
+import { SHIPPING_ZONES, type ShippingZone } from './countries.js';
 
 // The message the customer wrote for a personalized line, and what the
 // product called it ("Your letter", "Name to engrave"; null = "Your message").
@@ -92,8 +92,12 @@ export interface ReturnRequest {
   resolvedByEmail: string | null;
 }
 
-export const DELIVERY_REGIONS = ['local', 'domestic'] as const;
+export const DELIVERY_REGIONS = ['local', 'domestic', 'international'] as const;
 export type DeliveryRegion = (typeof DELIVERY_REGIONS)[number];
+
+// Express costs extra and arrives sooner; the admin turns it on per region.
+export const DELIVERY_SPEEDS = ['standard', 'express'] as const;
+export type DeliverySpeed = (typeof DELIVERY_SPEEDS)[number];
 
 // A snapshot of the item at order time, so history and receipts stay correct
 // even if the book/product is later edited or deleted.
@@ -187,6 +191,9 @@ export interface OrderAttrs {
   giftCardAmount: number;
   total: number;
   deliveryRegion: DeliveryRegion;
+  deliverySpeed: DeliverySpeed;
+  // Abroad: the shipping zone it was priced by. null within India.
+  deliveryZone: ShippingZone | null;
   deliveryEstimate: string;
   // Set once customer accounts exist; guest orders stay null.
   customer: Types.ObjectId | null;
@@ -197,8 +204,13 @@ export interface OrderAttrs {
   addressLine: string;
   locality: string;
   city: string;
+  // In India: one of INDIAN_STATES. Abroad: the state, province or region
+  // as typed (may be blank).
   state: string;
+  // A 6-digit pincode in India; abroad, the postal code (may be blank).
   pincode: string;
+  // ISO 3166-1 alpha-2 code; 'IN' for orders placed before this existed.
+  country: string;
   note?: string;
   status: OrderStatus;
   statusHistory: StatusEvent[];
@@ -312,6 +324,8 @@ const orderSchema = new Schema<OrderAttrs>(
     deliveryCharge: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
     deliveryRegion: { type: String, enum: DELIVERY_REGIONS, default: 'domestic' },
+    deliverySpeed: { type: String, enum: DELIVERY_SPEEDS, default: 'standard' },
+    deliveryZone: { type: String, enum: [...SHIPPING_ZONES, null], default: null },
     deliveryEstimate: { type: String, default: '' },
     customer: { type: Schema.Types.ObjectId, ref: 'Customer', default: null },
     customerName: { type: String, required: true, trim: true },
@@ -321,8 +335,10 @@ const orderSchema = new Schema<OrderAttrs>(
     addressLine: { type: String, required: true, trim: true },
     locality: { type: String, required: true, trim: true },
     city: { type: String, required: true, trim: true },
-    state: { type: String, enum: INDIAN_STATES, required: true },
-    pincode: { type: String, required: true, trim: true },
+    // Checked by the validators: an Indian state in India, free text abroad.
+    state: { type: String, trim: true, default: '' },
+    pincode: { type: String, trim: true, default: '' },
+    country: { type: String, default: 'IN' },
     note: { type: String, trim: true },
     status: { type: String, enum: ORDER_STATUSES, default: 'placed', required: true },
     statusHistory: { type: [statusEventSchema], default: [] },

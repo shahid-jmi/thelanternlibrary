@@ -1411,5 +1411,6 @@
   "admin.settings.international.zone.europe": "Europe and UK",
   "admin.settings.international.zone.north_america": "USA and Canada",
   "admin.settings.international.zone.rest_of_world": "Rest of the world",
-  "order.countryIndiaOnly": "We deliver within India for now. For delivery abroad, please message us."
+  "order.countryIndiaOnly": "We deliver within India for now. For delivery abroad, please message us.",
+  "admin.settings.save": "Save Settings"
 }

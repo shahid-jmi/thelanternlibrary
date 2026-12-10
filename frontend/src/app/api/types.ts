@@ -121,7 +121,6 @@ export interface BookFilters {
   pageSize?: number;
 }
 
-/** One page of the public book list, newest first. */
 export interface PublicBookPage {
   books: PublicBook[];
   /** Matching books across all pages. */
@@ -252,7 +251,6 @@ export interface ProductFilters {
   pageSize?: number;
 }
 
-/** One page of the public product list. */
 export interface PublicProductPage {
   products: PublicProduct[];
   /** Matching products across all pages. */
@@ -678,7 +676,6 @@ export interface OrderQuote {
   paymentPlan: PaymentPlan;
   /** Included in total when COD is picked and allowed. */
   codFee: number;
-  /** Whether gift wrapping is offered, and its fee. */
   giftWrap: { available: boolean; fee: number };
   /** Included in total when gift wrap is picked and offered. */
   giftWrapFee: number;
@@ -804,7 +801,6 @@ export interface CustomerAddress {
 
 export type CustomerAddressInput = Omit<CustomerAddress, '_id'>;
 
-/** A line of the signed-in customer's saved cart, with display details. */
 /** A line of the signed-in customer's saved cart (personalized lines keep their message). */
 export interface SavedCartItem extends OrderLineInput {
   title: string;

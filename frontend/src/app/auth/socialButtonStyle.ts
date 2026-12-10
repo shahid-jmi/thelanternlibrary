@@ -3,7 +3,6 @@
 const base =
   'inline-flex h-11 w-full items-center justify-center gap-3 rounded-sm px-4 text-sm font-medium transition';
 
-/** Facebook's classic deep blue. */
 export const facebookButtonClass = `${base} bg-[#3B5998] text-white hover:bg-[#344F88]`;
 
 /**

@@ -129,7 +129,6 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {/* Receipt */}
             <div className="mt-7 border-y border-dashed border-border py-4 text-start text-sm">
               <ul className="space-y-2.5">
                 {order.items.map((item, index) => (

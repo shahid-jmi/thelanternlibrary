@@ -35,7 +35,6 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    // Store
     doc.fontSize(20).fillColor('#2e1a08').text(store.name);
     doc.fontSize(10).fillColor('#666');
     if (store.address) doc.text(store.address);
@@ -43,7 +42,6 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     if (contact) doc.text(contact);
     doc.moveDown(1.5);
 
-    // Receipt details
     doc.fillColor('#000').fontSize(16).text('RECEIPT', { align: 'right' });
     doc.fontSize(10);
     doc.text(`Receipt #: ${order.receiptNumber ?? '-'}`, { align: 'right' });
@@ -57,7 +55,6 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     }
     doc.moveDown(1.5);
 
-    // Customer
     doc.fontSize(12).text('Deliver to:');
     doc.fontSize(10).text(order.customerName);
     doc.text(
@@ -71,7 +68,6 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     if (order.country !== HOME_COUNTRY) doc.text(countryName(order.country));
     doc.moveDown(1.5);
 
-    // Items
     const header = (y: number) => {
       doc.fontSize(10).fillColor('#000');
       doc.text('Item', 50, y, { width: 260 });
@@ -105,7 +101,6 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
       y = 50;
     }
 
-    // Totals
     doc.moveTo(50, y).lineTo(550, y).stroke();
     y += 10;
     const totalRow = (label: string, amount: string, size = 10) => {

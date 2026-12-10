@@ -104,7 +104,6 @@ export default function OrderDetail({
       </div>
       {receiptError && <StatusMessage tone="error">{receiptError}</StatusMessage>}
 
-      {/* Progress */}
       <div className="mb-6 rounded-sm border border-border bg-card p-5 sm:mb-8 sm:p-6">
         {stoppedEarly ? (
           <p className="text-destructive">{t(`account.orderStatus.${order.status}`)}</p>

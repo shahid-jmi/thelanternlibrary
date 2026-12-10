@@ -38,8 +38,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-// How a manually recorded payment was made. Online payments will add their
-// own method later.
+// How a payment was made: recorded by an admin, or 'online' through the gateway.
 export const PAYMENT_METHODS = [
   'upi',
   'bank_transfer',
@@ -65,7 +64,6 @@ export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 export const PAYMENT_PLANS = ['prepaid', 'cod'] as const;
 export type PaymentPlan = (typeof PAYMENT_PLANS)[number];
 
-// Why a customer wants to send something back.
 export const RETURN_REASONS = [
   'damaged',
   'wrong_item',
@@ -195,7 +193,7 @@ export interface OrderAttrs {
   // Abroad: the shipping zone it was priced by. null within India.
   deliveryZone: ShippingZone | null;
   deliveryEstimate: string;
-  // Set once customer accounts exist; guest orders stay null.
+  // The customer's account; null for guest orders.
   customer: Types.ObjectId | null;
   customerName: string;
   customerPhone: string;

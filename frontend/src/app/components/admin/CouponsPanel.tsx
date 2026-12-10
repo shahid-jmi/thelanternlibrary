@@ -21,7 +21,6 @@ const STATE_STYLES: Record<CouponState, string> = {
   off: 'border border-border opacity-70',
 };
 
-/** Discount codes customers type at checkout. */
 export default function CouponsPanel() {
   const { t, i18n } = useTranslation();
   const [actionError, setActionError] = useState('');

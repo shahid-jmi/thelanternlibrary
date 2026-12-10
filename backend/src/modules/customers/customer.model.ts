@@ -67,7 +67,6 @@ export interface CustomerAttrs {
   // something in your cart" email for that cart went out.
   cartUpdatedAt: Date | null;
   cartReminderSentAt: Date | null;
-  // The customer switched cart reminder emails off.
   cartRemindersOptOut: boolean;
 }
 

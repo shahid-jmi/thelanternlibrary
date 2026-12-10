@@ -19,7 +19,6 @@ const resolveCustomer = async (token: string): Promise<CustomerLean | null> => {
   }
 };
 
-// Requires a signed-in customer.
 export const authenticateCustomer = async (
   req: Request,
   res: Response,

@@ -1,10 +1,6 @@
 import { Armchair, Coffee, Lamp, Library } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-// "What We Offer" used to be this static array — it's now driven by live
-// admin-managed categories (see OfferSection.tsx / useCategories).
-
-// Labels are i18n keys — translated where they render.
 export const MOSAIC: { numeral: string; labelKey: string; icon: LucideIcon; image: string }[] = [
   {
     numeral: 'i',

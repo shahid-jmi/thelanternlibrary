@@ -106,7 +106,6 @@ export async function importBooksCsv(csv: string, dryRun: boolean): Promise<Impo
   return data;
 }
 
-/** Saves a downloaded file (CSV export) with the given name. */
 export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

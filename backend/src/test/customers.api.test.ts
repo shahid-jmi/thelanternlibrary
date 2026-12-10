@@ -7,13 +7,18 @@ import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Customer from '../modules/customers/customer.model.js';
 import Order from '../modules/orders/order.model.js';
+import Review from '../modules/reviews/review.model.js';
+import StockAlert from '../modules/stock-alerts/stockAlert.model.js';
+import NewsletterSubscriber from '../modules/newsletter/newsletter.model.js';
 import { hashOneTimeToken } from '../modules/customers/customer.tokens.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 const app = await listenForTests(createApp());
 
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
+const SUPER = { email: 'owner@test.com', password: 'owner-secret-1' };
 let adminToken = '';
+let superToken = '';
 let book: BookLean;
 
 const register = (email = 'mehak@test.com', password = 'reader-pass-1') =>
@@ -54,6 +59,14 @@ beforeAll(async () => {
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body
+    .token as string;
+  await Admin.create({
+    email: SUPER.email,
+    passwordHash: await bcrypt.hash(SUPER.password, 4),
+    role: 'super_admin',
+    isActive: true,
+  });
+  superToken = (await request(app).post('/api/v1/admin/auth/login').send(SUPER)).body
     .token as string;
 });
 
@@ -303,6 +316,92 @@ describe('admin customers', () => {
       .get(`/api/v1/admin/customers/${body.customer._id}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(detail.body.orders).toHaveLength(1);
+  });
+});
+
+describe('deleting a customer account', () => {
+  const setUp = async () => {
+    const { body } = await register();
+    const order = await placeOrder(body.token);
+    const customer = body.customer._id as string;
+    await Review.create({
+      itemType: 'book',
+      item: book._id,
+      customer,
+      displayName: 'Mehak',
+      rating: 5,
+    });
+    await Book.updateOne({ _id: book._id }, { $set: { ratingAverage: 5, ratingCount: 1 } });
+    await StockAlert.create({ itemType: 'book', item: book._id, email: 'mehak@test.com' });
+    await NewsletterSubscriber.create({
+      email: 'mehak@test.com',
+      source: 'account',
+      customer,
+      unsubscribeToken: 'unsubscribe-mehak',
+      subscribedAt: new Date(),
+    });
+    return { token: body.token as string, customer, orderId: order.body._id as string };
+  };
+  const remove = (id: string, token = superToken, query = '') =>
+    request(app)
+      .delete(`/api/v1/admin/customers/${id}${query}`)
+      .set('Authorization', `Bearer ${token}`);
+
+  beforeEach(async () => {
+    await Promise.all([
+      Review.deleteMany({}),
+      StockAlert.deleteMany({}),
+      NewsletterSubscriber.deleteMany({}),
+    ]);
+  });
+
+  it('is for super admins only, and waits for open orders', async () => {
+    const { customer, orderId } = await setUp();
+    expect((await remove(customer, adminToken)).status).toBe(403);
+
+    const open = await remove(customer);
+    expect(open.status).toBe(409);
+    expect(open.body.message).toContain('in progress');
+    expect(await Customer.exists({ _id: customer })).toBeTruthy();
+
+    await Order.updateOne({ _id: orderId }, { $set: { status: 'delivered' } });
+    expect((await remove(customer)).status).toBe(200);
+  });
+
+  it('removes the account and sign-ups, keeps orders and reviews', async () => {
+    const { token, customer, orderId } = await setUp();
+    await Order.updateOne({ _id: orderId }, { $set: { status: 'delivered' } });
+
+    const response = await remove(customer);
+    expect(response.body).toEqual({
+      ordersKept: 1,
+      reviewsDeleted: 0,
+      reviewsKept: 1,
+      emailed: false,
+    });
+    expect(await Customer.exists({ _id: customer })).toBeNull();
+    expect(await StockAlert.countDocuments()).toBe(0);
+    expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+    expect(await Review.countDocuments()).toBe(1);
+
+    const order = await Order.findById(orderId).lean();
+    expect(order?.customer).toBeNull();
+    expect(order?.customerName).toBe('Mehak');
+
+    const signedIn = await request(app)
+      .get('/api/v1/customer/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(signedIn.status).toBe(401);
+  });
+
+  it('removes reviews too when asked, and updates the rating', async () => {
+    const { customer, orderId } = await setUp();
+    await Order.updateOne({ _id: orderId }, { $set: { status: 'cancelled' } });
+
+    const response = await remove(customer, superToken, '?deleteReviews=true');
+    expect(response.body).toMatchObject({ reviewsDeleted: 1, reviewsKept: 0 });
+    expect(await Review.countDocuments()).toBe(0);
+    expect((await Book.findById(book._id).lean())?.ratingCount).toBe(0);
   });
 });
 

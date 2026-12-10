@@ -1,7 +1,8 @@
 import env from '../../config/env.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
-import { RETURN_WINDOW_DAYS, type AdminOrderDto } from './order.mapper.js';
+import type { AdminOrderDto, ReturnPolicy } from './order.mapper.js';
+import { countryName, HOME_COUNTRY } from './countries.js';
 
 const rupees = (amount: number): string => `₹${amount.toLocaleString('en-IN')}`;
 
@@ -34,25 +35,33 @@ export const sendNewOrderAlert = async (order: AdminOrderDto): Promise<void> => 
     ...(order.discount > 0
       ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${rupees(order.discount)}`]
       : []),
-    `Delivery: ${rupees(order.deliveryCharge)}`,
+    `Delivery${order.deliverySpeed === 'express' ? ' (Express)' : ''}: ${rupees(order.deliveryCharge)}`,
     ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
     ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
     ...(order.giftCardAmount > 0
       ? [`Gift card (${order.giftCardCode ?? ''}): −${rupees(order.giftCardAmount)}`]
       : []),
     `Total: ${rupees(order.total)}${order.paymentPlan === 'cod' ? ' (cash on delivery)' : ''}`,
+    ...(order.deliverySpeed === 'express'
+      ? ['', 'Express delivery: pack and send this one first.']
+      : []),
     ...(order.giftWrap || order.giftNote
       ? ['', 'Gift order: check the gift wrap and note in the admin before packing.']
       : []),
     '',
-    `${order.city}, ${order.state}`,
+    [order.city, order.state, order.country !== HOME_COUNTRY ? countryName(order.country) : '']
+      .filter(Boolean)
+      .join(', '),
+    ...(order.country !== HOME_COUNTRY
+      ? ['International order: check the customs form before sending.']
+      : []),
     '',
     `Open in admin: ${adminUrl}`,
   ];
 
   await sendMail({
     to: notificationEmail,
-    subject: `New order ${order.orderNumber} — ${rupees(order.total)}`,
+    subject: `New ${order.deliverySpeed === 'express' ? 'EXPRESS ' : ''}order ${order.orderNumber} — ${rupees(order.total)}`,
     text: lines.join('\n'),
     html: lines.map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '')).join(''),
   });
@@ -100,7 +109,7 @@ const totalsLines = (order: AdminOrderDto): string[] => [
   ...(order.discount > 0
     ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${rupees(order.discount)}`]
     : []),
-  `Delivery: ${order.deliveryCharge === 0 ? 'Free' : rupees(order.deliveryCharge)}`,
+  `Delivery${order.deliverySpeed === 'express' ? ' (Express)' : ''}: ${order.deliveryCharge === 0 ? 'Free' : rupees(order.deliveryCharge)}`,
   ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
   ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
   ...(order.giftCardAmount > 0
@@ -191,13 +200,18 @@ export const sendPaymentReceivedEmail = (order: AdminOrderDto): Promise<void> =>
     `We've received your payment of ${rupees(order.total)} for order ${order.orderNumber}. We'll pack it and let you know when it ships.`,
   ]);
 
-export const sendOrderDeliveredEmail = (order: AdminOrderDto): Promise<void> =>
+export const sendOrderDeliveredEmail = (
+  order: AdminOrderDto,
+  returns: ReturnPolicy
+): Promise<void> =>
   sendCustomerEmail(
     order,
     `Order ${order.orderNumber} delivered`,
     [
       `Your order ${order.orderNumber} has been delivered. We hope it brings you joy.`,
-      `If something is not right, you can request a return from your order page within ${RETURN_WINDOW_DAYS} days.`,
+      returns.enabled
+        ? `If something is not right, you can request a return from your order page within ${returns.windowDays} days.`
+        : 'If something is not right, please message us and we will make it right.',
       'Enjoyed it? A short review on the book or product page helps other readers.',
     ],
     { withItems: false }

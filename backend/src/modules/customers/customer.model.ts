@@ -1,5 +1,4 @@
 import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
-import { INDIAN_STATES } from '../orders/order.constants.js';
 import { ITEM_TYPES, type ItemType } from '../../common/constants/catalog.js';
 
 export const MAX_ADDRESSES = 10;
@@ -16,6 +15,8 @@ export interface CustomerAddress {
   city: string;
   state: string;
   pincode: string;
+  // ISO code; 'IN' for addresses saved before this existed.
+  country: string;
   isDefault: boolean;
 }
 
@@ -86,8 +87,10 @@ const addressSchema = new Schema<CustomerAddress>({
   addressLine: { type: String, required: true, trim: true },
   locality: { type: String, required: true, trim: true },
   city: { type: String, required: true, trim: true },
-  state: { type: String, enum: INDIAN_STATES, required: true },
-  pincode: { type: String, required: true, trim: true },
+  // Checked by the validators: an Indian state in India, free text abroad.
+  state: { type: String, trim: true, default: '' },
+  pincode: { type: String, trim: true, default: '' },
+  country: { type: String, default: 'IN' },
   isDefault: { type: Boolean, default: false },
 });
 

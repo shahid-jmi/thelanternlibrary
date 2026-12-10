@@ -364,9 +364,12 @@ export interface CreateOrderPayload {
   city: string;
   state: string;
   pincode: string;
+  /** ISO code (India = 'IN'). Abroad, state and pincode are free text. */
+  country?: string;
   note?: string;
   couponCode?: string;
   paymentPlan?: PaymentPlan;
+  deliverySpeed?: DeliverySpeed;
   /** Ticked "email me about new arrivals and gatherings". */
   newsletter?: boolean;
   giftWrap?: boolean;
@@ -420,6 +423,7 @@ export interface PublicOrder {
   giftCardCode: string | null;
   giftCardAmount: number;
   total: number;
+  deliverySpeed: DeliverySpeed;
   deliveryEstimate: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -466,7 +470,9 @@ export interface AdminOrder {
   giftCardCode: string | null;
   giftCardAmount: number;
   total: number;
-  deliveryRegion: 'local' | 'domestic';
+  deliveryRegion: 'local' | 'domestic' | 'international';
+  deliveryZone: ShippingZone | null;
+  deliverySpeed: DeliverySpeed;
   deliveryEstimate: string;
   customerId: string | null;
   customerName: string;
@@ -478,6 +484,8 @@ export interface AdminOrder {
   city: string;
   state: string;
   pincode: string;
+  /** ISO code (India = 'IN'). Abroad, state and pincode are free text. */
+  country: string;
   note: string | null;
   status: OrderStatus;
   statusHistory: StatusEvent[];
@@ -654,8 +662,16 @@ export interface OrderQuote {
   couponError: string | null;
   deliveryCharge: number | null;
   freeDelivery: boolean;
-  deliveryRegion: 'local' | 'domestic' | null;
+  deliveryRegion: 'local' | 'domestic' | 'international' | null;
+  /** Charged speed: standard unless express was asked for and is offered. */
+  deliverySpeed: DeliverySpeed;
+  deliveryZone: ShippingZone | null;
+  /** Why the country chosen can't be delivered to, if it can't. */
+  deliveryError: string | null;
   deliveryEstimate: string | null;
+  standardEstimate: string | null;
+  /** Express for this state, on top of standard; null = not offered (or no state yet). */
+  express: { surcharge: number; estimate: string } | null;
   freeDeliveryRemaining: number | null;
   /** Whether cash on delivery can be picked; reason is null when COD is off (hide it). */
   cod: { available: boolean; fee: number; reason: string | null };
@@ -675,6 +691,53 @@ export interface OrderQuote {
 }
 
 export type PaymentPlan = 'prepaid' | 'cod';
+
+export type DeliverySpeed = 'standard' | 'express';
+
+/** Mirrors SHIPPING_ZONES in backend orders/countries.ts. */
+export const SHIPPING_ZONES = [
+  'neighbours',
+  'middle_east',
+  'europe',
+  'north_america',
+  'rest_of_world',
+] as const;
+export type ShippingZone = (typeof SHIPPING_ZONES)[number];
+
+export interface ZoneSettings extends DeliveryRegionSettings {
+  enabled: boolean;
+  /** Free delivery to this zone from this subtotal (₹). null = never. */
+  freeDeliveryThreshold: number | null;
+}
+
+export interface InternationalSettings {
+  enabled: boolean;
+  zones: Record<ShippingZone, ZoneSettings>;
+  /** ISO codes not delivered to even when their zone is on. */
+  blockedCountries: string[];
+}
+
+export interface PublicInternationalSettings {
+  enabled: boolean;
+  /** Countries checkout offers besides India (ISO codes). */
+  countries: string[];
+  zones: Record<
+    ShippingZone,
+    { enabled: boolean; estimate: string; freeDeliveryThreshold: number | null }
+  >;
+}
+
+/** Express delivery for one region: added on top of the standard charge. */
+export interface ExpressOption {
+  enabled: boolean;
+  surcharge: number;
+  estimate: string;
+}
+
+export interface ExpressSettings {
+  local: ExpressOption;
+  domestic: ExpressOption;
+}
 
 /** Mirrors GIFT_NOTE_MAX_LENGTH in backend order.validators.ts. */
 export const GIFT_NOTE_MAX_LENGTH = 300;
@@ -704,6 +767,8 @@ export interface PublicSettings {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  express: ExpressSettings;
+  international: PublicInternationalSettings;
   /** For the contact and policy pages. */
   contact: {
     businessName: string;
@@ -713,6 +778,7 @@ export interface PublicSettings {
     grievanceOfficer: string;
   };
   cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returns: ReturnSettings;
   returnWindowDays: number;
   /** Checkout takes payment on the site (Razorpay). False while the keys are unset: paying first is then unavailable. */
   onlinePayments: boolean;
@@ -729,6 +795,8 @@ export interface CustomerAddress {
   city: string;
   state: string;
   pincode: string;
+  /** ISO code (India = 'IN'). Abroad, state and pincode are free text. */
+  country: string;
   isDefault: boolean;
 }
 
@@ -822,6 +890,7 @@ export interface CustomerOrder {
   giftCardCode: string | null;
   giftCardAmount: number;
   total: number;
+  deliverySpeed: DeliverySpeed;
   deliveryEstimate: string;
   customerName: string;
   customerPhone: string;
@@ -830,6 +899,8 @@ export interface CustomerOrder {
   city: string;
   state: string;
   pincode: string;
+  /** ISO code (India = 'IN'). Abroad, state and pincode are free text. */
+  country: string;
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: string }>;
   paymentStatus: PaymentStatus;
@@ -876,6 +947,7 @@ export interface StoreSettings {
     domestic: DeliveryRegionSettings;
     freeDeliveryThreshold: number | null;
     processingTime: string;
+    express: ExpressSettings;
   };
   inventory: { defaultLowStockThreshold: number };
   cod: {
@@ -888,6 +960,16 @@ export interface StoreSettings {
   reviews: { requireApproval: boolean };
   legal: { businessName: string; grievanceOfficer: string };
   giftWrap: { enabled: boolean; fee: number };
+  returns: ReturnSettings;
+  international: InternationalSettings;
+}
+
+/** Which returns customers can request from their order page. */
+export interface ReturnSettings {
+  enabled: boolean;
+  /** Also accept unwanted items; off = only damaged, wrong or not as described. */
+  changeOfMind: boolean;
+  windowDays: number;
 }
 
 export interface DeliveryRegionSettings {

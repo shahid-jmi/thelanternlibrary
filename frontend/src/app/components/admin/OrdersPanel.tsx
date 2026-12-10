@@ -1,13 +1,16 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { countryName, HOME_COUNTRY, regionLine } from '@/app/lib/countries';
 import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
   Download,
   Gift,
+  Globe,
   PenLine,
   Search,
+  Zap,
 } from 'lucide-react';
 import { ORDER_VIEWS, type AdminOrder, type OrderView, type PaymentMethod } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
@@ -338,7 +341,13 @@ export default function OrdersPanel() {
                       <div>{order.customerName}</div>
                       <div className="text-xs opacity-60">{order.customerPhone}</div>
                       <div className="text-xs opacity-60">
-                        {order.city}, {order.state}
+                        {[
+                          order.city,
+                          order.state,
+                          order.country !== HOME_COUNTRY ? countryName(order.country) : '',
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
                       </div>
                     </Td>
                     <Td label={t('admin.orders.orderTotal')}>
@@ -367,6 +376,18 @@ export default function OrdersPanel() {
                           <span className="inline-flex items-center gap-1 text-xs text-accent">
                             <Gift className="h-3.5 w-3.5" />
                             {t('gift.badge')}
+                          </span>
+                        )}
+                        {order.deliveryRegion === 'international' && (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-lake">
+                            <Globe className="h-3.5 w-3.5" />
+                            {t('admin.orders.international')}
+                          </span>
+                        )}
+                        {order.deliverySpeed === 'express' && (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-ember">
+                            <Zap className="h-3.5 w-3.5" />
+                            {t('admin.orders.express')}
                           </span>
                         )}
                         {order.returnRequest?.status === 'requested' && (
@@ -656,7 +677,10 @@ function OrderDetails({
             </div>
           )}
           <div className="flex justify-between">
-            <span>{t('admin.orders.delivery')}</span>
+            <span>
+              {t('admin.orders.delivery')}
+              {order.deliverySpeed === 'express' && ` (${t('admin.orders.express')})`}
+            </span>
             <span>{formatPrice(order.deliveryCharge)}</span>
           </div>
           {order.codFee > 0 && (
@@ -709,7 +733,7 @@ function OrderDetails({
         </p>
         {order.customerEmail && <p className="opacity-80">{order.customerEmail}</p>}
         <p className="mt-1 opacity-80">
-          {order.addressLine}, {order.locality}, {order.city}, {order.state} - {order.pincode}
+          {order.addressLine}, {order.locality}, {order.city}, {regionLine(order)}
         </p>
         {order.note && (
           <p className="mt-2 italic opacity-80">

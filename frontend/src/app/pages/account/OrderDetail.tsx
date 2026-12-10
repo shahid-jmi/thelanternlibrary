@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { regionLine } from '@/app/lib/countries';
 import { ArrowLeft, BookOpen, Check, Download, ExternalLink, Package } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import type { CustomerOrder, OrderStatus, ReturnReason } from '@/app/api/types';
@@ -45,7 +46,7 @@ export default function OrderDetail({
   order: CustomerOrder;
   access: OrderAccess;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [receiptError, setReceiptError] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -254,7 +255,9 @@ export default function OrderDetail({
               </div>
             )}
             <div className="mt-2 flex justify-between">
-              <span className="opacity-75">{t('cart.delivery')}</span>
+              <span className="opacity-75">
+                {t(order.deliverySpeed === 'express' ? 'cart.deliveryExpress' : 'cart.delivery')}
+              </span>
               <span>
                 {order.deliveryCharge === 0 ? t('cart.free') : formatPrice(order.deliveryCharge)}
               </span>
@@ -294,7 +297,8 @@ export default function OrderDetail({
             <p>{order.customerName}</p>
             <p className="opacity-80">{order.customerPhone}</p>
             <p className="opacity-80">
-              {order.addressLine}, {order.locality}, {order.city}, {order.state} - {order.pincode}
+              {order.addressLine}, {order.locality}, {order.city},{' '}
+              {regionLine(order, i18n.language)}
             </p>
           </div>
         </div>

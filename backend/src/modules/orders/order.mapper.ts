@@ -1,13 +1,15 @@
 import type { Types } from 'mongoose';
-import { RETURN_WINDOW_DAYS } from './order.constants.js';
+import type { ReturnSettings } from '../settings/settings.model.js';
 import {
   DEFAULT_SHIPPING_CLASS,
   type ItemType,
   type ShippingClass,
 } from '../../common/constants/catalog.js';
 import { razorpayEnabled } from '../payments/razorpay.client.js';
+import type { ShippingZone } from './countries.js';
 import type {
   DeliveryRegion,
+  DeliverySpeed,
   GatewayPayment,
   InternalNote,
   OrderChannel,
@@ -56,6 +58,8 @@ export interface AdminOrderDto {
   giftCardAmount: number;
   total: number;
   deliveryRegion: DeliveryRegion;
+  deliverySpeed: DeliverySpeed;
+  deliveryZone: ShippingZone | null;
   deliveryEstimate: string;
   customerId: Types.ObjectId | null;
   customerName: string;
@@ -67,6 +71,7 @@ export interface AdminOrderDto {
   city: string;
   state: string;
   pincode: string;
+  country: string;
   note: string | null;
   status: OrderStatus;
   statusHistory: StatusEvent[];
@@ -114,6 +119,8 @@ export interface PublicOrderDto {
   giftCardCode: string | null;
   giftCardAmount: number;
   total: number;
+  deliverySpeed: DeliverySpeed;
+  deliveryZone: ShippingZone | null;
   deliveryEstimate: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -245,6 +252,8 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     giftCardAmount: order.giftCardAmount ?? 0,
     total: order.total,
     deliveryRegion: order.deliveryRegion ?? 'domestic',
+    deliverySpeed: order.deliverySpeed ?? 'standard',
+    deliveryZone: order.deliveryZone ?? null,
     deliveryEstimate: order.deliveryEstimate ?? '',
     customerId: order.customer ?? null,
     customerName: order.customerName,
@@ -256,6 +265,7 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     city: order.city,
     state: order.state,
     pincode: order.pincode,
+    country: order.country ?? 'IN',
     note: order.note ?? null,
     status: order.status,
     statusHistory: order.statusHistory ?? [],
@@ -304,6 +314,8 @@ export const toPublicOrderDto = (stored: StoredOrder): PublicOrderDto => {
     giftCardCode: order.giftCardCode ?? null,
     giftCardAmount: order.giftCardAmount ?? 0,
     total: order.total,
+    deliverySpeed: order.deliverySpeed ?? 'standard',
+    deliveryZone: order.deliveryZone ?? null,
     deliveryEstimate: order.deliveryEstimate ?? '',
     status: order.status,
     paymentStatus: order.paymentStatus,
@@ -342,6 +354,8 @@ export interface CustomerOrderDto {
   giftCardCode: string | null;
   giftCardAmount: number;
   total: number;
+  deliverySpeed: DeliverySpeed;
+  deliveryZone: ShippingZone | null;
   deliveryEstimate: string;
   customerName: string;
   customerPhone: string;
@@ -350,6 +364,7 @@ export interface CustomerOrderDto {
   city: string;
   state: string;
   pincode: string;
+  country: string;
   status: OrderStatus;
   timeline: Array<{ status: OrderStatus; at: Date }>;
   paymentStatus: PaymentStatus;
@@ -374,18 +389,25 @@ export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ['awaiting_payment',
 export const customerCanCancel = (order: Pick<OrderLean, 'status'>): boolean =>
   CUSTOMER_CANCELLABLE_STATUSES.includes(order.status);
 
-export { RETURN_WINDOW_DAYS };
+// The shop's returns settings, as far as deciding who may ask for one.
+export type ReturnPolicy = Pick<ReturnSettings, 'enabled' | 'windowDays'>;
+
 export const customerCanRequestReturn = (
   order: Pick<OrderLean, 'status' | 'shipment' | 'returnRequest'>,
+  policy: ReturnPolicy,
   now = Date.now()
 ): boolean => {
+  if (!policy.enabled) return false;
   if (order.status !== 'delivered' || order.returnRequest) return false;
   const deliveredAt = order.shipment?.deliveredAt;
   if (!deliveredAt) return false;
-  return now - new Date(deliveredAt).getTime() <= RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  return now - new Date(deliveredAt).getTime() <= policy.windowDays * 24 * 60 * 60 * 1000;
 };
 
-export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
+export const toCustomerOrderDto = (
+  stored: StoredOrder,
+  returnPolicy: ReturnPolicy
+): CustomerOrderDto => {
   const order = normalizeOrder(stored);
   return {
     _id: order._id,
@@ -413,6 +435,8 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
     giftCardCode: order.giftCardCode ?? null,
     giftCardAmount: order.giftCardAmount ?? 0,
     total: order.total,
+    deliverySpeed: order.deliverySpeed ?? 'standard',
+    deliveryZone: order.deliveryZone ?? null,
     deliveryEstimate: order.deliveryEstimate ?? '',
     customerName: order.customerName,
     customerPhone: order.customerPhone,
@@ -421,6 +445,7 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
     city: order.city,
     state: order.state,
     pincode: order.pincode,
+    country: order.country ?? 'IN',
     status: order.status,
     timeline: (order.statusHistory ?? []).map((entry) => ({ status: entry.status, at: entry.at })),
     paymentStatus: order.paymentStatus,
@@ -438,7 +463,7 @@ export const toCustomerOrderDto = (stored: StoredOrder): CustomerOrderDto => {
         }
       : null,
     canCancel: customerCanCancel(order),
-    canRequestReturn: customerCanRequestReturn(order),
+    canRequestReturn: customerCanRequestReturn(order, returnPolicy),
     canPayOnline:
       order.status === 'awaiting_payment' && Boolean(order.gateway?.orderId) && razorpayEnabled(),
     createdAt: order.createdAt,

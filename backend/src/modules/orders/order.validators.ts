@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { objectId } from '../../common/validation/objectId.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import {
+  DELIVERY_SPEEDS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_PLANS,
   PAYMENT_STATUSES,
   RETURN_REASONS,
 } from './order.model.js';
-import { INDIAN_STATES, PINCODE_PATTERN } from './order.constants.js';
+import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
@@ -63,54 +64,69 @@ const optionalText = (max: number, label: string) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
+const deliverySpeedInput = z
+  .enum(DELIVERY_SPEEDS, { message: 'Choose standard or express delivery' })
+  .default('standard');
+
 const paymentPlanInput = z
   .enum(PAYMENT_PLANS, { message: 'Choose how you will pay' })
   .default('prepaid');
 
 export const createOrderBodySchema = z.preprocess(
   withLegacyBook,
-  z.object({
-    items: orderLinesSchema,
-    customerName: z.string().trim().min(1, 'Name is required').max(120, 'Name is too long'),
-    customerPhone: z
-      .string()
-      .trim()
-      .min(1, 'Phone number is required')
-      .max(30, 'Phone number is too long'),
-    customerAltPhone: optionalText(30, 'Alternate phone number'),
-    customerEmail: z
-      .union([z.literal(''), z.string().trim().toLowerCase().email('Enter a valid email address')])
-      .optional()
-      .transform((value) => (value ? value : undefined)),
-    addressLine: z.string().trim().min(1, 'Address is required').max(500, 'Address is too long'),
-    locality: z
-      .string()
-      .trim()
-      .min(1, 'Locality / area is required')
-      .max(120, 'Locality / area is too long'),
-    city: z.string().trim().min(1, 'City is required').max(120, 'City is too long'),
-    state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }),
-    pincode: z.string().trim().regex(PINCODE_PATTERN, 'Pincode must be a 6-digit number'),
-    note: optionalText(500, 'Note'),
-    couponCode: couponCodeInput,
-    paymentPlan: paymentPlanInput,
-    // "Email me about new arrivals and gatherings" at checkout (needs an email).
-    newsletter: z.boolean().optional(),
-    giftWrap: z.boolean().default(false),
-    giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),
-    giftCardCode: optionalText(30, 'Gift card code'),
-  })
+  z
+    .object({
+      items: orderLinesSchema,
+      customerName: z.string().trim().min(1, 'Name is required').max(120, 'Name is too long'),
+      customerPhone: z
+        .string()
+        .trim()
+        .min(1, 'Phone number is required')
+        .max(30, 'Phone number is too long'),
+      customerAltPhone: optionalText(30, 'Alternate phone number'),
+      customerEmail: z
+        .union([
+          z.literal(''),
+          z.string().trim().toLowerCase().email('Enter a valid email address'),
+        ])
+        .optional()
+        .transform((value) => (value ? value : undefined)),
+      addressLine: z.string().trim().min(1, 'Address is required').max(500, 'Address is too long'),
+      locality: z
+        .string()
+        .trim()
+        .min(1, 'Locality / area is required')
+        .max(120, 'Locality / area is too long'),
+      city: z.string().trim().min(1, 'City is required').max(120, 'City is too long'),
+      ...addressRegionFields,
+      note: optionalText(500, 'Note'),
+      couponCode: couponCodeInput,
+      paymentPlan: paymentPlanInput,
+      deliverySpeed: deliverySpeedInput,
+      // "Email me about new arrivals and gatherings" at checkout (needs an email).
+      newsletter: z.boolean().optional(),
+      giftWrap: z.boolean().default(false),
+      giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),
+      giftCardCode: optionalText(30, 'Gift card code'),
+    })
+    .superRefine((order, ctx) => checkAddressRegion(order, ctx))
 );
 
-export const quoteOrderBodySchema = z.object({
-  items: orderLinesSchema,
-  // Without a state the quote has no delivery charge yet.
-  state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }).optional(),
-  couponCode: couponCodeInput,
-  paymentPlan: paymentPlanInput,
-  giftWrap: z.boolean().default(false),
-  giftCardCode: optionalText(30, 'Gift card code'),
-});
+export const quoteOrderBodySchema = z
+  .object({
+    items: orderLinesSchema,
+    // India: without a state the quote has no delivery charge yet. Abroad the
+    // country is enough.
+    country: addressRegionFields.country,
+    state: addressRegionFields.state,
+    pincode: addressRegionFields.pincode,
+    couponCode: couponCodeInput,
+    paymentPlan: paymentPlanInput,
+    deliverySpeed: deliverySpeedInput,
+    giftWrap: z.boolean().default(false),
+    giftCardCode: optionalText(30, 'Gift card code'),
+  })
+  .superRefine((quote, ctx) => checkAddressRegion(quote, ctx, { requireComplete: false }));
 
 export const ORDER_VIEWS = [
   'all',

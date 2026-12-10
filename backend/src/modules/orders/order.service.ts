@@ -11,7 +11,7 @@ import { financialYearLabel } from '../../common/utils/dates.js';
 import type { ItemType, ShippingClass } from '../../common/constants/catalog.js';
 import { itemKey, loadCatalogItems, type CatalogItem } from '../catalog/catalog.service.js';
 import { messageLength } from '../../common/constants/personalization.js';
-import { getSettings } from '../settings/settings.service.js';
+import { getReturnSettings, getSettings } from '../settings/settings.service.js';
 import type { CodSettings } from '../settings/settings.model.js';
 import * as inventoryService from '../inventory/inventory.service.js';
 import {
@@ -25,11 +25,17 @@ import {
   sendShopNotice,
 } from './order.emails.js';
 import * as orderRepository from './order.repository.js';
-import { calculateDelivery, type DeliveryRegionKey } from './delivery.js';
+import {
+  calculateDelivery,
+  calculateInternationalDelivery,
+  freeDeliveryThresholdFor,
+  type DeliveryQuote,
+  type DeliveryRegionKey,
+} from './delivery.js';
+import { HOME_COUNTRY, type ShippingZone } from './countries.js';
 import {
   customerCanCancel,
   customerCanRequestReturn,
-  RETURN_WINDOW_DAYS,
   normalizeOrder,
   toAdminOrderDto,
   toCustomerOrderDto,
@@ -39,6 +45,7 @@ import {
   type PublicOrderDto,
 } from './order.mapper.js';
 import type {
+  DeliverySpeed,
   OrderAttrs,
   OrderChannel,
   OrderItem,
@@ -124,7 +131,18 @@ export interface OrderQuote {
   deliveryCharge: number | null;
   freeDelivery: boolean;
   deliveryRegion: DeliveryRegionKey | null;
+  // Abroad: the shipping zone. null within India (or before a destination).
+  deliveryZone: ShippingZone | null;
+  // Why the order can't be delivered to the country chosen, if it can't.
+  deliveryError: string | null;
+  // The speed this quote charges for (standard unless express was asked
+  // for and is offered for the state).
+  deliverySpeed: DeliverySpeed;
   deliveryEstimate: string | null;
+  standardEstimate: string | null;
+  // Express for this state: what it adds and how soon. null = not offered
+  // (or no state yet).
+  express: { surcharge: number; estimate: string } | null;
   // Subtotal still needed to reach free delivery (null = no threshold, or reached).
   freeDeliveryRemaining: number | null;
   // Whether cash on delivery can be picked for this cart, and its fee.
@@ -166,6 +184,13 @@ export const codFor = (
       available: false,
       fee: settings.fee,
       reason: 'Choose your state to see if cash on delivery is available',
+    };
+  }
+  if (region === 'international') {
+    return {
+      available: false,
+      fee: settings.fee,
+      reason: 'Cash on delivery is only available within India',
     };
   }
   if (settings.localOnly && region !== 'local') {
@@ -299,9 +324,11 @@ interface BuiltQuote extends OrderQuote {
 }
 
 interface QuoteOptions {
+  country?: string;
   state?: string;
   couponCode?: string;
   paymentPlan?: PaymentPlan;
+  deliverySpeed?: DeliverySpeed;
   giftWrap?: boolean;
   giftCardCode?: string;
 }
@@ -309,9 +336,11 @@ interface QuoteOptions {
 const buildQuote = async (
   items: OrderLineInput[],
   {
+    country = HOME_COUNTRY,
     state,
     couponCode,
     paymentPlan = 'prepaid',
+    deliverySpeed = 'standard',
     giftWrap: wantsGiftWrap = false,
     giftCardCode,
   }: QuoteOptions = {}
@@ -326,11 +355,26 @@ const buildQuote = async (
   // for the items, after the discount.
   const payable = subtotal - discount;
 
-  const threshold = settings.delivery.freeDeliveryThreshold;
+  const abroad = country !== HOME_COUNTRY;
+  const threshold = freeDeliveryThresholdFor(country, settings.delivery, settings.international);
   const freeDeliveryRemaining =
     threshold !== null && payable < threshold ? threshold - payable : null;
 
-  const delivery = state ? calculateDelivery(orderable, payable, state, settings.delivery) : null;
+  // India needs the state to price delivery; abroad the country is enough.
+  let delivery: DeliveryQuote | null = null;
+  let deliveryError: string | null = null;
+  if (abroad) {
+    const result = calculateInternationalDelivery(
+      orderable,
+      payable,
+      country,
+      settings.international
+    );
+    if ('error' in result) deliveryError = result.error;
+    else delivery = result;
+  } else if (state) {
+    delivery = calculateDelivery(orderable, payable, state, settings.delivery, deliverySpeed);
+  }
   const giftWrapFee = wantsGiftWrap && settings.giftWrap.enabled ? settings.giftWrap.fee : 0;
   const totalBeforeFee = delivery ? payable + delivery.charge + giftWrapFee : null;
   const cod = codFor(settings.cod, delivery?.region ?? null, totalBeforeFee);
@@ -355,7 +399,12 @@ const buildQuote = async (
     deliveryCharge: delivery?.charge ?? null,
     freeDelivery: delivery?.isFree ?? false,
     deliveryRegion: delivery?.region ?? null,
+    deliveryZone: delivery?.zone ?? null,
+    deliveryError,
+    deliverySpeed: delivery?.speed ?? 'standard',
     deliveryEstimate: delivery?.estimate ?? null,
+    standardEstimate: delivery?.standardEstimate ?? null,
+    express: delivery?.express ?? null,
     freeDeliveryRemaining,
     cod,
     paymentPlan,
@@ -386,6 +435,8 @@ export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> =>
     state: input.state,
     couponCode: input.couponCode,
     paymentPlan: input.paymentPlan,
+    deliverySpeed: input.deliverySpeed,
+    country: input.country,
     giftWrap: input.giftWrap,
     giftCardCode: input.giftCardCode,
   });
@@ -497,9 +548,11 @@ export const createOrder = async (
   requestedChannel?: OrderChannel
 ): Promise<PlacedOrderDto> => {
   const quote = await buildQuote(payload.items, {
+    country: payload.country,
     state: payload.state,
     couponCode: payload.couponCode,
     paymentPlan: payload.paymentPlan,
+    deliverySpeed: payload.deliverySpeed,
     giftWrap: payload.giftWrap,
     giftCardCode: payload.giftCardCode,
   });
@@ -518,6 +571,17 @@ export const createOrder = async (
       throw new AppError('Online payment is not available right now. Please try again later.', 503);
     }
     channel = 'whatsapp';
+  }
+  if (quote.deliveryError) {
+    throw new ValidationError('Validation failed', [{ path: 'country', msg: quote.deliveryError }]);
+  }
+  if (payload.deliverySpeed === 'express' && quote.deliverySpeed !== 'express') {
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'deliverySpeed',
+        msg: 'Express delivery is not available for this address. Please choose standard delivery.',
+      },
+    ]);
   }
   if (cod && !quote.cod.available) {
     throw new ValidationError('Validation failed', [
@@ -664,6 +728,8 @@ export const createOrder = async (
         returnRequest: null,
         total: quote.total ?? quote.subtotal - quote.discount,
         deliveryRegion: quote.deliveryRegion ?? 'domestic',
+        deliverySpeed: quote.deliverySpeed,
+        deliveryZone: quote.deliveryZone,
         deliveryEstimate: quote.deliveryEstimate ?? '',
         customer: customerId ? new Types.ObjectId(customerId) : null,
         customerName: payload.customerName,
@@ -675,6 +741,7 @@ export const createOrder = async (
         city: payload.city,
         state: payload.state,
         pincode: payload.pincode,
+        country: payload.country,
         note: payload.note,
         gateway: null,
         expiresAt,
@@ -826,7 +893,7 @@ export const confirmOnlinePayment = async (
     ]);
   }
   await recordGatewayPayment(order, proof.razorpay_payment_id, payer.token ?? undefined);
-  return toCustomerOrderDto(normalizeOrder((await orderRepository.findById(id))!));
+  return customerDto(normalizeOrder((await orderRepository.findById(id))!));
 };
 
 // Marks an online order paid by a Razorpay payment (once, whoever gets here
@@ -946,7 +1013,7 @@ const loadGuestOrder = async (id: string, token: string): Promise<OrderLean> => 
 };
 
 export const getOrderWithToken = async (id: string, token: string): Promise<CustomerOrderDto> =>
-  toCustomerOrderDto(await loadGuestOrder(id, token));
+  customerDto(await loadGuestOrder(id, token));
 
 // The same self-service a signed-in customer has, through the private link.
 export const cancelGuestOrder = async (
@@ -1097,7 +1164,10 @@ export const updateOrderStatus = async (
     if (next === 'shipped')
       notify(sendOrderShippedEmail(dto), 'Failed to send order-shipped email');
     if (next === 'delivered') {
-      notify(sendOrderDeliveredEmail(dto), 'Failed to send order-delivered email');
+      notify(
+        getReturnSettings().then((returns) => sendOrderDeliveredEmail(dto, returns)),
+        'Failed to send order-delivered email'
+      );
     }
     if (next === 'cancelled') {
       notify(sendOrderCancelledEmail(dto, 'shop'), 'Failed to send order-cancelled email');
@@ -1186,12 +1256,18 @@ const cancelLoadedOrder = async (
   if (dto.customerEmail) {
     notify(sendOrderCancelledEmail(dto, 'customer'), 'Failed to send order-cancelled email');
   }
-  return toCustomerOrderDto(updated!);
+  return customerDto(updated!);
 };
 
 // ── Returns ─────────────────────────────────────────────────────────────────
 
 const RETURN_ATTENTION = 'Return requested — approve or decline it';
+
+// The customer's view of an order, with "can I return it?" decided by the
+// shop's current returns settings.
+async function customerDto(order: OrderLean): Promise<CustomerOrderDto> {
+  return toCustomerOrderDto(order, await getReturnSettings());
+}
 
 export const requestReturn = async (
   customerId: string,
@@ -1205,13 +1281,30 @@ const requestReturnForOrder = async (
   input: RequestReturnInput
 ): Promise<CustomerOrderDto> => {
   const id = order._id.toString();
-  if (!customerCanRequestReturn(order)) {
+  const policy = await getReturnSettings();
+  if (!policy.enabled) {
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'returnRequest',
+        msg: 'Returns are not taken through the website right now. Please message us if something is wrong with your order.',
+      },
+    ]);
+  }
+  if (!customerCanRequestReturn(order, policy)) {
     throw new ValidationError('Validation failed', [
       {
         path: 'returnRequest',
         msg: order.returnRequest
           ? 'A return has already been requested for this order'
-          : `Returns can be requested within ${RETURN_WINDOW_DAYS} days of delivery`,
+          : `Returns can be requested within ${policy.windowDays} days of delivery`,
+      },
+    ]);
+  }
+  if (input.reason === 'changed_mind' && !policy.changeOfMind) {
+    throw new ValidationError('Validation failed', [
+      {
+        path: 'reason',
+        msg: 'We only accept returns of damaged, wrong or not-as-described items',
       },
     ]);
   }
@@ -1244,7 +1337,7 @@ const requestReturnForOrder = async (
     ),
     'Failed to send return-request notice'
   );
-  return toCustomerOrderDto(updated!);
+  return customerDto(updated!);
 };
 
 // The shop approves or declines a return request. An approved return is then
@@ -1745,7 +1838,13 @@ export const listCustomerOrders = async (
   pageSize: number
 ): Promise<CustomerOrderPage> => {
   const { orders, total } = await orderRepository.findCustomerOrders(customerId, page, pageSize);
-  return { orders: orders.map(toCustomerOrderDto), total, page, pageSize };
+  const returnPolicy = await getReturnSettings();
+  return {
+    orders: orders.map((order) => toCustomerOrderDto(order, returnPolicy)),
+    total,
+    page,
+    pageSize,
+  };
 };
 
 // Another customer's order looks exactly like a missing one.
@@ -1758,7 +1857,7 @@ const loadCustomerOrder = async (customerId: string, id: string): Promise<OrderL
 };
 
 export const getCustomerOrder = async (customerId: string, id: string): Promise<CustomerOrderDto> =>
-  toCustomerOrderDto(await loadCustomerOrder(customerId, id));
+  customerDto(await loadCustomerOrder(customerId, id));
 
 export const getCustomerReceiptPdf = async (
   customerId: string,

@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { regionLine } from '@/app/lib/countries';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -162,8 +163,8 @@ function CustomerDetail({ id }: { id: string }) {
           {customer.addresses.map((address) => (
             <li key={address._id}>
               {address.label && <span className="opacity-60">{address.label}: </span>}
-              {address.addressLine}, {address.locality}, {address.city}, {address.state} -{' '}
-              {address.pincode} · {address.phone}
+              {address.addressLine}, {address.locality}, {address.city}, {regionLine(address)} ·{' '}
+              {address.phone}
             </li>
           ))}
         </ul>

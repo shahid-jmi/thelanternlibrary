@@ -29,7 +29,6 @@ import {
   updateProfile,
 } from '@/app/api/customer';
 import {
-  INDIAN_STATES,
   type CustomerAddress,
   type CustomerAddressInput,
   type CustomerOrder,
@@ -42,13 +41,16 @@ import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
   validatePassword,
-  validatePincode,
+  validatePostalCode,
+  validateRegion,
   validateRequired,
 } from '@/app/lib/validation';
+import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries';
+import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
-import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
+import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import { FormActions, FormCard } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
@@ -304,11 +306,12 @@ const EMPTY_ADDRESS: CustomerAddressInput = {
   city: '',
   state: '',
   pincode: '',
+  country: HOME_COUNTRY,
   isDefault: false,
 };
 
 function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { setCustomer } = useCustomer();
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
@@ -363,8 +366,8 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
             </div>
             <p>{address.name}</p>
             <p className="opacity-80">
-              {address.addressLine}, {address.locality}, {address.city}, {address.state} -{' '}
-              {address.pincode}
+              {address.addressLine}, {address.locality}, {address.city},{' '}
+              {regionLine(address, i18n.language)}
             </p>
             <p className="opacity-80">{address.phone}</p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
@@ -429,8 +432,16 @@ function AddressForm({
   const addressLine = useValidatedField(validateRequired, initial.addressLine);
   const locality = useValidatedField(validateRequired, initial.locality);
   const city = useValidatedField(validateRequired, initial.city);
-  const state = useValidatedField(validateRequired, initial.state);
-  const pincode = useValidatedField(validatePincode, initial.pincode);
+  const [country, setCountry] = useState(initial.country || HOME_COUNTRY);
+  const countries = useCountryOptions(country);
+  const state = useValidatedField(validateRegion(country), initial.state);
+  const pincode = useValidatedField(validatePostalCode(country), initial.pincode);
+  const changeCountry = (next: string) => {
+    if (next === country) return;
+    setCountry(next);
+    state.set('');
+    pincode.set('');
+  };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
   const save = useMutation({
@@ -456,8 +467,9 @@ function AddressForm({
       addressLine: addressLine.value.trim(),
       locality: locality.value.trim(),
       city: city.value.trim(),
-      state: state.value,
+      state: state.value.trim(),
       pincode: pincode.value.trim(),
+      country,
       isDefault,
     });
   };
@@ -534,31 +546,23 @@ function AddressForm({
               onBlur={city.onBlur}
               error={city.error ? t(city.error) : undefined}
             />
-            <FieldSelect
-              id="address-state"
-              autoComplete="address-level1"
-              label={t('order.state')}
-              value={state.value}
-              onChange={state.onChange}
-              error={state.error ? t(state.error) : undefined}
-            >
-              <option value="">{t('order.statePlaceholder')}</option>
-              {INDIAN_STATES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </FieldSelect>
-            <FieldInput
-              id="address-pincode"
-              autoComplete="postal-code"
-              inputMode="numeric"
-              maxLength={6}
-              label={t('order.pincode')}
-              value={pincode.value}
-              onChange={pincode.onChange}
-              onBlur={pincode.onBlur}
-              error={pincode.error ? t(pincode.error) : undefined}
+            <AddressRegionFields
+              idPrefix="address"
+              countries={countries}
+              country={country}
+              onCountryChange={changeCountry}
+              state={{
+                value: state.value,
+                onBlur: state.onBlur,
+                error: state.error ? t(state.error) : undefined,
+              }}
+              onStateChange={state.onChange}
+              pincode={{
+                value: pincode.value,
+                onBlur: pincode.onBlur,
+                error: pincode.error ? t(pincode.error) : undefined,
+              }}
+              onPincodeChange={pincode.onChange}
             />
           </div>
           <Toggle

@@ -28,8 +28,6 @@ export async function resendGiftCard(id: string): Promise<{ message: string }> {
   return data;
 }
 
-// ── Buying on the site ──
-
 export async function startGiftCardPurchase(
   payload: GiftCardPurchasePayload
 ): Promise<StartedGiftCardPurchase> {

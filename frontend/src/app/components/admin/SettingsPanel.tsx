@@ -928,7 +928,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormActions
             error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
           >
-            <Button loading={save.isPending}>{t('admin.form.save')}</Button>
+            <Button loading={save.isPending}>{t('admin.settings.save')}</Button>
           </FormActions>
         )}
       </FormCard>

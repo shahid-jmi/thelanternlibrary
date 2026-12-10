@@ -618,6 +618,156 @@ describe('settings and dashboard', () => {
     expect(order.body.deliveryCharge).toBe(70);
   });
 
+  it('lets the admin save returns settings, and checks them', async () => {
+    const current = (await request(app).get('/api/v1/admin/settings').set(auth(superToken))).body;
+    const save = (returns: unknown) =>
+      request(app)
+        .put('/api/v1/admin/settings')
+        .set(auth(superToken))
+        .send({ ...current, returns });
+
+    const saved = await save({ enabled: true, changeOfMind: false, windowDays: 10 });
+    expect(saved.status).toBe(200);
+    expect(saved.body.returns).toEqual({ enabled: true, changeOfMind: false, windowDays: 10 });
+    const publicSettings = (await request(app).get('/api/v1/settings')).body;
+    expect(publicSettings).toMatchObject({
+      returns: { enabled: true, changeOfMind: false, windowDays: 10 },
+      returnWindowDays: 10,
+    });
+
+    expect((await save({ enabled: true, changeOfMind: true, windowDays: 0 })).status).toBe(400);
+    expect((await save({ enabled: true, changeOfMind: true, windowDays: 61 })).status).toBe(400);
+  });
+
+  it('offers express where the admin switched it on, and charges for it', async () => {
+    const current = (await request(app).get('/api/v1/admin/settings').set(auth(superToken))).body;
+    expect(current.delivery.express.local.enabled).toBe(false);
+    const express = {
+      local: { enabled: true, surcharge: 60, estimate: '1–2 business days' },
+      domestic: { enabled: false, surcharge: 120, estimate: '2–4 business days' },
+    };
+    const saved = await request(app)
+      .put('/api/v1/admin/settings')
+      .set(auth(superToken))
+      .send({ ...current, delivery: { ...current.delivery, express } });
+    expect(saved.status).toBe(200);
+    expect((await request(app).get('/api/v1/settings')).body.express).toEqual(express);
+
+    // An older admin build saving without express leaves it as it was.
+    const { express: _omit, ...deliveryWithoutExpress } = saved.body.delivery;
+    await request(app)
+      .put('/api/v1/admin/settings')
+      .set(auth(superToken))
+      .send({ ...saved.body, delivery: deliveryWithoutExpress })
+      .expect(200);
+
+    const quote = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({
+        items: [bookLine(alchemist, 1)],
+        state: 'Jammu and Kashmir',
+        deliverySpeed: 'express',
+      });
+    expect(quote.body).toMatchObject({
+      deliverySpeed: 'express',
+      deliveryCharge: 50 + 60,
+      deliveryEstimate: '1–2 business days',
+      express: { surcharge: 60, estimate: '1–2 business days' },
+    });
+
+    const order = await placeOrder([bookLine(alchemist, 1)], { deliverySpeed: 'express' });
+    expect(order.status).toBe(201);
+    expect(order.body).toMatchObject({ deliverySpeed: 'express', deliveryCharge: 110 });
+    const stored = await Order.findById(order.body._id).lean();
+    expect(stored?.deliverySpeed).toBe('express');
+
+    // Not offered outside the local states.
+    const elsewhere = await placeOrder([bookLine(alchemist, 1)], {
+      deliverySpeed: 'express',
+      state: 'Delhi',
+    });
+    expect(elsewhere.status).toBe(400);
+    expect(elsewhere.body.details[0].path).toBe('deliverySpeed');
+  });
+
+  it('delivers abroad only once switched on, priced by zone', async () => {
+    const abroad = {
+      country: 'AE',
+      state: 'Dubai',
+      pincode: '',
+      city: 'Dubai',
+      customerPhone: '+971 50 123 4567',
+    };
+    const quoteAbroad = (country: string, items = [bookLine(alchemist, 1)]) =>
+      request(app).post('/api/v1/orders/quote').send({ items, country });
+
+    // Off by default: no price, and the order is refused.
+    const off = await quoteAbroad('AE');
+    expect(off.body.deliveryCharge).toBeNull();
+    expect(off.body.deliveryError).toContain("We don't deliver to United Arab Emirates");
+    const refused = await placeOrder([bookLine(alchemist, 1)], abroad);
+    expect(refused.status).toBe(400);
+    expect(refused.body.details[0].path).toBe('country');
+    expect((await request(app).get('/api/v1/settings')).body.international.countries).toEqual([]);
+
+    const current = (await request(app).get('/api/v1/admin/settings').set(auth(superToken))).body;
+    expect(current.international.blockedCountries).toContain('PK');
+    const saved = await request(app)
+      .put('/api/v1/admin/settings')
+      .set(auth(superToken))
+      .send({
+        ...current,
+        cod: { ...current.cod, enabled: true, localOnly: false },
+        international: { ...current.international, enabled: true },
+      });
+    expect(saved.status).toBe(200);
+    const publicCountries = (await request(app).get('/api/v1/settings')).body.international
+      .countries;
+    expect(publicCountries).toContain('AE');
+    expect(publicCountries).not.toContain('PK');
+    expect(publicCountries).not.toContain('IN');
+
+    // Gulf zone, standard-class book: 1,400; no COD or express abroad.
+    const quote = await quoteAbroad('AE');
+    expect(quote.body).toMatchObject({
+      deliveryRegion: 'international',
+      deliveryZone: 'middle_east',
+      deliveryCharge: 1400,
+      deliveryEstimate: '7–12 business days',
+      deliveryError: null,
+      express: null,
+      cod: { available: false, reason: 'Cash on delivery is only available within India' },
+    });
+    // Free at the zone's threshold (₹4,500).
+    const free = await quoteAbroad('AE', [bookLine(hawking, 8)]);
+    expect(free.body).toMatchObject({ deliveryCharge: 0, freeDelivery: true });
+
+    // A blocked country is refused even though its zone is on.
+    expect((await quoteAbroad('PK')).body.deliveryError).toContain('Pakistan');
+
+    const order = await placeOrder([bookLine(alchemist, 1)], abroad);
+    expect(order.status).toBe(201);
+    const stored = await Order.findById(order.body._id).lean();
+    expect(stored).toMatchObject({
+      country: 'AE',
+      state: 'Dubai',
+      pincode: '',
+      deliveryRegion: 'international',
+      deliveryZone: 'middle_east',
+      deliveryCharge: 1400,
+    });
+
+    // Abroad, a postal code is checked loosely; India still needs a state and pincode.
+    const badPostal = await placeOrder([bookLine(alchemist, 1)], {
+      ...abroad,
+      pincode: '12#45',
+    });
+    expect(badPostal.status).toBe(400);
+    const noState = await placeOrder([bookLine(alchemist, 1)], { state: 'Dubai' });
+    expect(noState.status).toBe(400);
+    expect(noState.body.details[0].path).toBe('state');
+  });
+
   it('summarises orders, revenue, and stock', async () => {
     const order = await placeOrder([bookLine(alchemist)]);
     await placeOrder([bookLine(hawking)]);

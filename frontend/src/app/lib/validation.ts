@@ -82,6 +82,28 @@ export function validatePincode(value: string): PincodeErrorKey | undefined {
   return undefined;
 }
 
+// Abroad: letters, digits, spaces and dashes (some places have none).
+const POSTAL_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{0,11}$/;
+
+export type PostalCodeErrorKey = PincodeErrorKey | 'validation.postalCodeInvalid';
+
+/** India: a 6-digit pincode is required. Abroad: optional, checked loosely. */
+export function validatePostalCode(country: string) {
+  return (value: string): PostalCodeErrorKey | undefined => {
+    if (country === 'IN') return validatePincode(value);
+    if (value.trim() && !POSTAL_CODE_PATTERN.test(value.trim())) {
+      return 'validation.postalCodeInvalid';
+    }
+    return undefined;
+  };
+}
+
+/** India: pick a state. Abroad: the state / region is optional. */
+export function validateRegion(country: string) {
+  return (value: string): RequiredErrorKey | undefined =>
+    country === 'IN' ? validateRequired(value) : undefined;
+}
+
 export type ConfirmPasswordErrorKey = 'validation.required' | 'validation.passwordMismatch';
 
 export function validateConfirmPassword(password: string) {

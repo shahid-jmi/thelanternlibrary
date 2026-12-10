@@ -40,6 +40,3 @@ export const INDIAN_STATES = [
 export type IndianState = (typeof INDIAN_STATES)[number];
 
 export const PINCODE_PATTERN = /^\d{6}$/;
-
-// A return can be asked for once, within this many days of delivery.
-export const RETURN_WINDOW_DAYS = 7;

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Gift, MapPin, MessageSquareText, Plus, UserRound, Wallet } from 'lucide-react';
+import { Gift, MapPin, MessageSquareText, Plus, Truck, UserRound, Wallet } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
-  INDIAN_STATES,
   type CustomerAddress,
+  type DeliverySpeed,
   type OrderQuote,
   type PaymentPlan,
   type PublicOrder,
@@ -15,9 +15,11 @@ import { useCustomer } from '@/app/auth/CustomerContext';
 import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
 import { useCreateOrder } from '@/app/queries/orders';
-import { validatePincode, validateRequired } from '@/app/lib/validation';
+import { validatePostalCode, validateRegion, validateRequired } from '@/app/lib/validation';
+import AddressRegionFields from '@/app/components/AddressRegionFields';
+import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
-import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
+import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
@@ -31,9 +33,13 @@ import { useCart } from '@/app/cart/CartContext';
  */
 export default function CheckoutForm({
   quote,
+  country,
+  onCountryChange,
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
+  deliverySpeed,
+  onDeliverySpeedChange,
   giftWrap,
   onGiftWrapChange,
   onlinePayments,
@@ -41,9 +47,14 @@ export default function CheckoutForm({
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
   quote: OrderQuote | undefined;
+  /** ISO code; the page re-quotes delivery when it changes. */
+  country: string;
+  onCountryChange: (country: string) => void;
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
+  deliverySpeed: DeliverySpeed;
+  onDeliverySpeedChange: (speed: DeliverySpeed) => void;
   giftWrap: boolean;
   onGiftWrapChange: (giftWrap: boolean) => void;
   /** Paying on the site (Razorpay) is set up. Without it only cash on
@@ -62,8 +73,9 @@ export default function CheckoutForm({
   const addressLine = useValidatedField(validateRequired);
   const locality = useValidatedField(validateRequired);
   const city = useValidatedField(validateRequired);
-  const state = useValidatedField(validateRequired);
-  const pincode = useValidatedField(validatePincode);
+  const state = useValidatedField(validateRegion(country));
+  const pincode = useValidatedField(validatePostalCode(country));
+  const abroad = country !== HOME_COUNTRY;
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const createOrder = useCreateOrder();
@@ -82,6 +94,7 @@ export default function CheckoutForm({
     city.set(address.city);
     state.set(address.state);
     pincode.set(address.pincode);
+    onCountryChange(address.country || HOME_COUNTRY);
     onStateChange(address.state);
   };
 
@@ -113,7 +126,7 @@ export default function CheckoutForm({
   const payOnline = !cod && !nothingDue;
   // Paying first needs the online payment, which isn't set up yet.
   const paymentUnavailable = payOnline && !onlinePayments;
-  const blocked = !quote || !quote.canOrder || paymentUnavailable;
+  const blocked = !quote || !quote.canOrder || paymentUnavailable || Boolean(quote.deliveryError);
   // Shown when the shop offers COD at all (reason is null only when it's off).
   const showPaymentChoice = Boolean(quote && (quote.cod.available || quote.cod.reason));
 
@@ -145,8 +158,9 @@ export default function CheckoutForm({
         addressLine: addressLine.value,
         locality: locality.value,
         city: city.value,
-        state: state.value,
-        pincode: pincode.value,
+        state: state.value.trim(),
+        pincode: pincode.value.trim(),
+        country,
         note: note.trim() || undefined,
         couponCode: quote?.coupon?.code,
         newsletter: newsletter && Boolean(email.trim()),
@@ -154,6 +168,8 @@ export default function CheckoutForm({
         giftNote: giftNote.trim() || undefined,
         giftCardCode: quote?.giftCard?.code,
         paymentPlan,
+        // What the quote charged for (standard unless express is offered here).
+        deliverySpeed: quote?.deliverySpeed ?? 'standard',
       });
 
       // Remember a newly typed address for next time (best effort — the order
@@ -172,8 +188,9 @@ export default function CheckoutForm({
           addressLine: addressLine.value,
           locality: locality.value,
           city: city.value,
-          state: state.value,
-          pincode: pincode.value,
+          state: state.value.trim(),
+          pincode: pincode.value.trim(),
+          country,
           isDefault: false,
         })
           .then(setCustomer)
@@ -191,6 +208,17 @@ export default function CheckoutForm({
     field.onChange(value);
     setSelectedAddressId(null);
   };
+
+  // A state or pincode from one country means nothing in another.
+  const changeCountry = (next: string) => {
+    if (next === country) return;
+    setSelectedAddressId(null);
+    state.set('');
+    pincode.set('');
+    onStateChange('');
+    onCountryChange(next);
+  };
+  const countries = useCountryOptions(country);
 
   return (
     <FormCard onSubmit={submit}>
@@ -229,6 +257,7 @@ export default function CheckoutForm({
           type="tel"
           autoComplete="tel"
           label={t('order.phone')}
+          hint={abroad ? t('order.phoneAbroadHint') : undefined}
           value={phone.value}
           onChange={phone.onChange}
           onBlur={phone.onBlur}
@@ -357,36 +386,33 @@ export default function CheckoutForm({
           onBlur={city.onBlur}
           error={city.error ? t(city.error) : undefined}
         />
-        <FieldSelect
-          id="order-state"
-          autoComplete="address-level1"
-          label={t('order.state')}
-          value={state.value}
-          onChange={(value) => {
+        <AddressRegionFields
+          idPrefix="order"
+          countries={countries}
+          country={country}
+          onCountryChange={changeCountry}
+          state={{
+            value: state.value,
+            onBlur: state.onBlur,
+            error: state.error ? t(state.error) : undefined,
+          }}
+          onStateChange={(value) => {
             editAddress(state)(value);
             onStateChange(value);
           }}
-          error={state.error ? t(state.error) : undefined}
-        >
-          <option value="">{t('order.statePlaceholder')}</option>
-          {INDIAN_STATES.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </FieldSelect>
-        <FieldInput
-          id="order-pincode"
-          autoComplete="postal-code"
-          inputMode="numeric"
-          maxLength={6}
-          label={t('order.pincode')}
-          hint={t('order.pincodeHint')}
-          value={pincode.value}
-          onChange={editAddress(pincode)}
-          onBlur={pincode.onBlur}
-          error={pincode.error ? t(pincode.error) : undefined}
+          pincode={{
+            value: pincode.value,
+            onBlur: pincode.onBlur,
+            error: pincode.error ? t(pincode.error) : undefined,
+          }}
+          onPincodeChange={editAddress(pincode)}
         />
+
+        {quote?.deliveryError && (
+          <p role="alert" className="text-sm text-destructive md:col-span-2">
+            {quote.deliveryError}
+          </p>
+        )}
 
         {isSignedIn && !selectedAddressId && (
           <div className="md:col-span-2">
@@ -399,6 +425,52 @@ export default function CheckoutForm({
           </div>
         )}
       </FormSection>
+
+      {quote?.express && (
+        <FormSection
+          stacked
+          single
+          icon={Truck}
+          title={t('checkout.section.delivery')}
+          description={t('checkout.section.deliveryHint')}
+        >
+          <fieldset className="space-y-2">
+            <legend className="sr-only">{t('checkout.section.delivery')}</legend>
+            {(['standard', 'express'] as const).map((speed) => (
+              <label
+                key={speed}
+                className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition ${
+                  deliverySpeed === speed ? 'border-ember bg-ember/5' : 'border-border'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="delivery-speed"
+                  value={speed}
+                  checked={deliverySpeed === speed}
+                  onChange={() => onDeliverySpeedChange(speed)}
+                  className="mt-1 accent-ember"
+                />
+                <span>
+                  <span className="block">
+                    {speed === 'express'
+                      ? t('checkout.deliveryExpress', {
+                          fee: formatPrice(quote.express!.surcharge),
+                        })
+                      : t('checkout.deliveryStandard')}
+                  </span>
+                  <span className="block text-xs opacity-70">
+                    {t('cart.deliveryEstimate', {
+                      estimate:
+                        speed === 'express' ? quote.express!.estimate : quote.standardEstimate,
+                    })}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </FormSection>
+      )}
 
       {showPaymentChoice && quote && (
         <FormSection

@@ -1,11 +1,14 @@
 import StoreSettings, {
   DEFAULT_SETTINGS,
+  type DeliverySettings,
+  type ReturnSettings,
   type StoreSettingsAttrs,
   type StoreSettingsLean,
 } from './settings.model.js';
 import type { UpdateSettingsInput } from './settings.validators.js';
-import { RETURN_WINDOW_DAYS } from '../orders/order.constants.js';
 import { razorpayEnabled } from '../payments/razorpay.client.js';
+import { INTERNATIONAL_COUNTRIES, SHIPPING_ZONES, type ShippingZone } from '../orders/countries.js';
+import { internationalUnavailable } from '../orders/delivery.js';
 
 export type StoreSettingsDto = Omit<StoreSettingsAttrs, 'key'>;
 
@@ -15,6 +18,18 @@ export interface PublicSettingsDto {
   processingTime: string;
   localStates: string[];
   estimates: { local: string; domestic: string };
+  // Express delivery per region (for the shipping policy page).
+  express: DeliverySettings['express'];
+  // Delivery abroad: the countries checkout offers (ISO codes), and each
+  // zone's delivery time and free-delivery threshold.
+  international: {
+    enabled: boolean;
+    countries: string[];
+    zones: Record<
+      ShippingZone,
+      { enabled: boolean; estimate: string; freeDeliveryThreshold: number | null }
+    >;
+  };
   // For the contact and policy pages.
   contact: {
     businessName: string;
@@ -24,6 +39,8 @@ export interface PublicSettingsDto {
     grievanceOfficer: string;
   };
   cod: { enabled: boolean; fee: number; maxOrderTotal: number | null; localOnly: boolean };
+  returns: ReturnSettings;
+  // Same as returns.windowDays; kept for pages built before returns settings.
   returnWindowDays: number;
   // Pay on the site (Razorpay) at checkout. False while the keys are unset:
   // paying first is then unavailable.
@@ -33,7 +50,10 @@ export interface PublicSettingsDto {
 const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   store: settings.store,
   notificationEmail: settings.notificationEmail ?? null,
-  delivery: settings.delivery,
+  delivery: {
+    ...settings.delivery,
+    express: settings.delivery.express ?? DEFAULT_SETTINGS.delivery.express,
+  },
   inventory: settings.inventory,
   // Settings saved before these existed don't have them yet.
   cod: settings.cod ?? DEFAULT_SETTINGS.cod,
@@ -41,6 +61,8 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   reviews: settings.reviews ?? DEFAULT_SETTINGS.reviews,
   legal: settings.legal ?? DEFAULT_SETTINGS.legal,
   giftWrap: settings.giftWrap ?? DEFAULT_SETTINGS.giftWrap,
+  returns: settings.returns ?? DEFAULT_SETTINGS.returns,
+  international: settings.international ?? DEFAULT_SETTINGS.international,
 });
 
 // Returns the stored settings, falling back to the defaults until an admin
@@ -51,13 +73,35 @@ export const getSettings = async (): Promise<StoreSettingsDto> => {
 };
 
 export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
-  const { store, delivery, cod, legal } = await getSettings();
+  const { store, delivery, cod, legal, returns, international } = await getSettings();
   return {
     storeName: store.name,
     freeDeliveryThreshold: delivery.freeDeliveryThreshold,
     processingTime: delivery.processingTime,
     localStates: delivery.localStates,
     estimates: { local: delivery.local.estimate, domestic: delivery.domestic.estimate },
+    express: delivery.express,
+    international: {
+      enabled: international.enabled,
+      countries: international.enabled
+        ? INTERNATIONAL_COUNTRIES.filter(
+            (code) => internationalUnavailable(code, international) === null
+          )
+        : [],
+      zones: Object.fromEntries(
+        SHIPPING_ZONES.map((key) => {
+          const zone = international.zones[key];
+          return [
+            key,
+            {
+              enabled: zone.enabled,
+              estimate: zone.estimate,
+              freeDeliveryThreshold: zone.freeDeliveryThreshold,
+            },
+          ];
+        })
+      ) as PublicSettingsDto['international']['zones'],
+    },
     contact: {
       businessName: legal.businessName || store.name,
       address: store.address,
@@ -66,21 +110,26 @@ export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
       grievanceOfficer: legal.grievanceOfficer,
     },
     cod,
-    returnWindowDays: RETURN_WINDOW_DAYS,
+    returns,
+    returnWindowDays: returns.windowDays,
     onlinePayments: razorpayEnabled(),
   };
 };
 
 export const updateSettings = async (payload: UpdateSettingsInput): Promise<StoreSettingsDto> => {
+  // An older admin build sends delivery without express: keep what's saved.
+  const express = payload.delivery.express ?? (await getSettings()).delivery.express;
   const updated = await StoreSettings.findOneAndUpdate(
     { key: 'store' },
-    { ...payload, key: 'store' },
+    { ...payload, delivery: { ...payload.delivery, express }, key: 'store' },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
   )
     .lean<StoreSettingsLean>()
     .exec();
   return toDto(updated!);
 };
+
+export const getReturnSettings = async (): Promise<ReturnSettings> => (await getSettings()).returns;
 
 export const getDefaultLowStockThreshold = async (): Promise<number> =>
   (await getSettings()).inventory.defaultLowStockThreshold;

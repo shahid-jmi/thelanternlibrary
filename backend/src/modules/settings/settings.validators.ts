@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { INDIAN_STATES } from '../orders/order.constants.js';
+import { INTERNATIONAL_COUNTRIES, SHIPPING_ZONES, ZONE_LABELS } from '../orders/countries.js';
 
 const rupees = (label: string) =>
   z.coerce
@@ -22,6 +23,19 @@ const region = (label: string) =>
     estimate: z.string().trim().max(80, `${label} estimate is too long`),
   });
 
+const expressOption = (label: string) =>
+  z.object({
+    enabled: z.boolean(),
+    surcharge: rupees(`${label} express charge`),
+    estimate: z.string().trim().max(80, `${label} express estimate is too long`),
+  });
+
+const zoneInput = (zone: string) =>
+  region(zone).extend({
+    enabled: z.boolean(),
+    freeDeliveryThreshold: z.union([z.null(), rupees(`${zone} free delivery threshold`)]),
+  });
+
 const optionalEmail = z
   .union([z.literal(''), z.null(), z.string().trim().email('Enter a valid email address')])
   .transform((value) => (value ? value : null));
@@ -40,6 +54,10 @@ export const updateSettingsBodySchema = z.object({
     domestic: region('Rest of India'),
     freeDeliveryThreshold: z.union([z.null(), rupees('Free delivery threshold')]),
     processingTime: z.string().trim().max(80, 'Processing time is too long'),
+    // Optional so an older admin build saving settings doesn't wipe it.
+    express: z
+      .object({ local: expressOption('Local'), domestic: expressOption('Rest of India') })
+      .optional(),
   }),
   inventory: z.object({
     defaultLowStockThreshold: z.coerce
@@ -68,6 +86,32 @@ export const updateSettingsBodySchema = z.object({
     .optional(),
   reviews: z.object({ requireApproval: z.boolean() }).optional(),
   giftWrap: z.object({ enabled: z.boolean(), fee: rupees('Gift wrap fee') }).optional(),
+  returns: z
+    .object({
+      enabled: z.boolean(),
+      changeOfMind: z.boolean(),
+      windowDays: z.coerce
+        .number({ message: 'Return window must be a number' })
+        .int('Return window must be whole days')
+        .min(1, 'Return window must be at least 1 day')
+        .max(60, 'Return window can be at most 60 days'),
+    })
+    .optional(),
+  international: z
+    .object({
+      enabled: z.boolean(),
+      zones: z.object(
+        Object.fromEntries(
+          SHIPPING_ZONES.map((key) => [key, zoneInput(ZONE_LABELS[key])])
+        ) as Record<(typeof SHIPPING_ZONES)[number], ReturnType<typeof zoneInput>>
+      ),
+      blockedCountries: z.array(
+        z.enum(INTERNATIONAL_COUNTRIES as [string, ...string[]], {
+          message: 'Select valid countries',
+        })
+      ),
+    })
+    .optional(),
   legal: z
     .object({
       businessName: z.string().trim().max(160, 'Business name is too long'),

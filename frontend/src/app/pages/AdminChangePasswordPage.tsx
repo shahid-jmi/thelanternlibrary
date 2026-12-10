@@ -40,7 +40,7 @@ export default function AdminChangePasswordPage() {
       completePasswordChange(token);
       navigate('/admin/dashboard', { replace: true });
     } catch (requestError) {
-      setError(getErrorMessage(requestError) || t('admin.login.error'));
+      setError(getErrorMessage(requestError) || t('error.generic'));
     } finally {
       setSubmitting(false);
     }

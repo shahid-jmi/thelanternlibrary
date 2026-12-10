@@ -60,6 +60,14 @@ describe('imagesOf / coverOf', () => {
 
   it('falls back to the placeholder with no images', () => {
     expect(imagesOf({ coverImage: { url: PLACEHOLDER_COVER_URL, key: null } })).toEqual([]);
+    // Placeholders saved before the lantern image, or under another site address.
+    for (const url of [
+      'https://placehold.co/400x600/e2e8f0/64748b?text=No+Cover+Available',
+      'https://dev.example.com/placeholder-cover.png',
+    ]) {
+      expect(imagesOf({ coverImage: { url, key: null } })).toEqual([]);
+    }
+    expect(PLACEHOLDER_COVER_URL).toMatch(/\/placeholder-cover\.png$/);
     expect(coverOf({ images: [] })).toEqual({
       url: PLACEHOLDER_COVER_URL,
       thumbUrl: PLACEHOLDER_COVER_URL,

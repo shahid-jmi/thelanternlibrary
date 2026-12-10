@@ -5,7 +5,7 @@ import logger from '../../common/utils/logger.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
-import GiftCard, { type GiftCardLean } from './giftCard.model.js';
+import GiftCard, { type GiftCardLean, type GiftCardSale } from './giftCard.model.js';
 
 export interface AdminGiftCardDto {
   _id: Types.ObjectId;
@@ -19,6 +19,8 @@ export interface AdminGiftCardDto {
   expiresAt: Date;
   isActive: boolean;
   issuedByEmail: string | null;
+  // Bought on the site: who bought it, and the payment.
+  sale: GiftCardSale | null;
   redemptions: GiftCardLean['redemptions'];
   createdAt: Date;
 }
@@ -35,6 +37,7 @@ const toAdminDto = (card: GiftCardLean): AdminGiftCardDto => ({
   expiresAt: card.expiresAt,
   isActive: card.isActive,
   issuedByEmail: card.issuedByEmail,
+  sale: card.sale ?? null,
   redemptions: card.redemptions,
   createdAt: card.createdAt,
 });
@@ -161,7 +164,9 @@ const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 export const issueGiftCard = async (
   input: IssueGiftCardInput,
-  issuedByEmail: string
+  // The admin who issued it; null for a card bought on the site.
+  issuedByEmail: string | null,
+  sale: GiftCardSale | null = null
 ): Promise<AdminGiftCardDto> => {
   // A clash in 31^8 codes is unlikely, but retry rather than fail.
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -176,6 +181,7 @@ export const issueGiftCard = async (
         message: input.message,
         expiresAt: input.expiresAt ?? new Date(Date.now() + ONE_YEAR_MS),
         issuedByEmail,
+        sale,
       });
       const card = created.toObject() as unknown as GiftCardLean;
       if (input.sendEmail) {

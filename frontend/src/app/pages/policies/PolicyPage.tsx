@@ -61,7 +61,7 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
                   {paragraph}
                 </p>
               ))}
-              {section.bullets && (
+              {section.bullets && section.bullets.length > 0 && (
                 <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
                   {section.bullets.map((bullet) => (
                     <li key={bullet}>{bullet}</li>

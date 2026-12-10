@@ -845,7 +845,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 label={t('admin.settings.returns.enabled')}
               />
             </div>
-            {/* Only meaningful while returns are on. */}
             {draft.returnsEnabled && (
               <>
                 <div className="md:col-span-2">

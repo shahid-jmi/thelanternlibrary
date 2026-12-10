@@ -54,7 +54,6 @@ interface CartContextValue {
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   clear: () => void;
-  /** Whether any line holds this item. */
   has: (itemType: ItemType, itemId: string) => boolean;
   /** Whether there is room for another line. */
   hasRoom: boolean;

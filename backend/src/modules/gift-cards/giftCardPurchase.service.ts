@@ -57,7 +57,6 @@ export interface CompletedGiftCardPurchase {
   reference: string;
   amount: number;
   recipientName: string;
-  // Where the card's email went.
   emailedTo: string;
   // Shown to the buyer, who paid for it (null if issuing it failed: the shop
   // is told and sends it by hand).

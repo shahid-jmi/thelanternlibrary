@@ -7,7 +7,11 @@ import env from '../../config/env.js';
 import logger from '../utils/logger.js';
 import ValidationError from '../errors/ValidationError.js';
 import { MAX_ITEM_IMAGES, type ItemImage } from '../models/itemImage.js';
-import { PLACEHOLDER_COVER_URL, deleteCoverImageAsset } from './cover-image.service.js';
+import {
+  PLACEHOLDER_COVER_URL,
+  deleteCoverImageAsset,
+  isPlaceholderCover,
+} from './cover-image.service.js';
 
 // Large: sharp enough to inspect a book cover or print on a laptop screen.
 // Small: cards (~200px wide, ~400px on retina), thumbnails and the cart.
@@ -46,7 +50,7 @@ const LEGACY_ID = 'legacy';
 export const imagesOf = (item: WithImages): ItemImage[] => {
   if (item.images && item.images.length > 0) return item.images;
   const legacy = item.coverImage;
-  if (!legacy?.url || legacy.url === PLACEHOLDER_COVER_URL) return [];
+  if (!legacy?.url || isPlaceholderCover(legacy.url)) return [];
   return [
     {
       _id: LEGACY_ID as unknown as Types.ObjectId,

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import logger from '../../common/utils/logger.js';
 import { isValidWebhookSignature } from './razorpay.client.js';
 import { handleRazorpayWebhook } from '../orders/order.service.js';
+import { handleGiftCardPayment } from '../gift-cards/giftCardPurchase.service.js';
 
 /**
  * Razorpay → us. Mounted with express.raw before the JSON parser, because the
@@ -17,7 +18,18 @@ export const razorpayWebhook = async (req: Request, res: Response): Promise<void
     return;
   }
   try {
-    await handleRazorpayWebhook(JSON.parse(raw.toString('utf8')));
+    const event = JSON.parse(raw.toString('utf8')) as {
+      event: string;
+      payload?: { payment?: { entity?: { id: string; order_id: string } } };
+    };
+    const payment = event.payload?.payment?.entity;
+    // A gift card bought on the site, or else an order's payment.
+    const giftCard =
+      payment &&
+      (event.event === 'payment.captured' || event.event === 'order.paid') &&
+      (await handleGiftCardPayment(payment.order_id, payment.id));
+    if (!giftCard)
+      await handleRazorpayWebhook(event as Parameters<typeof handleRazorpayWebhook>[0]);
   } catch (error) {
     logger.error({ err: error }, 'Razorpay webhook handling failed');
   }

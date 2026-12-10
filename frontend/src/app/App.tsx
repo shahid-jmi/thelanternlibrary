@@ -25,6 +25,7 @@ import ProductDetailPage from '@/app/pages/ProductDetailPage';
 import CartPage from '@/app/pages/CartPage';
 import CheckoutPage from '@/app/pages/CheckoutPage';
 import WishlistPage from '@/app/pages/WishlistPage';
+import GiftCardsPage from '@/app/pages/GiftCardsPage';
 import { CartProvider } from '@/app/cart/CartContext';
 import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 import { CustomerProvider } from '@/app/auth/CustomerContext';
@@ -148,6 +149,7 @@ export default function App() {
                               <Route path="/cart" element={<CartPage />} />
                               <Route path="/checkout" element={<CheckoutPage />} />
                               <Route path="/wishlist" element={<WishlistPage />} />
+                              <Route path="/gift-cards" element={<GiftCardsPage />} />
                               <Route path="/account/login" element={<CustomerLoginPage />} />
                               <Route path="/account/register" element={<CustomerRegisterPage />} />
                               <Route

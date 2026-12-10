@@ -112,6 +112,17 @@ export const updateSettingsBodySchema = z.object({
       ),
     })
     .optional(),
+  giftCards: z
+    .object({
+      sellOnline: z.boolean(),
+      minAmount: rupees('Smallest gift card').min(100, 'Gift cards start at ₹100'),
+      maxAmount: rupees('Largest gift card').max(50000, 'Gift cards can be at most ₹50,000'),
+    })
+    .refine((value) => value.maxAmount >= value.minAmount, {
+      message: 'The largest gift card must be at least the smallest',
+      path: ['maxAmount'],
+    })
+    .optional(),
   legal: z
     .object({
       businessName: z.string().trim().max(160, 'Business name is too long'),

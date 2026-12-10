@@ -27,8 +27,9 @@ const formatDate = (value: string) =>
   });
 
 /**
- * Store gift cards. Sold in the shop or over WhatsApp for now: take the
- * payment, issue the card here, and the recipient gets the code by email.
+ * Store gift cards: bought on the site (issued automatically once paid), or
+ * sold in person: take the payment, issue the card here, and the recipient
+ * gets the code by email.
  */
 export default function GiftCardsPanel() {
   const { t } = useTranslation();
@@ -133,6 +134,15 @@ export default function GiftCardsPanel() {
                     <div>
                       {t('admin.giftCards.for')} {card.recipientName}
                       {card.recipientEmail && ` · ${card.recipientEmail}`}
+                    </div>
+                  )}
+                  {card.sale && (
+                    <div className="text-lake">
+                      {t('admin.giftCards.boughtOnline', {
+                        name: card.sale.buyerName,
+                        email: card.sale.buyerEmail,
+                        reference: card.sale.reference,
+                      })}
                     </div>
                   )}
                   <div>{t('admin.giftCards.expires', { date: formatDate(card.expiresAt) })}</div>

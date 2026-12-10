@@ -1357,6 +1357,15 @@ const openApiDocument = {
               windowDays: { type: 'integer', minimum: 1, maximum: 60 },
             },
           },
+          giftCards: {
+            type: 'object',
+            description: 'Gift cards bought on the site (paid online)',
+            properties: {
+              sellOnline: { type: 'boolean' },
+              minAmount: { type: 'integer', minimum: 100 },
+              maxAmount: { type: 'integer', maximum: 50000 },
+            },
+          },
           international: {
             type: 'object',
             description: 'Delivery abroad, priced by zone; online payment only',
@@ -1386,6 +1395,15 @@ const openApiDocument = {
           estimates: {
             type: 'object',
             properties: { local: { type: 'string' }, domestic: { type: 'string' } },
+          },
+          giftCards: {
+            type: 'object',
+            description: 'sellOnline is true only when the shop sells them and Razorpay is set up',
+            properties: {
+              sellOnline: { type: 'boolean' },
+              minAmount: { type: 'integer' },
+              maxAmount: { type: 'integer' },
+            },
           },
           express: { $ref: '#/components/schemas/ExpressSettings' },
           international: {
@@ -4152,7 +4170,12 @@ const openApiDocument = {
         tags: ['Admin Gift Cards'],
         summary: 'All gift cards, newest first',
         security: bearer,
-        responses: { 200: { description: 'Gift cards with balance and redemptions' } },
+        responses: {
+          200: {
+            description:
+              'Gift cards with balance and redemptions; sale is { reference, buyerName, buyerEmail, paymentId } for cards bought on the site',
+          },
+        },
       },
       post: {
         tags: ['Admin Gift Cards'],
@@ -4199,6 +4222,78 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Sent', 'MessageResponse'),
           404: errorResponse('Not found'),
+        },
+      },
+    },
+    '/gift-cards/purchases': {
+      post: {
+        tags: ['Gift Cards'],
+        summary: 'Start buying a gift card: returns the Razorpay payment to open',
+        description:
+          'Only when the shop sells gift cards online (settings giftCards.sellOnline) and Razorpay is set up. The card is issued once the payment is confirmed.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['amount', 'buyerName', 'buyerEmail'],
+                properties: {
+                  amount: {
+                    type: 'integer',
+                    description: 'Rupees, within the shop’s minimum and maximum',
+                  },
+                  buyerName: { type: 'string' },
+                  buyerEmail: { type: 'string', format: 'email' },
+                  recipientName: { type: 'string' },
+                  recipientEmail: {
+                    type: 'string',
+                    format: 'email',
+                    description: 'Required when deliverTo is recipient',
+                  },
+                  deliverTo: { type: 'string', enum: ['recipient', 'buyer'], default: 'recipient' },
+                  message: { type: 'string', maxLength: 300 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: '{ _id, reference, amount, payment } (payment as for orders)',
+          },
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Gift cards are not sold on the website'),
+          503: errorResponse('Online payment is not set up'),
+        },
+      },
+    },
+    '/gift-cards/purchases/{id}/confirm': {
+      post: {
+        tags: ['Gift Cards'],
+        summary: 'Confirm the payment (Razorpay’s signed response) and get the card',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+                properties: {
+                  razorpay_order_id: { type: 'string' },
+                  razorpay_payment_id: { type: 'string' },
+                  razorpay_signature: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description:
+              '{ reference, amount, recipientName, emailedTo, code, expiresAt } (code null if issuing failed)',
+          },
+          400: errorResponse('Payment could not be verified'),
         },
       },
     },

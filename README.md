@@ -122,15 +122,3 @@ After a failed payment the order stays unpaid. The items are held for 30 minutes
 In Admin → Orders, cancel the paid order, then click **Mark Refunded** and choose **Refund through Razorpay**. You can refund the full amount or part of it. The order then shows as **Refunded**. On the live shop the money reaches the customer's card, UPI or bank in about 5–7 business days.
 
 The full list of Razorpay's test details is on their [test card page](https://razorpay.com/docs/payments/payments/test-card-details/).
-
-
-
-ToDo:
--> instagram link for latest posts
--> forgot passoword and email sending make it work
--> Users Login (Think and proceed)
--> Environment setup(dev stg )
--> Update all links social media , phone numbers etc
--> Good testing overall of the product
--> Domain name purchase
--> Deploy properly and check

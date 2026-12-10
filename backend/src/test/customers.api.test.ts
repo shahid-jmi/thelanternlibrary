@@ -236,6 +236,20 @@ describe('addresses', () => {
       .send({ ...address, pincode: '12' });
     expect(response.status).toBe(400);
   });
+
+  it('saves an address abroad, with a free-text region and postal code', async () => {
+    const { body } = await register();
+    const response = await request(app)
+      .post('/api/v1/customer/addresses')
+      .set('Authorization', `Bearer ${body.token}`)
+      .send({ ...address, country: 'GB', city: 'London', state: '', pincode: 'SW1A 1AA' });
+    expect(response.status).toBe(201);
+    expect(response.body.addresses[0]).toMatchObject({
+      country: 'GB',
+      state: '',
+      pincode: 'SW1A 1AA',
+    });
+  });
 });
 
 describe('my orders', () => {

@@ -16,8 +16,33 @@ const settings: PublicSettings = {
     grievanceOfficer: 'Mehak Shafi',
   },
   cod: { enabled: true, fee: 40, maxOrderTotal: 3000, localOnly: true },
+  returns: { enabled: true, changeOfMind: true, windowDays: 7 },
   returnWindowDays: 7,
+  express: {
+    local: { enabled: false, surcharge: 60, estimate: '1–2 business days' },
+    domestic: { enabled: false, surcharge: 120, estimate: '2–4 business days' },
+  },
+  international: {
+    enabled: false,
+    countries: [],
+    zones: {
+      neighbours: { enabled: true, estimate: '7–12 business days', freeDeliveryThreshold: 4500 },
+      middle_east: { enabled: true, estimate: '7–12 business days', freeDeliveryThreshold: 4500 },
+      europe: { enabled: true, estimate: '10–15 business days', freeDeliveryThreshold: null },
+      north_america: {
+        enabled: false,
+        estimate: '10–15 business days',
+        freeDeliveryThreshold: 4500,
+      },
+      rest_of_world: {
+        enabled: true,
+        estimate: '10–20 business days',
+        freeDeliveryThreshold: 4500,
+      },
+    },
+  },
   onlinePayments: false,
+  giftCards: { sellOnline: false, minAmount: 500, maxAmount: 10000 },
 };
 const fallback = { email: 'hello@example.com', phone: '', location: 'Srinagar, Kashmir' };
 const text = (policy: ReturnType<typeof buildPolicies>[keyof ReturnType<typeof buildPolicies>]) =>
@@ -54,5 +79,56 @@ describe('policy pages', () => {
     const loading = buildPolicies(policyFacts(undefined, fallback));
     expect(text(loading.privacy)).toContain('hello@example.com');
     expect(text(loading.privacy)).not.toContain('grievance officer is');
+  });
+
+  it('describe returns the way the shop has set them', () => {
+    const refunds = (returns: PublicSettings['returns']) =>
+      text(buildPolicies(policyFacts({ ...settings, returns }, fallback)).refunds);
+
+    const all = refunds({ enabled: true, changeOfMind: true, windowDays: 10 });
+    expect(all).toContain('within 10 days of delivery');
+    expect(all).toContain('Changed your mind');
+
+    const problemsOnly = refunds({ enabled: true, changeOfMind: false, windowDays: 10 });
+    expect(problemsOnly).toContain('within 10 days of delivery');
+    expect(problemsOnly).not.toContain('Changed your mind');
+    expect(problemsOnly).toContain('We do not take returns of items you no longer want');
+
+    const off = refunds({ enabled: false, changeOfMind: true, windowDays: 10 });
+    expect(off).not.toContain('within 10 days');
+    expect(off).not.toContain('Changed your mind');
+    expect(off).toContain('message us with photos');
+  });
+
+  it('mentions express delivery only where it is offered', () => {
+    const shipping = (express: PublicSettings['express']) =>
+      text(buildPolicies(policyFacts({ ...settings, express }, fallback)).shipping);
+
+    expect(shipping(settings.express)).not.toContain('Express delivery');
+
+    const localOnly = shipping({
+      ...settings.express,
+      local: { ...settings.express.local, enabled: true },
+    });
+    expect(localOnly).toContain('Express delivery');
+    expect(localOnly).toContain('1–2 business days after dispatch, for ₹60 more');
+    expect(localOnly).not.toContain('₹120 more');
+  });
+
+  it('describes delivery abroad only when the shop offers it', () => {
+    const shipping = (international: PublicSettings['international']) =>
+      text(buildPolicies(policyFacts({ ...settings, international }, fallback)).shipping);
+
+    const indiaOnly = shipping(settings.international);
+    expect(indiaOnly).toContain('For delivery outside India, please message us');
+    expect(indiaOnly).not.toContain('Orders from outside India');
+
+    const abroad = shipping({ ...settings.international, enabled: true, countries: ['AE', 'GB'] });
+    expect(abroad).toContain('checkout lists the countries we deliver to');
+    expect(abroad).toContain('Gulf and Middle East: usually 7–12 business days');
+    expect(abroad).toContain('Gulf and Middle East: free on orders of ₹4,500 or more');
+    expect(abroad).toContain('Europe and UK: charged by parcel size');
+    expect(abroad).not.toContain('USA and Canada');
+    expect(abroad).toContain('Import duties, taxes and customs fees');
   });
 });

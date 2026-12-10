@@ -62,7 +62,9 @@ export default function OrderSummary({
           </div>
         )}
         <div className="flex justify-between gap-3">
-          <span className="opacity-75">{t('cart.delivery')}</span>
+          <span className="opacity-75">
+            {t(quote?.deliverySpeed === 'express' ? 'cart.deliveryExpress' : 'cart.delivery')}
+          </span>
           <span className="text-right">
             {quote?.deliveryCharge === null || quote?.deliveryCharge === undefined
               ? t('cart.deliveryAtCheckout')

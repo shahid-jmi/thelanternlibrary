@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
-import { INDIAN_STATES, PINCODE_PATTERN } from '../orders/order.constants.js';
+import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -81,22 +81,23 @@ export const updateProfileBodySchema = z.object({
   cartReminders: z.boolean().optional(),
 });
 
-export const addressBodySchema = z.object({
-  label: z.string().trim().max(40, 'Label is too long').optional().default(''),
-  name,
-  phone: phone.min(1, 'Phone number is required'),
-  altPhone: phone.optional().default(''),
-  addressLine: z.string().trim().min(1, 'Address is required').max(500, 'Address is too long'),
-  locality: z
-    .string()
-    .trim()
-    .min(1, 'Locality / area is required')
-    .max(120, 'Locality / area is too long'),
-  city: z.string().trim().min(1, 'City is required').max(120, 'City is too long'),
-  state: z.enum(INDIAN_STATES, { message: 'Select a valid state' }),
-  pincode: z.string().trim().regex(PINCODE_PATTERN, 'Pincode must be a 6-digit number'),
-  isDefault: z.boolean().optional().default(false),
-});
+export const addressBodySchema = z
+  .object({
+    label: z.string().trim().max(40, 'Label is too long').optional().default(''),
+    name,
+    phone: phone.min(1, 'Phone number is required'),
+    altPhone: phone.optional().default(''),
+    addressLine: z.string().trim().min(1, 'Address is required').max(500, 'Address is too long'),
+    locality: z
+      .string()
+      .trim()
+      .min(1, 'Locality / area is required')
+      .max(120, 'Locality / area is too long'),
+    city: z.string().trim().min(1, 'City is required').max(120, 'City is too long'),
+    ...addressRegionFields,
+    isDefault: z.boolean().optional().default(false),
+  })
+  .superRefine((address, ctx) => checkAddressRegion(address, ctx));
 
 export const addressIdParamsSchema = z.object({ addressId: objectId('Invalid address id') });
 export const customerOrderParamsSchema = z.object({ id: objectId('Invalid order id') });

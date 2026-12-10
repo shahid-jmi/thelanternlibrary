@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import type { StoreDetails } from '../settings/settings.model.js';
 import type { AdminOrderDto } from './order.mapper.js';
+import { countryName, HOME_COUNTRY } from './countries.js';
 
 // INR is shown as whole rupees, not with cents-style decimals — "Rs" stays
 // plain text (not the ₹ glyph) since PDF fonts often lack that character.
@@ -66,7 +67,8 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     );
     doc.text(order.addressLine);
     doc.text(`${order.locality}, ${order.city}`);
-    doc.text(`${order.state} - ${order.pincode}`);
+    doc.text([order.state, order.pincode].filter(Boolean).join(' - '));
+    if (order.country !== HOME_COUNTRY) doc.text(countryName(order.country));
     doc.moveDown(1.5);
 
     // Items
@@ -118,7 +120,10 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
         `− ${formatRupees(order.discount)}`
       );
     }
-    totalRow('Delivery', order.deliveryCharge === 0 ? 'Free' : formatRupees(order.deliveryCharge));
+    totalRow(
+      order.deliverySpeed === 'express' ? 'Express delivery' : 'Delivery',
+      order.deliveryCharge === 0 ? 'Free' : formatRupees(order.deliveryCharge)
+    );
     if (order.codFee > 0) totalRow('Cash on delivery fee', formatRupees(order.codFee));
     if (order.giftWrapFee > 0) totalRow('Gift wrap', formatRupees(order.giftWrapFee));
     if (order.giftCardAmount > 0) {

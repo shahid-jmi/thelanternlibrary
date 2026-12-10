@@ -37,7 +37,10 @@ import { createPublicSeoRouter } from './modules/seo/seo.routes.js';
 import { recordAdminActivity } from './modules/activity/activity.middleware.js';
 import { createAdminActivityRouter } from './modules/activity/activity.routes.js';
 import { createAdminReportsRouter } from './modules/reports/reports.routes.js';
-import { createAdminGiftCardRouter } from './modules/gift-cards/giftCard.routes.js';
+import {
+  createAdminGiftCardRouter,
+  createPublicGiftCardRouter,
+} from './modules/gift-cards/giftCard.routes.js';
 import { razorpayWebhook } from './modules/payments/razorpay.webhook.js';
 import { createPublicCatalogRouter } from './modules/catalog/catalog.routes.js';
 import {
@@ -112,6 +115,7 @@ const createApp = (): Express => {
     router.use('/stock-alerts', createPublicStockAlertRouter());
     router.use('/newsletter', createPublicNewsletterRouter());
     router.use('/reviews', createPublicReviewRouter());
+    router.use('/gift-cards', createPublicGiftCardRouter());
     router.use('/admin/auth', authRouter);
     // Every admin change is written to the activity log (reads and sign-in aren't).
     router.use('/admin', asyncHandler(recordAdminActivity));

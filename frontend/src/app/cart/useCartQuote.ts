@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import type { OrderLineInput, PaymentPlan } from '@/app/api/types';
+import type { OrderLineInput } from '@/app/api/types';
+import type { QuoteOptions } from '@/app/api/orders';
 import { useCart, type CartLine } from '@/app/cart/CartContext';
 import { useOrderQuote } from '@/app/queries/orders';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
@@ -16,29 +17,11 @@ const NO_LINES: OrderLineInput[] = [];
  */
 export function useCartQuote({
   enabled = true,
-  state,
-  couponCode,
-  paymentPlan = 'prepaid',
-  giftWrap = false,
-  giftCardCode,
-}: {
-  enabled?: boolean;
-  state?: string;
-  couponCode?: string;
-  paymentPlan?: PaymentPlan;
-  giftWrap?: boolean;
-  giftCardCode?: string;
-} = {}) {
+  ...options
+}: QuoteOptions & { enabled?: boolean } = {}) {
   const { lines, orderLines } = useCart();
   const settledLines = useDebouncedValue(orderLines, QUOTE_DELAY_MS);
-  const quoteQuery = useOrderQuote(
-    enabled ? settledLines : NO_LINES,
-    state,
-    couponCode,
-    paymentPlan,
-    giftWrap,
-    giftCardCode
-  );
+  const quoteQuery = useOrderQuote(enabled ? settledLines : NO_LINES, options);
   const quote = enabled && lines.length > 0 ? quoteQuery.data : undefined;
 
   // Personalized lines are matched by their own id; ordinary lines by the item.

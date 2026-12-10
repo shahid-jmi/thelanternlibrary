@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CheckCircle2, ChevronDown, ShoppingBag, Truck } from 'lucide-react';
-import type { OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
+import type { DeliverySpeed, OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
@@ -18,29 +18,38 @@ import GiftCardField from '@/app/cart/GiftCardField';
 import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import { HOME_COUNTRY } from '@/app/lib/countries';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
+  const [country, setCountry] = useState(HOME_COUNTRY);
   const [state, setState] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
+  const [deliverySpeed, setDeliverySpeed] = useState<DeliverySpeed>('standard');
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftCardCode, setGiftCardCode] = useState('');
   usePageMeta({ title: t('checkout.title'), noindex: true });
   const [placed, setPlaced] = useState<PublicOrder | null>(null);
   const [paidOnline, setPaidOnline] = useState(false);
   const { quoteQuery, quote } = useCartQuote({
+    country,
     state: state || undefined,
     couponCode: couponCode || undefined,
     paymentPlan,
     giftWrap,
     giftCardCode: giftCardCode || undefined,
+    deliverySpeed,
   });
   // COD can stop applying (another state, a bigger cart): fall back to paying first.
   useEffect(() => {
     if (paymentPlan === 'cod' && quote && !quote.cod.available) setPaymentPlan('prepaid');
   }, [paymentPlan, quote]);
+  // Express isn't offered for every state: fall back to standard.
+  useEffect(() => {
+    if (deliverySpeed === 'express' && quote && !quote.express) setDeliverySpeed('standard');
+  }, [deliverySpeed, quote]);
   const couponField = (className: string) => (
     <div className={className}>
       <CouponField
@@ -161,7 +170,11 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="opacity-70">{t('cart.delivery')}</span>
+                  <span className="opacity-70">
+                    {t(
+                      order.deliverySpeed === 'express' ? 'cart.deliveryExpress' : 'cart.delivery'
+                    )}
+                  </span>
                   <span className="tabular-nums">
                     {order.deliveryCharge === 0
                       ? t('cart.free')
@@ -273,9 +286,13 @@ export default function CheckoutPage() {
       <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
         <CheckoutForm
           quote={quote}
+          country={country}
+          onCountryChange={setCountry}
           onStateChange={setState}
           paymentPlan={paymentPlan}
           onPaymentPlanChange={setPaymentPlan}
+          deliverySpeed={deliverySpeed}
+          onDeliverySpeedChange={setDeliverySpeed}
           giftWrap={giftWrap}
           onGiftWrapChange={setGiftWrap}
           onlinePayments={settingsQuery.data?.onlinePayments ?? false}

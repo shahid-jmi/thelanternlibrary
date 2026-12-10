@@ -7,6 +7,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../modules/books/book.constants.js';
 import {
+  DELIVERY_SPEEDS,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
@@ -25,6 +26,11 @@ import { DISCOUNT_TYPES } from '../modules/coupons/coupon.model.js';
 import { REVIEW_BODY_MAX_LENGTH } from '../modules/reviews/review.validators.js';
 import { MANUAL_STOCK_REASONS, STOCK_REASONS } from '../modules/inventory/stockMovement.model.js';
 import { INDIAN_STATES } from '../modules/orders/order.constants.js';
+import {
+  COUNTRY_CODES,
+  INTERNATIONAL_COUNTRIES,
+  SHIPPING_ZONES,
+} from '../modules/orders/countries.js';
 import {
   GALLERY_MAX_PHOTOS,
   GALLERY_MAX_YEAR,
@@ -888,9 +894,26 @@ const openApiDocument = {
           addressLine: { type: 'string' },
           locality: { type: 'string' },
           city: { type: 'string' },
-          state: { type: 'string', enum: [...INDIAN_STATES] },
-          pincode: { type: 'string', pattern: '^\\d{6}$' },
+          state: {
+            type: 'string',
+            description: 'India: one of the Indian states. Abroad: free text.',
+          },
+          pincode: { type: 'string', description: 'India: 6 digits. Abroad: postal code.' },
+          country: {
+            type: 'string',
+            enum: [...COUNTRY_CODES],
+            default: 'IN',
+            description:
+              'ISO 3166-1 alpha-2. Abroad, state and pincode are free text (may be blank).',
+          },
           note: { type: 'string' },
+          deliverySpeed: {
+            type: 'string',
+            enum: [...DELIVERY_SPEEDS],
+            default: 'standard',
+            description:
+              'Rejected (400, path deliverySpeed) if express is not offered for the state',
+          },
         },
         required: [
           'items',
@@ -907,8 +930,19 @@ const openApiDocument = {
         type: 'object',
         properties: {
           items: { type: 'array', items: { $ref: '#/components/schemas/OrderLine' } },
-          state: { type: 'string', enum: [...INDIAN_STATES] },
+          state: {
+            type: 'string',
+            description: 'India: one of the Indian states. Abroad: free text.',
+          },
+          country: {
+            type: 'string',
+            enum: [...COUNTRY_CODES],
+            default: 'IN',
+            description:
+              'ISO 3166-1 alpha-2. Abroad, state and pincode are free text (may be blank).',
+          },
           couponCode: { type: 'string', maxLength: 30, description: 'Any case' },
+          deliverySpeed: { type: 'string', enum: [...DELIVERY_SPEEDS], default: 'standard' },
         },
         required: ['items'],
       },
@@ -955,8 +989,30 @@ const openApiDocument = {
           },
           deliveryCharge: { type: 'integer', nullable: true },
           freeDelivery: { type: 'boolean' },
-          deliveryRegion: { type: 'string', enum: ['local', 'domestic'], nullable: true },
+          deliveryRegion: {
+            type: 'string',
+            enum: ['local', 'domestic', 'international'],
+            nullable: true,
+          },
+          deliveryZone: { type: 'string', enum: [...SHIPPING_ZONES], nullable: true },
+          deliveryError: {
+            type: 'string',
+            nullable: true,
+            description: 'Why the chosen country cannot be delivered to',
+          },
+          deliverySpeed: {
+            type: 'string',
+            enum: [...DELIVERY_SPEEDS],
+            description: 'Charged speed: standard unless express was asked for and is offered',
+          },
           deliveryEstimate: { type: 'string', nullable: true },
+          standardEstimate: { type: 'string', nullable: true },
+          express: {
+            type: 'object',
+            nullable: true,
+            description: 'Express for this state (added on top of standard); null = not offered',
+            properties: { surcharge: { type: 'integer' }, estimate: { type: 'string' } },
+          },
           freeDeliveryRemaining: { type: 'integer', nullable: true },
           total: { type: 'integer', nullable: true },
           cod: {
@@ -1011,6 +1067,7 @@ const openApiDocument = {
           couponCode: { type: 'string', nullable: true },
           deliveryCharge: { type: 'integer' },
           total: { type: 'integer' },
+          deliverySpeed: { type: 'string', enum: [...DELIVERY_SPEEDS] },
           deliveryEstimate: { type: 'string' },
           status: { type: 'string', enum: [...ORDER_STATUSES] },
           paymentStatus: { type: 'string', enum: [...PAYMENT_STATUSES] },
@@ -1037,7 +1094,9 @@ const openApiDocument = {
           couponCode: { type: 'string', nullable: true },
           deliveryCharge: { type: 'integer', minimum: 0 },
           total: { type: 'integer', minimum: 0 },
-          deliveryRegion: { type: 'string', enum: ['local', 'domestic'] },
+          deliveryRegion: { type: 'string', enum: ['local', 'domestic', 'international'] },
+          deliveryZone: { type: 'string', enum: [...SHIPPING_ZONES], nullable: true },
+          deliverySpeed: { type: 'string', enum: [...DELIVERY_SPEEDS] },
           deliveryEstimate: { type: 'string' },
           customerId: { type: 'string', nullable: true },
           customerName: { type: 'string' },
@@ -1047,8 +1106,9 @@ const openApiDocument = {
           addressLine: { type: 'string' },
           locality: { type: 'string' },
           city: { type: 'string' },
-          state: { type: 'string', enum: [...INDIAN_STATES] },
+          state: { type: 'string' },
           pincode: { type: 'string' },
+          country: { type: 'string' },
           note: { type: 'string', nullable: true },
           status: { type: 'string', enum: [...ORDER_STATUSES] },
           statusHistory: {
@@ -1219,6 +1279,43 @@ const openApiDocument = {
           estimate: { type: 'string' },
         },
       },
+      ExpressOption: {
+        type: 'object',
+        properties: {
+          enabled: { type: 'boolean' },
+          surcharge: {
+            type: 'integer',
+            minimum: 0,
+            description: 'Added on top of the standard delivery charge',
+          },
+          estimate: { type: 'string' },
+        },
+      },
+      ExpressSettings: {
+        type: 'object',
+        properties: {
+          local: { $ref: '#/components/schemas/ExpressOption' },
+          domestic: { $ref: '#/components/schemas/ExpressOption' },
+        },
+      },
+      ShippingZone: {
+        type: 'object',
+        properties: {
+          enabled: { type: 'boolean' },
+          rates: {
+            type: 'object',
+            properties: {
+              light: { type: 'integer', minimum: 0 },
+              standard: { type: 'integer', minimum: 0 },
+              heavy: { type: 'integer', minimum: 0 },
+            },
+          },
+          itemsIncluded: { type: 'integer', minimum: 1 },
+          extraItemCharge: { type: 'integer', minimum: 0 },
+          estimate: { type: 'string' },
+          freeDeliveryThreshold: { type: 'integer', nullable: true },
+        },
+      },
       StoreSettings: {
         type: 'object',
         properties: {
@@ -1240,11 +1337,51 @@ const openApiDocument = {
               domestic: { $ref: '#/components/schemas/DeliveryRegion' },
               freeDeliveryThreshold: { type: 'integer', nullable: true },
               processingTime: { type: 'string' },
+              express: { $ref: '#/components/schemas/ExpressSettings' },
             },
           },
           inventory: {
             type: 'object',
             properties: { defaultLowStockThreshold: { type: 'integer', minimum: 0 } },
+          },
+          returns: {
+            type: 'object',
+            description: 'Which returns customers can request from their order page',
+            properties: {
+              enabled: { type: 'boolean' },
+              changeOfMind: {
+                type: 'boolean',
+                description:
+                  'Also accept unwanted items (false = only damaged, wrong or not as described)',
+              },
+              windowDays: { type: 'integer', minimum: 1, maximum: 60 },
+            },
+          },
+          giftCards: {
+            type: 'object',
+            description: 'Gift cards bought on the site (paid online)',
+            properties: {
+              sellOnline: { type: 'boolean' },
+              minAmount: { type: 'integer', minimum: 100 },
+              maxAmount: { type: 'integer', maximum: 50000 },
+            },
+          },
+          international: {
+            type: 'object',
+            description: 'Delivery abroad, priced by zone; online payment only',
+            properties: {
+              enabled: { type: 'boolean' },
+              zones: {
+                type: 'object',
+                properties: Object.fromEntries(
+                  SHIPPING_ZONES.map((key) => [key, { $ref: '#/components/schemas/ShippingZone' }])
+                ),
+              },
+              blockedCountries: {
+                type: 'array',
+                items: { type: 'string', enum: [...INTERNATIONAL_COUNTRIES] },
+              },
+            },
           },
         },
       },
@@ -1259,6 +1396,44 @@ const openApiDocument = {
             type: 'object',
             properties: { local: { type: 'string' }, domestic: { type: 'string' } },
           },
+          giftCards: {
+            type: 'object',
+            description: 'sellOnline is true only when the shop sells them and Razorpay is set up',
+            properties: {
+              sellOnline: { type: 'boolean' },
+              minAmount: { type: 'integer' },
+              maxAmount: { type: 'integer' },
+            },
+          },
+          express: { $ref: '#/components/schemas/ExpressSettings' },
+          international: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean' },
+              countries: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Countries checkout offers besides India (ISO codes)',
+              },
+              zones: {
+                type: 'object',
+                description: 'Per zone: { enabled, estimate, freeDeliveryThreshold }',
+              },
+            },
+          },
+          returns: {
+            type: 'object',
+            description: 'Which returns customers can request from their order page',
+            properties: {
+              enabled: { type: 'boolean' },
+              changeOfMind: {
+                type: 'boolean',
+                description:
+                  'Also accept unwanted items (false = only damaged, wrong or not as described)',
+              },
+              windowDays: { type: 'integer', minimum: 1, maximum: 60 },
+            },
+          },
         },
       },
       CustomerAddress: {
@@ -1272,8 +1447,12 @@ const openApiDocument = {
           addressLine: { type: 'string' },
           locality: { type: 'string' },
           city: { type: 'string' },
-          state: { type: 'string', enum: [...INDIAN_STATES] },
-          pincode: { type: 'string', pattern: '^\\d{6}$' },
+          state: {
+            type: 'string',
+            description: 'India: one of the Indian states. Abroad: free text.',
+          },
+          pincode: { type: 'string' },
+          country: { type: 'string', enum: [...COUNTRY_CODES], default: 'IN' },
           isDefault: { type: 'boolean' },
         },
         required: ['name', 'phone', 'addressLine', 'locality', 'city', 'state', 'pincode'],
@@ -3991,7 +4170,12 @@ const openApiDocument = {
         tags: ['Admin Gift Cards'],
         summary: 'All gift cards, newest first',
         security: bearer,
-        responses: { 200: { description: 'Gift cards with balance and redemptions' } },
+        responses: {
+          200: {
+            description:
+              'Gift cards with balance and redemptions; sale is { reference, buyerName, buyerEmail, paymentId } for cards bought on the site',
+          },
+        },
       },
       post: {
         tags: ['Admin Gift Cards'],
@@ -4038,6 +4222,78 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Sent', 'MessageResponse'),
           404: errorResponse('Not found'),
+        },
+      },
+    },
+    '/gift-cards/purchases': {
+      post: {
+        tags: ['Gift Cards'],
+        summary: 'Start buying a gift card: returns the Razorpay payment to open',
+        description:
+          'Only when the shop sells gift cards online (settings giftCards.sellOnline) and Razorpay is set up. The card is issued once the payment is confirmed.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['amount', 'buyerName', 'buyerEmail'],
+                properties: {
+                  amount: {
+                    type: 'integer',
+                    description: 'Rupees, within the shop’s minimum and maximum',
+                  },
+                  buyerName: { type: 'string' },
+                  buyerEmail: { type: 'string', format: 'email' },
+                  recipientName: { type: 'string' },
+                  recipientEmail: {
+                    type: 'string',
+                    format: 'email',
+                    description: 'Required when deliverTo is recipient',
+                  },
+                  deliverTo: { type: 'string', enum: ['recipient', 'buyer'], default: 'recipient' },
+                  message: { type: 'string', maxLength: 300 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: '{ _id, reference, amount, payment } (payment as for orders)',
+          },
+          400: errorResponse('Validation failed'),
+          404: errorResponse('Gift cards are not sold on the website'),
+          503: errorResponse('Online payment is not set up'),
+        },
+      },
+    },
+    '/gift-cards/purchases/{id}/confirm': {
+      post: {
+        tags: ['Gift Cards'],
+        summary: 'Confirm the payment (Razorpay’s signed response) and get the card',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+                properties: {
+                  razorpay_order_id: { type: 'string' },
+                  razorpay_payment_id: { type: 'string' },
+                  razorpay_signature: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description:
+              '{ reference, amount, recipientName, emailedTo, code, expiresAt } (code null if issuing failed)',
+          },
+          400: errorResponse('Payment could not be verified'),
         },
       },
     },

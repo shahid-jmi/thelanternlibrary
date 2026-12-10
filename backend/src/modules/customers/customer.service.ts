@@ -47,6 +47,8 @@ export interface CustomerAddressDto {
   city: string;
   state: string;
   pincode: string;
+  // ISO code; 'IN' for addresses saved before this existed.
+  country: string;
   isDefault: boolean;
 }
 
@@ -82,6 +84,7 @@ const toAddressDto = (address: CustomerAddress): CustomerAddressDto => ({
   city: address.city,
   state: address.state,
   pincode: address.pincode,
+  country: address.country ?? 'IN',
   isDefault: address.isDefault,
 });
 

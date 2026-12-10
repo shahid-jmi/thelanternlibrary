@@ -1,4 +1,4 @@
-import type { PublicSettings } from '@/app/api/types';
+import { SHIPPING_ZONES, type PublicSettings, type ShippingZone } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 
 // The shop's policies, written to match how the site actually works (cancel
@@ -46,7 +46,96 @@ export interface PolicyFacts {
   domesticEstimate: string;
   freeDeliveryThreshold: number | null;
   cod: PublicSettings['cod'];
-  returnWindowDays: number;
+  returns: PublicSettings['returns'];
+  express: PublicSettings['express'];
+  international: PublicSettings['international'];
+}
+
+const ZONE_NAMES: Record<ShippingZone, string> = {
+  neighbours: 'Neighbouring countries',
+  middle_east: 'Gulf and Middle East',
+  europe: 'Europe and UK',
+  north_america: 'USA and Canada',
+  rest_of_world: 'Rest of the world',
+};
+
+/** The zones open for orders, when the shop delivers abroad at all. */
+const openZones = (f: PolicyFacts): ShippingZone[] =>
+  f.international.enabled && f.international.countries.length > 0
+    ? SHIPPING_ZONES.filter((zone) => f.international.zones[zone].enabled)
+    : [];
+
+function abroadSections(f: PolicyFacts) {
+  if (openZones(f).length === 0) return [];
+  return [
+    {
+      heading: 'Orders from outside India',
+      paragraphs: [
+        'Orders abroad are paid online at checkout; cash on delivery and express delivery are only available within India. Prices are in Indian rupees, and your card or bank converts them to your currency.',
+        'Import duties, taxes and customs fees charged in your country are not included in our prices and are paid by you when the parcel arrives. We describe the contents truthfully on the customs form.',
+        'Customs checks can add days to the delivery times above.',
+      ],
+    },
+  ];
+}
+
+// Express delivery, region by region, only where the shop offers it.
+function expressSection(f: PolicyFacts) {
+  const bullets = [
+    ...(f.express.local.enabled
+      ? [
+          `${joinStates(f.localStates)}: usually ${f.express.local.estimate} after dispatch, for ${formatPrice(f.express.local.surcharge)} more than standard delivery.`,
+        ]
+      : []),
+    ...(f.express.domestic.enabled
+      ? [
+          `Rest of India: usually ${f.express.domestic.estimate} after dispatch, for ${formatPrice(f.express.domestic.surcharge)} more than standard delivery.`,
+        ]
+      : []),
+  ];
+  if (bullets.length === 0) return [];
+  return [
+    {
+      heading: 'Express delivery',
+      paragraphs: [
+        'Where we offer it, you can choose express delivery at checkout. Express orders are packed and sent first. The express charge is added even when standard delivery is free.',
+      ],
+      bullets,
+    },
+  ];
+}
+
+// The Returns section follows the shop's returns settings, so the page never
+// promises a return the order page won't let a customer ask for.
+function returnsSection(returns: PolicyFacts['returns']) {
+  const problemsBullet =
+    'Damaged, wrong or not as described: we arrange the return at our cost and refund you in full, including delivery.';
+  if (!returns.enabled) {
+    return {
+      heading: 'Returns',
+      paragraphs: [
+        'We do not take returns of items you no longer want. If your order arrives damaged, is the wrong item or is not as described, message us with photos and we will make it right.',
+      ],
+      bullets: [problemsBullet],
+    };
+  }
+  return {
+    heading: 'Returns',
+    paragraphs: [
+      returns.changeOfMind
+        ? `You can ask to return an order within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. Tell us what is wrong; a photo helps.`
+        : `If your order arrives damaged, is the wrong item or is not as described, you can ask to return it within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. A photo helps. We do not take returns of items you no longer want.`,
+    ],
+    bullets: [
+      problemsBullet,
+      ...(returns.changeOfMind
+        ? [
+            'Changed your mind: the item must be unused and in the condition you received it. Return postage is yours, and the original delivery charge is not refunded.',
+          ]
+        : []),
+      'Personalized items can only be returned if they arrive damaged or with a mistake on our side.',
+    ],
+  };
 }
 
 export function policyFacts(
@@ -67,7 +156,26 @@ export function policyFacts(
     domesticEstimate: settings?.estimates.domestic || '5–8 business days',
     freeDeliveryThreshold: settings?.freeDeliveryThreshold ?? null,
     cod: settings?.cod ?? { enabled: false, fee: 0, maxOrderTotal: null, localOnly: true },
-    returnWindowDays: settings?.returnWindowDays ?? 7,
+    returns: settings?.returns ?? {
+      enabled: true,
+      changeOfMind: true,
+      windowDays: settings?.returnWindowDays ?? 7,
+    },
+    international: settings?.international ?? {
+      enabled: false,
+      countries: [],
+      zones: {
+        neighbours: { enabled: false, estimate: '', freeDeliveryThreshold: null },
+        middle_east: { enabled: false, estimate: '', freeDeliveryThreshold: null },
+        europe: { enabled: false, estimate: '', freeDeliveryThreshold: null },
+        north_america: { enabled: false, estimate: '', freeDeliveryThreshold: null },
+        rest_of_world: { enabled: false, estimate: '', freeDeliveryThreshold: null },
+      },
+    },
+    express: settings?.express ?? {
+      local: { enabled: false, surcharge: 0, estimate: '' },
+      domestic: { enabled: false, surcharge: 0, estimate: '' },
+    },
   };
 }
 
@@ -138,7 +246,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Liability',
           paragraphs: [
-            'We take care to describe items accurately, but old and second-hand books show their age. Our liability for any order is limited to the amount you paid for it. Nothing in these terms limits your rights under Indian consumer law.',
+            'We take care to describe items accurately; colours and finishes may vary slightly from photos, especially for handmade keepsakes. Our liability for any order is limited to the amount you paid for it. Nothing in these terms limits your rights under Indian consumer law.',
           ],
         },
         {
@@ -228,17 +336,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
             'Once an order is packed or shipped it can no longer be cancelled, but you may be able to return it.',
           ],
         },
-        {
-          heading: 'Returns',
-          paragraphs: [
-            `You can ask to return an order within ${f.returnWindowDays} days of delivery, from the order page in your account or by messaging us. Tell us what is wrong; a photo helps.`,
-          ],
-          bullets: [
-            'Damaged, wrong or not as described: we arrange the return at our cost and refund you in full, including delivery.',
-            'Changed your mind: the item must be unused and in the condition you received it. Return postage is yours, and the original delivery charge is not refunded.',
-            'Personalized items can only be returned if they arrive damaged or with a mistake on our side.',
-          ],
-        },
+        returnsSection(f.returns),
         {
           heading: 'Damage in transit',
           paragraphs: [
@@ -271,7 +369,9 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Where we deliver',
           paragraphs: [
-            'We currently deliver across India. For delivery outside India, please message us before ordering.',
+            openZones(f).length > 0
+              ? 'We deliver across India and to many countries abroad; checkout lists the countries we deliver to. If yours is not listed, please message us before ordering.'
+              : 'We currently deliver across India. For delivery outside India, please message us before ordering.',
           ],
         },
         {
@@ -285,11 +385,18 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           bullets: [
             `${joinStates(f.localStates)}: usually ${f.localEstimate} after dispatch.`,
             `Rest of India: usually ${f.domesticEstimate} after dispatch.`,
+            ...openZones(f)
+              .filter((zone) => f.international.zones[zone].estimate)
+              .map(
+                (zone) =>
+                  `${ZONE_NAMES[zone]}: usually ${f.international.zones[zone].estimate} after dispatch.`
+              ),
           ],
           paragraphs: [
             'These are estimates from our couriers; remote areas, weather and holidays can add time.',
           ],
         },
+        ...expressSection(f),
         {
           heading: 'Delivery charges',
           paragraphs: [
@@ -299,7 +406,14 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
               : []),
             ...(cod ? [cod] : []),
           ],
+          bullets: openZones(f).map((zone) => {
+            const threshold = f.international.zones[zone].freeDeliveryThreshold;
+            return threshold === null
+              ? `${ZONE_NAMES[zone]}: charged by parcel size, shown at checkout.`
+              : `${ZONE_NAMES[zone]}: free on orders of ${formatPrice(threshold)} or more; otherwise charged by parcel size, shown at checkout.`;
+          }),
         },
+        ...abroadSections(f),
         {
           heading: 'Tracking',
           paragraphs: [

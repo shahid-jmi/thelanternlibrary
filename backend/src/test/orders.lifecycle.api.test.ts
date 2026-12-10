@@ -235,6 +235,39 @@ describe('returns', () => {
     expect(late.status).toBe(400);
     expect(late.body.details[0].msg).toMatch(/within 7 days/);
   });
+
+  it('follows the shop settings: window length, change-of-mind and switched off', async () => {
+    const auth = await register();
+    const id = (await placeOrder(auth)).body._id as string;
+    await deliver(id, 10);
+    const ask = (reason: string) =>
+      request(app).post(`/api/v1/customer/orders/${id}/return`).set(auth).send({ reason });
+    const view = async () =>
+      (await request(app).get(`/api/v1/customer/orders/${id}`).set(auth)).body as {
+        canRequestReturn: boolean;
+      };
+
+    // A longer window lets a 10-day-old delivery through…
+    await setSettings({ returns: { enabled: true, changeOfMind: false, windowDays: 14 } });
+    expect((await view()).canRequestReturn).toBe(true);
+    // …but only for problems once change-of-mind returns are off.
+    const unwanted = await ask('changed_mind');
+    expect(unwanted.status).toBe(400);
+    expect(unwanted.body.details[0]).toMatchObject({ path: 'reason' });
+
+    // Switched off: nothing can be requested, whatever the reason.
+    await setSettings({ returns: { enabled: false, changeOfMind: true, windowDays: 14 } });
+    expect((await view()).canRequestReturn).toBe(false);
+    const off = await ask('damaged');
+    expect(off.status).toBe(400);
+    expect(off.body.details[0].msg).toMatch(/message us/i);
+
+    // Back on: a problem return goes through.
+    await setSettings({ returns: { enabled: true, changeOfMind: false, windowDays: 14 } });
+    const damaged = await ask('damaged');
+    expect(damaged.status).toBe(200);
+    expect(damaged.body.returnRequest).toMatchObject({ reason: 'damaged', status: 'requested' });
+  });
 });
 
 describe('cash on delivery', () => {

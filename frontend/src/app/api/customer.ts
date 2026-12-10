@@ -177,6 +177,24 @@ export async function getAdminCustomer(
   return data;
 }
 
+export interface DeletedCustomer {
+  ordersKept: number;
+  reviewsDeleted: number;
+  reviewsKept: number;
+  emailed: boolean;
+}
+
+/** Super admin only. Orders are kept (unlinked); reviews only go when asked. */
+export async function deleteAdminCustomer(
+  id: string,
+  deleteReviews: boolean
+): Promise<DeletedCustomer> {
+  const { data } = await api.delete<DeletedCustomer>(`/admin/customers/${id}`, {
+    params: deleteReviews ? { deleteReviews: true } : {},
+  });
+  return data;
+}
+
 export async function getSavedCart(): Promise<SavedCart> {
   const { data } = await api.get<SavedCart>('/customer/cart');
   return data;

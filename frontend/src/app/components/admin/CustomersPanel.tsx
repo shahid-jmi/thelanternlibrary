@@ -1,10 +1,16 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { regionLine } from '@/app/lib/countries';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
-import { getAdminCustomer, getAdminCustomers } from '@/app/api/customer';
+import {
+  deleteAdminCustomer,
+  getAdminCustomer,
+  getAdminCustomers,
+  type DeletedCustomer,
+} from '@/app/api/customer';
+import { useAuth } from '@/app/auth/AuthContext';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -25,6 +31,7 @@ export default function CustomersPanel() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<DeletedCustomer | null>(null);
   const debouncedSearch = useDebouncedValue(search);
 
   const customersQuery = useQuery({
@@ -50,6 +57,14 @@ export default function CustomersPanel() {
         />
       </div>
 
+      {deleted && (
+        <StatusMessage>
+          {t('admin.customers.deleted')}{' '}
+          {deleted.emailed
+            ? t('admin.customers.deletedEmailed')
+            : t('admin.customers.deletedEmailThem')}
+        </StatusMessage>
+      )}
       {customersQuery.isError && (
         <StatusMessage tone="error">{getErrorMessage(customersQuery.error)}</StatusMessage>
       )}
@@ -104,7 +119,13 @@ export default function CustomersPanel() {
                   {expanded && (
                     <tr className="border-b border-border/70 bg-secondary/40">
                       <td colSpan={5} className="px-4 py-4">
-                        <CustomerDetail id={customer._id} />
+                        <CustomerDetail
+                          id={customer._id}
+                          onDeleted={(result) => {
+                            setExpandedId(null);
+                            setDeleted(result);
+                          }}
+                        />
                       </td>
                     </tr>
                   )}
@@ -139,8 +160,16 @@ export default function CustomersPanel() {
   );
 }
 
-function CustomerDetail({ id }: { id: string }) {
+function CustomerDetail({
+  id,
+  onDeleted,
+}: {
+  id: string;
+  onDeleted: (result: DeletedCustomer) => void;
+}) {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
+  const [confirming, setConfirming] = useState(false);
   const detailQuery = useQuery({
     queryKey: ['admin', 'customer', id],
     queryFn: () => getAdminCustomer(id),
@@ -188,6 +217,100 @@ function CustomerDetail({ id }: { id: string }) {
             </li>
           ))}
         </ul>
+      </div>
+      {isSuperAdmin && (
+        <div className="border-t border-border/70 pt-4 md:col-span-2">
+          <Button variant="destructive-outline" size="sm" onClick={() => setConfirming(true)}>
+            {t('admin.customers.delete')}
+          </Button>
+          {confirming && (
+            <DeleteCustomerDialog
+              id={id}
+              name={customer.name}
+              onCancel={() => setConfirming(false)}
+              onDeleted={onDeleted}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Deleting is on the customer's request (privacy policy, "Deleting your
+// data"), so the dialog spells out what goes and what the shop keeps.
+function DeleteCustomerDialog({
+  id,
+  name,
+  onCancel,
+  onDeleted,
+}: {
+  id: string;
+  name: string;
+  onCancel: () => void;
+  onDeleted: (result: DeletedCustomer) => void;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [deleteReviews, setDeleteReviews] = useState(false);
+  const mutation = useMutation({
+    mutationFn: () => deleteAdminCustomer(id, deleteReviews),
+    onSuccess: async (result) => {
+      queryClient.removeQueries({ queryKey: ['admin', 'customer', id] });
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] });
+      onDeleted(result);
+    },
+  });
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-customer-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    >
+      <div className="w-full max-w-md rounded-sm border border-border bg-popover p-6 text-popover-foreground">
+        <div className="flex items-center gap-3">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
+          <h2 id="delete-customer-title" className="text-lg tracking-[0.05em]">
+            {t('admin.customers.deleteTitle', { name })}
+          </h2>
+        </div>
+        <p className="mt-3 text-sm opacity-80">{t('admin.customers.deleteRemoves')}</p>
+        <p className="mt-2 text-sm opacity-80">{t('admin.customers.deleteKeeps')}</p>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={deleteReviews}
+            onChange={(event) => setDeleteReviews(event.target.checked)}
+            className="mt-1 h-4 w-4 accent-ember"
+          />
+          <span>{t('admin.customers.deleteReviews')}</span>
+        </label>
+        <p className="mt-3 text-xs opacity-60">{t('admin.customers.deleteNewsletterNote')}</p>
+        {mutation.isError && (
+          <div className="mt-3">
+            <StatusMessage tone="error">{getErrorMessage(mutation.error)}</StatusMessage>
+          </div>
+        )}
+        <div className="mt-5 flex gap-3">
+          <Button
+            variant="destructive-outline"
+            className="h-11 flex-1"
+            loading={mutation.isPending}
+            onClick={() => mutation.mutate()}
+          >
+            {t('admin.customers.deleteConfirm')}
+          </Button>
+          <Button
+            variant="outline"
+            className="h-11"
+            disabled={mutation.isPending}
+            onClick={onCancel}
+          >
+            {t('admin.form.cancel')}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -20,7 +20,6 @@ const LARGE_QUALITY = 80;
 const THUMB_WIDTH_PX = 480;
 const THUMB_QUALITY = 72;
 
-/** The shape every API response uses for an image. */
 export interface ItemImageDto {
   _id: string;
   url: string;

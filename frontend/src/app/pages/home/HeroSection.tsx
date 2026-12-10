@@ -71,13 +71,11 @@ export default function HeroSection() {
 
         <Reveal delay={120}>
           <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
-            {/* Eyebrow */}
             <p className="mb-5 flex items-center justify-center gap-3 text-[10px] uppercase tracking-widest text-accent sm:mb-6 lg:justify-start">
               <span aria-hidden="true" className="hidden h-px w-10 bg-gold/70 lg:block" />
               {t('hero.eyebrow', { location: t('site.location') })}
             </p>
 
-            {/* Title */}
             <h1 className="text-5xl leading-[1.02] tracking-tight sm:text-7xl">
               The Lantern
               <span className="mt-1 block italic text-accent sm:mt-2">Library</span>
@@ -95,12 +93,10 @@ export default function HeroSection() {
               {t('hero.subtitle')}
             </p>
 
-            {/* Intro */}
             <p className="mx-auto mt-7 max-w-[34rem] text-base leading-7 opacity-85 sm:mt-9 sm:text-lg sm:leading-8 lg:mx-0">
               {t('hero.intro')}
             </p>
 
-            {/* Actions */}
             <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:justify-start">
               <Link
                 to="/catalog"
@@ -136,7 +132,6 @@ export default function HeroSection() {
               ))}
             </ul>
 
-            {/* Closing flourish */}
             <p className="mt-7 flex items-center justify-center gap-3 text-[10px] uppercase tracking-wide-lg opacity-55 sm:mt-8 lg:justify-start">
               <LanternMark className="h-4 w-auto opacity-80" />
               {t('site.established')}

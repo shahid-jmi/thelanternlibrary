@@ -93,8 +93,8 @@ export interface AdminOrderDto {
   updatedAt: Date;
 }
 
-// What the customer sees right after placing an order (and what the
-// WhatsApp message is built from). Admin-only details are left out.
+// What the customer sees right after placing an order. Admin-only details
+// are left out.
 export interface PublicOrderDto {
   _id: Types.ObjectId;
   orderNumber: string;

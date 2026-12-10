@@ -7,7 +7,6 @@ export const HOME_COUNTRY = 'IN';
 
 const namesByLanguage = new Map<string, Intl.DisplayNames>();
 
-/** A country's name in the given language, from its ISO code. */
 export function countryName(code: string, language = 'en'): string {
   let names = namesByLanguage.get(language);
   if (!names) {

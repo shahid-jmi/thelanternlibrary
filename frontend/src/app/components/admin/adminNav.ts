@@ -77,7 +77,6 @@ export const GROUP_TONES = {
 } as const;
 export type GroupTone = (typeof GROUP_TONES)[keyof typeof GROUP_TONES];
 
-// Sidebar sections, in display order.
 export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab[] }[] = [
   {
     labelKey: 'admin.nav.group.sales',

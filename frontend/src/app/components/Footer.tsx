@@ -8,7 +8,6 @@ import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
 import { usePublicSettings } from '@/app/queries/orders';
 
-// Labels are i18n keys.
 const QUICK_LINKS: { labelKey: string; href: string }[] = [
   { labelKey: 'nav.home', href: '/#home' },
   { labelKey: 'nav.library', href: '/catalog' },

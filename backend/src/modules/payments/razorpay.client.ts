@@ -9,6 +9,10 @@ const TIMEOUT_MS = 10_000;
 
 export const razorpayEnabled = (): boolean => env.razorpay !== null;
 
+// Razorpay rejects fractional paise, and 150.99 * 100 is 15098.999… in
+// floating point.
+export const toPaise = (rupees: number): number => Math.round(rupees * 100);
+
 const config = () => {
   if (!env.razorpay) throw new AppError('Online payment is not set up', 503);
   return env.razorpay;

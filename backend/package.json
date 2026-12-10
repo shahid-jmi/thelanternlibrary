@@ -26,7 +26,8 @@
     "migrate-auth-fields": "tsx src/scripts/migrateAuthFields.ts",
     "migrate-orders-to-items": "tsx src/scripts/migrateOrdersToItems.ts",
     "migrate-item-images": "tsx src/scripts/migrateItemImages.ts",
-    "backfill-slugs": "tsx src/scripts/backfillSlugs.ts"
+    "backfill-slugs": "tsx src/scripts/backfillSlugs.ts",
+    "round-prices": "tsx src/scripts/roundPrices.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1087.0",

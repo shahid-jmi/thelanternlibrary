@@ -10,6 +10,7 @@ import {
   createRazorpayOrder,
   isValidPaymentSignature,
   razorpayEnabled,
+  toPaise,
 } from '../payments/razorpay.client.js';
 import GiftCard, { type GiftCardLean } from './giftCard.model.js';
 import GiftCardPurchase, {
@@ -99,7 +100,7 @@ export const startGiftCardPurchase = async (
 
   const reference = `GC-${1000 + (await nextSequence('giftCardPurchase'))}`;
   const created = await GiftCardPurchase.create({ ...input, reference });
-  const razorpayOrder = await createRazorpayOrder(input.amount * 100, reference, {
+  const razorpayOrder = await createRazorpayOrder(toPaise(input.amount), reference, {
     type: 'gift_card',
     purchaseId: created._id.toString(),
   });
@@ -116,7 +117,7 @@ export const startGiftCardPurchase = async (
       provider: 'razorpay',
       keyId: env.razorpay!.keyId,
       razorpayOrderId: razorpayOrder.id,
-      amount: input.amount * 100,
+      amount: toPaise(input.amount),
       currency: 'INR',
       name: store.name,
       description: `${rupees(input.amount)} gift card`,

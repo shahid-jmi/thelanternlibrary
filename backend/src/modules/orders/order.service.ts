@@ -82,6 +82,7 @@ import {
   isValidPaymentSignature,
   razorpayEnabled,
   refundPayment,
+  toPaise,
 } from '../payments/razorpay.client.js';
 import Order from './order.model.js';
 
@@ -765,7 +766,7 @@ export const createOrder = async (
   let payment: PaymentSession | null = null;
   if (online && razorpayEnabled()) {
     try {
-      const gatewayOrder = await createRazorpayOrder(order.total * 100, order.orderNumber, {
+      const gatewayOrder = await createRazorpayOrder(toPaise(order.total), order.orderNumber, {
         orderNumber: order.orderNumber,
       });
       order =
@@ -1605,7 +1606,9 @@ export const updatePayment = async (
         { path: 'refundAmount', msg: `At most ₹${order.total} can be refunded` },
       ]);
     }
-    const refund = await refundPayment(paymentId, amount * 100, { orderNumber: order.orderNumber });
+    const refund = await refundPayment(paymentId, toPaise(amount), {
+      orderNumber: order.orderNumber,
+    });
     refundNote = ` (Razorpay refund ${refund.id}, ₹${amount})`;
   }
   return saved(

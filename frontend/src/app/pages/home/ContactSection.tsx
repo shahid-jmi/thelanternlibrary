@@ -26,7 +26,6 @@ export default function ContactSection() {
       </Reveal>
 
       <div className="grid items-stretch gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
-        {/* The letter */}
         <Reveal className="h-full">
           <div className="h-full rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]">
             <div className="relative flex h-full flex-col rounded-[2px] border border-dashed border-accent/40 px-5 pb-6 pt-7 sm:px-10 sm:pb-7 sm:pt-8">
@@ -68,7 +67,6 @@ export default function ContactSection() {
           </div>
         </Reveal>
 
-        {/* Ways to reach us */}
         <Reveal delay={100} className="h-full">
           <ul className="flex h-full flex-col justify-center divide-y divide-border border-y border-border">
             <ContactRow

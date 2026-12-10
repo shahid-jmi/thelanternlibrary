@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
+import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
@@ -114,6 +115,13 @@ export const listAdminCustomersQuerySchema = z.object({
 });
 
 export const customerIdParamsSchema = z.object({ id: objectId('Invalid customer id') });
+
+export const deleteAdminCustomerQuerySchema = z.object({
+  // Reviews stay up (first name and last initial) unless the customer asked
+  // for those to be removed too.
+  deleteReviews: booleanFromString('deleteReviews must be a boolean').default(false),
+});
+export type DeleteAdminCustomerQuery = z.infer<typeof deleteAdminCustomerQuerySchema>;
 
 // Same limits as an order, except an empty cart is fine. If an item appears
 // twice, the lines are folded into one with the larger quantity.

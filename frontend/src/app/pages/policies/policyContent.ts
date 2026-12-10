@@ -8,7 +8,10 @@ import { formatPrice } from '@/app/lib/format';
 //
 // Change the wording here; change the numbers in admin Settings.
 
-export const POLICIES_UPDATED = '6 December 2026';
+export const POLICIES_UPDATED = '11 December 2026';
+
+/** The privacy policy section on deleting data, for /privacy-policy#data-deletion. */
+export const DATA_DELETION_ANCHOR = 'data-deletion';
 
 export const POLICY_KEYS = ['terms', 'privacy', 'refunds', 'shipping'] as const;
 export type PolicyKey = (typeof POLICY_KEYS)[number];
@@ -23,6 +26,8 @@ export const POLICY_PATHS: Record<PolicyKey, string> = {
 
 export interface PolicySection {
   heading: string;
+  // Anchor for linking straight to the section (/privacy-policy#data-deletion).
+  id?: string;
   paragraphs?: string[];
   bullets?: string[];
 }
@@ -313,6 +318,19 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           heading: 'Your rights',
           paragraphs: [
             `You can ask to see the personal data we hold about you, correct it, or delete your account. Write to ${f.email}; we reply within 30 days.`,
+          ],
+        },
+        {
+          // Meta's "Data Deletion Instructions URL" for Facebook sign-in points here.
+          id: DATA_DELETION_ANCHOR,
+          heading: 'Deleting your data (including Facebook sign-in)',
+          paragraphs: [
+            'If you sign in with Facebook, we receive your name, your email address and a Facebook user ID that only works with our shop. We use them only to sign you in and to contact you about your orders.',
+          ],
+          bullets: [
+            `To stop Facebook sharing your details with us: on Facebook, go to Settings & privacy → Settings → Apps and websites, find ${f.storeName} and remove it.`,
+            `To have us delete your data: email ${f.email} from the address on your account, with the subject “Delete my data”. Within 30 days we delete your account, saved addresses, cart, wishlist and your Facebook or Google sign-in link, and email you to confirm.`,
+            'We keep order records (what was bought, the amount paid and the delivery address) for as long as tax and accounting law requires, even after your account is deleted. Reviews you wrote stay up under your first name and last initial unless you ask us to remove them too.',
           ],
         },
         {

@@ -33,6 +33,7 @@ const ENTITY: Record<string, string> = {
   testimonials: 'testimonial',
   gatherings: 'gathering',
   'gift-cards': 'gift card',
+  customers: 'customer account',
 };
 
 const rupees = (value: unknown) =>

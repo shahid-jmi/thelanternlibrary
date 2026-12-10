@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSettings } from '@/app/api/types';
-import { buildPolicies, policyFacts } from './policyContent';
+import { DATA_DELETION_ANCHOR, buildPolicies, policyFacts } from './policyContent';
 
 const settings: PublicSettings = {
   storeName: 'The Lantern Library',
@@ -79,6 +79,16 @@ describe('policy pages', () => {
     const loading = buildPolicies(policyFacts(undefined, fallback));
     expect(text(loading.privacy)).toContain('hello@example.com');
     expect(text(loading.privacy)).not.toContain('grievance officer is');
+  });
+
+  it('give Facebook sign-in a linkable data deletion section', () => {
+    const { privacy } = buildPolicies(policyFacts(settings, fallback));
+    const section = privacy.sections.find((s) => s.id === DATA_DELETION_ANCHOR);
+    expect(section).toBeDefined();
+    const body = [...(section!.paragraphs ?? []), ...(section!.bullets ?? [])].join('\n');
+    expect(body).toContain('Apps and websites, find The Lantern Library and remove it');
+    expect(body).toContain('email shop@example.com');
+    expect(body).toContain('Within 30 days');
   });
 
   it('describe returns the way the shop has set them', () => {

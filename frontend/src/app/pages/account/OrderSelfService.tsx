@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, XCircle } from 'lucide-react';
 import { RETURN_REASONS, type CustomerOrder, type ReturnReason } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
+import { usePublicSettings } from '@/app/queries/orders';
 import type { OrderAccess } from './OrderDetail';
 import { FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
@@ -13,8 +14,9 @@ const formatDate = (value: string) =>
 
 /**
  * What a customer can do with their own order: cancel it before it's packed,
- * or ask to return it within a week of delivery. The server decides what's
- * allowed (canCancel / canRequestReturn); this only offers it.
+ * or ask to return it within the shop's return window. The server decides
+ * what's allowed (canCancel / canRequestReturn, and which reasons the shop
+ * accepts); this only offers it.
  */
 export default function OrderSelfService({
   order,
@@ -29,6 +31,11 @@ export default function OrderSelfService({
   const [cancelReason, setCancelReason] = useState('');
   const [returnReason, setReturnReason] = useState<ReturnReason>('damaged');
   const [details, setDetails] = useState('');
+  const returns = usePublicSettings().data?.returns;
+  // "Changed my mind" only when the shop takes change-of-mind returns.
+  const reasons = RETURN_REASONS.filter(
+    (reason) => reason !== 'changed_mind' || returns?.changeOfMind !== false
+  );
 
   const onUpdated = (updated: CustomerOrder) => {
     queryClient.setQueryData(access.queryKey, updated);
@@ -126,7 +133,14 @@ export default function OrderSelfService({
 
       {order.canRequestReturn && mode !== 'return' && (
         <div>
-          <p className="opacity-75">{t('returns.returnHint')}</p>
+          <p className="opacity-75">
+            {t(
+              returns?.changeOfMind === false
+                ? 'returns.returnHintProblemsOnly'
+                : 'returns.returnHint',
+              { days: returns?.windowDays ?? 7 }
+            )}
+          </p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => setMode('return')}>
             <RotateCcw className="h-4 w-4" />
             {t('returns.requestReturn')}
@@ -141,7 +155,7 @@ export default function OrderSelfService({
             value={returnReason}
             onChange={(value) => setReturnReason(value as ReturnReason)}
           >
-            {RETURN_REASONS.map((reason) => (
+            {reasons.map((reason) => (
               <option key={reason} value={reason}>
                 {t(`returns.reason.${reason}`)}
               </option>

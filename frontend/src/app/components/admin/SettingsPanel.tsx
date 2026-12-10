@@ -5,12 +5,16 @@ import {
   Check,
   ChevronDown,
   Gift,
+  Globe,
   Map as MapIcon,
   MapPin,
+  RotateCcw,
   ShoppingCart,
   Star,
   Store,
+  Ticket,
   Truck,
+  Zap,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +23,11 @@ import {
   INDIAN_STATES,
   SHIPPING_CLASSES,
   type DeliveryRegionSettings,
+  type ExpressOption,
+  type InternationalSettings,
+  SHIPPING_ZONES,
+  type ShippingZone,
+  type ZoneSettings,
   type StoreSettings,
 } from '@/app/api/types';
 import { useAuth } from '@/app/auth/AuthContext';
@@ -28,6 +37,7 @@ import { FieldInput } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import Toggle from '@/app/components/ui/Toggle';
+import { countryName, ZONE_COUNTRIES } from '@/app/lib/countries';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -66,6 +76,10 @@ type Draft = {
   domestic: RegionDraft;
   freeDeliveryThreshold: string;
   processingTime: string;
+  express: { local: ExpressDraft; domestic: ExpressDraft };
+  internationalEnabled: boolean;
+  zones: Record<ShippingZone, ZoneDraft>;
+  blockedCountries: string[];
   defaultLowStockThreshold: string;
   codEnabled: boolean;
   codFee: string;
@@ -75,7 +89,13 @@ type Draft = {
   cartReminderDelayHours: string;
   reviewsRequireApproval: boolean;
   giftWrapEnabled: boolean;
+  giftCardsSellOnline: boolean;
+  giftCardMin: string;
+  giftCardMax: string;
   giftWrapFee: string;
+  returnsEnabled: boolean;
+  returnsChangeOfMind: boolean;
+  returnWindowDays: string;
 };
 
 type RegionDraft = {
@@ -86,6 +106,45 @@ type RegionDraft = {
   extraItemCharge: string;
   estimate: string;
 };
+
+type ZoneDraft = RegionDraft & { enabled: boolean; freeDeliveryThreshold: string };
+
+const toZoneDraft = (zone: ZoneSettings): ZoneDraft => ({
+  ...toRegionDraft(zone),
+  enabled: zone.enabled,
+  freeDeliveryThreshold:
+    zone.freeDeliveryThreshold === null ? '' : String(zone.freeDeliveryThreshold),
+});
+
+const toZone = (draft: ZoneDraft): ZoneSettings => ({
+  ...toRegion(draft),
+  enabled: draft.enabled,
+  freeDeliveryThreshold: draft.freeDeliveryThreshold.trim()
+    ? Number(draft.freeDeliveryThreshold)
+    : null,
+});
+
+const mapZones = <T, U>(zones: Record<ShippingZone, T>, map: (zone: T) => U) =>
+  Object.fromEntries(SHIPPING_ZONES.map((key) => [key, map(zones[key])])) as Record<
+    ShippingZone,
+    U
+  >;
+
+const RATE_KEYS = ['light', 'standard', 'heavy', 'itemsIncluded', 'extraItemCharge'] as const;
+
+type ExpressDraft = { enabled: boolean; surcharge: string; estimate: string };
+
+const toExpressDraft = (option: ExpressOption): ExpressDraft => ({
+  enabled: option.enabled,
+  surcharge: String(option.surcharge),
+  estimate: option.estimate,
+});
+
+const toExpress = (draft: ExpressDraft): ExpressOption => ({
+  enabled: draft.enabled,
+  surcharge: Number(draft.surcharge),
+  estimate: draft.estimate.trim(),
+});
 
 const toRegionDraft = (region: DeliveryRegionSettings): RegionDraft => ({
   light: String(region.rates.light),
@@ -112,6 +171,13 @@ const toDraft = (settings: StoreSettings): Draft => ({
       ? ''
       : String(settings.delivery.freeDeliveryThreshold),
   processingTime: settings.delivery.processingTime,
+  express: {
+    local: toExpressDraft(settings.delivery.express.local),
+    domestic: toExpressDraft(settings.delivery.express.domestic),
+  },
+  internationalEnabled: settings.international.enabled,
+  zones: mapZones(settings.international.zones, toZoneDraft),
+  blockedCountries: settings.international.blockedCountries,
   defaultLowStockThreshold: String(settings.inventory.defaultLowStockThreshold),
   codEnabled: settings.cod.enabled,
   codFee: String(settings.cod.fee),
@@ -121,8 +187,25 @@ const toDraft = (settings: StoreSettings): Draft => ({
   cartReminderDelayHours: String(settings.cartReminders.delayHours),
   reviewsRequireApproval: settings.reviews.requireApproval,
   giftWrapEnabled: settings.giftWrap.enabled,
+  giftCardsSellOnline: settings.giftCards.sellOnline,
+  giftCardMin: String(settings.giftCards.minAmount),
+  giftCardMax: String(settings.giftCards.maxAmount),
   giftWrapFee: String(settings.giftWrap.fee),
+  returnsEnabled: settings.returns.enabled,
+  returnsChangeOfMind: settings.returns.changeOfMind,
+  returnWindowDays: String(settings.returns.windowDays),
 });
+
+// ₹100–₹50,000, the most can't be below the least.
+const giftCardRangeError = (draft: { giftCardMin: string; giftCardMax: string }) => {
+  const min = Number(draft.giftCardMin);
+  const max = Number(draft.giftCardMax);
+  if (!isWhole(draft.giftCardMin, 100) || min > 50000) return 'min';
+  if (!isWhole(draft.giftCardMax, 100) || max > 50000 || max < min) return 'max';
+  return null;
+};
+
+const returnWindowValid = (value: string) => isWhole(value, 1) && Number(value) <= 60;
 
 const isWhole = (value: string, min = 0) => /^\d+$/.test(value.trim()) && Number(value) >= min;
 
@@ -160,6 +243,29 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const updateRegion = (region: 'local' | 'domestic', key: keyof RegionDraft, value: string) =>
     setDraft((current) => ({ ...current, [region]: { ...current[region], [key]: value } }));
 
+  const updateExpress = <K extends keyof ExpressDraft>(
+    region: 'local' | 'domestic',
+    key: K,
+    value: ExpressDraft[K]
+  ) =>
+    setDraft((current) => ({
+      ...current,
+      express: { ...current.express, [region]: { ...current.express[region], [key]: value } },
+    }));
+
+  const updateZone = <K extends keyof ZoneDraft>(zone: ShippingZone, key: K, value: ZoneDraft[K]) =>
+    setDraft((current) => ({
+      ...current,
+      zones: { ...current.zones, [zone]: { ...current.zones[zone], [key]: value } },
+    }));
+  const toggleBlocked = (code: string, delivered: boolean) =>
+    update(
+      'blockedCountries',
+      delivered
+        ? draft.blockedCountries.filter((item) => item !== code)
+        : [...draft.blockedCountries, code]
+    );
+
   const regionError = (region: RegionDraft, key: keyof RegionDraft) => {
     if (!showErrors || key === 'estimate') return undefined;
     return isWhole(region[key], key === 'itemsIncluded' ? 1 : 0)
@@ -172,8 +278,22 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     !isWhole(draft.defaultLowStockThreshold) ||
     !isWhole(draft.codFee) ||
     !isWhole(draft.giftWrapFee) ||
+    !returnWindowValid(draft.returnWindowDays) ||
+    giftCardRangeError(draft) !== null ||
     (draft.codMaxOrderTotal.trim() !== '' && !isWhole(draft.codMaxOrderTotal)) ||
     !isWhole(draft.cartReminderDelayHours, 1) ||
+    (['local', 'domestic'] as const).some(
+      (region) => draft.express[region].enabled && !isWhole(draft.express[region].surcharge)
+    ) ||
+    (draft.internationalEnabled &&
+      SHIPPING_ZONES.some((key) => {
+        const zone = draft.zones[key];
+        return (
+          zone.enabled &&
+          (RATE_KEYS.some((rate) => !isWhole(zone[rate], rate === 'itemsIncluded' ? 1 : 0)) ||
+            (zone.freeDeliveryThreshold.trim() !== '' && !isWhole(zone.freeDeliveryThreshold)))
+        );
+      })) ||
     (draft.freeDeliveryThreshold.trim() !== '' && !isWhole(draft.freeDeliveryThreshold)) ||
     (['local', 'domestic'] as const).some((region) =>
       (['light', 'standard', 'heavy', 'itemsIncluded', 'extraItemCharge'] as const).some(
@@ -206,6 +326,10 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           ? Number(draft.freeDeliveryThreshold)
           : null,
         processingTime: draft.processingTime.trim(),
+        express: {
+          local: toExpress(draft.express.local),
+          domestic: toExpress(draft.express.domestic),
+        },
       },
       inventory: { defaultLowStockThreshold: Number(draft.defaultLowStockThreshold) },
       cod: {
@@ -220,6 +344,21 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
       },
       reviews: { requireApproval: draft.reviewsRequireApproval },
       giftWrap: { enabled: draft.giftWrapEnabled, fee: Number(draft.giftWrapFee) },
+      giftCards: {
+        sellOnline: draft.giftCardsSellOnline,
+        minAmount: Number(draft.giftCardMin),
+        maxAmount: Number(draft.giftCardMax),
+      },
+      international: {
+        enabled: draft.internationalEnabled,
+        zones: mapZones(draft.zones, toZone),
+        blockedCountries: draft.blockedCountries,
+      } satisfies InternationalSettings,
+      returns: {
+        enabled: draft.returnsEnabled,
+        changeOfMind: draft.returnsChangeOfMind,
+        windowDays: Number(draft.returnWindowDays),
+      },
     });
   };
 
@@ -276,6 +415,137 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
       />
     </FormSection>
   );
+
+  const zoneFields = (key: ShippingZone) => {
+    const zone = draft.zones[key];
+    const countries = [...ZONE_COUNTRIES[key]].sort((a, b) =>
+      countryName(a).localeCompare(countryName(b))
+    );
+    const delivered = countries.filter((code) => !draft.blockedCountries.includes(code)).length;
+    return (
+      <details key={key} className="group rounded-sm border border-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm transition hover:bg-secondary [&::-webkit-details-marker]:hidden">
+          <span>
+            {t(`admin.settings.international.zone.${key}`)}
+            <span className="ms-2 text-xs opacity-60">
+              {zone.enabled
+                ? t('admin.settings.international.zoneSummary', {
+                    delivered,
+                    total: countries.length,
+                  })
+                : t('admin.settings.international.zoneOff')}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+          />
+        </summary>
+        <div className="space-y-3 border-t border-border p-3">
+          <Toggle
+            id={`zone-${key}-enabled`}
+            checked={zone.enabled}
+            onChange={(on) => updateZone(key, 'enabled', on)}
+            label={t('admin.settings.international.zoneEnabled')}
+          />
+          {zone.enabled && (
+            <>
+              <div className="grid gap-x-4 sm:grid-cols-3">
+                {SHIPPING_CLASSES.map((shippingClass) => (
+                  <FieldInput
+                    key={shippingClass}
+                    id={`zone-${key}-${shippingClass}`}
+                    type="number"
+                    min="0"
+                    step="1"
+                    label={t(`admin.settings.rate.${shippingClass}`)}
+                    value={zone[shippingClass]}
+                    onChange={(value) => updateZone(key, shippingClass, value)}
+                    error={regionError(zone, shippingClass)}
+                  />
+                ))}
+              </div>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <FieldInput
+                  id={`zone-${key}-included`}
+                  type="number"
+                  min="1"
+                  step="1"
+                  label={t('admin.settings.itemsIncluded')}
+                  value={zone.itemsIncluded}
+                  onChange={(value) => updateZone(key, 'itemsIncluded', value)}
+                  error={regionError(zone, 'itemsIncluded')}
+                />
+                <FieldInput
+                  id={`zone-${key}-extra`}
+                  type="number"
+                  min="0"
+                  step="1"
+                  label={t('admin.settings.extraItemCharge')}
+                  value={zone.extraItemCharge}
+                  onChange={(value) => updateZone(key, 'extraItemCharge', value)}
+                  error={regionError(zone, 'extraItemCharge')}
+                />
+                <FieldInput
+                  id={`zone-${key}-estimate`}
+                  label={t('admin.settings.estimate')}
+                  hint={t('admin.settings.international.estimateHint')}
+                  value={zone.estimate}
+                  onChange={(value) => updateZone(key, 'estimate', value)}
+                />
+                <FieldInput
+                  id={`zone-${key}-free`}
+                  type="number"
+                  min="0"
+                  step="1"
+                  label={t('admin.settings.freeDelivery')}
+                  hint={t('admin.settings.international.freeDeliveryHint')}
+                  value={zone.freeDeliveryThreshold}
+                  onChange={(value) => updateZone(key, 'freeDeliveryThreshold', value)}
+                  error={
+                    showErrors &&
+                    zone.freeDeliveryThreshold.trim() !== '' &&
+                    !isWhole(zone.freeDeliveryThreshold)
+                      ? t('validation.wholeNumber')
+                      : undefined
+                  }
+                />
+              </div>
+              <div>
+                <p className="mb-2 text-xs opacity-70">
+                  {t('admin.settings.international.countriesHint')}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {countries.map((code) => {
+                    const on = !draft.blockedCountries.includes(code);
+                    return (
+                      <label
+                        key={code}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ember/30 ${
+                          on
+                            ? 'border-ember bg-ember/10 text-ember'
+                            : 'border-border line-through opacity-60 hover:bg-secondary'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={(event) => toggleBlocked(code, event.target.checked)}
+                          className="sr-only"
+                        />
+                        {on && <Check aria-hidden="true" className="h-3 w-3" />}
+                        {countryName(code)}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </details>
+    );
+  };
 
   const toggleLocalState = (state: string, on: boolean) =>
     update(
@@ -424,6 +694,70 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             single
+            icon={Globe}
+            title={t('admin.settings.international.title')}
+            description={t('admin.settings.international.hint')}
+          >
+            <Toggle
+              id="international-enabled"
+              checked={draft.internationalEnabled}
+              onChange={(on) => update('internationalEnabled', on)}
+              label={t('admin.settings.international.enabled')}
+            />
+            {draft.internationalEnabled && (
+              <div className="mt-3 space-y-2">{SHIPPING_ZONES.map(zoneFields)}</div>
+            )}
+          </FormSection>
+
+          <FormSection
+            single
+            icon={Zap}
+            title={t('admin.settings.express.title')}
+            description={t('admin.settings.express.hint')}
+          >
+            {(['local', 'domestic'] as const).map((key) => {
+              const option = draft.express[key];
+              return (
+                <div key={key} className="border-b border-border pb-3 last:border-b-0 last:pb-0">
+                  <Toggle
+                    id={`express-${key}`}
+                    checked={option.enabled}
+                    onChange={(on) => updateExpress(key, 'enabled', on)}
+                    label={t(`admin.settings.express.enabled.${key}`)}
+                  />
+                  {option.enabled && (
+                    <div className="mt-3 grid gap-x-4 sm:grid-cols-2">
+                      <FieldInput
+                        id={`express-${key}-surcharge`}
+                        type="number"
+                        min="0"
+                        step="1"
+                        label={t('admin.settings.express.surcharge')}
+                        hint={t('admin.settings.express.surchargeHint')}
+                        value={option.surcharge}
+                        onChange={(value) => updateExpress(key, 'surcharge', value)}
+                        error={
+                          showErrors && !isWhole(option.surcharge)
+                            ? t('validation.wholeNumber')
+                            : undefined
+                        }
+                      />
+                      <FieldInput
+                        id={`express-${key}-estimate`}
+                        label={t('admin.settings.estimate')}
+                        hint={t('admin.settings.express.estimateHint')}
+                        value={option.estimate}
+                        onChange={(value) => updateExpress(key, 'estimate', value)}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </FormSection>
+
+          <FormSection
+            single
             icon={Boxes}
             title={t('admin.dashboard.tab.stock')}
             description={t('admin.settings.stockHint')}
@@ -499,6 +833,48 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
+            icon={RotateCcw}
+            title={t('admin.settings.returns.title')}
+            description={t('admin.settings.returns.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="returns-enabled"
+                checked={draft.returnsEnabled}
+                onChange={(value) => update('returnsEnabled', value)}
+                label={t('admin.settings.returns.enabled')}
+              />
+            </div>
+            {/* Only meaningful while returns are on. */}
+            {draft.returnsEnabled && (
+              <>
+                <div className="md:col-span-2">
+                  <Toggle
+                    id="returns-change-of-mind"
+                    checked={draft.returnsChangeOfMind}
+                    onChange={(value) => update('returnsChangeOfMind', value)}
+                    label={t('admin.settings.returns.changeOfMind')}
+                  />
+                </div>
+                <FieldInput
+                  id="return-window-days"
+                  type="number"
+                  min="1"
+                  step="1"
+                  label={t('admin.settings.returns.windowDays')}
+                  value={draft.returnWindowDays}
+                  onChange={(value) => update('returnWindowDays', value)}
+                  error={
+                    showErrors && !returnWindowValid(draft.returnWindowDays)
+                      ? t('admin.settings.returns.windowDaysInvalid')
+                      : undefined
+                  }
+                />
+              </>
+            )}
+          </FormSection>
+
+          <FormSection
             icon={Gift}
             title={t('admin.settings.giftWrap.title')}
             description={t('admin.settings.giftWrap.hint')}
@@ -523,6 +899,53 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 showErrors && !isWhole(draft.giftWrapFee) ? t('validation.wholeNumber') : undefined
               }
             />
+          </FormSection>
+
+          <FormSection
+            icon={Ticket}
+            title={t('admin.settings.giftCards.title')}
+            description={t('admin.settings.giftCards.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="gift-cards-sell-online"
+                checked={draft.giftCardsSellOnline}
+                onChange={(value) => update('giftCardsSellOnline', value)}
+                label={t('admin.settings.giftCards.sellOnline')}
+              />
+            </div>
+            {draft.giftCardsSellOnline && (
+              <>
+                <FieldInput
+                  id="gift-card-min"
+                  type="number"
+                  min="100"
+                  step="1"
+                  label={t('admin.settings.giftCards.min')}
+                  value={draft.giftCardMin}
+                  onChange={(value) => update('giftCardMin', value)}
+                  error={
+                    showErrors && giftCardRangeError(draft) === 'min'
+                      ? t('admin.settings.giftCards.rangeInvalid')
+                      : undefined
+                  }
+                />
+                <FieldInput
+                  id="gift-card-max"
+                  type="number"
+                  min="100"
+                  step="1"
+                  label={t('admin.settings.giftCards.max')}
+                  value={draft.giftCardMax}
+                  onChange={(value) => update('giftCardMax', value)}
+                  error={
+                    showErrors && giftCardRangeError(draft) === 'max'
+                      ? t('admin.settings.giftCards.rangeInvalid')
+                      : undefined
+                  }
+                />
+              </>
+            )}
           </FormSection>
 
           <FormSection
@@ -574,7 +997,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormActions
             error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
           >
-            <Button loading={save.isPending}>{t('admin.form.save')}</Button>
+            <Button loading={save.isPending}>{t('admin.settings.save')}</Button>
           </FormActions>
         )}
       </FormCard>

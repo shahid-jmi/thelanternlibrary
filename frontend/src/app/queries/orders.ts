@@ -8,6 +8,7 @@ import {
   getOrderViewCounts,
   getPublicSettings,
   quoteOrder,
+  type QuoteOptions,
   resolveAttention,
   resolveReturn,
   updateDeliveryCharge,
@@ -19,7 +20,6 @@ import type {
   OrderLineInput,
   OrderFilters,
   OrderStatusUpdate,
-  PaymentPlan,
   PaymentUpdate,
 } from '@/app/api/types';
 import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
@@ -45,26 +45,21 @@ export function useCreateOrder() {
 }
 
 // Re-priced by the server whenever the cart, delivery state or coupon changes.
-export function useOrderQuote(
-  items: OrderLineInput[],
-  state?: string,
-  couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid',
-  giftWrap = false,
-  giftCardCode?: string
-) {
+export function useOrderQuote(items: OrderLineInput[], options: QuoteOptions = {}) {
   return useQuery({
     queryKey: [
       'orders',
       'quote',
       items,
-      state ?? '',
-      couponCode ?? '',
-      paymentPlan,
-      giftWrap,
-      giftCardCode ?? '',
+      options.country ?? '',
+      options.state ?? '',
+      options.couponCode ?? '',
+      options.paymentPlan ?? 'prepaid',
+      options.giftWrap ?? false,
+      options.giftCardCode ?? '',
+      options.deliverySpeed ?? 'standard',
     ] as const,
-    queryFn: () => quoteOrder(items, state, couponCode, paymentPlan, giftWrap, giftCardCode),
+    queryFn: () => quoteOrder(items, options),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,

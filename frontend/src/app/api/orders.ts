@@ -13,6 +13,7 @@ import type {
   PublicOrder,
   PublicSettings,
   PaymentPlan,
+  DeliverySpeed,
   CustomerOrder,
   ReturnReason,
   PaymentProof,
@@ -93,21 +94,31 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
   return data;
 }
 
+/** What a quote is priced for, besides the cart lines. */
+export interface QuoteOptions {
+  /** ISO code; India (the default) needs a state before delivery is priced. */
+  country?: string;
+  state?: string;
+  couponCode?: string;
+  paymentPlan?: PaymentPlan;
+  giftWrap?: boolean;
+  giftCardCode?: string;
+  deliverySpeed?: DeliverySpeed;
+}
+
 export async function quoteOrder(
   items: OrderLineInput[],
-  state?: string,
-  couponCode?: string,
-  paymentPlan: PaymentPlan = 'prepaid',
-  giftWrap = false,
-  giftCardCode?: string
+  options: QuoteOptions = {}
 ): Promise<OrderQuote> {
   const { data } = await api.post<OrderQuote>('/orders/quote', {
     items,
-    state: state || undefined,
-    couponCode: couponCode || undefined,
-    paymentPlan,
-    giftWrap,
-    giftCardCode: giftCardCode || undefined,
+    country: options.country || undefined,
+    state: options.state || undefined,
+    couponCode: options.couponCode || undefined,
+    paymentPlan: options.paymentPlan ?? 'prepaid',
+    giftWrap: options.giftWrap ?? false,
+    giftCardCode: options.giftCardCode || undefined,
+    deliverySpeed: options.deliverySpeed ?? 'standard',
   });
   return data;
 }

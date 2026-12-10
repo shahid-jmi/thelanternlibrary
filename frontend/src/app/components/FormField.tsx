@@ -218,6 +218,7 @@ export function FieldSelect({
   onChange,
   error,
   autoComplete,
+  disabled,
   children,
 }: {
   id: string;
@@ -227,6 +228,7 @@ export function FieldSelect({
   onChange: (value: string) => void;
   error?: string;
   autoComplete?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -234,11 +236,15 @@ export function FieldSelect({
       <SelectControl
         id={id}
         autoComplete={autoComplete}
+        disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-error`}
-        className={cn('h-11 cursor-pointer', fieldClass(Boolean(error)))}
+        className={cn(
+          'h-11 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70',
+          fieldClass(Boolean(error))
+        )}
       >
         {children}
       </SelectControl>

@@ -32,7 +32,7 @@ export default function AdminForgotPasswordPage() {
       // exists — the backend never reveals that either.
       setSubmitted(true);
     } catch (requestError) {
-      setError(getErrorMessage(requestError) || t('admin.login.error'));
+      setError(getErrorMessage(requestError) || t('error.generic'));
     } finally {
       setSubmitting(false);
     }

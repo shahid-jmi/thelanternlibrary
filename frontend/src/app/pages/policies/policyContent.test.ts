@@ -42,6 +42,7 @@ const settings: PublicSettings = {
     },
   },
   onlinePayments: false,
+  giftCards: { sellOnline: false, minAmount: 500, maxAmount: 10000 },
 };
 const fallback = { email: 'hello@example.com', phone: '', location: 'Srinagar, Kashmir' };
 const text = (policy: ReturnType<typeof buildPolicies>[keyof ReturnType<typeof buildPolicies>]) =>

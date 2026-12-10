@@ -100,6 +100,25 @@ describe('GET /api/v1/categories', () => {
     expect(postcards.coverImage.key).toBeNull();
   });
 
+  it('shows the lantern placeholder for a category saved with the old one', async () => {
+    await seedCategories();
+    await Category.updateOne(
+      { slug: 'postcards' },
+      {
+        coverImage: {
+          url: 'https://placehold.co/400x600/e2e8f0/64748b?text=No+Cover+Available',
+          key: null,
+        },
+      }
+    );
+
+    const response = await request(app).get('/api/v1/categories');
+    const postcards = response.body.find(
+      (category: { slug: string }) => category.slug === 'postcards'
+    );
+    expect(postcards.coverImage).toEqual({ url: PLACEHOLDER_COVER_URL, key: null });
+  });
+
   it('localizes to Urdu with English fallback', async () => {
     await seedCategories();
 

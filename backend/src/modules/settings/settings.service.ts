@@ -42,6 +42,9 @@ export interface PublicSettingsDto {
   returns: ReturnSettings;
   // Same as returns.windowDays; kept for pages built before returns settings.
   returnWindowDays: number;
+  // Buying a gift card on the site: on only when the shop switched it on and
+  // online payment is set up.
+  giftCards: { sellOnline: boolean; minAmount: number; maxAmount: number };
   // Pay on the site (Razorpay) at checkout. False while the keys are unset:
   // paying first is then unavailable.
   onlinePayments: boolean;
@@ -63,6 +66,7 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   giftWrap: settings.giftWrap ?? DEFAULT_SETTINGS.giftWrap,
   returns: settings.returns ?? DEFAULT_SETTINGS.returns,
   international: settings.international ?? DEFAULT_SETTINGS.international,
+  giftCards: settings.giftCards ?? DEFAULT_SETTINGS.giftCards,
 });
 
 // Returns the stored settings, falling back to the defaults until an admin
@@ -73,7 +77,7 @@ export const getSettings = async (): Promise<StoreSettingsDto> => {
 };
 
 export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
-  const { store, delivery, cod, legal, returns, international } = await getSettings();
+  const { store, delivery, cod, legal, returns, international, giftCards } = await getSettings();
   return {
     storeName: store.name,
     freeDeliveryThreshold: delivery.freeDeliveryThreshold,
@@ -113,6 +117,7 @@ export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
     returns,
     returnWindowDays: returns.windowDays,
     onlinePayments: razorpayEnabled(),
+    giftCards: { ...giftCards, sellOnline: giftCards.sellOnline && razorpayEnabled() },
   };
 };
 

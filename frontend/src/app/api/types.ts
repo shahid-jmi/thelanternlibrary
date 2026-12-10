@@ -782,6 +782,8 @@ export interface PublicSettings {
   returnWindowDays: number;
   /** Checkout takes payment on the site (Razorpay). False while the keys are unset: paying first is then unavailable. */
   onlinePayments: boolean;
+  /** sellOnline is only true when the shop sells them and online payment is set up. */
+  giftCards: GiftCardSaleSettings;
 }
 
 export interface CustomerAddress {
@@ -962,6 +964,7 @@ export interface StoreSettings {
   giftWrap: { enabled: boolean; fee: number };
   returns: ReturnSettings;
   international: InternationalSettings;
+  giftCards: GiftCardSaleSettings;
 }
 
 /** Which returns customers can request from their order page. */
@@ -1200,8 +1203,45 @@ export interface AdminGiftCard {
   expiresAt: string;
   isActive: boolean;
   issuedByEmail: string | null;
+  /** Bought on the site: who bought it, and the Razorpay payment. */
+  sale: { reference: string; buyerName: string; buyerEmail: string; paymentId: string } | null;
   redemptions: Array<{ order: string; orderNumber: string; amount: number; at: string }>;
   createdAt: string;
+}
+
+/** Gift cards bought on the site. */
+export interface GiftCardSaleSettings {
+  sellOnline: boolean;
+  minAmount: number;
+  maxAmount: number;
+}
+
+export interface GiftCardPurchasePayload {
+  amount: number;
+  buyerName: string;
+  buyerEmail: string;
+  recipientName: string;
+  recipientEmail: string;
+  /** Who the card's email goes to. */
+  deliverTo: 'recipient' | 'buyer';
+  message: string;
+}
+
+export interface StartedGiftCardPurchase {
+  _id: string;
+  reference: string;
+  amount: number;
+  payment: PaymentSession;
+}
+
+export interface CompletedGiftCardPurchase {
+  reference: string;
+  amount: number;
+  recipientName: string;
+  emailedTo: string;
+  /** null if issuing failed (the shop sends it by hand). */
+  code: string | null;
+  expiresAt: string | null;
 }
 
 export interface IssueGiftCardPayload {

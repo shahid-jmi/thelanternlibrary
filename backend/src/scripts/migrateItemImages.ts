@@ -17,7 +17,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
 import r2Client from '../config/r2.js';
 import env from '../config/env.js';
-import { PLACEHOLDER_COVER_URL } from '../common/services/cover-image.service.js';
+import { isPlaceholderCover } from '../common/services/cover-image.service.js';
 import { uploadThumb } from '../common/services/item-images.service.js';
 
 const dryRun = process.argv.includes('--dry-run');
@@ -48,7 +48,7 @@ const migrateCollection = async (name: 'books' | 'products', prefix: string) => 
 
     try {
       let images: object[] = [];
-      if (cover?.url && cover.url !== PLACEHOLDER_COVER_URL) {
+      if (cover?.url && !isPlaceholderCover(cover.url)) {
         let thumbUrl = cover.url;
         let thumbKey: string | null = null;
         if (cover.key && !dryRun) {

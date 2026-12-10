@@ -89,6 +89,15 @@ export interface ReturnSettings {
   windowDays: number;
 }
 
+// Gift cards bought on the site (paid online). The shop can always issue
+// cards from the admin as well.
+export interface GiftCardSaleSettings {
+  sellOnline: boolean;
+  // The amounts a customer can choose, in rupees.
+  minAmount: number;
+  maxAmount: number;
+}
+
 // Shown on the policy and contact pages. Blank = use the store name / leave
 // the line out.
 export interface LegalDetails {
@@ -115,6 +124,7 @@ export interface StoreSettingsAttrs {
   giftWrap: { enabled: boolean; fee: number };
   returns: ReturnSettings;
   international: InternationalSettings;
+  giftCards: GiftCardSaleSettings;
 }
 
 export interface StoreSettingsLean extends StoreSettingsAttrs {
@@ -188,6 +198,7 @@ export const DEFAULT_SETTINGS: StoreSettingsAttrs = {
   giftWrap: { enabled: false, fee: 50 },
   returns: { enabled: true, changeOfMind: true, windowDays: 7 },
   international: DEFAULT_INTERNATIONAL,
+  giftCards: { sellOnline: false, minAmount: 500, maxAmount: 10000 },
 };
 
 const classRatesSchema = new Schema<ClassRates>(
@@ -293,6 +304,11 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
         ])
       ),
       blockedCountries: { type: [String], default: () => [...DEFAULT_BLOCKED_COUNTRIES] },
+    },
+    giftCards: {
+      sellOnline: { type: Boolean, default: false },
+      minAmount: { type: Number, default: 500, min: 100 },
+      maxAmount: { type: Number, default: 10000, min: 100, max: 50000 },
     },
   },
   { timestamps: true, versionKey: false }

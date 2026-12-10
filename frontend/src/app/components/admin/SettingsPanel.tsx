@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   Star,
   Store,
+  Ticket,
   Truck,
   Zap,
 } from 'lucide-react';
@@ -88,6 +89,9 @@ type Draft = {
   cartReminderDelayHours: string;
   reviewsRequireApproval: boolean;
   giftWrapEnabled: boolean;
+  giftCardsSellOnline: boolean;
+  giftCardMin: string;
+  giftCardMax: string;
   giftWrapFee: string;
   returnsEnabled: boolean;
   returnsChangeOfMind: boolean;
@@ -183,11 +187,23 @@ const toDraft = (settings: StoreSettings): Draft => ({
   cartReminderDelayHours: String(settings.cartReminders.delayHours),
   reviewsRequireApproval: settings.reviews.requireApproval,
   giftWrapEnabled: settings.giftWrap.enabled,
+  giftCardsSellOnline: settings.giftCards.sellOnline,
+  giftCardMin: String(settings.giftCards.minAmount),
+  giftCardMax: String(settings.giftCards.maxAmount),
   giftWrapFee: String(settings.giftWrap.fee),
   returnsEnabled: settings.returns.enabled,
   returnsChangeOfMind: settings.returns.changeOfMind,
   returnWindowDays: String(settings.returns.windowDays),
 });
+
+// ₹100–₹50,000, the most can't be below the least.
+const giftCardRangeError = (draft: { giftCardMin: string; giftCardMax: string }) => {
+  const min = Number(draft.giftCardMin);
+  const max = Number(draft.giftCardMax);
+  if (!isWhole(draft.giftCardMin, 100) || min > 50000) return 'min';
+  if (!isWhole(draft.giftCardMax, 100) || max > 50000 || max < min) return 'max';
+  return null;
+};
 
 const returnWindowValid = (value: string) => isWhole(value, 1) && Number(value) <= 60;
 
@@ -263,6 +279,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     !isWhole(draft.codFee) ||
     !isWhole(draft.giftWrapFee) ||
     !returnWindowValid(draft.returnWindowDays) ||
+    giftCardRangeError(draft) !== null ||
     (draft.codMaxOrderTotal.trim() !== '' && !isWhole(draft.codMaxOrderTotal)) ||
     !isWhole(draft.cartReminderDelayHours, 1) ||
     (['local', 'domestic'] as const).some(
@@ -327,6 +344,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
       },
       reviews: { requireApproval: draft.reviewsRequireApproval },
       giftWrap: { enabled: draft.giftWrapEnabled, fee: Number(draft.giftWrapFee) },
+      giftCards: {
+        sellOnline: draft.giftCardsSellOnline,
+        minAmount: Number(draft.giftCardMin),
+        maxAmount: Number(draft.giftCardMax),
+      },
       international: {
         enabled: draft.internationalEnabled,
         zones: mapZones(draft.zones, toZone),
@@ -877,6 +899,53 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 showErrors && !isWhole(draft.giftWrapFee) ? t('validation.wholeNumber') : undefined
               }
             />
+          </FormSection>
+
+          <FormSection
+            icon={Ticket}
+            title={t('admin.settings.giftCards.title')}
+            description={t('admin.settings.giftCards.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="gift-cards-sell-online"
+                checked={draft.giftCardsSellOnline}
+                onChange={(value) => update('giftCardsSellOnline', value)}
+                label={t('admin.settings.giftCards.sellOnline')}
+              />
+            </div>
+            {draft.giftCardsSellOnline && (
+              <>
+                <FieldInput
+                  id="gift-card-min"
+                  type="number"
+                  min="100"
+                  step="1"
+                  label={t('admin.settings.giftCards.min')}
+                  value={draft.giftCardMin}
+                  onChange={(value) => update('giftCardMin', value)}
+                  error={
+                    showErrors && giftCardRangeError(draft) === 'min'
+                      ? t('admin.settings.giftCards.rangeInvalid')
+                      : undefined
+                  }
+                />
+                <FieldInput
+                  id="gift-card-max"
+                  type="number"
+                  min="100"
+                  step="1"
+                  label={t('admin.settings.giftCards.max')}
+                  value={draft.giftCardMax}
+                  onChange={(value) => update('giftCardMax', value)}
+                  error={
+                    showErrors && giftCardRangeError(draft) === 'max'
+                      ? t('admin.settings.giftCards.rangeInvalid')
+                      : undefined
+                  }
+                />
+              </>
+            )}
           </FormSection>
 
           <FormSection

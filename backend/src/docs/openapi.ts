@@ -3620,6 +3620,30 @@ const openApiDocument = {
           404: errorResponse('Not found'),
         },
       },
+      delete: {
+        tags: ['Admin Customers'],
+        summary: 'Delete a customer account on request (super admin)',
+        description:
+          'Removes the account, saved addresses, cart, wishlist, Google/Facebook sign-in links, back-in-stock alerts and the newsletter sign-up. Orders are kept (with their own copy of name and address) but unlinked. Reviews stay unless deleteReviews=true. Refused while the customer has an order in progress. The customer is emailed a confirmation.',
+        security: bearer,
+        parameters: [
+          {
+            name: 'deleteReviews',
+            in: 'query',
+            required: false,
+            schema: { type: 'boolean', default: false },
+          },
+        ],
+        responses: {
+          200: {
+            description:
+              '{ ordersKept, reviewsDeleted, reviewsKept, emailed }: emailed says whether the confirmation email to the customer went out',
+          },
+          403: errorResponse('Not a super admin'),
+          404: errorResponse('Not found'),
+          409: errorResponse('The customer has orders in progress'),
+        },
+      },
     },
     '/seo/sitemap': {
       get: {

@@ -2,6 +2,9 @@ import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import { sendMail } from '../../common/services/mail.service.js';
 
+const escapeHtml = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 const send = async (to: string, subject: string, intro: string, url: string, outro: string) => {
   // Without SMTP (local development) the link is logged so the flow can
   // still be tested by hand.
@@ -34,3 +37,24 @@ export const sendCustomerPasswordResetEmail = (to: string, rawToken: string): Pr
     `${env.frontendUrl}/account/reset-password?token=${rawToken}`,
     'If you did not request this, you can ignore this email.'
   );
+
+/** Confirms a deletion request was carried out, as the privacy policy promises. */
+export const sendAccountDeletedEmail = async (to: string, name: string): Promise<boolean> => {
+  if (!env.smtp) {
+    logger.warn({ to }, 'SMTP is not configured; account deletion email not sent');
+    return false;
+  }
+  const lines = [
+    `Hello ${name},`,
+    'As you asked, we have deleted your account at The Lantern Library: your profile, saved addresses, cart, wishlist, sign-in links and email sign-ups.',
+    'We keep the records of past orders (items, amount paid and delivery address) for as long as tax and accounting law requires.',
+    'You are welcome back any time. Thank you for reading with us.',
+  ];
+  await sendMail({
+    to,
+    subject: 'Your account has been deleted — The Lantern Library',
+    text: lines.join('\n\n'),
+    html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join(''),
+  });
+  return true;
+};

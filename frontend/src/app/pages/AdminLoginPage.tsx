@@ -11,6 +11,8 @@ import { FieldInput } from '@/app/components/FormField';
 import { validateEmail, validatePassword } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import PageFrame from '@/app/components/PageFrame';
+import Loader from '@/app/components/Loader';
 
 export default function AdminLoginPage() {
   const { t } = useTranslation();
@@ -42,6 +44,16 @@ export default function AdminLoginPage() {
       setSubmitting(false);
     }
   };
+
+  // Already signed in: show the loader, not the form, while we move on to the
+  // dashboard (its code is loaded on demand, which can take a moment).
+  if (isAuthenticated) {
+    return (
+      <PageFrame compact>
+        <Loader />
+      </PageFrame>
+    );
+  }
 
   return (
     <AuthSplitFrame

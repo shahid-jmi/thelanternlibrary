@@ -10,13 +10,15 @@ import { useCustomer } from '@/app/auth/CustomerContext';
  */
 export default function AccountLink({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
-  const { isSignedIn } = useCustomer();
+  const { isSignedIn, isLoading } = useCustomer();
   const { pathname } = useLocation();
   const onAccount = pathname === '/account' || pathname.startsWith('/account/orders');
 
   return (
     <Link
-      to={isSignedIn ? '/account' : '/account/login'}
+      // While a stored session is still being checked, /account shows a loader
+      // and then the account (or sends to sign-in), so no form flashes.
+      to={isSignedIn || isLoading ? '/account' : '/account/login'}
       onClick={onNavigate}
       aria-label={t(isSignedIn ? 'account.title' : 'account.signIn')}
       aria-current={onAccount ? 'page' : undefined}

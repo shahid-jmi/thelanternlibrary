@@ -54,7 +54,7 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
         <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
           <p className="text-lg italic opacity-85">{content.intro}</p>
           {content.sections.map((section) => (
-            <section key={section.heading}>
+            <section key={section.heading} id={section.id} className="scroll-mt-24">
               <h2 className="mb-2 text-xl tracking-[0.02em]">{section.heading}</h2>
               {section.paragraphs?.map((paragraph) => (
                 <p key={paragraph} className="mb-3 opacity-85">

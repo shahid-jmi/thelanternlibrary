@@ -20,6 +20,7 @@ import {
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import PageFrame from '@/app/components/PageFrame';
 import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { FieldInput } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
@@ -70,13 +71,24 @@ function SubmitButton({ submitting, children }: { submitting: boolean; children:
   );
 }
 
-// Signed-in visitors don't need the sign-in / sign-up pages.
-function useRedirectIfSignedIn(next: string) {
-  const { isSignedIn } = useCustomer();
+// Signed-in visitors don't need the sign-in / sign-up pages. Returns true
+// while a stored session is still being checked or the redirect is pending,
+// so the page shows a loader instead of flashing the form.
+function useRedirectIfSignedIn(next: string): boolean {
+  const { isSignedIn, isLoading } = useCustomer();
   const navigate = useNavigate();
   useEffect(() => {
     if (isSignedIn) navigate(next, { replace: true });
   }, [isSignedIn, navigate, next]);
+  return isSignedIn || isLoading;
+}
+
+function CheckingSession() {
+  return (
+    <PageFrame compact>
+      <Loader />
+    </PageFrame>
+  );
 }
 
 export function CustomerLoginPage() {
@@ -89,7 +101,7 @@ export function CustomerLoginPage() {
   const password = useValidatedField(validateRequired);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  useRedirectIfSignedIn(next);
+  const checkingSession = useRedirectIfSignedIn(next);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -107,6 +119,8 @@ export function CustomerLoginPage() {
   };
 
   const nextQuery = next !== '/account' ? `?next=${encodeURIComponent(next)}` : '';
+
+  if (checkingSession) return <CheckingSession />;
 
   return (
     <AuthCard
@@ -172,7 +186,7 @@ export function CustomerRegisterPage() {
   const password = useValidatedField(validatePassword);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  useRedirectIfSignedIn(next);
+  const checkingSession = useRedirectIfSignedIn(next);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -195,6 +209,8 @@ export function CustomerRegisterPage() {
   };
 
   const nextQuery = next !== '/account' ? `?next=${encodeURIComponent(next)}` : '';
+
+  if (checkingSession) return <CheckingSession />;
 
   return (
     <AuthCard

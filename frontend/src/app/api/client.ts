@@ -3,6 +3,7 @@ import axios from 'axios';
 import i18n from '@/i18n';
 import { clearToken, getToken } from '@/app/auth/authStorage';
 import { clearCustomerToken, getCustomerToken } from '@/app/auth/customerStorage';
+import { isUploadTooLarge, UPLOAD_TOO_LARGE_MESSAGE } from '@/app/lib/uploadLimit';
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
@@ -25,6 +26,12 @@ api.interceptors.request.use((config) => {
       ? getCustomerToken()
       : null;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Photo uploads (books, products, categories, gallery): stop before sending
+  // anything the API would refuse, with the same message it would give.
+  // getErrorMessage shows a plain Error's message as-is.
+  if (config.data instanceof FormData && isUploadTooLarge(config.data)) {
+    throw new Error(UPLOAD_TOO_LARGE_MESSAGE);
+  }
   return config;
 });
 

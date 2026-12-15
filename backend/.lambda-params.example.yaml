@@ -1,0 +1,35 @@
+# Copy to .lambda-params.dev.yaml (or .prod.yaml) and fill in. Those copies are
+# gitignored: they hold secrets. scripts/deploy-lambda.sh passes the file to
+# `sam deploy` as file://, so values never appear on the command line, and the
+# secret ones are NoEcho parameters (masked in SAM and CloudFormation output).
+# Leave optional values empty ('') to switch that feature off.
+
+CorsOrigin: 'https://your-frontend.example.com'
+FrontendUrl: 'https://your-frontend.example.com'
+LogLevel: info
+
+R2AccountId: ''
+R2BucketName: ''
+R2PublicUrl: ''
+
+SmtpHost: ''
+SmtpPort: ''
+SmtpUser: ''
+SmtpFrom: ''
+
+GoogleClientId: ''
+FacebookAppId: ''
+InstagramUserId: ''
+RazorpayKeyId: ''
+
+# ── Secrets (NoEcho) ──
+MongoUri: ''
+JwtSecret: ''
+R2AccessKeyId: ''
+R2SecretAccessKey: ''
+SmtpPassword: ''
+FacebookAppSecret: ''
+InstagramAccessToken: ''
+RazorpayKeySecret: ''
+RazorpayWebhookSecret: ''
+SentryDsn: ''

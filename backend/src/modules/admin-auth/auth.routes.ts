@@ -1,5 +1,5 @@
 import express, { type Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
 import validate from '../../common/middleware/validate.js';
 import authenticateAdmin from '../../common/middleware/authenticateAdmin.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
@@ -11,32 +11,27 @@ import {
   resetPasswordBodySchema,
 } from './auth.validators.js';
 
-const loginRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every server/Lambda container.
+const loginRateLimiter = createSharedRateLimiter('admin-login', {
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
   skipSuccessfulRequests: true,
   message: { message: 'Too many login attempts, please try again later.' },
 });
 
 // Generous enough for a genuine forgotten password (a couple of retries for
 // typos), tight enough to blunt email-bombing an admin's inbox.
-const forgotPasswordRateLimiter = rateLimit({
+const forgotPasswordRateLimiter = createSharedRateLimiter('admin-forgot-password', {
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: { message: 'Too many password reset requests, please try again later.' },
 });
 
 // The reset token itself is unguessable (256 bits), so this is defense in
 // depth rather than the primary control.
-const resetPasswordRateLimiter = rateLimit({
+const resetPasswordRateLimiter = createSharedRateLimiter('admin-reset-password', {
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
   skipSuccessfulRequests: true,
   message: { message: 'Too many attempts, please try again later.' },
 });

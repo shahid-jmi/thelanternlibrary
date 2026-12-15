@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import env from '../../config/env.js';
@@ -7,9 +8,12 @@ import { countryName, HOME_COUNTRY } from './countries.js';
 
 // EB Garamond, the site's typeface (OFL, see assets/fonts/OFL.txt). PDF's
 // built-in fonts have no ₹ sign or minus sign. Resolved from this file so it
-// works from both src/ (tests) and dist/ (production).
+// works from both src/ (tests) and dist/ (Render). On Lambda the code is one
+// bundle, so the fonts are shipped next to it in <task root>/assets/fonts.
 const fontFile = (name: string): string =>
-  fileURLToPath(new URL(`../../../assets/fonts/${name}`, import.meta.url));
+  process.env.LAMBDA_TASK_ROOT
+    ? path.join(process.env.LAMBDA_TASK_ROOT, 'assets', 'fonts', name)
+    : fileURLToPath(new URL(`../../../assets/fonts/${name}`, import.meta.url));
 const FONTS = {
   regular: fontFile('EBGaramond-Regular.ttf'),
   semibold: fontFile('EBGaramond-SemiBold.ttf'),

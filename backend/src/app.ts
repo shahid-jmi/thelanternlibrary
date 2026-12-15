@@ -147,10 +147,13 @@ const createApp = (): Express => {
     router.use('/admin/reports', authenticateAdmin, createAdminReportsRouter());
     router.use('/admin/gift-cards', authenticateAdmin, createAdminGiftCardRouter());
 
-    router.get('/docs.json', (req, res) => {
-      res.json(openApiDocument);
-    });
-    router.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+    // API_DOCS=false (the prod Lambda stack) leaves these out entirely.
+    if (env.apiDocs) {
+      router.get('/docs.json', (req, res) => {
+        res.json(openApiDocument);
+      });
+      router.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+    }
   };
 
   const api = express.Router();

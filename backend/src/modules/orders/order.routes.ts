@@ -1,6 +1,7 @@
 import express, { type Request, type Response, type Router } from 'express';
 import * as orderService from './order.service.js';
 import rateLimit from 'express-rate-limit';
+import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import env from '../../config/env.js';
@@ -43,11 +44,10 @@ import {
 
 // Enough for a real customer (a few retries, a second order), tight enough to
 // stop a script flooding the orders list with fake orders.
-const createOrderRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every server/Lambda container.
+const createOrderRateLimiter = createSharedRateLimiter('order-create', {
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
   skip: () => env.nodeEnv === 'test',
   message: { message: 'Too many orders from this connection. Please try again later.' },
 });

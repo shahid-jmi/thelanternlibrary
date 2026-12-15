@@ -1,0 +1,40 @@
+# SAM CLI settings per stage. No secrets here: scripts/deploy-lambda.sh passes
+# every parameter (secrets as NoEcho) from the gitignored .env.lambda.<stage>.
+# Change `region` to move a stage; each stage is its own stack.
+version = 0.1
+
+[default.global.parameters]
+beta_features = false
+
+[default.build.parameters]
+cached = false
+parallel = true
+
+[default.validate.parameters]
+lint = true
+
+[dev.global.parameters]
+stack_name = "lantern-api-dev"
+region = "ap-south-1"
+
+[dev.deploy.parameters]
+stack_name = "lantern-api-dev"
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+s3_prefix = "lantern-api-dev"
+confirm_changeset = true
+fail_on_empty_changeset = false
+
+[prod.global.parameters]
+stack_name = "lantern-api-prod"
+region = "ap-south-1"
+
+[prod.deploy.parameters]
+stack_name = "lantern-api-prod"
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+s3_prefix = "lantern-api-prod"
+confirm_changeset = true
+fail_on_empty_changeset = false

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import logger from '../../common/utils/logger.js';
+import { reserveBackgroundTask } from '../../common/utils/backgroundTasks.js';
 import Book from '../books/book.model.js';
 import Product from '../products/product.model.js';
 import Category from '../categories/category.model.js';
@@ -78,21 +79,33 @@ export const recordAdminActivity = async (
       ? null
       : await loadBefore(path);
 
+  // Reserved now, while the request is still open, so a Lambda container
+  // waits for the log entry even though it's only written once the response
+  // has finished.
+  const settle = reserveBackgroundTask('Failed to record admin activity');
   res.on('finish', () => {
-    if (res.statusCode >= 400 || !req.admin) return;
+    const admin = req.admin;
+    if (res.statusCode >= 400 || !admin) {
+      settle();
+      return;
+    }
     const described = describeActivity({
       method: req.method,
       path,
       body: (req.body ?? {}) as Record<string, unknown>,
       before,
     });
-    AdminActivity.create({
-      ...described,
-      adminId: new Types.ObjectId(req.admin.id),
-      adminEmail: req.admin.email,
-      method: req.method,
-      path: `/admin/${path}`,
-    }).catch((error: unknown) => logger.error({ err: error }, 'Failed to record admin activity'));
+    settle(() =>
+      AdminActivity.create({
+        ...described,
+        adminId: new Types.ObjectId(admin.id),
+        adminEmail: admin.email,
+        method: req.method,
+        path: `/admin/${path}`,
+      })
+    );
   });
+  // Aborted before finishing: nothing to record.
+  res.on('close', () => settle());
   next();
 };

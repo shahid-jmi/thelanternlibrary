@@ -1,0 +1,55 @@
+import type { LambdaClient } from '@aws-sdk/client-lambda';
+import env from '../../config/env.js';
+import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
+import type { JobEvent, PasswordResetAudience } from './jobs.types.js';
+
+type Invoke = (event: JobEvent) => Promise<void>;
+
+// Async ("Event") invocation: Lambda queues it and answers at once, whatever
+// the payload holds, so the time it takes says nothing about the account.
+const invokeJobsFunction: Invoke = async (event) => {
+  const sdk = await import('@aws-sdk/client-lambda');
+  client ??= new sdk.LambdaClient({});
+  const result = await client.send(
+    new sdk.InvokeCommand({
+      FunctionName: env.jobsFunctionName!,
+      InvocationType: 'Event',
+      Payload: Buffer.from(JSON.stringify(event)),
+    })
+  );
+  if (result.StatusCode !== 202) {
+    throw new Error(`Jobs function invoke returned ${result.StatusCode}`);
+  }
+};
+
+let client: LambdaClient | undefined;
+let invoke: Invoke = invokeJobsFunction;
+
+/** Tests only: replace the Lambda call. */
+export const setJobInvokerForTests = (replacement: Invoke | null): void => {
+  invoke = replacement ?? invokeJobsFunction;
+};
+
+/**
+ * Starts a password reset without looking the account up here. On Lambda
+ * (JOBS_FUNCTION_NAME set) every request async-invokes the jobs function,
+ * which does the lookup; elsewhere `runLocally` runs off the response path.
+ * Either way the caller always sends the same response.
+ */
+export const dispatchPasswordReset = async (
+  audience: PasswordResetAudience,
+  email: string,
+  runLocally: (email: string) => Promise<void>
+): Promise<void> => {
+  if (!env.jobsFunctionName) {
+    runInBackground(() => runLocally(email), `Failed to issue ${audience} password reset`);
+    return;
+  }
+  try {
+    await invoke({ job: 'password-reset', audience, email });
+  } catch (error) {
+    // Same response regardless: a failed hand-off is logged, never revealed.
+    logger.error({ err: error, audience }, 'Failed to queue password reset');
+  }
+};

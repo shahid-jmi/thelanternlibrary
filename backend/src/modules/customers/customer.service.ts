@@ -163,13 +163,24 @@ export const register = async (input: RegisterInput): Promise<SessionDto> => {
   return sessionFor(customer);
 };
 
+const socialOnlyMessage = (customer: CustomerDocument): string => {
+  const providers = [customer.googleId && 'Google', customer.facebookId && 'Facebook'].filter(
+    Boolean
+  ) as string[];
+  if (providers.length === 0) {
+    return 'This account has no password yet. Use "Forgot password" to set one.';
+  }
+  const names = providers.join(' or ');
+  const buttons = providers.map((name) => `"Continue with ${name}"`).join(' or ');
+  return `This account signs in with ${names}. Use ${buttons}, or reset your password to add one.`;
+};
+
 export const login = async (email: string, password: string): Promise<SessionDto> => {
   const customer = await Customer.findOne({ email }).exec();
-  // Same message either way, so the form doesn't reveal which emails exist.
+  // No password yet: the account was made with Google and/or Facebook. Name
+  // the way(s) it actually signs in, and point to adding a password.
   if (customer?.isActive && !customer.passwordHash) {
-    throw new UnauthorizedError(
-      'This account signs in with Google. Use "Continue with Google", or reset your password to add one.'
-    );
+    throw new UnauthorizedError(socialOnlyMessage(customer));
   }
   // Same message either way, so the form doesn't reveal which emails exist.
   if (

@@ -36,6 +36,14 @@ if ! git check-ignore -q "$params"; then
 fi
 chmod 600 "$params"
 
+# SAM's YAML errors quote the offending values, secrets included, so catch the
+# common mistake (a key written twice) here and report only its name.
+dupes="$(grep -oE '^[A-Za-z0-9]+:' "$params" | sort | uniq -d | tr -d ':' | tr '\n' ' ')"
+if [[ -n "$dupes" ]]; then
+  echo "$params lists these settings more than once: $dupes. Keep one line for each." >&2
+  exit 1
+fi
+
 export SAM_CLI_TELEMETRY=0
 sam validate --lint
 sam build

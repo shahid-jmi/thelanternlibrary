@@ -3,7 +3,9 @@ import env from '../../config/env.js';
 
 const logger = pino({
   level: env.logLevel,
-  ...(env.nodeEnv === 'development'
+  // Pretty printing runs in a worker thread, which a bundled Lambda can't
+  // load; CloudWatch wants plain JSON lines anyway.
+  ...(env.nodeEnv === 'development' && !env.isLambda
     ? {
         transport: {
           target: 'pino-pretty',

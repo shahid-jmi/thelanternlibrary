@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
 import { z } from 'zod';
 import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
@@ -55,13 +56,43 @@ const limiter = (limit: number, message: string, skipSuccessfulRequests = false)
     message: { message },
   });
 
-const loginLimiter = limiter(10, 'Too many sign-in attempts. Please try again later.', true);
+// Sign-in and password-reset limits are counted in MongoDB, so they hold
+// across every server/Lambda container.
+const sharedLimiter = (
+  name: string,
+  limit: number,
+  message: string,
+  skipSuccessfulRequests = false
+) =>
+  createSharedRateLimiter(name, {
+    windowMs: 15 * 60 * 1000,
+    limit,
+    skipSuccessfulRequests,
+    skip: () => env.nodeEnv === 'test',
+    message: { message },
+  });
+
+const loginLimiter = sharedLimiter(
+  'customer-login',
+  10,
+  'Too many sign-in attempts. Please try again later.',
+  true
+);
 const registerLimiter = limiter(
   5,
   'Too many sign-ups from this connection. Please try again later.'
 );
-const emailLimiter = limiter(5, 'Too many emails requested. Please try again later.');
-const tokenLimiter = limiter(20, 'Too many attempts. Please try again later.', true);
+const emailLimiter = sharedLimiter(
+  'customer-email',
+  5,
+  'Too many emails requested. Please try again later.'
+);
+const tokenLimiter = sharedLimiter(
+  'customer-token',
+  20,
+  'Too many attempts. Please try again later.',
+  true
+);
 
 const customerId = (req: Request): string => req.customer!.id;
 
@@ -129,11 +160,11 @@ export const createCustomerRouter = (): Router => {
     '/forgot-password',
     emailLimiter,
     validate({ body: forgotPasswordBodySchema }),
-    (req: Request, res: Response) => {
-      customerService.requestPasswordReset((req.body as { email: string }).email);
+    asyncHandler(async (req: Request, res: Response) => {
+      await customerService.requestPasswordReset((req.body as { email: string }).email);
       // Same answer whether or not the account exists.
       res.json({ message: 'If an account exists for that email, a reset link is on its way.' });
-    }
+    })
   );
   router.post(
     '/reset-password',

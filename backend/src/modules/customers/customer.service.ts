@@ -5,7 +5,8 @@ import ConflictError from '../../common/errors/ConflictError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import UnauthorizedError from '../../common/errors/UnauthorizedError.js';
 import ValidationError from '../../common/errors/ValidationError.js';
-import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
+import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import Order from '../orders/order.model.js';
 import Customer, {
   MAX_ADDRESSES,
@@ -107,9 +108,7 @@ const sessionFor = (customer: CustomerDocument): SessionDto => ({
   customer: toCustomerDto(customer),
 });
 
-const background = (task: Promise<void>, context: string): void => {
-  task.catch((error: unknown) => logger.error({ err: error }, context));
-};
+const background = (task: Promise<void>, context: string): void => runInBackground(task, context);
 
 const loadCustomer = async (id: string): Promise<CustomerDocument> => {
   const customer = await Customer.findById(id).exec();
@@ -231,7 +230,7 @@ export const verifyEmail = async (rawToken: string): Promise<CustomerDto> => {
 
 // ── Passwords ───────────────────────────────────────────────────────────────
 
-const issuePasswordReset = async (email: string): Promise<void> => {
+export const issuePasswordReset = async (email: string): Promise<void> => {
   const customer = await Customer.findOne({ email }).exec();
   if (!customer || !customer.isActive) return;
   const { raw, hash } = createOneTimeToken();
@@ -241,11 +240,11 @@ const issuePasswordReset = async (email: string): Promise<void> => {
   await sendCustomerPasswordResetEmail(customer.email, raw);
 };
 
-// Not awaited: an unknown email returns as fast as a real one, so response
-// timing doesn't reveal who has an account.
-export const requestPasswordReset = (email: string): void => {
-  background(issuePasswordReset(email), 'Failed to issue customer password reset');
-};
+// The account is looked up off the request path (the jobs function on
+// Lambda, the background elsewhere), so response timing doesn't reveal who
+// has an account.
+export const requestPasswordReset = (email: string): Promise<void> =>
+  dispatchPasswordReset('customer', email, issuePasswordReset);
 
 export const resetPassword = async (rawToken: string, newPassword: string): Promise<void> => {
   const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);

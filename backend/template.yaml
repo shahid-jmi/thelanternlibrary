@@ -51,6 +51,15 @@ Parameters:
   RazorpayKeyId:
     Type: String
     Default: ''
+  # Optional custom domain, e.g. api.thelanternlibraryy.com. Request the
+  # certificate in ACM (same region as the stack) and validate it first; leave
+  # both empty to use only the execute-api address.
+  ApiDomainName:
+    Type: String
+    Default: ''
+  ApiCertificateArn:
+    Type: String
+    Default: ''
   # ── Secrets: NoEcho, never in samconfig.toml or git ──
   MongoUri:
     Type: String
@@ -91,6 +100,9 @@ Parameters:
 
 Conditions:
   IsProd: !Equals [!Ref Stage, prod]
+  HasCustomDomain: !And
+    - !Not [!Equals [!Ref ApiDomainName, '']]
+    - !Not [!Equals [!Ref ApiCertificateArn, '']]
 
 Globals:
   Function:
@@ -139,6 +151,29 @@ Resources:
       AccessLogSettings:
         DestinationArn: !GetAtt ApiAccessLogGroup.Arn
         Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency","error":"$context.integrationErrorMessage"}'
+
+  # Custom domain → the HTTP API's $default stage. In Cloudflare, point a CNAME
+  # for the domain at the CustomDomainTarget output, DNS only (grey cloud): a
+  # proxied record would make many customers share Cloudflare's IPs and trip
+  # the rate limits together.
+  ApiCustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref ApiDomainName
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  ApiCustomDomainMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: HasCustomDomain
+    DependsOn: HttpApiApiGatewayDefaultStage
+    Properties:
+      DomainName: !Ref ApiCustomDomain
+      ApiId: !Ref HttpApi
+      Stage: $default
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -231,11 +266,22 @@ Resources:
       RetentionInDays: 14
 
 Outputs:
+  CustomApiUrl:
+    Condition: HasCustomDomain
+    Description: Base URL on the custom domain; VITE_API_URL is this plus /api/v1
+    Value: !Sub https://${ApiDomainName}
+  CustomDomainTarget:
+    Condition: HasCustomDomain
+    Description: Point the domain's CNAME here (Cloudflare, DNS only)
+    Value: !GetAtt ApiCustomDomain.RegionalDomainName
   ApiUrl:
     Description: Base URL; the frontend's VITE_API_URL is this plus /api/v1
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
   RazorpayWebhookUrl:
-    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/v1/payments/razorpay/webhook
+    Value: !If
+      - HasCustomDomain
+      - !Sub https://${ApiDomainName}/api/v1/payments/razorpay/webhook
+      - !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/v1/payments/razorpay/webhook
   ApiFunctionName:
     Value: !Ref ApiFunction
   JobsFunctionName:

@@ -168,6 +168,18 @@ scripts/deploy-lambda.sh dev                              # validate, build, dep
   Cloudflare's proxy **off** (DNS only) for the API's custom domain, or many customers
   share one IP and hit the rate limits together.
 - Uploads, emails and the admin activity log finish before the handler returns.
+- Stages live in different AWS accounts: dev in the default profile (Sydney), prod in
+  the client's account (`AWS_PROFILE=lantern-prod scripts/deploy-lambda.sh prod --confirm-prod`, Mumbai).
+
+**Custom domain** (e.g. `api.thelanternlibraryy.com`), once per stage:
+
+1. Request a certificate in the stack's account and region, then add the validation
+   CNAME it lists to Cloudflare (DNS only) and wait for `ISSUED`:
+   `aws acm request-certificate --domain-name api.thelanternlibraryy.com --validation-method DNS --region ap-south-1`
+   `aws acm describe-certificate --certificate-arn <arn> --region ap-south-1`
+2. Set `ApiDomainName` and `ApiCertificateArn` in the parameters file and deploy.
+3. Point the domain's CNAME at the `CustomDomainTarget` output, **DNS only**. Until
+   then the domain keeps serving whatever it pointed at before (e.g. Render).
 
 ### Behaviour changes that reach Render
 

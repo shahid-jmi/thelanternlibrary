@@ -22,6 +22,12 @@ FacebookAppId: ''
 InstagramUserId: ''
 RazorpayKeyId: ''
 
+# Optional custom domain (e.g. api.thelanternlibraryy.com) and its ACM
+# certificate ARN, issued in the same region as the stack. Leave both empty to
+# use only the execute-api address.
+ApiDomainName: ''
+ApiCertificateArn: ''
+
 # ── Secrets (NoEcho) ──
 MongoUri: ''
 JwtSecret: ''

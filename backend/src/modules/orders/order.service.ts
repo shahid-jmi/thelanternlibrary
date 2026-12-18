@@ -5,6 +5,7 @@ import ValidationError from '../../common/errors/ValidationError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
 import type { ErrorDetail } from '../../common/errors/AppError.js';
 import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { nextSequence } from '../../common/models/counter.js';
 import { financialYearLabel } from '../../common/utils/dates.js';
@@ -475,9 +476,7 @@ const generateReceiptNumber = async (): Promise<string> => {
   return `LL/${year}/${String(seq).padStart(4, '0')}`;
 };
 
-const notify = (task: Promise<void>, context: string): void => {
-  task.catch((error: unknown) => logger.error({ err: error }, context));
-};
+const notify = (task: Promise<void>, context: string): void => runInBackground(task, context);
 
 // Which channel a checkout order goes on: "online" (pay on the site, stock
 // held while paying) when there is something to pay before shipping;

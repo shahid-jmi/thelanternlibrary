@@ -4,24 +4,17 @@ import createApp from './app.js';
 import env from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import logger from './common/utils/logger.js';
-import { startOrderExpiryJob } from './modules/orders/order.expiry.js';
-import { startIntervalJob } from './common/utils/intervalJob.js';
-import { sendCartReminders } from './modules/customers/cartReminder.service.js';
-
-// Abandoned-cart emails are checked every half hour (only sent when switched
-// on in the admin settings).
-const CART_REMINDER_INTERVAL_MS = 30 * 60 * 1000;
+import { drainBackgroundTasks } from './common/utils/backgroundTasks.js';
+import { startInProcessJobs } from './modules/jobs/inProcessJobs.js';
 
 let server: Server | undefined;
-let stopOrderExpiryJob: (() => void) | undefined;
-let stopCartReminderJob: (() => void) | undefined;
+let stopInProcessJobs: (() => void) | undefined;
 
 const shutdown = async (signal: string): Promise<void> => {
   logger.info(`Received ${signal}. Shutting down gracefully...`);
 
   try {
-    stopOrderExpiryJob?.();
-    stopCartReminderJob?.();
+    stopInProcessJobs?.();
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => {
@@ -35,6 +28,8 @@ const shutdown = async (signal: string): Promise<void> => {
       });
     }
 
+    // Let emails and log writes already under way finish.
+    await drainBackgroundTasks();
     await disconnectDatabase();
     process.exit(0);
   } catch (error) {
@@ -48,12 +43,7 @@ const startServer = async (): Promise<void> => {
   logger.info('Connected to MongoDB');
 
   const app = createApp();
-  stopOrderExpiryJob = startOrderExpiryJob();
-  stopCartReminderJob = startIntervalJob(
-    'Sent cart reminders',
-    () => sendCartReminders(),
-    CART_REMINDER_INTERVAL_MS
-  );
+  stopInProcessJobs = startInProcessJobs();
 
   server = app.listen(env.port, () => {
     logger.info(`Server running on port ${env.port} (docs at /api/v1/docs)`);

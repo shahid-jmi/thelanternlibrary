@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { Types } from 'mongoose';
 import env from '../../config/env.js';
-import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
@@ -185,9 +185,7 @@ export const issueGiftCard = async (
       });
       const card = created.toObject() as unknown as GiftCardLean;
       if (input.sendEmail) {
-        sendGiftCardEmail(card).catch((error: unknown) =>
-          logger.error({ err: error }, 'Failed to send gift card email')
-        );
+        runInBackground(sendGiftCardEmail(card), 'Failed to send gift card email');
       }
       return toAdminDto(card);
     } catch (error) {

@@ -1,0 +1,288 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  The Lantern Library API on AWS Lambda (HTTP API). One stack per stage
+  (lantern-api-dev, lantern-api-prod); the region is set per stage in
+  samconfig.toml. Render keeps running the same code with src/server.ts.
+
+# CORS is handled only by the Express app (src/config/cors.ts), so the HTTP
+# API below deliberately has no CorsConfiguration.
+
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [dev, prod]
+  CorsOrigin:
+    Type: String
+    Default: ''
+  FrontendUrl:
+    Type: String
+    Default: ''
+  LogLevel:
+    Type: String
+    Default: info
+  R2AccountId:
+    Type: String
+  R2BucketName:
+    Type: String
+  R2PublicUrl:
+    Type: String
+  SmtpHost:
+    Type: String
+    Default: ''
+  SmtpPort:
+    Type: String
+    Default: ''
+  SmtpUser:
+    Type: String
+    Default: ''
+  SmtpFrom:
+    Type: String
+    Default: ''
+  GoogleClientId:
+    Type: String
+    Default: ''
+  FacebookAppId:
+    Type: String
+    Default: ''
+  InstagramUserId:
+    Type: String
+    Default: ''
+  RazorpayKeyId:
+    Type: String
+    Default: ''
+  # Optional custom domain, e.g. api.thelanternlibraryy.com. Request the
+  # certificate in ACM (same region as the stack) and validate it first; leave
+  # both empty to use only the execute-api address.
+  ApiDomainName:
+    Type: String
+    Default: ''
+  ApiCertificateArn:
+    Type: String
+    Default: ''
+  # ── Secrets: NoEcho, never in samconfig.toml or git ──
+  MongoUri:
+    Type: String
+    NoEcho: true
+  JwtSecret:
+    Type: String
+    NoEcho: true
+  R2AccessKeyId:
+    Type: String
+    NoEcho: true
+  R2SecretAccessKey:
+    Type: String
+    NoEcho: true
+  SmtpPassword:
+    Type: String
+    NoEcho: true
+    Default: ''
+  FacebookAppSecret:
+    Type: String
+    NoEcho: true
+    Default: ''
+  InstagramAccessToken:
+    Type: String
+    NoEcho: true
+    Default: ''
+  RazorpayKeySecret:
+    Type: String
+    NoEcho: true
+    Default: ''
+  RazorpayWebhookSecret:
+    Type: String
+    NoEcho: true
+    Default: ''
+  SentryDsn:
+    Type: String
+    NoEcho: true
+    Default: ''
+
+Conditions:
+  IsProd: !Equals [!Ref Stage, prod]
+  HasCustomDomain: !And
+    - !Not [!Equals [!Ref ApiDomainName, '']]
+    - !Not [!Equals [!Ref ApiCertificateArn, '']]
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 1024
+    Environment:
+      Variables:
+        # dev also accepts any localhost origin (CORS) for a local frontend.
+        NODE_ENV: !If [IsProd, production, development]
+        # Swagger UI (/api/v1/docs) is off on prod.
+        API_DOCS: !If [IsProd, 'false', 'true']
+        CORS_ORIGIN: !Ref CorsOrigin
+        FRONTEND_URL: !Ref FrontendUrl
+        LOG_LEVEL: !Ref LogLevel
+        # req.ip comes from API Gateway's sourceIp; no forwarded header is trusted.
+        TRUST_PROXY: '0'
+        # Few MongoDB connections per container; many containers may run at once.
+        MONGO_MAX_POOL_SIZE: '3'
+        MONGO_URI: !Ref MongoUri
+        JWT_SECRET: !Ref JwtSecret
+        R2_ACCOUNT_ID: !Ref R2AccountId
+        R2_ACCESS_KEY_ID: !Ref R2AccessKeyId
+        R2_SECRET_ACCESS_KEY: !Ref R2SecretAccessKey
+        R2_BUCKET_NAME: !Ref R2BucketName
+        R2_PUBLIC_URL: !Ref R2PublicUrl
+        SMTP_HOST: !Ref SmtpHost
+        SMTP_PORT: !Ref SmtpPort
+        SMTP_USER: !Ref SmtpUser
+        SMTP_PASSWORD: !Ref SmtpPassword
+        SMTP_FROM: !Ref SmtpFrom
+        GOOGLE_CLIENT_ID: !Ref GoogleClientId
+        FACEBOOK_APP_ID: !Ref FacebookAppId
+        FACEBOOK_APP_SECRET: !Ref FacebookAppSecret
+        INSTAGRAM_ACCESS_TOKEN: !Ref InstagramAccessToken
+        INSTAGRAM_USER_ID: !Ref InstagramUserId
+        RAZORPAY_KEY_ID: !Ref RazorpayKeyId
+        RAZORPAY_KEY_SECRET: !Ref RazorpayKeySecret
+        RAZORPAY_WEBHOOK_SECRET: !Ref RazorpayWebhookSecret
+        SENTRY_DSN: !Ref SentryDsn
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency","error":"$context.integrationErrorMessage"}'
+
+  # Custom domain → the HTTP API's $default stage. In Cloudflare, point a CNAME
+  # for the domain at the CustomDomainTarget output, DNS only (grey cloud): a
+  # proxied record would make many customers share Cloudflare's IPs and trip
+  # the rate limits together.
+  ApiCustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref ApiDomainName
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  ApiCustomDomainMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: HasCustomDomain
+    DependsOn: HttpApiApiGatewayDefaultStage
+    Properties:
+      DomainName: !Ref ApiCustomDomain
+      ApiId: !Ref HttpApi
+      Stage: $default
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub lantern-api-${Stage}
+      CodeUri: .
+      Handler: lambda.handler
+      # API Gateway HTTP APIs stop waiting at 30s.
+      Timeout: 29
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          # Password resets are handed to the jobs function (async invoke).
+          JOBS_FUNCTION_NAME: !Ref JobsFunction
+          IN_PROCESS_JOBS: 'false'
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref JobsFunction
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: ANY
+
+  # Order expiry, cart reminders (scheduled) and password resets (invoked by
+  # the API). Every job claims each record atomically, so a repeated or
+  # overlapping run never expires or emails twice.
+  JobsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub lantern-jobs-${Stage}
+      CodeUri: .
+      Handler: jobs.handler
+      # A batch of expiries may check each order with Razorpay first.
+      Timeout: 120
+      LoggingConfig:
+        LogGroup: !Ref JobsLogGroup
+      Environment:
+        Variables:
+          IN_PROCESS_JOBS: 'false'
+      # The next scheduled run picks up anything a failed run left; a retried
+      # password reset would send a second email.
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+      Events:
+        OrderExpiry:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(2 minutes)
+            Input: '{"job":"order-expiry"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+        CartReminders:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(30 minutes)
+            Input: '{"job":"cart-reminders"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/lantern-api-${Stage}
+      RetentionInDays: 14
+
+  JobsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/lantern-jobs-${Stage}
+      RetentionInDays: 14
+
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/apigateway/lantern-api-${Stage}
+      RetentionInDays: 14
+
+Outputs:
+  CustomApiUrl:
+    Condition: HasCustomDomain
+    Description: Base URL on the custom domain; VITE_API_URL is this plus /api/v1
+    Value: !Sub https://${ApiDomainName}
+  CustomDomainTarget:
+    Condition: HasCustomDomain
+    Description: Point the domain's CNAME here (Cloudflare, DNS only)
+    Value: !GetAtt ApiCustomDomain.RegionalDomainName
+  ApiUrl:
+    Description: Base URL; the frontend's VITE_API_URL is this plus /api/v1
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  RazorpayWebhookUrl:
+    Value: !If
+      - HasCustomDomain
+      - !Sub https://${ApiDomainName}/api/v1/payments/razorpay/webhook
+      - !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/v1/payments/razorpay/webhook
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  JobsFunctionName:
+    Value: !Ref JobsFunction

@@ -3,7 +3,12 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  { ignores: ['dist', 'node_modules', '.aws-sam', '.lambda-build', '.lambda-smoke'] },
+  {
+    // Node scripts (build, smoke test) run outside the TypeScript project.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', Buffer: 'readonly' } },
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,

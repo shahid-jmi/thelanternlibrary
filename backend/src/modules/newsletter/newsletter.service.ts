@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
 import env from '../../config/env.js';
-import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { escapeRegex } from '../../common/utils/regex.js';
 import { toCsv } from '../../common/utils/csv.js';
@@ -97,9 +97,7 @@ export const subscribe = async (input: {
     .lean<NewsletterSubscriberLean>()
     .exec();
 
-  sendWelcomeEmail(saved!).catch((error: unknown) =>
-    logger.error({ err: error }, 'Failed to send newsletter welcome email')
-  );
+  runInBackground(sendWelcomeEmail(saved!), 'Failed to send newsletter welcome email');
   return { added: true };
 };
 

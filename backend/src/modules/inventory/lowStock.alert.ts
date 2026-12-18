@@ -1,5 +1,5 @@
 import env from '../../config/env.js';
-import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { effectiveThreshold } from '../../common/utils/stock.js';
 import { getSettings } from '../settings/settings.service.js';
@@ -48,7 +48,5 @@ export const checkLowStock = async (
 
 // Fire-and-forget: an email problem must never fail an order or stock change.
 export const queueLowStockCheck = (ref: ItemRef, stockBefore: number, stockAfter: number): void => {
-  checkLowStock(ref, stockBefore, stockAfter).catch((error: unknown) =>
-    logger.error({ err: error }, 'Low-stock check failed')
-  );
+  runInBackground(checkLowStock(ref, stockBefore, stockAfter), 'Low-stock check failed');
 };

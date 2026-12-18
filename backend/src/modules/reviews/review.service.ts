@@ -14,7 +14,7 @@ import type {
   UpsertReviewInput,
 } from './review.validators.js';
 import env from '../../config/env.js';
-import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 
@@ -216,12 +216,15 @@ export const upsertMyReview = async (
 
   await refreshItemRating(ref);
   if (needsApproval && notificationEmail) {
-    sendMail({
-      to: notificationEmail,
-      subject: `Review waiting for approval: ${item.title}`,
-      text: `${review!.displayName} rated ${item.title} ${review!.rating}/5.\n\n${review!.body}\n\nApprove or hide it in the admin: ${env.frontendUrl}/admin/dashboard?tab=reviews`,
-      html: `<p>${escapeHtml(review!.displayName)} rated ${escapeHtml(item.title)} ${review!.rating}/5.</p><p>${escapeHtml(review!.body)}</p><p><a href="${env.frontendUrl}/admin/dashboard?tab=reviews">Approve or hide it in the admin</a></p>`,
-    }).catch((error: unknown) => logger.error({ err: error }, 'Failed to send review notice'));
+    runInBackground(
+      sendMail({
+        to: notificationEmail,
+        subject: `Review waiting for approval: ${item.title}`,
+        text: `${review!.displayName} rated ${item.title} ${review!.rating}/5.\n\n${review!.body}\n\nApprove or hide it in the admin: ${env.frontendUrl}/admin/dashboard?tab=reviews`,
+        html: `<p>${escapeHtml(review!.displayName)} rated ${escapeHtml(item.title)} ${review!.rating}/5.</p><p>${escapeHtml(review!.body)}</p><p><a href="${env.frontendUrl}/admin/dashboard?tab=reviews">Approve or hide it in the admin</a></p>`,
+      }),
+      'Failed to send review notice'
+    );
   }
   return toPublicReviewDto(review!);
 };

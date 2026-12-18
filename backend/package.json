@@ -12,6 +12,9 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "build:lambda": "node scripts/build-lambda.mjs .lambda-build",
+    "smoke:lambda": "node scripts/smoke-lambda.mjs",
+    "deploy:lambda:dev": "scripts/deploy-lambda.sh dev",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -30,6 +33,7 @@
     "round-prices": "tsx src/scripts/roundPrices.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-lambda": "^3.1087.0",
     "@aws-sdk/client-s3": "^3.1087.0",
     "@sentry/node": "^11.0.0",
     "bcryptjs": "^2.4.3",
@@ -47,12 +51,14 @@
     "pdfkit": "^0.19.1",
     "pino": "^9.5.0",
     "pino-http": "^10.3.0",
+    "serverless-http": "^4.0.0",
     "sharp": "^0.35.4",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/aws-lambda": "^8.10.165",
     "@types/bcryptjs": "^2.4.6",
     "@types/compression": "^1.7.5",
     "@types/cors": "^2.8.17",
@@ -64,6 +70,7 @@
     "@types/pdfkit": "^0.17.6",
     "@types/supertest": "^6.0.2",
     "@types/swagger-ui-express": "^4.1.6",
+    "esbuild": "^0.28.2",
     "eslint": "^9.15.0",
     "eslint-config-prettier": "^9.1.0",
     "mongodb-memory-server": "^10.1.0",

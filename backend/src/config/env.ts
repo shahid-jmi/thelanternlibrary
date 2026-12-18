@@ -31,9 +31,22 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // Render runs the order-expiry and cart-reminder timers inside the API
+  // process. Set to "false" to switch them off (Lambda uses schedules instead).
+  IN_PROCESS_JOBS: z.enum(['true', 'false']).optional(),
+  // Set on Lambda: password resets are handed to this function (async invoke).
+  JOBS_FUNCTION_NAME: z.string().optional(),
+  MONGO_MAX_POOL_SIZE: z.coerce.number().int().positive().optional(),
+  // Swagger UI at /api/v1/docs. On unless set to "false".
+  API_DOCS: z.enum(['true', 'false']).optional(),
+  BACKGROUND_TASK_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
 });
 
-const parsed = envSchema.safeParse(process.env);
+// An empty variable counts as unset. CloudFormation can't leave a Lambda
+// variable out, so optional settings arrive as "" there.
+const parsed = envSchema.safeParse(
+  Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ''))
+);
 
 if (!parsed.success) {
   const problems = parsed.error.issues
@@ -43,6 +56,9 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+
+// Set by the Lambda runtime in every function.
+const isLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 const parseOrigins = (value: string | undefined): string[] => {
   if (!value) {
@@ -88,7 +104,16 @@ const env = {
   // Number of reverse proxies in front of the app, so req.ip (and with it the
   // rate limiters) sees the real client instead of the last proxy. On Render
   // every request passes Cloudflare → Render edge → Render internal proxy.
-  trustProxy: raw.TRUST_PROXY ?? (raw.NODE_ENV === 'production' ? 3 : 0),
+  // On Lambda, req.ip is API Gateway's sourceIp (set by serverless-http), so
+  // no forwarded header is ever trusted there.
+  trustProxy: raw.TRUST_PROXY ?? (isLambda ? 0 : raw.NODE_ENV === 'production' ? 3 : 0),
+  isLambda,
+  inProcessJobs: raw.IN_PROCESS_JOBS !== 'false',
+  jobsFunctionName: raw.JOBS_FUNCTION_NAME || null,
+  // Lambda: few connections per container (many containers may run at once).
+  mongoMaxPoolSize: raw.MONGO_MAX_POOL_SIZE ?? (isLambda ? 3 : null),
+  apiDocs: raw.API_DOCS !== 'false',
+  backgroundTaskTimeoutMs: raw.BACKGROUND_TASK_TIMEOUT_MS ?? 10_000,
   logLevel: raw.LOG_LEVEL ?? (raw.NODE_ENV === 'test' ? 'silent' : 'info'),
   sentryDsn: raw.SENTRY_DSN,
   r2AccountId: raw.R2_ACCOUNT_ID,

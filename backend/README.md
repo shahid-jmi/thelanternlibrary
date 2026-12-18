@@ -147,3 +147,55 @@ npm test
 ```
 
 Integration tests spin up `mongodb-memory-server` (first run downloads a MongoDB binary) and drive the real Express app with Supertest — no mocks between the route and the database. See `src/test/`.
+
+## Running on AWS Lambda
+
+The same code runs on Render (`src/server.ts`) and on AWS Lambda (`src/lambda.ts`
+for the API, `src/jobs.ts` for scheduled jobs and password resets), described in
+`template.yaml` (AWS SAM, HTTP API, Node 24, arm64). There are separate `dev` and
+`prod` stacks; each stage's region is set in `samconfig.toml`.
+
+```bash
+cp .lambda-params.example.yaml .lambda-params.dev.yaml   # fill in; gitignored, holds secrets
+npm run smoke:lambda                                      # bundle smoke test, local, no AWS
+scripts/deploy-lambda.sh dev                              # validate, build, deploy (asks first)
+```
+
+- Secrets are NoEcho stack parameters read from the parameters file (`file://`), never
+  passed on the command line or committed.
+- CORS is handled only by Express; the HTTP API has no CORS configuration.
+- On Lambda, `req.ip` is API Gateway's `sourceIp`; no forwarded header is trusted. Keep
+  Cloudflare's proxy **off** (DNS only) for the API's custom domain, or many customers
+  share one IP and hit the rate limits together.
+- Uploads, emails and the admin activity log finish before the handler returns.
+- Stages live in different AWS accounts: dev in the default profile (Sydney), prod in
+  the client's account (`AWS_PROFILE=lantern-prod scripts/deploy-lambda.sh prod --confirm-prod`, Mumbai).
+
+**Custom domain** (e.g. `api.thelanternlibraryy.com`), once per stage:
+
+1. Request a certificate in the stack's account and region, then add the validation
+   CNAME it lists to Cloudflare (DNS only) and wait for `ISSUED`:
+   `aws acm request-certificate --domain-name api.thelanternlibraryy.com --validation-method DNS --region ap-south-1`
+   `aws acm describe-certificate --certificate-arn <arn> --region ap-south-1`
+2. Set `ApiDomainName` and `ApiCertificateArn` in the parameters file and deploy.
+3. Point the domain's CNAME at the `CustomDomainTarget` output, **DNS only**. Until
+   then the domain keeps serving whatever it pointed at before (e.g. Render).
+
+### Behaviour changes that reach Render
+
+These came with the Lambda work and apply on Render too:
+
+- **Photo uploads are capped at 4 MB per save, all photos together** (it was 2 MB per
+  photo, up to 5 photos, so about 10 MB). Lambda can't take more. Over the cap the API
+  answers 413, and the admin checks first and shows the same message: save with fewer
+  photos, then edit the item to add the rest. The form keeps everything already typed.
+- **Rate limits for sign-in, password reset and order creation are kept in MongoDB**
+  (collection `ratelimithits`, cleaned up automatically by a TTL index), so they hold
+  across instances. If MongoDB can't be reached they let requests through.
+- **Empty environment variables count as unset.**
+- **Order expiry and cart reminders** still run on timers in the process; set
+  `IN_PROCESS_JOBS=false` to switch them off. Running them in two places at once is safe:
+  each record is claimed atomically.
+- **Forgot-password endpoints** now await the hand-off; on Render (no
+  `JOBS_FUNCTION_NAME`) that's still a background task, so they answer as fast as before.
+- **Swagger UI** stays on unless `API_DOCS=false` (the prod Lambda stack turns it off).

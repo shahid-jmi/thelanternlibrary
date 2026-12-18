@@ -21,7 +21,7 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
 
 export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
   const { email } = req.body as ForgotPasswordInput;
-  authService.requestPasswordReset(email);
+  await authService.requestPasswordReset(email);
   res.json({ message: 'If an account exists for that email, a reset link has been sent.' });
 };
 

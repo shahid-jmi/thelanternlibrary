@@ -6,6 +6,7 @@ import UnauthorizedError from '../../common/errors/UnauthorizedError.js';
 import AppError from '../../common/errors/AppError.js';
 import logger from '../../common/utils/logger.js';
 import { sendPasswordResetEmail } from '../../common/services/mail.service.js';
+import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminRole } from '../admins/admin.constants.js';
 
@@ -112,7 +113,7 @@ export const changePassword = async (
   });
 };
 
-const issuePasswordReset = async (email: string): Promise<void> => {
+export const issuePasswordReset = async (email: string): Promise<void> => {
   const admin = await adminRepository.findByEmail(email);
 
   if (!admin || !admin.isActive) {
@@ -138,15 +139,13 @@ const issuePasswordReset = async (email: string): Promise<void> => {
   }
 };
 
-// Deliberately not awaited: for a real account the token write and SMTP send
-// take far longer than the early return for an unknown one, so awaiting here
-// would let response timing reveal which emails belong to admins. Running it
-// off the request path makes every response equally fast.
-export const requestPasswordReset = (email: string): void => {
-  issuePasswordReset(email).catch((error: unknown) => {
-    logger.error({ err: error }, 'Failed to issue password reset');
-  });
-};
+// The lookup never happens on the request path: for a real account the token
+// write and SMTP send take far longer than the early return for an unknown
+// one, so doing it here would let response timing reveal which emails belong
+// to admins. On Lambda the jobs function does it; elsewhere it runs in the
+// background.
+export const requestPasswordReset = (email: string): Promise<void> =>
+  dispatchPasswordReset('admin', email, issuePasswordReset);
 
 export const resetPassword = async (rawToken: string, newPassword: string): Promise<void> => {
   const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);

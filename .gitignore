@@ -4,3 +4,10 @@ node_modules/
 dist/
 .vite/
 .DS_Store
+
+# AWS Lambda (backend/): build output and per-stage parameter files with secrets
+.aws-sam/
+.lambda-build/
+.lambda-smoke/
+.lambda-params.*.yaml
+!.lambda-params.example.yaml

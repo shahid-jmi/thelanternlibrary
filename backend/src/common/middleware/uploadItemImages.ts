@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import ValidationError from '../errors/ValidationError.js';
+import { checkUploadTotal } from './uploadLimits.js';
 import { MAX_ITEM_IMAGES } from '../models/itemImage.js';
 
 // Same per-file limit as uploadCoverImage; the admin form shrinks photos in
@@ -22,6 +23,13 @@ const upload = multer({
 
 /** Accepts up to MAX_ITEM_IMAGES photos in the multipart field "images". */
 const uploadItemImages = (req: Request, res: Response, next: NextFunction): void => {
+  const tooLarge = checkUploadTotal(req);
+  if (tooLarge) {
+    // Read and discard the body so the client gets the 413, not a reset connection.
+    req.resume();
+    next(tooLarge);
+    return;
+  }
   upload(req, res, (err: unknown) => {
     if (!err) {
       next();

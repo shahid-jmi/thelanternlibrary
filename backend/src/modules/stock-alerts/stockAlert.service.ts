@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
+import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { loadCatalogItem, type CatalogItem, type ItemRef } from '../catalog/catalog.service.js';
@@ -83,9 +84,7 @@ export const notifyIfBackInStock = async (ref: ItemRef): Promise<number> => {
 // Fire-and-forget wrapper for stock and availability changes: an email
 // problem must never fail the admin's save.
 export const queueBackInStockCheck = (ref: ItemRef): void => {
-  notifyIfBackInStock(ref).catch((error: unknown) =>
-    logger.error({ err: error }, 'Back-in-stock check failed')
-  );
+  runInBackground(notifyIfBackInStock(ref), 'Back-in-stock check failed');
 };
 
 export const countWaiting = async (ref: ItemRef): Promise<number> =>

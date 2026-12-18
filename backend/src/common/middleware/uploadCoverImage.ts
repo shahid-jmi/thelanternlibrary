@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import ValidationError from '../errors/ValidationError.js';
+import { checkUploadTotal } from './uploadLimits.js';
 
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -19,6 +20,13 @@ const upload = multer({
 }).single('coverImage');
 
 const uploadCoverImage = (req: Request, res: Response, next: NextFunction): void => {
+  const tooLarge = checkUploadTotal(req);
+  if (tooLarge) {
+    // Read and discard the body so the client gets the 413, not a reset connection.
+    req.resume();
+    next(tooLarge);
+    return;
+  }
   upload(req, res, (err: unknown) => {
     if (!err) {
       next();

@@ -3,6 +3,8 @@
 #   scripts/deploy-lambda.sh dev
 #   scripts/deploy-lambda.sh prod --confirm-prod
 #
+# GitHub Actions runs the same script (.github/workflows/backend-deploy.yml).
+#
 # Parameters, secrets included, come from .lambda-params.<stage>.yaml, passed
 # to SAM as file:// so they never appear on the command line or in output.
 # SAM shows a change set and asks before applying it (confirm_changeset).
@@ -47,4 +49,10 @@ fi
 export SAM_CLI_TELEMETRY=0
 sam validate --lint
 sam build
-sam deploy --config-env "$stage" --parameter-overrides "file://$params" "Stage=$stage"
+# In GitHub Actions (CI=true) nobody can answer the change-set prompt; the
+# workflow's test job and branch rules are the gate there instead.
+confirm=()
+if [[ "${CI:-}" == "true" ]]; then
+  confirm=(--no-confirm-changeset)
+fi
+sam deploy --config-env "$stage" ${confirm[@]+"${confirm[@]}"} --parameter-overrides "file://$params" "Stage=$stage"

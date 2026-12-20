@@ -34,6 +34,34 @@ If `VITE_API_URL` is unset the app calls `/api/v1` relative to its own origin (t
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` / `format` | ESLint / Prettier |
 
+## Hosting
+
+The same code deploys to **Vercel** (current) or **Cloudflare Pages**. Only the
+link-preview / sitemap / robots.txt routing differs, and both call the same
+code in `api/seo.ts`:
+
+| | Vercel | Cloudflare Pages |
+| --- | --- | --- |
+| Routing | `vercel.json` rewrites → `api/seo.ts` (`GET`) | `functions/_middleware.ts` → `seoResponse()` |
+| App routes (`/book/…`) | last rewrite → `index.html` | automatic (no `404.html` in `dist`) |
+| Node version | `engines` in `package.json` | `.node-version` |
+
+**Setting up Cloudflare Pages** (Workers & Pages → Create → Pages → connect GitHub):
+
+- Root directory `frontend`, build command `npm run build`, output directory `dist`.
+- Production branch `main`; other branches get preview URLs.
+- Environment variables, for Production and Preview separately: `VITE_API_URL`,
+  `VITE_ALLOW_INDEXING`, `VITE_COMING_SOON`, `VITE_GOOGLE_CLIENT_ID`,
+  `VITE_FACEBOOK_APP_ID`, `VITE_WHATSAPP_NUMBER` (same values as on Vercel). The
+  build bakes them into the app; the middleware reads `VITE_API_URL` and
+  `VITE_ALLOW_INDEXING` at runtime, so redeploy after changing either.
+- Test on the `*.pages.dev` address first: a few app routes, `/sitemap.xml`,
+  `/robots.txt`, and a shared link in Facebook's Sharing Debugger. Then add the
+  custom domains under the project's Custom domains tab.
+
+Keep the files under `functions/` route-only: every file there becomes a route
+on Pages (tests live in `src/app/lib/seoMiddleware.test.ts`).
+
 ## Structure
 
 ```text

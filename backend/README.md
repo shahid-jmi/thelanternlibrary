@@ -171,6 +171,40 @@ scripts/deploy-lambda.sh dev                              # validate, build, dep
 - Stages live in different AWS accounts: dev in the default profile (Sydney), prod in
   the client's account (`AWS_PROFILE=lantern-prod scripts/deploy-lambda.sh prod --confirm-prod`, Mumbai).
 
+**Automatic deploys** (`.github/workflows/backend-deploy.yml`): a push or merge that
+touches `backend/` deploys `develop` to dev and `main` to prod, after the type check,
+lint and tests pass. The Actions tab has each run's log and a **Run workflow** button.
+GitHub signs in to AWS with a short-lived token; no AWS keys are stored. One-time setup:
+
+1. In each AWS account, create the role GitHub may use (only from its own branch):
+   ```bash
+   aws cloudformation deploy --template-file ci/github-deploy-role.yaml --stack-name lantern-github-deploy \
+     --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-2 \
+     --parameter-overrides Branch=develop StackName=lantern-api-dev
+   AWS_PROFILE=lantern-prod aws cloudformation deploy --template-file ci/github-deploy-role.yaml --stack-name lantern-github-deploy \
+     --capabilities CAPABILITY_NAMED_IAM --region ap-south-1 \
+     --parameter-overrides Branch=main StackName=lantern-api-prod
+   ```
+   Each stack's `RoleArn` output is the role to use.
+2. In GitHub (Settings → Secrets and variables → Actions), add **variables**
+   `DEV_AWS_ROLE_ARN` and `PROD_AWS_ROLE_ARN` (the role ARNs).
+3. Put the settings in GitHub, one entry per setting, named like the backend's environment
+   variables with a stage prefix (`DEV_MONGO_URI`, `PROD_MONGO_URI`, ...; full list in
+   `ci/settings.mjs`). Passwords and keys are **secrets** (write-only); the rest are
+   **variables**, which you can read and edit. To copy a local parameters file over
+   (needs the GitHub CLI: `brew install gh`, then `gh auth login`):
+   ```bash
+   node ci/push-github-settings.mjs dev
+   node ci/push-github-settings.mjs prod
+   ```
+   After that GitHub is the only copy you need; the local files can be deleted.
+
+**Changing a setting:** edit it in Settings → Secrets and variables → Actions, then
+Actions → **Backend deploy** → **Run workflow** on `develop` (dev) or `main` (prod). An
+unset entry deploys as empty (that feature off); a missing required one (database, JWT,
+R2) stops the deploy. Don't edit Lambda's environment variables in the AWS console: the
+next deploy replaces them.
+
 **Custom domain** (e.g. `api.thelanternlibraryy.com`), once per stage:
 
 1. Request a certificate in the stack's account and region, then add the validation

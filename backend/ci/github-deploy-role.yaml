@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Lets GitHub Actions deploy the Lantern Library API into this AWS account
+  without stored AWS keys. GitHub signs in with a short-lived OpenID Connect
+  token, and only workflow runs on the given branch of the given repository may
+  use this role. Deploy once per account (see backend/README.md).
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: shahid-jmi/thelanternlibrary
+    Description: owner/name of the repository allowed to deploy
+  Branch:
+    Type: String
+    AllowedValues: [develop, main]
+    Description: develop for the dev account, main for the production account
+  StackName:
+    Type: String
+    AllowedValues: [lantern-api-dev, lantern-api-prod]
+    Description: the SAM stack this role may deploy
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: false if this account already has the GitHub OIDC provider
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      # Deliberately not named ${StackName}-*, so the IAM permissions below
+      # (which cover the stack's own roles) can't be used to change this role.
+      RoleName: !Sub github-deploy-${StackName}
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - MakeProvider
+                - !Ref GitHubOidcProvider
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only pushes/runs on this one branch, not pull requests or forks.
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/${Branch}
+      Policies:
+        - PolicyName: sam-deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # CloudFormation for the API stack and SAM's artifact bucket stack.
+              - Effect: Allow
+                Action: cloudformation:*
+                Resource:
+                  - !Sub arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${StackName}/*
+                  - !Sub arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/aws-sam-cli-managed-default/*
+                  - !Sub arn:${AWS::Partition}:cloudformation:*:aws:transform/Serverless-2016-10-31
+              - Effect: Allow
+                Action:
+                  - cloudformation:ValidateTemplate
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:ListStacks
+                  - cloudformation:DescribeStacks
+                Resource: '*'
+              # SAM uploads the build to its managed bucket (resolve_s3).
+              - Effect: Allow
+                Action: s3:*
+                Resource:
+                  - arn:aws:s3:::aws-sam-cli-managed-default-*
+                  - arn:aws:s3:::aws-sam-cli-managed-default-*/*
+              # What the stack itself creates.
+              - Effect: Allow
+                Action:
+                  - lambda:*
+                  - apigateway:*
+                  - logs:*
+                  - scheduler:*
+                  - acm:DescribeCertificate
+                  - acm:ListCertificates
+                Resource: '*'
+              # Roles for the functions and schedules, all named after the stack.
+              - Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:PassRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${StackName}-*
+
+Outputs:
+  RoleArn:
+    Description: Put this in the GitHub secret for this stage (DEV_/PROD_AWS_ROLE_ARN)
+    Value: !GetAtt DeployRole.Arn

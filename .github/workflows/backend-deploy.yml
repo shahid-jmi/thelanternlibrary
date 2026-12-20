@@ -1,0 +1,99 @@
+# Builds, tests and deploys the backend to AWS Lambda, like Render's
+# auto-deploy did:
+#   push/merge to develop  ->  dev stack   (lantern-api-dev, Sydney, dev AWS account)
+#   push/merge to main     ->  prod stack  (lantern-api-prod, Mumbai, client's AWS account)
+# Tests run first; if they fail, nothing is deployed. "Run workflow" in the
+# Actions tab redeploys the chosen branch by hand, e.g. after changing a
+# setting in Settings -> Secrets and variables -> Actions. Setup: backend/README.md.
+name: Backend deploy
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  test:
+    name: Type check, lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx eslint .
+      - run: npx vitest run
+
+  deploy:
+    name: Deploy ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    needs: test
+    if: github.ref_name == 'develop' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy per stage at a time; a newer push waits instead of cancelling.
+    concurrency:
+      group: backend-deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # lets GitHub sign in to AWS without stored keys
+    env:
+      STAGE: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      AWS_REGION: ${{ github.ref_name == 'main' && 'ap-south-1' || 'ap-southeast-2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ github.ref_name == 'main' && vars.PROD_AWS_ROLE_ARN || vars.DEV_AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      # Each setting is its own GitHub secret (passwords, keys) or variable
+      # (everything else), e.g. PROD_MONGO_URI; see backend/ci/settings.mjs.
+      - name: Write the stack parameters file
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+          ALL_VARS: ${{ toJSON(vars) }}
+        run: node ci/write-params.mjs "$STAGE"
+      - name: Build and deploy
+        run: |
+          if [ "$STAGE" = prod ]; then
+            scripts/deploy-lambda.sh prod --confirm-prod
+          else
+            scripts/deploy-lambda.sh dev
+          fi
+      - name: Summary
+        if: success()
+        run: |
+          output() {
+            aws cloudformation describe-stacks --stack-name "lantern-api-$STAGE" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
+          }
+          url=$(output CustomApiUrl)
+          if [ "$url" = None ]; then url=$(output ApiUrl); fi
+          echo "Deployed **$STAGE** from \`${GITHUB_SHA::7}\`: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the parameters file
+        if: always()
+        run: rm -f .lambda-params.*.yaml

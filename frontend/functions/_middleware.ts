@@ -6,8 +6,8 @@
  *   everything else            → the built site (Pages serves index.html for
  *                                app routes, since dist has no 404.html)
  *
- * Runs in front of every request, so anything that isn't one of those goes
- * straight to the static files. Settings (VITE_API_URL, VITE_ALLOW_INDEXING)
+ * public/_routes.json keeps it off scripts and images, which would otherwise
+ * use up the free daily function calls; add new files in public/ there. Settings (VITE_API_URL, VITE_ALLOW_INDEXING)
  * come from the Pages project's environment variables.
  */
 import { seoResponse, type SeoEnv } from '../api/seo';

@@ -7,7 +7,7 @@ storage differ.
 | --- | --- | --- | --- |
 | Git branch | any | `develop` | `main` |
 | Website | `localhost:5173` | https://dev.thelanternlibraryy.com | https://www.thelanternlibraryy.com |
-| Frontend host | Vite dev server | Cloudflare Pages | Cloudflare Pages |
+| Frontend host | Vite dev server | Cloudflare Pages, project `lantern-web-dev` | Cloudflare Pages, project `thelanternlibrary` |
 | Backend host | `localhost:8000` | AWS Lambda, Sydney (`lantern-api-dev`) | AWS Lambda, Mumbai (`lantern-api-prod`), client's AWS account |
 | Database | your `backend/.env` | MongoDB Atlas, dev cluster | MongoDB Atlas, `lantern-prod` cluster (Mumbai) |
 | Images (Cloudflare R2) | your `backend/.env` | dev bucket | `lantern-images-prod`, at images.thelanternlibraryy.com |
@@ -28,7 +28,7 @@ backend when a push touches `backend/`.
 
 | Settings | Where to change them | Then |
 | --- | --- | --- |
-| Frontend (`VITE_*`) | Cloudflare Pages → the project → Settings → Variables, for Production and Preview separately | Redeploy |
+| Frontend (`VITE_*`) | Cloudflare Pages → `lantern-web-dev` (dev) or `thelanternlibrary` (production) → Settings → Variables | Redeploy |
 | Backend, dev | GitHub → Settings → Secrets and variables → Actions, entries starting `DEV_` | Run **Backend deploy** on `develop` |
 | Backend, production | The same page, entries starting `PROD_` | Run **Backend deploy** on `main` |
 | Local | `frontend/.env.local` and `backend/.env` (never committed) | Restart the server |
@@ -52,8 +52,8 @@ The full lists are in [`frontend/.env.example`](frontend/.env.example) and
 - [ ] Live Razorpay keys and webhook on production, tested with a real payment
 - [ ] Store details, including a working contact email, in Admin → Settings
 - [ ] Database backups set up
-- [ ] `VITE_COMING_SOON` removed from the Production variables in Cloudflare Pages
-- [ ] `VITE_ALLOW_INDEXING=true` added there, for Production only
+- [ ] `VITE_COMING_SOON` removed from the `thelanternlibrary` project in Cloudflare Pages
+- [ ] `VITE_ALLOW_INDEXING=true` added there, never in `lantern-web-dev`
 - [ ] Production redeployed
 - [ ] `https://www.thelanternlibraryy.com/sitemap.xml` submitted in Google Search Console
 

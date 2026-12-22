@@ -47,8 +47,29 @@ export function decodeAdminToken(token: string): AdminTokenClaims | null {
   }
 }
 
+// Admin sessions last 24 hours. A token without an expiry is left for the API
+// to judge.
+function isTokenExpired(token: string): boolean {
+  try {
+    const payload = token.split('.')[1];
+    const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof exp === 'number' && exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The admin remembered on this device, read when the site opens. An expired
+ * session is dropped here, so the login page shows straight away instead of
+ * the dashboard until the API answers 401.
+ */
 export function getCurrentAdmin(): AdminTokenClaims | null {
   const token = getToken();
   if (!token) return null;
+  if (isTokenExpired(token)) {
+    clearToken();
+    return null;
+  }
   return decodeAdminToken(token);
 }

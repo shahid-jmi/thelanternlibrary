@@ -12,16 +12,18 @@
  * Settings (VITE_API_URL, VITE_ALLOW_INDEXING, VITE_COMING_SOON) come from the
  * Pages project's environment variables.
  */
-import { API_TIMEOUT_MS, seoResponse, type SeoEnv } from '../api/seo';
+import { seoResponse, type SeoEnv } from '../api/seo';
 import { fillPage, pageDetails } from '../src/app/lib/seoPage';
 
 // Same list as vercel.json, matched the same way (case-sensitive).
 const PREVIEW_BOT =
   /(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|Embedly|Iframely|vkShare|Snapchat)/;
 
-// Search engines wait for a sleeping backend, so they always get the details.
+// Search engines wait for a sleeping backend (5-7 s to wake), so they get the
+// details.
 // Visitors don't: past this they get the plain page and the app fills it in.
 const CRAWLER = /bot|crawl|spider|slurp|google|bing/i;
+const CRAWLER_TIMEOUT_MS = 10_000;
 const VISITOR_TIMEOUT_MS = 800;
 
 // On Vercel a real file (image, script, og-image.png) wins over the rewrites;
@@ -58,7 +60,7 @@ export const onRequest = async ({ request, env, next }: MiddlewareContext): Prom
       pathname,
       url.origin,
       env,
-      CRAWLER.test(agent) ? API_TIMEOUT_MS : VISITOR_TIMEOUT_MS
+      CRAWLER.test(agent) ? CRAWLER_TIMEOUT_MS : VISITOR_TIMEOUT_MS
     ).catch(() => null),
   ]);
   const isHtml = response.headers.get('content-type')?.includes('text/html');

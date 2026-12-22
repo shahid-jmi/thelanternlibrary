@@ -51,6 +51,22 @@ describe('token storage', () => {
     setToken(makeToken({ sub: 'id-1', role: 'admin' }));
     expect(getCurrentAdmin()).toEqual({ sub: 'id-1', role: 'admin' });
   });
+
+  it('getCurrentAdmin keeps a session that has not expired', () => {
+    const exp = Math.floor(Date.now() / 1000) + 60;
+    setToken(makeToken({ sub: 'id-1', role: 'admin', exp }));
+    expect(getCurrentAdmin()).toEqual({ sub: 'id-1', role: 'admin' });
+    expect(getToken()).not.toBeNull();
+  });
+
+  it('getCurrentAdmin drops an expired session', () => {
+    const exp = Math.floor(Date.now() / 1000) - 60;
+    setToken(makeToken({ sub: 'id-1', role: 'admin', exp }));
+    setMustChangePassword(true);
+    expect(getCurrentAdmin()).toBeNull();
+    expect(getToken()).toBeNull();
+    expect(getMustChangePassword()).toBe(false);
+  });
 });
 
 describe('mustChangePassword storage', () => {

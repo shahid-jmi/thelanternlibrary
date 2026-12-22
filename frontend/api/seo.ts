@@ -23,14 +23,16 @@ import {
   escapeHtml,
   pageTitle,
   summarize,
+  type SellableForSeo,
 } from '../src/app/lib/seoShared.js';
 
 declare const process: { env: Record<string, string | undefined> } | undefined;
 
-/** The two runtime settings, from whichever host is running this. */
+/** The runtime settings, from whichever host is running this. */
 export interface SeoEnv {
   VITE_API_URL?: string;
   VITE_ALLOW_INDEXING?: string;
+  VITE_COMING_SOON?: string;
 }
 
 export type SeoKind = 'sitemap' | 'robots' | 'share';
@@ -39,7 +41,7 @@ export type SeoKind = 'sitemap' | 'robots' | 'share';
 const processEnv = (): SeoEnv => (typeof process === 'undefined' ? {} : process.env);
 
 // The backend may be waking from sleep; past this the generic card is sent.
-const API_TIMEOUT_MS = 6000;
+export const API_TIMEOUT_MS = 6000;
 
 export interface ShareMeta {
   title: string;
@@ -61,7 +63,7 @@ export interface SitemapData {
   categories: SitemapEntry[];
 }
 
-const STATIC_PAGES: Record<string, { title: string | null; description: string }> = {
+export const STATIC_PAGES: Record<string, { title: string | null; description: string }> = {
   '/': { title: null, description: DEFAULT_DESCRIPTION },
   '/catalog': {
     title: 'Books',
@@ -177,21 +179,34 @@ export function robotsTxt(origin: string, indexable: boolean): string {
 
 const apiBase = (env: SeoEnv) => (env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-async function getJson<T>(path: string, env: SeoEnv): Promise<T | null> {
+/** A backend answer. Status 0: not configured, too slow or unreachable. */
+export async function readApi<T>(
+  path: string,
+  env: SeoEnv,
+  timeoutMs = API_TIMEOUT_MS
+): Promise<{ status: number; data: T | null }> {
   const base = apiBase(env);
-  if (!base) return null;
+  if (!base) return { status: 0, data: null };
   try {
     const response = await fetch(`${base}${path}`, {
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { Accept: 'application/json' },
-    });
-    return response.ok ? ((await response.json()) as T) : null;
+      // Cloudflare only: keep good answers for a few minutes.
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } },
+    } as RequestInit);
+    return {
+      status: response.status,
+      data: response.ok ? ((await response.json()) as T) : null,
+    };
   } catch {
-    return null;
+    return { status: 0, data: null };
   }
 }
 
-interface ApiItem {
+const getJson = async <T>(path: string, env: SeoEnv): Promise<T | null> =>
+  (await readApi<T>(path, env)).data;
+
+export interface ApiItem {
   slug: string;
   title?: string;
   name?: string;
@@ -199,9 +214,15 @@ interface ApiItem {
   description: string;
   price: number;
   images: Array<{ url: string }>;
+  isAvailable: boolean;
+  stockStatus: SellableForSeo['stockStatus'];
+  ratingAverage: number;
+  ratingCount: number;
+  /** Products only. */
+  category?: { name: string; slug: string };
 }
 
-interface ApiCategory {
+export interface ApiCategory {
   slug: string;
   name: string;
   tagline: string | null;
@@ -210,6 +231,28 @@ interface ApiCategory {
 }
 
 const SAFE_SEGMENT = /^[A-Za-z0-9-]{1,100}$/;
+
+export function itemMeta(section: 'book' | 'product', item: ApiItem, origin: string): ShareMeta {
+  const name = item.title ?? item.name ?? '';
+  return {
+    title: pageTitle(item.author ? `${name} by ${item.author}` : name),
+    description: summarize(item.description) || DEFAULT_DESCRIPTION,
+    image: item.images[0]?.url ?? `${origin}${DEFAULT_IMAGE_PATH}`,
+    url: `${origin}/${section}/${item.slug}`,
+    type: 'product',
+    price: item.price,
+  };
+}
+
+export function categoryMeta(category: ApiCategory, origin: string): ShareMeta {
+  return {
+    title: pageTitle(category.name),
+    description: summarize(category.description || category.tagline) || DEFAULT_DESCRIPTION,
+    image: category.coverImage.key ? category.coverImage.url : `${origin}${DEFAULT_IMAGE_PATH}`,
+    url: `${origin}/category/${category.slug}`,
+    type: 'website',
+  };
+}
 
 /** What a page should look like when shared. Unknown pages get the shop's card. */
 export async function shareMetaFor(
@@ -223,17 +266,7 @@ export async function shareMetaFor(
 
   if ((section === 'book' || section === 'product') && key && SAFE_SEGMENT.test(key)) {
     const item = await getJson<ApiItem>(`/${section}s/${encodeURIComponent(key)}?lang=en`, env);
-    if (item) {
-      const name = item.title ?? item.name ?? '';
-      return {
-        title: pageTitle(item.author ? `${name} by ${item.author}` : name),
-        description: summarize(item.description) || DEFAULT_DESCRIPTION,
-        image: item.images[0]?.url ?? fallbackImage,
-        url: `${origin}/${section}/${item.slug}`,
-        type: 'product',
-        price: item.price,
-      };
-    }
+    if (item) return itemMeta(section, item, origin);
   }
 
   if (section === 'category' && key && SAFE_SEGMENT.test(key)) {
@@ -241,15 +274,7 @@ export async function shareMetaFor(
       `/categories/${encodeURIComponent(key)}?lang=en`,
       env
     );
-    if (category) {
-      return {
-        title: pageTitle(category.name),
-        description: summarize(category.description || category.tagline) || DEFAULT_DESCRIPTION,
-        image: category.coverImage.key ? category.coverImage.url : fallbackImage,
-        url: `${origin}/category/${category.slug}`,
-        type: 'website',
-      };
-    }
+    if (category) return categoryMeta(category, origin);
   }
 
   const known = STATIC_PAGES[clean];

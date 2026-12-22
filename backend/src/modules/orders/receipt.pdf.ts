@@ -8,7 +8,7 @@ import { countryName, HOME_COUNTRY } from './countries.js';
 
 // EB Garamond, the site's typeface (OFL, see assets/fonts/OFL.txt). PDF's
 // built-in fonts have no ₹ sign or minus sign. Resolved from this file so it
-// works from both src/ (tests) and dist/ (Render). On Lambda the code is one
+// works from both src/ (tests) and dist/ (npm start). On Lambda the code is one
 // bundle, so the fonts are shipped next to it in <task root>/assets/fonts.
 const fontFile = (name: string): string =>
   process.env.LAMBDA_TASK_ROOT

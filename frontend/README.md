@@ -1,6 +1,6 @@
 # The Lantern Library — Frontend
 
-React + TypeScript single-page app for the public catalogue and the admin dashboard. Originally scaffolded from a Figma Make export, since restructured into a conventional feature-based layout.
+React + TypeScript single-page app for the public catalogue and the admin dashboard.
 
 - **Build**: Vite 6, Tailwind CSS v4 (via `@tailwindcss/vite`)
 - **Data**: TanStack React Query over a typed axios client
@@ -36,31 +36,25 @@ If `VITE_API_URL` is unset the app calls `/api/v1` relative to its own origin (t
 
 ## Hosting
 
-The same code deploys to **Vercel** (current) or **Cloudflare Pages**. Only the
-link-preview / sitemap / robots.txt routing differs, and both call the same
-code in `api/seo.ts`:
+Runs on **Cloudflare Pages**, connected to GitHub. `main` deploys the production site and
+`develop` the dev site; see [ENVIRONMENTS.md](../ENVIRONMENTS.md).
 
-| | Vercel | Cloudflare Pages |
-| --- | --- | --- |
-| Routing | `vercel.json` rewrites → `api/seo.ts` (`GET`) | `functions/_middleware.ts` → `seoResponse()` |
-| App routes (`/book/…`) | last rewrite → `index.html` | automatic (no `404.html` in `dist`) |
-| Node version | `engines` in `package.json` | `.node-version` |
-
-**Setting up Cloudflare Pages** (Workers & Pages → Create → Pages → connect GitHub):
-
-- Root directory `frontend`, build command `npm run build`, output directory `dist`.
-- Production branch `main`; other branches get preview URLs.
+- Root directory `frontend`, build command `npm run build`, output directory `dist`. The Node
+  version comes from `.node-version`.
 - Environment variables, for Production and Preview separately: `VITE_API_URL`,
-  `VITE_ALLOW_INDEXING`, `VITE_COMING_SOON`, `VITE_GOOGLE_CLIENT_ID`,
-  `VITE_FACEBOOK_APP_ID`, `VITE_WHATSAPP_NUMBER` (same values as on Vercel). The
-  build bakes them into the app; the middleware reads `VITE_API_URL` and
-  `VITE_ALLOW_INDEXING` at runtime, so redeploy after changing either.
-- Test on the `*.pages.dev` address first: a few app routes, `/sitemap.xml`,
-  `/robots.txt`, and a shared link in Facebook's Sharing Debugger. Then add the
-  custom domains under the project's Custom domains tab.
+  `VITE_ALLOW_INDEXING`, `VITE_COMING_SOON`, `VITE_GOOGLE_CLIENT_ID`, `VITE_FACEBOOK_APP_ID`,
+  `VITE_WHATSAPP_NUMBER`. The build puts them in the app, and the middleware reads the first
+  three at runtime, so redeploy after changing any.
 
-Keep the files under `functions/` route-only: every file there becomes a route
-on Pages (tests live in `src/app/lib/seoMiddleware.test.ts`).
+`functions/_middleware.ts` runs before each page. It serves `/sitemap.xml` and `/robots.txt`,
+gives link-preview bots (WhatsApp, Facebook) a share card, fills in each page's title,
+description and text, and answers 404 for pages that don't exist. The code it uses is in
+`api/seo.ts` and `src/app/lib/seoPage.ts`.
+
+- Every file under `functions/` becomes a route on Pages, so keep tests elsewhere (they are in
+  `src/app/lib/`).
+- List new files in `public/` in `public/_routes.json`, so they don't use up the free daily
+  function calls.
 
 ## Structure
 
@@ -77,8 +71,9 @@ src/
                         RequireAdmin route guard, token storage
     queries/            React Query hooks (queries + mutations with invalidation)
     components/         Shell (nav), BookCard, form controls, status/layout helpers
-    pages/              HomePage, BookDetailPage, AdminLoginPage,
-                        AdminDashboardPage, AdminManagementPage
+    cart/, wishlist/    cart, checkout form and wishlist state
+    lib/                shared helpers (formatting, SEO, validation)
+    pages/              one component per route (shop, account, admin)
   test/                 vitest setup (jsdom + jest-dom)
 ```
 

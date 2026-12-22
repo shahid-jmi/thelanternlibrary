@@ -1,5 +1,4 @@
-# Builds, tests and deploys the backend to AWS Lambda, like Render's
-# auto-deploy did:
+# Builds, tests and deploys the backend to AWS Lambda:
 #   push/merge to develop  ->  dev stack   (lantern-api-dev, Sydney, dev AWS account)
 #   push/merge to main     ->  prod stack  (lantern-api-prod, Mumbai, client's AWS account)
 # Tests run first; if they fail, nothing is deployed. "Run workflow" in the

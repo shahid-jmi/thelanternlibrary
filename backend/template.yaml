@@ -3,7 +3,7 @@ Transform: AWS::Serverless-2016-10-31
 Description: >
   The Lantern Library API on AWS Lambda (HTTP API). One stack per stage
   (lantern-api-dev, lantern-api-prod); the region is set per stage in
-  samconfig.toml. Render keeps running the same code with src/server.ts.
+  samconfig.toml.
 
 # CORS is handled only by the Express app (src/config/cors.ts), so the HTTP
 # API below deliberately has no CorsConfiguration.

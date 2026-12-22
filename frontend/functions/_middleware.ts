@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages: does what vercel.json's rewrites do on Vercel.
+ * Cloudflare Pages runs this before every request:
  *
  *   /sitemap.xml, /robots.txt  → built by api/seo.ts
  *   a page opened by a link-preview bot (WhatsApp, Facebook…) → its share card
@@ -15,19 +15,18 @@
 import { seoResponse, type SeoEnv } from '../api/seo';
 import { fillPage, pageDetails } from '../src/app/lib/seoPage';
 
-// Same list as vercel.json, matched the same way (case-sensitive).
+// Apps that fetch a shared link to show a preview card (case-sensitive).
 const PREVIEW_BOT =
   /(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|Embedly|Iframely|vkShare|Snapchat)/;
 
 // Search engines wait for a sleeping backend (5-7 s to wake), so they get the
-// details.
-// Visitors don't: past this they get the plain page and the app fills it in.
+// details. Visitors don't: past their limit they get the plain page and the
+// app fills it in.
 const CRAWLER = /bot|crawl|spider|slurp|google|bing/i;
 const CRAWLER_TIMEOUT_MS = 10_000;
 const VISITOR_TIMEOUT_MS = 800;
 
-// On Vercel a real file (image, script, og-image.png) wins over the rewrites;
-// here anything whose last segment has a dot counts as a file.
+// Anything whose last segment has a dot counts as a file (image, script).
 const isFile = (pathname: string) => /\.[^/]+$/.test(pathname);
 
 /** The part of Cloudflare's PagesFunction context this uses. */

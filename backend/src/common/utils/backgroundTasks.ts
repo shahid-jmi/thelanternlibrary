@@ -2,7 +2,7 @@ import env from '../../config/env.js';
 import logger from './logger.js';
 
 // Work that runs alongside a request but isn't part of its response: emails,
-// alerts, the admin activity log. On Render the process stays up, so these
+// alerts, the admin activity log. In a long-running server (local dev) these
 // simply finish. On Lambda the container is frozen as soon as the handler
 // returns, so lambda.ts calls drainBackgroundTasks() before returning.
 //

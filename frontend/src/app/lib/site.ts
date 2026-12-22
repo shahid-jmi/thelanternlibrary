@@ -10,8 +10,6 @@ export const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '';
 // WhatsApp wants digits only: no +, spaces or dashes.
 export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}`;
 
-// Storefront is still being built out — set VITE_COMING_SOON=true (Production
-// scope only, e.g. on Vercel) to show a holding page to public visitors
-// instead. The admin panel stays fully reachable either way, so the site can
-// keep being populated/managed while it isn't publicly launched yet.
+// Before launch, VITE_COMING_SOON=true (Production only) shows visitors a
+// holding page. The admin panel stays reachable, so the shop can be filled.
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === 'true';

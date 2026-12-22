@@ -165,7 +165,7 @@ describe('order expiry job', () => {
     expect((await Book.findById(bookId).lean())!.stock).toBe(1);
     expect((await Coupon.findOne({ code: 'TEN' }).lean())!.usedCount).toBe(1);
 
-    // Two Render timers and a Lambda schedule all firing at the same moment.
+    // In-process timers and Lambda schedules all firing at the same moment.
     const counts = await Promise.all([
       expireUnpaidOrders(),
       expireUnpaidOrders(),
@@ -307,7 +307,7 @@ describe('password reset on Lambda', () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain(ADMIN_EMAIL);
   });
 
-  it('runs the reset in the background when no jobs function is set (Render)', async () => {
+  it('runs the reset in the background when no jobs function is set', async () => {
     (env as { jobsFunctionName: string | null }).jobsFunctionName = null;
     expect((await forgot('admin/auth', ADMIN_EMAIL)).status).toBe(200);
     await drainBackgroundTasks();

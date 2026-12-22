@@ -14,9 +14,7 @@ const trackingClass: Record<EyebrowTracking, string> = {
 
 /**
  * The small italic/uppercase section label used throughout the marketing
- * page — e.g. "i.", "· A Curated Catalog ·". Consolidates what used to be
- * a hand-written `text-xs italic tracking-[0.2em] text-accent` className
- * repeated on nearly every HomePage section.
+ * page — e.g. "i.", "· A Curated Catalog ·".
  */
 export default function Eyebrow({
   tracking = 'wide',

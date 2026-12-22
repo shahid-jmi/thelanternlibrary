@@ -68,11 +68,10 @@ describe('share page', () => {
 describe('shareMetaFor', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 
   it('builds a book card from the API, using its canonical slug', async () => {
-    vi.stubEnv('VITE_API_URL', 'https://api.test/api/v1/');
+    const env = { VITE_API_URL: 'https://api.test/api/v1/' };
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -88,7 +87,7 @@ describe('shareMetaFor', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const meta = await shareMetaFor('/book/65f0c0ffee00000000000000', 'https://shop.test');
+    const meta = await shareMetaFor('/book/65f0c0ffee00000000000000', 'https://shop.test', env);
     expect(fetchMock.mock.calls[0][0]).toBe(
       'https://api.test/api/v1/books/65f0c0ffee00000000000000?lang=en'
     );
@@ -102,16 +101,16 @@ describe('shareMetaFor', () => {
   });
 
   it('falls back to the shop card when the API is unreachable or the page is unknown', async () => {
-    vi.stubEnv('VITE_API_URL', 'https://api.test/api/v1');
+    const env = { VITE_API_URL: 'https://api.test/api/v1' };
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('asleep')));
 
-    const meta = await shareMetaFor('/book/the-alchemist', 'https://shop.test');
+    const meta = await shareMetaFor('/book/the-alchemist', 'https://shop.test', env);
     expect(meta).toMatchObject({
       title: 'The Lantern Library: Books & Keepsakes from Kashmir',
       image: 'https://shop.test/share-card.jpg',
       url: 'https://shop.test/',
     });
-    expect((await shareMetaFor('/catalog', 'https://shop.test')).title).toBe(
+    expect((await shareMetaFor('/catalog', 'https://shop.test', env)).title).toBe(
       'Books — The Lantern Library'
     );
   });

@@ -30,9 +30,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * Shared button. Covers the primary/outline/destructive/ghost buttons that
- * were previously duplicated as raw className strings across the admin
- * panels and public pages. Extend `variants`/`sizes` here rather than
+ * Shared button for the admin panels and public pages. Extend `variants`/`sizes` here rather than
  * writing a new one-off className at the call site.
  */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

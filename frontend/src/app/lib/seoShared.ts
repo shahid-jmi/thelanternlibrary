@@ -1,7 +1,7 @@
 // Page titles, descriptions and structured data shared by the app (which
-// sets them in the browser) and the server side: link previews in /api/seo.ts
+// sets them in the browser) and the server side: link previews in api/seo.ts
 // and the details put in each page by seoPage.ts.
-// Keep this file free of imports so the function can use it as-is.
+// Keep this file free of imports so the Pages function can use it as-is.
 
 export const SITE_NAME = 'The Lantern Library';
 

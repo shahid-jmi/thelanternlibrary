@@ -4,10 +4,9 @@ import RateLimitHit, { type RateLimitHitAttrs } from './rateLimitHit.model.js';
 const DUPLICATE_KEY = 11000;
 
 /**
- * express-rate-limit store kept in MongoDB, so every server (every Lambda
- * container, every Render instance) counts against the same limit. Each hit
- * is one atomic update: a window that has ended restarts at 1, otherwise the
- * count goes up by 1.
+ * express-rate-limit store kept in MongoDB, so every Lambda container counts
+ * against the same limit. Each hit is one atomic update: a window that has
+ * ended restarts at 1, otherwise the count goes up by 1.
  */
 export class MongoRateLimitStore implements Store {
   readonly localKeys = false;

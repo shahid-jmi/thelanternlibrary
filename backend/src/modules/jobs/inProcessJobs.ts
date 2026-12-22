@@ -15,9 +15,8 @@ const defaultStarters = [
 ];
 
 /**
- * Starts the timers Render runs inside the API process, unless
- * IN_PROCESS_JOBS=false (e.g. while the Lambda jobs function does the same
- * work). Overlap is safe either way: every record is claimed atomically before
+ * Starts the job timers inside the API process (server.ts, used for local
+ * dev), unless IN_PROCESS_JOBS=false. On Lambda, jobs.ts does this work. Overlap is safe either way: every record is claimed atomically before
  * it's touched. Returns a function that stops whatever was started.
  */
 export const startInProcessJobs = (

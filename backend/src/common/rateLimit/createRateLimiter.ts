@@ -7,9 +7,8 @@ import { MongoRateLimitStore } from './mongoStore.js';
  * by req.ip. `name` must be unique per limiter.
  *
  * req.ip is the real client: on Lambda serverless-http sets it from API
- * Gateway's sourceIp (the TCP peer API Gateway saw), and on Render "trust
- * proxy" picks the entry Cloudflare added. A forged X-Forwarded-For changes
- * neither.
+ * Gateway's sourceIp (the TCP peer API Gateway saw), so a forged
+ * X-Forwarded-For changes nothing.
  */
 export const createSharedRateLimiter = (
   name: string,

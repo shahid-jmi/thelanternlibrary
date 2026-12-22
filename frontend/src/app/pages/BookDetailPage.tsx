@@ -20,7 +20,7 @@ import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton'
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import { productJsonLd } from '@/app/lib/seoShared';
+import { breadcrumbJsonLd, productJsonLd } from '@/app/lib/seoShared';
 
 export default function BookDetailPage() {
   const { id } = useParams();
@@ -49,21 +49,28 @@ export default function BookDetailPage() {
     path,
     type: 'product',
     jsonLd: book
-      ? productJsonLd(
-          {
-            name: book.title,
-            description: book.description,
-            slug: book.slug,
-            price: book.price,
-            imageUrl: book.images[0]?.url ?? null,
-            isAvailable: book.isAvailable,
-            stockStatus: book.stockStatus,
-            ratingAverage: book.ratingAverage,
-            ratingCount: book.ratingCount,
-            author: book.author,
-          },
-          `${window.location.origin}${path}`
-        )
+      ? [
+          productJsonLd(
+            {
+              name: book.title,
+              description: book.description,
+              slug: book.slug,
+              price: book.price,
+              imageUrl: book.images[0]?.url ?? null,
+              isAvailable: book.isAvailable,
+              stockStatus: book.stockStatus,
+              ratingAverage: book.ratingAverage,
+              ratingCount: book.ratingCount,
+              author: book.author,
+            },
+            `${window.location.origin}${path}`
+          ),
+          breadcrumbJsonLd(window.location.origin, [
+            { name: t('nav.home'), path: '/' },
+            { name: t('nav.catalog'), path: '/catalog' },
+            { name: book.title, path: `/book/${book.slug}` },
+          ]),
+        ]
       : null,
   });
 

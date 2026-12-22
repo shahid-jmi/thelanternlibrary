@@ -19,7 +19,7 @@ export interface PageMeta {
   /** The page's preferred address, e.g. "/book/the-alchemist". */
   path?: string;
   type?: 'website' | 'product';
-  jsonLd?: Record<string, unknown> | null;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null;
   /** Keep this page out of search results (cart, account, admin). */
   noindex?: boolean;
 }
@@ -40,11 +40,17 @@ const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
 const removeManaged = (selector: string) =>
   document.head.querySelectorAll(`${selector}[${MANAGED}]`).forEach((node) => node.remove());
 
+const clearManaged = () => {
+  removeManaged('link');
+  removeManaged('script');
+  removeManaged('meta[name="robots"]');
+};
+
 /**
  * Sets the browser title, description, canonical link, share tags and
  * structured data for the current page, and puts the defaults back when the
- * page goes away. Google reads these after running the app; link-preview
- * bots get the same tags from the server (see /api/seo.ts).
+ * page goes away. The server puts the same details in the page before the app
+ * runs (seoPage.ts), and gives link-preview bots their own card (api/seo.ts).
  */
 export function usePageMeta(meta: PageMeta): void {
   const { title, description, image, path, type = 'website', jsonLd, noindex = false } = meta;
@@ -55,6 +61,9 @@ export function usePageMeta(meta: PageMeta): void {
     const fullTitle = pageTitle(title);
     const text = summarize(description) || DEFAULT_DESCRIPTION;
     const url = `${origin}${path ?? window.location.pathname}`;
+
+    // The ones the server put in the page (seoPage.ts) give way to these.
+    clearManaged();
 
     document.title = fullTitle;
     setMeta('name', 'description', text);
@@ -84,9 +93,7 @@ export function usePageMeta(meta: PageMeta): void {
 
     return () => {
       document.title = pageTitle();
-      removeManaged('link');
-      removeManaged('script');
-      removeManaged('meta[name="robots"]');
+      clearManaged();
       setMeta('name', 'description', DEFAULT_DESCRIPTION);
     };
   }, [title, description, image, path, type, jsonLdText, noindex]);

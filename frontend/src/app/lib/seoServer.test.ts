@@ -107,7 +107,7 @@ describe('shareMetaFor', () => {
 
     const meta = await shareMetaFor('/book/the-alchemist', 'https://shop.test');
     expect(meta).toMatchObject({
-      title: 'The Lantern Library',
+      title: 'The Lantern Library: Books & Keepsakes from Kashmir',
       image: 'https://shop.test/share-card.jpg',
       url: 'https://shop.test/',
     });

@@ -3,18 +3,26 @@
  *
  *   /sitemap.xml, /robots.txt  → built by api/seo.ts
  *   a page opened by a link-preview bot (WhatsApp, Facebook…) → its share card
- *   everything else            → the built site (Pages serves index.html for
- *                                app routes, since dist has no 404.html)
+ *   any other page             → index.html with that page's title, description
+ *                                and text filled in, or a 404 (seoPage.ts)
+ *   files                      → as they are
  *
  * public/_routes.json keeps it off scripts and images, which would otherwise
- * use up the free daily function calls; add new files in public/ there. Settings (VITE_API_URL, VITE_ALLOW_INDEXING)
- * come from the Pages project's environment variables.
+ * use up the free daily function calls; add new files in public/ there.
+ * Settings (VITE_API_URL, VITE_ALLOW_INDEXING, VITE_COMING_SOON) come from the
+ * Pages project's environment variables.
  */
-import { seoResponse, type SeoEnv } from '../api/seo';
+import { API_TIMEOUT_MS, seoResponse, type SeoEnv } from '../api/seo';
+import { fillPage, pageDetails } from '../src/app/lib/seoPage';
 
 // Same list as vercel.json, matched the same way (case-sensitive).
 const PREVIEW_BOT =
   /(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|Embedly|Iframely|vkShare|Snapchat)/;
+
+// Search engines wait for a sleeping backend, so they always get the details.
+// Visitors don't: past this they get the plain page and the app fills it in.
+const CRAWLER = /bot|crawl|spider|slurp|google|bing/i;
+const VISITOR_TIMEOUT_MS = 800;
 
 // On Vercel a real file (image, script, og-image.png) wins over the rewrites;
 // here anything whose last segment has a dot counts as a file.
@@ -41,5 +49,29 @@ export const onRequest = async ({ request, env, next }: MiddlewareContext): Prom
     return seoResponse('share', pathname, url.origin, env);
   }
 
-  return next();
+  // Before launch every address leads to the holding page.
+  if (isFile(pathname) || env.VITE_COMING_SOON === 'true') return next();
+
+  const [response, page] = await Promise.all([
+    next(),
+    pageDetails(
+      pathname,
+      url.origin,
+      env,
+      CRAWLER.test(agent) ? API_TIMEOUT_MS : VISITOR_TIMEOUT_MS
+    ).catch(() => null),
+  ]);
+  const isHtml = response.headers.get('content-type')?.includes('text/html');
+  if (!page || response.status !== 200 || !isHtml) return response;
+
+  const headers = new Headers(response.headers);
+  // These describe the untouched index.html.
+  headers.delete('etag');
+  headers.delete('last-modified');
+  headers.delete('content-length');
+  const body =
+    request.method === 'HEAD'
+      ? null
+      : fillPage(await response.text(), page, env.VITE_ALLOW_INDEXING === 'true');
+  return new Response(body, { status: page.status, headers });
 };

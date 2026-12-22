@@ -4,7 +4,7 @@
 // stage: DEV_MONGO_URI, PROD_MONGO_URI, ... Passwords and keys are Actions
 // *secrets* (write-only); everything else is an Actions *variable*, which you
 // can read and edit on the same GitHub page. Names match the backend's own
-// environment variables (and what Render used).
+// environment variables.
 //
 // Used by write-params.mjs (in the workflow) and push-github-settings.mjs.
 

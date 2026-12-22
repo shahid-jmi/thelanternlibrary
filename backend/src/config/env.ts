@@ -31,7 +31,7 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
-  // Render runs the order-expiry and cart-reminder timers inside the API
+  // server.ts runs the order-expiry and cart-reminder timers inside the API
   // process. Set to "false" to switch them off (Lambda uses schedules instead).
   IN_PROCESS_JOBS: z.enum(['true', 'false']).optional(),
   // Set on Lambda: password resets are handed to this function (async invoke).
@@ -102,10 +102,9 @@ const env = {
   jwtSecret: raw.JWT_SECRET,
   corsOrigins,
   // Number of reverse proxies in front of the app, so req.ip (and with it the
-  // rate limiters) sees the real client instead of the last proxy. On Render
-  // every request passes Cloudflare → Render edge → Render internal proxy.
-  // On Lambda, req.ip is API Gateway's sourceIp (set by serverless-http), so
-  // no forwarded header is ever trusted there.
+  // rate limiters) sees the real client instead of the last proxy. On Lambda,
+  // req.ip is API Gateway's sourceIp (set by serverless-http), so no forwarded
+  // header is ever trusted there.
   trustProxy: raw.TRUST_PROXY ?? (isLambda ? 0 : raw.NODE_ENV === 'production' ? 3 : 0),
   isLambda,
   inProcessJobs: raw.IN_PROCESS_JOBS !== 'false',
@@ -130,8 +129,6 @@ const env = {
     raw.FACEBOOK_APP_ID && raw.FACEBOOK_APP_SECRET
       ? { appId: raw.FACEBOOK_APP_ID, appSecret: raw.FACEBOOK_APP_SECRET }
       : null,
-  // Homepage Instagram feed. Both values are needed; with either unset the
-  // feed endpoint returns no posts and the storefront shows placeholder tiles.
   // Online payments. With the key id and secret set, checkout takes
   // payment on the site; unset, pay-first orders are refused (only cash on
   // delivery and orders covered by a gift card can be placed).
@@ -144,6 +141,8 @@ const env = {
           webhookSecret: raw.RAZORPAY_WEBHOOK_SECRET || null,
         }
       : (null as { keyId: string; keySecret: string; webhookSecret: string | null } | null),
+  // Homepage Instagram feed. Both values are needed; with either unset the
+  // feed endpoint returns no posts and the storefront shows placeholder tiles.
   instagram:
     raw.INSTAGRAM_ACCESS_TOKEN && raw.INSTAGRAM_USER_ID
       ? { accessToken: raw.INSTAGRAM_ACCESS_TOKEN, userId: raw.INSTAGRAM_USER_ID }

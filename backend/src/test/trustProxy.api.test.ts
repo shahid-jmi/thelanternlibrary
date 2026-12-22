@@ -11,7 +11,7 @@ vi.hoisted(() => {
 
 const app = await listenForTests(createApp());
 
-// Mirrors what Render delivers: client, Cloudflare, Render internal proxy.
+// A request that came through three proxies: client, Cloudflare, internal proxy.
 const forwardedFrom = (clientIp: string) => `${clientIp}, 172.68.0.1, 10.0.0.1`;
 
 const failedLogin = (clientIp: string) =>

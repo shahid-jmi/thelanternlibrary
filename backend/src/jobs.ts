@@ -10,11 +10,10 @@ import { issuePasswordReset as issueAdminPasswordReset } from './modules/admin-a
 import { issuePasswordReset as issueCustomerPasswordReset } from './modules/customers/customer.service.js';
 import type { JobEvent } from './modules/jobs/jobs.types.js';
 
-// The Lambda that does the work Render does with timers and background
-// promises: scheduled order expiry and cart reminders (EventBridge), and
-// password resets async-invoked by the API. Each job claims every record
-// atomically before touching it, so a repeated or overlapping run never
-// expires or emails twice.
+// The Lambda for work outside a request: scheduled order expiry and cart
+// reminders (EventBridge), and password resets async-invoked by the API. Each
+// job claims every record atomically before touching it, so a repeated or
+// overlapping run never expires or emails twice.
 export const runJob = async (event: JobEvent): Promise<number> => {
   switch (event.job) {
     case 'order-expiry':

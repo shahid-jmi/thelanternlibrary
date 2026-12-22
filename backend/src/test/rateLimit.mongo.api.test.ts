@@ -77,7 +77,7 @@ describe('MongoDB rate-limit store', () => {
 
 describe('shared rate limiter', () => {
   // Two separate apps with their own limiter instance stand in for two Lambda
-  // containers (or two Render instances): they must share one count.
+  // containers: they must share one count.
   const container = () => {
     const app = express();
     app.post(

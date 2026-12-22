@@ -21,7 +21,8 @@ Each package has its own README with full details:
 | Frontend   | React 18, Vite, TypeScript, Tailwind CSS v4, TanStack React Query, react-router 7, react-i18next |
 | Backend    | Node.js 20+, Express 4, TypeScript, Mongoose 8, zod, pino, helmet |
 | Database   | MongoDB |
-| Storage    | Cloudflare R2 (book cover images, processed with sharp) |
+| Storage    | Cloudflare R2 (photos, processed with sharp) |
+| Hosting    | Cloudflare Pages (frontend), AWS Lambda (backend) |
 | Auth       | JWT bearer tokens with token-version revocation, role-based access (admin / super_admin) |
 | API docs   | OpenAPI 3 — served at `/api/v1/docs` (Swagger UI) |
 | Tests      | Vitest (+ Supertest and mongodb-memory-server on the backend, Testing Library on the frontend) |
@@ -64,11 +65,16 @@ Run these inside `backend/` or `frontend/`:
 | `npm run typecheck` | TypeScript type check |
 | `npm run format`    | Prettier write |
 
-## Deployment notes
+## Deployment
 
-- **Backend**: deploy `backend/` to any Node.js host. `npm run build` then `npm start`. All required env vars must be set — the server fails fast with a clear message if any are missing. `CORS_ORIGIN` is **mandatory in production** (comma-separated allowlist). Set `SENTRY_DSN` to enable error tracking. Set `FRONTEND_URL` + `SMTP_*` to send real "forgot password" emails (optional — without them, reset links are just logged); see [backend/README.md#password-management](backend/README.md#password-management).
-- **Frontend**: deploy `frontend/dist` to any static host. Set `VITE_API_URL` to the live API base (including `/api/v1`) and `VITE_WHATSAPP_NUMBER` at build time.
-- **Multiple environments** (dev / staging / production): see [ENVIRONMENTS.md](ENVIRONMENTS.md) for a full walkthrough of setting up a second Render service + Vercel preview environment alongside the existing production deployment.
+| Part | Host | Deploys when |
+| --- | --- | --- |
+| Frontend | Cloudflare Pages | `develop` (dev site) or `main` (production) is pushed |
+| Backend | AWS Lambda, through GitHub Actions | the same branches, when `backend/` changes |
+
+- [ENVIRONMENTS.md](ENVIRONMENTS.md): what runs where, where each setting lives, and the launch checklist.
+- [backend/README.md](backend/README.md#running-on-aws-lambda): the Lambda setup in detail.
+- [frontend/README.md](frontend/README.md#hosting): the Cloudflare Pages setup.
 
 ## Trying payments on the dev site
 

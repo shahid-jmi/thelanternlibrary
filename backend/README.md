@@ -38,7 +38,6 @@ The server validates its environment at boot and exits with a descriptive error 
 | `npm run seed` | Replace all books with sample data |
 | `npm run create-super-admin` | Interactive prompt to create the first super admin |
 | `npm run migrate-auth-fields` | **Run once against your real database** before/after deploying the password-management feature — backfills `mustChangePassword`, `passwordChangedAt`, etc. onto admin accounts created before it existed. Safe to re-run. |
-
 | `npm run backfill-slugs` | **Run once per database** after deploying readable URLs — gives existing books and products a slug from their English title (`-- --dry-run` to preview). New items get one automatically; old `/book/<id>` links keep working either way. Safe to re-run. |
 
 The remaining `migrate-*` / `remove-*` scripts are historical one-time data migrations, kept for reference.
@@ -93,7 +92,7 @@ All routes are mounted under **`/api/v1`**. Interactive documentation lives at *
 
 **Online payments** (Razorpay) switch on when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set; until then paying first is unavailable at checkout (only cash on delivery, or an order a gift card fully covers, can be placed). Online orders hold stock for 30 minutes; before expiring one the job asks Razorpay whether it was paid. Marking an online-paid order refunded sends the refund through Razorpay (full or a chosen amount).
 
-**Background jobs** run inside the API process (no separate worker): unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On a sleeping free-tier instance they run only while it's awake.
+**Background jobs**: unpaid online orders expire every 2 minutes, and abandoned-cart reminder emails are checked every 30 minutes (only when switched on in admin Settings → Cart reminders). On AWS a separate Lambda (`src/jobs.ts`) runs them on a schedule; locally they run on timers inside the API process (`IN_PROCESS_JOBS=false` switches them off). Running them in two places at once is safe: each record is claimed atomically.
 
 Error responses share one shape: `{ "message": string, "details"?: [{ "path": string, "msg": string }] }`.
 
@@ -114,7 +113,9 @@ Four flows, all under `/admin/auth` (login/forgot/reset are public; change-passw
 
 ```text
 src/
-  server.ts             boot: Sentry instrumentation → DB connect → listen, graceful shutdown
+  server.ts             local/Node server: Sentry → DB connect → listen, graceful shutdown
+  lambda.ts             the API on AWS Lambda
+  jobs.ts               scheduled jobs and password resets on AWS Lambda
   app.ts                createApp(): middleware + /api/v1 router + docs + error handling
   instrument.ts         Sentry init (no-op without SENTRY_DSN)
   config/               env (zod-validated), db, cors, r2 client
@@ -130,6 +131,8 @@ src/
                         + validators (zod), mapper (DTOs), cover-image.service (R2 + sharp)
     admin-auth/         login flow, Admin model + repository
     admins/             admin account management (super admin only)
+    ...                 one folder per feature: orders, payments, customers,
+                        products, coupons, gift-cards, reviews, and so on
   scripts/              seed, createSuperAdmin, historical migrations
   test/                 vitest setup, in-memory Mongo helpers, API integration tests
 ```
@@ -150,9 +153,9 @@ Integration tests spin up `mongodb-memory-server` (first run downloads a MongoDB
 
 ## Running on AWS Lambda
 
-The same code runs on Render (`src/server.ts`) and on AWS Lambda (`src/lambda.ts`
-for the API, `src/jobs.ts` for scheduled jobs and password resets), described in
-`template.yaml` (AWS SAM, HTTP API, Node 24, arm64). There are separate `dev` and
+Dev and production run on AWS Lambda (`src/lambda.ts` for the API, `src/jobs.ts` for
+scheduled jobs and password resets), described in `template.yaml` (AWS SAM, HTTP API,
+Node 24, arm64). `src/server.ts` runs the same app as an ordinary server for local work. There are separate `dev` and
 `prod` stacks; each stage's region is set in `samconfig.toml`.
 
 ```bash
@@ -212,24 +215,15 @@ next deploy replaces them.
    `aws acm request-certificate --domain-name api.thelanternlibraryy.com --validation-method DNS --region ap-south-1`
    `aws acm describe-certificate --certificate-arn <arn> --region ap-south-1`
 2. Set `ApiDomainName` and `ApiCertificateArn` in the parameters file and deploy.
-3. Point the domain's CNAME at the `CustomDomainTarget` output, **DNS only**. Until
-   then the domain keeps serving whatever it pointed at before (e.g. Render).
+3. Point the domain's CNAME at the `CustomDomainTarget` output, **DNS only**.
 
-### Behaviour changes that reach Render
+### Good to know
 
-These came with the Lambda work and apply on Render too:
-
-- **Photo uploads are capped at 4 MB per save, all photos together** (it was 2 MB per
-  photo, up to 5 photos, so about 10 MB). Lambda can't take more. Over the cap the API
-  answers 413, and the admin checks first and shows the same message: save with fewer
-  photos, then edit the item to add the rest. The form keeps everything already typed.
+- **Photo uploads are capped at 4 MB per save, all photos together**, because Lambda can't
+  take more. Over the cap the API answers 413, and the admin checks first and shows the same
+  message: save with fewer photos, then edit the item to add the rest.
 - **Rate limits for sign-in, password reset and order creation are kept in MongoDB**
-  (collection `ratelimithits`, cleaned up automatically by a TTL index), so they hold
-  across instances. If MongoDB can't be reached they let requests through.
+  (collection `ratelimithits`, cleaned up automatically by a TTL index), so they hold across
+  Lambda containers. If MongoDB can't be reached they let requests through.
 - **Empty environment variables count as unset.**
-- **Order expiry and cart reminders** still run on timers in the process; set
-  `IN_PROCESS_JOBS=false` to switch them off. Running them in two places at once is safe:
-  each record is claimed atomically.
-- **Forgot-password endpoints** now await the hand-off; on Render (no
-  `JOBS_FUNCTION_NAME`) that's still a background task, so they answer as fast as before.
-- **Swagger UI** stays on unless `API_DOCS=false` (the prod Lambda stack turns it off).
+- **Swagger UI** is on unless `API_DOCS=false` (the prod stack turns it off).

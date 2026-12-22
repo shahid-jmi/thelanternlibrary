@@ -1,5 +1,7 @@
 /**
- * Vercel function behind three addresses (see vercel.json):
+ * Link previews, sitemap and robots.txt. Runs on Vercel as a function behind
+ * three addresses (see vercel.json), and on Cloudflare Pages through
+ * functions/_middleware.ts, which calls seoResponse() directly:
  *
  *   /sitemap.xml          → ?kind=sitemap  every public page, for search engines
  *   /robots.txt           → ?kind=robots   crawl rules (closed unless indexing is on)
@@ -11,7 +13,8 @@
  * only sends known preview bots here.
  *
  * Reads at runtime: VITE_API_URL (the backend, with /api/v1) and
- * VITE_ALLOW_INDEXING ("true" only on the launched production site).
+ * VITE_ALLOW_INDEXING ("true" only on the launched production site). Vercel
+ * passes them as process.env; Cloudflare as the function's env.
  */
 import {
   DEFAULT_DESCRIPTION,
@@ -22,7 +25,18 @@ import {
   summarize,
 } from '../src/app/lib/seoShared.js';
 
-declare const process: { env: Record<string, string | undefined> };
+declare const process: { env: Record<string, string | undefined> } | undefined;
+
+/** The two runtime settings, from whichever host is running this. */
+export interface SeoEnv {
+  VITE_API_URL?: string;
+  VITE_ALLOW_INDEXING?: string;
+}
+
+export type SeoKind = 'sitemap' | 'robots' | 'share';
+
+// Vercel (and tests): Node's process.env. Cloudflare has no process.
+const processEnv = (): SeoEnv => (typeof process === 'undefined' ? {} : process.env);
 
 // The backend may be waking from sleep; past this the generic card is sent.
 const API_TIMEOUT_MS = 6000;
@@ -161,10 +175,10 @@ export function robotsTxt(origin: string, indexable: boolean): string {
 
 // ── Talking to the backend ──────────────────────────────────────────────────
 
-const apiBase = () => (process.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+const apiBase = (env: SeoEnv) => (env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-async function getJson<T>(path: string): Promise<T | null> {
-  const base = apiBase();
+async function getJson<T>(path: string, env: SeoEnv): Promise<T | null> {
+  const base = apiBase(env);
   if (!base) return null;
   try {
     const response = await fetch(`${base}${path}`, {
@@ -198,13 +212,17 @@ interface ApiCategory {
 const SAFE_SEGMENT = /^[A-Za-z0-9-]{1,100}$/;
 
 /** What a page should look like when shared. Unknown pages get the shop's card. */
-export async function shareMetaFor(path: string, origin: string): Promise<ShareMeta> {
+export async function shareMetaFor(
+  path: string,
+  origin: string,
+  env: SeoEnv = processEnv()
+): Promise<ShareMeta> {
   const fallbackImage = `${origin}${DEFAULT_IMAGE_PATH}`;
   const clean = `/${path.replace(/^\/+/, '').replace(/\/+$/, '')}`;
   const [, section, key] = clean.split('/');
 
   if ((section === 'book' || section === 'product') && key && SAFE_SEGMENT.test(key)) {
-    const item = await getJson<ApiItem>(`/${section}s/${encodeURIComponent(key)}?lang=en`);
+    const item = await getJson<ApiItem>(`/${section}s/${encodeURIComponent(key)}?lang=en`, env);
     if (item) {
       const name = item.title ?? item.name ?? '';
       return {
@@ -219,7 +237,10 @@ export async function shareMetaFor(path: string, origin: string): Promise<ShareM
   }
 
   if (section === 'category' && key && SAFE_SEGMENT.test(key)) {
-    const category = await getJson<ApiCategory>(`/categories/${encodeURIComponent(key)}?lang=en`);
+    const category = await getJson<ApiCategory>(
+      `/categories/${encodeURIComponent(key)}?lang=en`,
+      env
+    );
     if (category) {
       return {
         title: pageTitle(category.name),
@@ -255,27 +276,25 @@ const respond = (body: string, contentType: string, status = 200, cacheSeconds =
     status,
     headers: {
       'Content-Type': `${contentType}; charset=utf-8`,
-      // Cached at Vercel's edge; a stale copy is fine while it refreshes.
+      // Lets Vercel's edge (or any CDN in front) cache it; a stale copy is
+      // fine while it refreshes.
       'Cache-Control': `public, s-maxage=${cacheSeconds}, stale-while-revalidate=86400`,
     },
   });
 
-export async function GET(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const origin = originOf(request);
-  const kind = url.searchParams.get('kind');
-
+/** The response for one kind of SEO request, on any host. */
+export async function seoResponse(
+  kind: SeoKind,
+  path: string,
+  origin: string,
+  env: SeoEnv
+): Promise<Response> {
   if (kind === 'robots') {
-    return respond(
-      robotsTxt(origin, process.env.VITE_ALLOW_INDEXING === 'true'),
-      'text/plain',
-      200,
-      3600
-    );
+    return respond(robotsTxt(origin, env.VITE_ALLOW_INDEXING === 'true'), 'text/plain', 200, 3600);
   }
 
   if (kind === 'sitemap') {
-    const data = await getJson<SitemapData>('/seo/sitemap');
+    const data = await getJson<SitemapData>('/seo/sitemap', env);
     if (!data) {
       return new Response('Sitemap temporarily unavailable', {
         status: 503,
@@ -285,6 +304,18 @@ export async function GET(request: Request): Promise<Response> {
     return respond(sitemapXml(origin, data), 'application/xml', 200, 3600);
   }
 
-  const meta = await shareMetaFor(url.searchParams.get('path') ?? '/', origin);
+  const meta = await shareMetaFor(path, origin, env);
   return respond(shareHtml(meta), 'text/html');
+}
+
+// Vercel's entry point: vercel.json rewrites to /api/seo?kind=…&path=…
+export async function GET(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const kind = url.searchParams.get('kind');
+  return seoResponse(
+    kind === 'robots' || kind === 'sitemap' ? kind : 'share',
+    url.searchParams.get('path') ?? '/',
+    originOf(request),
+    processEnv()
+  );
 }

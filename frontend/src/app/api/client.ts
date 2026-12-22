@@ -87,6 +87,10 @@ api.interceptors.response.use(
   }
 );
 
+/** The API answered that this item doesn't exist (as opposed to a failed request). */
+export const isNotFoundError = (error: unknown): boolean =>
+  (error as AxiosError | null)?.response?.status === 404;
+
 export function getErrorMessage(error: unknown): string {
   const axiosError = error as AxiosError<{ message?: string; details?: Array<{ msg: string }> }>;
   const response = axiosError.response;

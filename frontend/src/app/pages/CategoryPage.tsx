@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
-import { getErrorMessage } from '@/app/api/client';
+import { getErrorMessage, isNotFoundError } from '@/app/api/client';
+import NotFoundPage from '@/app/pages/NotFoundPage';
 import { useCategory } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
 import ProductCard from '@/app/components/ProductCard';
@@ -97,6 +98,9 @@ export default function CategoryPage() {
       </PageFrame>
     );
   }
+
+  if (isNotFoundError(categoryQuery.error))
+    return <NotFoundPage heading={t('common.categoryNotFound')} />;
 
   if (categoryError || !category) {
     return (

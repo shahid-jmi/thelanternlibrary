@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Instagram, MessageCircle } from 'lucide-react';
 import LanternMark from '@/app/components/LanternMark';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 import Reveal from '@/app/components/Reveal';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
 
 export default function ComingSoonPage() {
   const { t } = useTranslation();
+  usePageMeta({ path: '/' });
 
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center lg:min-h-[calc(100vh-5rem)] px-4 py-20 sm:px-6">

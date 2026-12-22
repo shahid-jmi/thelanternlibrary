@@ -2,7 +2,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen } from 'lucide-react';
-import { getErrorMessage } from '@/app/api/client';
+import { getErrorMessage, isNotFoundError } from '@/app/api/client';
+import NotFoundPage from '@/app/pages/NotFoundPage';
 import { useBook, useRelatedBooks } from '@/app/queries/books';
 import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
@@ -73,6 +74,8 @@ export default function BookDetailPage() {
       </PageFrame>
     );
   }
+
+  if (isNotFoundError(bookQuery.error)) return <NotFoundPage heading={t('common.bookNotFound')} />;
 
   if (error || !book) {
     return (

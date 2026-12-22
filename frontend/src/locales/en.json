@@ -1463,5 +1463,9 @@
   "admin.settings.giftCards.sellOnline": "Sell gift cards on the website",
   "admin.settings.giftCards.min": "Smallest amount (₹)",
   "admin.settings.giftCards.max": "Largest amount (₹)",
-  "admin.settings.giftCards.rangeInvalid": "Whole rupees from 100 to 50,000; the largest can't be below the smallest"
+  "admin.settings.giftCards.rangeInvalid": "Whole rupees from 100 to 50,000; the largest can't be below the smallest",
+  "notFound.title": "This page isn’t on our shelves",
+  "notFound.text": "The address may have changed, or the item may no longer be here. Try the homepage, or have a look through our books.",
+  "notFound.home": "Go to the homepage",
+  "notFound.books": "Browse books"
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import { breadcrumbJsonLd } from '@/app/lib/seoShared';
 import { useCategory } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
 import ProductCard from '@/app/components/ProductCard';
@@ -50,6 +51,12 @@ export default function CategoryPage() {
     description: category?.description || category?.tagline,
     image: category?.coverImage.key ? category.coverImage.url : null,
     path: slug ? `/category/${slug}` : undefined,
+    jsonLd: category
+      ? breadcrumbJsonLd(window.location.origin, [
+          { name: t('nav.home'), path: '/' },
+          { name: category.name, path: `/category/${category.slug}` },
+        ])
+      : null,
   });
 
   const [search, setSearch] = useState('');

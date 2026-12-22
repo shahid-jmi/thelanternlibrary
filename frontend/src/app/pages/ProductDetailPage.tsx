@@ -21,7 +21,7 @@ import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import PersonalizationForm, { PersonalizeSubmitButton } from '@/app/cart/PersonalizationForm';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import { productJsonLd } from '@/app/lib/seoShared';
+import { breadcrumbJsonLd, productJsonLd } from '@/app/lib/seoShared';
 
 /** A keepsake's own page (/product/:id) — gallery, description, Add to Cart. */
 export default function ProductDetailPage() {
@@ -51,21 +51,28 @@ export default function ProductDetailPage() {
     path,
     type: 'product',
     jsonLd: product
-      ? productJsonLd(
-          {
-            name: product.name,
-            description: product.description,
-            slug: product.slug,
-            price: product.price,
-            imageUrl: product.images[0]?.url ?? null,
-            isAvailable: product.isAvailable,
-            stockStatus: product.stockStatus,
-            ratingAverage: product.ratingAverage,
-            ratingCount: product.ratingCount,
-            category: product.category.name,
-          },
-          `${window.location.origin}${path}`
-        )
+      ? [
+          productJsonLd(
+            {
+              name: product.name,
+              description: product.description,
+              slug: product.slug,
+              price: product.price,
+              imageUrl: product.images[0]?.url ?? null,
+              isAvailable: product.isAvailable,
+              stockStatus: product.stockStatus,
+              ratingAverage: product.ratingAverage,
+              ratingCount: product.ratingCount,
+              category: product.category.name,
+            },
+            `${window.location.origin}${path}`
+          ),
+          breadcrumbJsonLd(window.location.origin, [
+            { name: t('nav.home'), path: '/' },
+            { name: product.category.name, path: `/category/${product.category.slug}` },
+            { name: product.name, path: `/product/${product.slug}` },
+          ]),
+        ]
       : null,
   });
 

@@ -1,7 +1,6 @@
 // Fixed shop details shared across pages. Values that differ per environment
 // still come from env vars, but are read once here.
-export const INSTAGRAM_HANDLE = 'thelanternlibraryy';
-export const INSTAGRAM_URL = `https://instagram.com/${INSTAGRAM_HANDLE}`;
+export { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/seoShared';
 
 // Used until an email is saved in admin Settings (see useContactEmail).
 export const CONTACT_EMAIL = 'hello@lanternlibrary.com';

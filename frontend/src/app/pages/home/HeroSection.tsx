@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { MessageCircle, ShoppingBag, Sparkles, Truck } from 'lucide-react';
-import ImageTile from '@/app/components/ImageTile';
+import ArchedPhoto from '@/app/components/ArchedPhoto';
+import ChinarLeaf from '@/app/components/ChinarLeaf';
+import DriftingLeaves from '@/app/components/DriftingLeaves';
 import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
@@ -40,33 +42,14 @@ export default function HeroSection() {
         }}
       />
 
+      <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-20 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-30 rtl:rotate-[16deg]" />
+      <DriftingLeaves className="absolute inset-0 -z-10" />
+
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 md:py-20 lg:grid-cols-[44fr_56fr] lg:gap-20 lg:px-8">
-        {/* Photo, mounted like a framed print with its caption underneath. */}
+        {/* Photo, seen through a Kashmiri window arch with its caption underneath. */}
         <Reveal>
-          <figure className="mx-auto w-full max-w-[20rem] sm:max-w-sm lg:max-w-none">
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 translate-x-3 translate-y-3 rounded-sm border border-gold/50 sm:translate-x-4 sm:translate-y-4 rtl:-translate-x-3 sm:rtl:-translate-x-4"
-              />
-              <div className="relative rounded-sm bg-card p-2 shadow-[0_18px_40px_-18px_var(--vignette)] sm:p-2.5">
-                <ImageTile
-                  className="aspect-[4/5] w-full"
-                  src={heroPhoto}
-                  eager
-                  objectPosition="50% 55%"
-                  alt={t('hero.imageAlt')}
-                  placeholder={
-                    <div className="flex flex-col items-center gap-6 text-tile-foreground">
-                      <LanternMark className="h-32 w-auto sm:h-40" />
-                      <span className="text-[9px] uppercase tracking-loose opacity-70">
-                        {t('hero.placeholder')}
-                      </span>
-                    </div>
-                  }
-                />
-              </div>
-            </div>
+          <figure className="mx-auto w-full max-w-[16rem] sm:max-w-sm lg:max-w-none">
+            <ArchedPhoto src={heroPhoto} alt={t('hero.imageAlt')} objectPosition="50% 62%" />
             <figcaption className="mt-6 text-center text-sm italic tracking-normal opacity-60 sm:mt-7">
               {t('hero.placeholder')}
             </figcaption>

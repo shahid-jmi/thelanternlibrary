@@ -21,7 +21,7 @@ const fallbackTiles = (t: TFunction): FeedTile[] =>
     id: String(post.id),
     caption: t(post.captionKey),
     image: post.image,
-    likes: post.likes,
+    likes: null,
     href: INSTAGRAM_URL,
   }));
 

@@ -137,21 +137,35 @@ export default function AdminGatheringRegistrationsPage() {
           )}
           {registrations.map((item) => (
             <TableRow key={item._id}>
-              <Td>{item.name}</Td>
-              <Td>
+              <Td primary>{item.name}</Td>
+              <Td label={t('admin.gatherings.guestPhone')}>
                 <a href={`tel:${item.phone.replace(/[^\d+]/g, '')}`} className="hover:text-ember">
                   {item.phone}
                 </a>
               </Td>
-              <Td>{item.email ?? <span className="opacity-40">—</span>}</Td>
-              <Td>{item.seats}</Td>
-              <Td className="max-w-xs whitespace-pre-wrap text-sm opacity-80">
+              <Td label={t('admin.gatherings.guestEmail')}>
+                {item.email ? (
+                  <a href={`mailto:${item.email}`} className="break-all hover:text-ember">
+                    {item.email}
+                  </a>
+                ) : (
+                  <span className="opacity-40">—</span>
+                )}
+              </Td>
+              <Td label={t('admin.gatherings.guestSeats')}>{item.seats}</Td>
+              <Td
+                label={t('admin.gatherings.guestNote')}
+                className="max-w-xs whitespace-pre-wrap text-sm opacity-80 max-md:max-w-none"
+              >
                 {item.note ?? <span className="opacity-40">—</span>}
               </Td>
-              <Td className="whitespace-nowrap text-sm opacity-70">
+              <Td
+                label={t('admin.gatherings.registeredAt')}
+                className="whitespace-nowrap text-sm opacity-70"
+              >
                 {formatEventDate(item.createdAt, i18n.language)}
               </Td>
-              <Td>
+              <Td actions>
                 <Button variant="destructive-outline" size="sm" onClick={() => remove(item)}>
                   <Trash2 className="h-4 w-4" />
                   {t('admin.gatherings.removeGuest')}

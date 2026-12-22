@@ -13,6 +13,7 @@ import Loader from '@/app/components/Loader';
 import AppToaster from '@/app/components/AppToaster';
 import { toastMutationSuccess } from '@/app/lib/toast';
 import HomePage from '@/app/pages/HomePage';
+import NotFoundPage from '@/app/pages/NotFoundPage';
 import CatalogPage from '@/app/pages/CatalogPage';
 import AboutPage from '@/app/pages/AboutPage';
 import PolicyPage from '@/app/pages/policies/PolicyPage';
@@ -244,7 +245,11 @@ export default function App() {
                               <Route path="/admin/admins/new" element={<AdminCreateAdminPage />} />
                             </Route>
                           </Route>
-                          <Route path="*" element={<Navigate to="/" replace />} />
+                          {/* Before launch every other address leads to the holding page. */}
+                          <Route
+                            path="*"
+                            element={COMING_SOON ? <Navigate to="/" replace /> : <NotFoundPage />}
+                          />
                         </Routes>
                       </Suspense>
                     </ErrorBoundary>

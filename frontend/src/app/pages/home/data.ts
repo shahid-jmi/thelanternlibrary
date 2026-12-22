@@ -7,28 +7,28 @@ export const MOSAIC: { numeral: string; labelKey: string; icon: LucideIcon; imag
     labelKey: 'feeling.mosaic.lamplight',
     icon: Lamp,
     image:
-      'https://images.pexels.com/photos/32824756/pexels-photo-32824756/free-photo-of-elegant-ornate-lantern-with-warm-glow-indoors.jpeg?cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/32824756/pexels-photo-32824756/free-photo-of-elegant-ornate-lantern-with-warm-glow-indoors.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
   },
   {
     numeral: 'ii',
     labelKey: 'feeling.mosaic.readingCorners',
     icon: Armchair,
     image:
-      'https://images.pexels.com/photos/30710413/pexels-photo-30710413/free-photo-of-cozy-reading-nook-with-armchair-and-bookshelf.jpeg?cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/30710413/pexels-photo-30710413/free-photo-of-cozy-reading-nook-with-armchair-and-bookshelf.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
   },
   {
     numeral: 'iii',
     labelKey: 'feeling.mosaic.shelves',
     icon: Library,
     image:
-      'https://images.pexels.com/photos/35615925/pexels-photo-35615925/free-photo-of-quiet-library-aisle-with-bookshelves.jpeg?cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/35615925/pexels-photo-35615925/free-photo-of-quiet-library-aisle-with-bookshelves.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
   },
   {
     numeral: 'iv',
     labelKey: 'feeling.mosaic.kahwa',
     icon: Coffee,
     image:
-      'https://images.pexels.com/photos/34012546/pexels-photo-34012546/free-photo-of-cozy-still-life-with-tea-and-books.jpeg?cs=tinysrgb&w=800',
+      'https://images.pexels.com/photos/34012546/pexels-photo-34012546/free-photo-of-cozy-still-life-with-tea-and-books.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
   },
 ];
 
@@ -49,29 +49,25 @@ export const INSTAGRAM_POSTS = [
   {
     id: 1,
     captionKey: 'instagram.fallback.1',
-    likes: 128,
     image:
-      'https://images.pexels.com/photos/16390238/pexels-photo-16390238/free-photo-of-a-book-store-with-books-and-lamps-on-the-shelves.jpeg?cs=tinysrgb&w=600',
+      'https://images.pexels.com/photos/16390238/pexels-photo-16390238/free-photo-of-a-book-store-with-books-and-lamps-on-the-shelves.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=600',
   },
   {
     id: 2,
     captionKey: 'instagram.fallback.2',
-    likes: 94,
     image:
-      'https://images.pexels.com/photos/35082910/pexels-photo-35082910/free-photo-of-browsing-books-at-a-cozy-bookstore.jpeg?cs=tinysrgb&w=600',
+      'https://images.pexels.com/photos/35082910/pexels-photo-35082910/free-photo-of-browsing-books-at-a-cozy-bookstore.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=600',
   },
   {
     id: 3,
     captionKey: 'instagram.fallback.3',
-    likes: 156,
     image:
-      'https://images.pexels.com/photos/37947892/pexels-photo-37947892/free-photo-of-vintage-postcards-tied-with-green-ribbon.jpeg?cs=tinysrgb&w=600',
+      'https://images.pexels.com/photos/37947892/pexels-photo-37947892/free-photo-of-vintage-postcards-tied-with-green-ribbon.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=600',
   },
   {
     id: 4,
     captionKey: 'instagram.fallback.4',
-    likes: 87,
     image:
-      'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?cs=tinysrgb&w=600',
+      'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=600',
   },
 ];

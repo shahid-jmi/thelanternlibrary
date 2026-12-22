@@ -4,6 +4,7 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import { CONTACT_EMAIL, WHATSAPP_NUMBER } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
 import { Eyebrow } from '@/app/components/ui';
+import ContactText from './ContactText';
 import PolicyNav from './PolicyNav';
 import {
   POLICIES_UPDATED,
@@ -33,6 +34,10 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
     path: `/${POLICY_PATHS[policy]}`,
   });
 
+  const linked = (text: string) => (
+    <ContactText text={text} email={facts.email} phone={facts.phone} />
+  );
+
   return (
     <PageFrame>
       <article className="mx-auto max-w-3xl">
@@ -52,19 +57,19 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
 
         {/* The binding text is English, so it reads left to right even in Urdu. */}
         <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
-          <p className="text-lg italic opacity-85">{content.intro}</p>
+          <p className="text-lg italic opacity-85">{linked(content.intro)}</p>
           {content.sections.map((section) => (
             <section key={section.heading} id={section.id} className="scroll-mt-24">
               <h2 className="mb-2 text-xl tracking-[0.02em]">{section.heading}</h2>
               {section.paragraphs?.map((paragraph) => (
                 <p key={paragraph} className="mb-3 opacity-85">
-                  {paragraph}
+                  {linked(paragraph)}
                 </p>
               ))}
               {section.bullets && section.bullets.length > 0 && (
                 <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
                   {section.bullets.map((bullet) => (
-                    <li key={bullet}>{bullet}</li>
+                    <li key={bullet}>{linked(bullet)}</li>
                   ))}
                 </ul>
               )}

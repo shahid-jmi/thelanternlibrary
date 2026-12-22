@@ -1463,5 +1463,9 @@
   "admin.settings.giftCards.sellOnline": "ویب سائٹ پر گفٹ کارڈ بیچیں",
   "admin.settings.giftCards.min": "کم سے کم رقم (₹)",
   "admin.settings.giftCards.max": "زیادہ سے زیادہ رقم (₹)",
-  "admin.settings.giftCards.rangeInvalid": "100 سے 50,000 تک پورے روپے؛ زیادہ سے زیادہ رقم کم سے کم سے کم نہیں ہو سکتی"
+  "admin.settings.giftCards.rangeInvalid": "100 سے 50,000 تک پورے روپے؛ زیادہ سے زیادہ رقم کم سے کم سے کم نہیں ہو سکتی",
+  "notFound.title": "یہ صفحہ ہماری الماریوں میں نہیں ملا",
+  "notFound.text": "شاید اس کا پتہ بدل گیا ہے، یا یہ چیز اب یہاں موجود نہیں۔ ہوم پیج پر جائیں یا ہماری کتابیں دیکھیں۔",
+  "notFound.home": "ہوم پیج پر جائیں",
+  "notFound.books": "کتابیں دیکھیں"
 }

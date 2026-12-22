@@ -12,7 +12,10 @@ export default function ImageTile({
   placeholder,
   overlay,
   objectPosition,
+  eager = false,
 }: {
+  /** Load straight away: only for a photo visible as the page opens. */
+  eager?: boolean;
   objectPosition?: string;
   src?: string;
   alt?: string;
@@ -29,6 +32,8 @@ export default function ImageTile({
           <img
             src={src}
             alt={alt}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
             style={objectPosition ? { objectPosition } : undefined}
             className="brand-photo h-full w-full object-cover transition duration-[400ms] ease-out group-hover/tile:scale-[1.02]"
           />

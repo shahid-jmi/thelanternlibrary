@@ -41,7 +41,7 @@ export type SeoKind = 'sitemap' | 'robots' | 'share';
 const processEnv = (): SeoEnv => (typeof process === 'undefined' ? {} : process.env);
 
 // The backend may be waking from sleep; past this the generic card is sent.
-export const API_TIMEOUT_MS = 6000;
+const API_TIMEOUT_MS = 6000;
 
 export interface ShareMeta {
   title: string;

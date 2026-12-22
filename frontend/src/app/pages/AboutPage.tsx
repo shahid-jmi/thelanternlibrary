@@ -15,9 +15,9 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 // Stand-ins until the shop's own photography is ready — swap for real shots of
 // the reading room and the stall when available.
 const HERO_MAIN_IMAGE =
-  'https://images.pexels.com/photos/16390238/pexels-photo-16390238/free-photo-of-a-book-store-with-books-and-lamps-on-the-shelves.jpeg?cs=tinysrgb&w=1200';
+  'https://images.pexels.com/photos/16390238/pexels-photo-16390238/free-photo-of-a-book-store-with-books-and-lamps-on-the-shelves.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=1200';
 const HERO_INSET_IMAGE =
-  'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?cs=tinysrgb&w=800';
+  'https://images.pexels.com/photos/20228246/pexels-photo-20228246/free-photo-of-cup-with-tea-next-to-a-stack-of-books.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
 const NUMERALS = ['i', 'ii', 'iii'];

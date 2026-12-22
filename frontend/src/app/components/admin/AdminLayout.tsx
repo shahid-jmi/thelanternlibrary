@@ -35,7 +35,17 @@ export default function AdminLayout() {
   const [searchParams] = useSearchParams();
   const current = adminNavTarget(pathname, searchParams.get('tab'));
   const [menuOpen, setMenuOpen] = useState(false);
-  usePageMeta({ title: 'Admin', noindex: true });
+  const label = (id: DashboardTab) => t(`admin.dashboard.tab.${id}`);
+  const section =
+    current === 'admins'
+      ? t('admin.admins.title')
+      : current === 'password'
+        ? t('admin.changePassword.title')
+        : current && label(current);
+  usePageMeta({
+    title: section ? `${section} · ${t('nav.admin')}` : t('nav.admin'),
+    noindex: true,
+  });
 
   // Small counts beside sections that need action. Shares its cache with the
   // dashboard's stat cards, so this costs no extra request there.
@@ -55,7 +65,6 @@ export default function AdminLayout() {
 
   if (mustChangePassword) return <Outlet />;
 
-  const label = (id: DashboardTab) => t(`admin.dashboard.tab.${id}`);
   const sidebar = (
     <SidebarContent
       current={current}

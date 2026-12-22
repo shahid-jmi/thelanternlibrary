@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, CONTACT_EMAIL, WHATSAPP_URL } from '@/app/lib/site';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
+import { useContactEmail } from '@/app/lib/contact';
 
 /**
  * Contact as a letter from the shop (left) beside a ledger of ways to reach
@@ -12,6 +13,7 @@ import { INSTAGRAM_HANDLE, INSTAGRAM_URL, CONTACT_EMAIL, WHATSAPP_URL } from '@/
  */
 export default function ContactSection() {
   const { t } = useTranslation();
+  const contactEmail = useContactEmail();
 
   return (
     <section
@@ -82,10 +84,10 @@ export default function ContactSection() {
               detail={`@${INSTAGRAM_HANDLE}`}
             />
             <ContactRow
-              href={`mailto:${CONTACT_EMAIL}`}
+              href={`mailto:${contactEmail}`}
               icon={<Mail className="h-5 w-5" />}
               label={t('contact.email')}
-              detail={CONTACT_EMAIL}
+              detail={contactEmail}
             />
             <ContactRow
               icon={<MapPin className="h-5 w-5" />}
@@ -135,8 +137,8 @@ function ContactRow({
       {href ? (
         <a
           href={href}
-          target="_blank"
-          rel="noreferrer"
+          // An email address opens the mail app, not an empty new tab.
+          {...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })}
           className="group flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
         >
           {content}

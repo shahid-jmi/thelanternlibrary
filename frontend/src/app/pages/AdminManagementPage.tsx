@@ -16,6 +16,7 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
+import { Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 
 export default function AdminManagementPage() {
@@ -77,68 +78,66 @@ export default function AdminManagementPage() {
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {adminsQuery.isPending && <Loader label={t('admin.admins.loading')} />}
 
-      <div className="overflow-x-auto rounded-sm border border-border bg-card">
-        <table className="w-full min-w-[760px] text-left text-sm rtl:text-right">
-          <thead className="border-b border-border bg-secondary">
-            <tr>
-              <th className="px-4 py-3">{t('admin.admins.email')}</th>
-              <th className="px-4 py-3">{t('admin.admins.role')}</th>
-              <th className="px-4 py-3">{t('admin.admins.status')}</th>
-              <th className="px-4 py-3">{t('admin.admins.lastLogin')}</th>
-              <th className="px-4 py-3">{t('admin.admins.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {admins.map((admin) => {
-              const isSelf = admin._id === currentAdmin?.sub;
-              return (
-                <tr key={admin._id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-3">
-                    {admin.email}
-                    {isSelf && (
-                      <span className="ml-2 text-xs opacity-60 rtl:ml-0 rtl:mr-2">
-                        ({t('admin.admins.you')})
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <RoleSelect
-                      value={admin.role}
-                      disabled={isSelf}
-                      onChange={(role) => changeRole(admin, role)}
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => toggleActive(admin)}
-                      disabled={isSelf}
-                      className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 disabled:opacity-50"
-                    >
-                      {admin.isActive && <Check className="h-3.5 w-3.5" />}
-                      {admin.isActive ? t('admin.admins.active') : t('admin.admins.inactive')}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    {admin.lastLoginAt
-                      ? new Date(admin.lastLoginAt).toLocaleString()
-                      : t('admin.admins.never')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => removeAdmin(admin)}
-                      disabled={isSelf}
-                      className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-destructive disabled:opacity-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      {t('admin.admins.delete')}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <Table>
+        <TableHead>
+          <tr>
+            <Th>{t('admin.admins.email')}</Th>
+            <Th>{t('admin.admins.role')}</Th>
+            <Th>{t('admin.admins.status')}</Th>
+            <Th>{t('admin.admins.lastLogin')}</Th>
+            <Th>{t('admin.admins.actions')}</Th>
+          </tr>
+        </TableHead>
+        <tbody>
+          {admins.map((admin) => {
+            const isSelf = admin._id === currentAdmin?.sub;
+            return (
+              <TableRow key={admin._id}>
+                <Td primary className="break-all">
+                  {admin.email}
+                  {isSelf && (
+                    <span className="ml-2 text-xs opacity-60 rtl:ml-0 rtl:mr-2">
+                      ({t('admin.admins.you')})
+                    </span>
+                  )}
+                </Td>
+                <Td label={t('admin.admins.role')}>
+                  <RoleSelect
+                    value={admin.role}
+                    disabled={isSelf}
+                    onChange={(role) => changeRole(admin, role)}
+                  />
+                </Td>
+                <Td label={t('admin.admins.status')}>
+                  <button
+                    onClick={() => toggleActive(admin)}
+                    disabled={isSelf}
+                    className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 disabled:opacity-50"
+                  >
+                    {admin.isActive && <Check className="h-3.5 w-3.5" />}
+                    {admin.isActive ? t('admin.admins.active') : t('admin.admins.inactive')}
+                  </button>
+                </Td>
+                <Td label={t('admin.admins.lastLogin')}>
+                  {admin.lastLoginAt
+                    ? new Date(admin.lastLoginAt).toLocaleString()
+                    : t('admin.admins.never')}
+                </Td>
+                <Td actions>
+                  <button
+                    onClick={() => removeAdmin(admin)}
+                    disabled={isSelf}
+                    className="inline-flex h-9 items-center gap-2 rounded-sm border border-border px-3 text-destructive disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {t('admin.admins.delete')}
+                  </button>
+                </Td>
+              </TableRow>
+            );
+          })}
+        </tbody>
+      </Table>
 
       {dialog}
     </PageFrame>

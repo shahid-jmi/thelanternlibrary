@@ -2,7 +2,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Package } from 'lucide-react';
-import { getErrorMessage } from '@/app/api/client';
+import { getErrorMessage, isNotFoundError } from '@/app/api/client';
+import NotFoundPage from '@/app/pages/NotFoundPage';
 import { useProduct, useRelatedProducts } from '@/app/queries/products';
 import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
@@ -75,6 +76,8 @@ export default function ProductDetailPage() {
       </PageFrame>
     );
   }
+
+  if (isNotFoundError(productQuery.error)) return <NotFoundPage heading={t('product.notFound')} />;
 
   if (error || !product) {
     return (

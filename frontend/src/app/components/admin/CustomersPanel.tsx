@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/app/auth/AuthContext';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
+import { telHref } from '@/app/lib/contact';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
@@ -111,7 +112,15 @@ export default function CustomersPanel() {
                         </span>
                       </button>
                     </Td>
-                    <Td label={t('order.phone')}>{customer.phone || '—'}</Td>
+                    <Td label={t('order.phone')}>
+                      {customer.phone ? (
+                        <a href={telHref(customer.phone)} className="hover:text-ember">
+                          {customer.phone}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </Td>
                     <Td label={t('admin.customers.orders')}>{customer.orderCount}</Td>
                     <Td label={t('admin.customers.spent')}>{formatPrice(customer.totalSpent)}</Td>
                     <Td label={t('admin.customers.joined')}>{formatDate(customer.createdAt)}</Td>
@@ -193,7 +202,9 @@ function CustomerDetail({
             <li key={address._id}>
               {address.label && <span className="opacity-60">{address.label}: </span>}
               {address.addressLine}, {address.locality}, {address.city}, {regionLine(address)} ·{' '}
-              {address.phone}
+              <a href={telHref(address.phone)} className="hover:text-ember">
+                {address.phone}
+              </a>
             </li>
           ))}
         </ul>

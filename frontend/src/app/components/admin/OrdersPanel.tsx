@@ -28,6 +28,7 @@ import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import { orderStatusTone } from '@/app/lib/orderStatus';
+import { telHref } from '@/app/lib/contact';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Badge, Button, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
@@ -339,7 +340,11 @@ export default function OrdersPanel() {
                     </Td>
                     <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
-                      <div className="text-xs opacity-60">{order.customerPhone}</div>
+                      <div className="text-xs opacity-60">
+                        <a href={telHref(order.customerPhone)} className="hover:text-ember">
+                          {order.customerPhone}
+                        </a>
+                      </div>
                       <div className="text-xs opacity-60">
                         {[
                           order.city,
@@ -728,10 +733,25 @@ function OrderDetails({
         </h3>
         <p>{order.customerName}</p>
         <p className="opacity-80">
-          {order.customerPhone}
-          {order.customerAltPhone && ` / ${order.customerAltPhone}`}
+          <a href={telHref(order.customerPhone)} className="hover:text-ember">
+            {order.customerPhone}
+          </a>
+          {order.customerAltPhone && (
+            <>
+              {' / '}
+              <a href={telHref(order.customerAltPhone)} className="hover:text-ember">
+                {order.customerAltPhone}
+              </a>
+            </>
+          )}
         </p>
-        {order.customerEmail && <p className="opacity-80">{order.customerEmail}</p>}
+        {order.customerEmail && (
+          <p className="opacity-80">
+            <a href={`mailto:${order.customerEmail}`} className="break-all hover:text-ember">
+              {order.customerEmail}
+            </a>
+          </p>
+        )}
         <p className="mt-1 opacity-80">
           {order.addressLine}, {order.locality}, {order.city}, {regionLine(order)}
         </p>

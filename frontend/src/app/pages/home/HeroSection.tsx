@@ -34,7 +34,10 @@ export default function HeroSection() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -z-10 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl start-[22%] top-1/2 rtl:translate-x-1/2"
-        style={{ background: 'radial-gradient(circle, var(--gold) 0%, transparent 62%)', opacity: 0.16 }}
+        style={{
+          background: 'radial-gradient(circle, var(--gold) 0%, transparent 62%)',
+          opacity: 0.16,
+        }}
       />
 
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 md:py-20 lg:grid-cols-[44fr_56fr] lg:gap-20 lg:px-8">
@@ -50,6 +53,7 @@ export default function HeroSection() {
                 <ImageTile
                   className="aspect-[4/5] w-full"
                   src={heroPhoto}
+                  eager
                   objectPosition="50% 55%"
                   alt={t('hero.imageAlt')}
                   placeholder={

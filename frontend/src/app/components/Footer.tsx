@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, CONTACT_EMAIL, WHATSAPP_URL } from '@/app/lib/site';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
+import { useContactEmail } from '@/app/lib/contact';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -18,6 +19,7 @@ const QUICK_LINKS: { labelKey: string; href: string }[] = [
 
 export default function Footer() {
   const { t } = useTranslation();
+  const contactEmail = useContactEmail();
   // The gift card link shows only while they're sold on the site.
   const giftCardsOnSale = usePublicSettings().data?.giftCards?.sellOnline ?? false;
 
@@ -31,7 +33,9 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 sm:py-14 md:grid-cols-3 md:gap-12 lg:px-8">
         {/* Phones: the brand centred on top. */}
         <div className="text-center md:text-start">
-          <Logo variant="mark" className="mx-auto h-20! sm:h-28! md:mx-0" />
+          <Link to="/" className="inline-block">
+            <Logo variant="mark" className="h-20! sm:h-28!" />
+          </Link>
           <p className="mt-3 text-[10px] uppercase tracking-[0.3em] text-ember sm:mt-4">
             {t('site.tagline')}
           </p>
@@ -90,12 +94,12 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={`mailto:${CONTACT_EMAIL}`}
+                  href={`mailto:${contactEmail}`}
                   className="flex items-center gap-3 text-sm opacity-70 transition hover:text-lake hover:opacity-100"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
                   {/* Wraps in the narrow phone column rather than running off. */}
-                  <span className="min-w-0 break-all">{CONTACT_EMAIL}</span>
+                  <span className="min-w-0 break-all">{contactEmail}</span>
                 </a>
               </li>
               <li className="flex items-center gap-3 text-sm opacity-70">

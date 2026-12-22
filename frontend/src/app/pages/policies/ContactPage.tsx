@@ -10,6 +10,7 @@ import {
   WHATSAPP_NUMBER,
   WHATSAPP_URL,
 } from '@/app/lib/site';
+import { telHref } from '@/app/lib/contact';
 import PageFrame from '@/app/components/PageFrame';
 import { Eyebrow } from '@/app/components/ui';
 import PolicyNav from './PolicyNav';
@@ -53,10 +54,7 @@ export default function ContactPage() {
           </ContactItem>
           {facts.phone && (
             <ContactItem icon={Phone} label={t('policies.contact.phone')}>
-              <a
-                href={`tel:${facts.phone.replace(/\s/g, '')}`}
-                className="text-ember hover:opacity-80"
-              >
+              <a href={telHref(facts.phone)} className="text-ember hover:opacity-80">
                 <span dir="ltr">{facts.phone}</span>
               </a>
             </ContactItem>

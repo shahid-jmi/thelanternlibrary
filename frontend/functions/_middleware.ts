@@ -7,13 +7,16 @@
  *                                and text filled in, or a 404 (seoPage.ts)
  *   files                      → as they are
  *
+ * Private pages, and the whole site on its *.pages.dev address (a copy of the
+ * real one), are also marked noindex for search engines.
+ *
  * public/_routes.json keeps it off scripts and images, which would otherwise
  * use up the free daily function calls; add new files in public/ there.
  * Settings (VITE_API_URL, VITE_ALLOW_INDEXING, VITE_COMING_SOON) come from the
  * Pages project's environment variables.
  */
 import { seoResponse, type SeoEnv } from '../api/seo';
-import { fillPage, pageDetails } from '../src/app/lib/seoPage';
+import { fillPage, isPrivatePage, pageDetails } from '../src/app/lib/seoPage';
 
 // Apps that fetch a shared link to show a preview card (case-sensitive).
 const PREVIEW_BOT =
@@ -36,7 +39,19 @@ export interface MiddlewareContext {
   next: () => Promise<Response>;
 }
 
-export const onRequest = async ({ request, env, next }: MiddlewareContext): Promise<Response> => {
+const keepOutOfSearch = ({ hostname, pathname }: URL) =>
+  hostname.endsWith('.pages.dev') || isPrivatePage(pathname);
+
+export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
+  const response = await answer(context);
+  if (!keepOutOfSearch(new URL(context.request.url))) return response;
+  // A copy, because the headers of a response from next() can't be changed.
+  const marked = new Response(response.body, response);
+  marked.headers.set('X-Robots-Tag', 'noindex');
+  return marked;
+};
+
+const answer = async ({ request, env, next }: MiddlewareContext): Promise<Response> => {
   if (request.method !== 'GET' && request.method !== 'HEAD') return next();
 
   const url = new URL(request.url);

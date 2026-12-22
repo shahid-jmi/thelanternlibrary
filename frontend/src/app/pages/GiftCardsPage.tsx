@@ -32,13 +32,15 @@ type Phase = 'form' | 'paying' | 'confirming';
 /** Buy a gift card: pick an amount, say who it's for, pay online. */
 export default function GiftCardsPage() {
   const { t } = useTranslation();
+  const settingsQuery = usePublicSettings();
+  const sale = settingsQuery.data?.giftCards;
   usePageMeta({
     title: t('giftCardShop.title'),
     description: t('giftCardShop.intro'),
     path: '/gift-cards',
+    // Nothing to buy here while online sale is switched off.
+    noindex: settingsQuery.isSuccess && !sale?.sellOnline,
   });
-  const settingsQuery = usePublicSettings();
-  const sale = settingsQuery.data?.giftCards;
 
   const { customer } = useCustomer();
   const [amountChoice, setAmountChoice] = useState<number | 'other'>(1000);

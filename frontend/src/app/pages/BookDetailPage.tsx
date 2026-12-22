@@ -43,6 +43,7 @@ export default function BookDetailPage() {
 
   const path = book ? `/book/${book.slug}` : undefined;
   usePageMeta({
+    pending: !book,
     title: book ? `${book.title} by ${book.author}` : null,
     description: book?.description,
     image: book?.images[0]?.url ?? null,
@@ -76,7 +77,7 @@ export default function BookDetailPage() {
 
   if (bookQuery.isPending) {
     return (
-      <PageFrame>
+      <PageFrame loading>
         <Loader label={t('common.loadingBook')} />
       </PageFrame>
     );

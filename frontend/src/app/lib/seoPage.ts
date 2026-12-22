@@ -22,13 +22,12 @@ import {
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_IMAGE_PATH,
-  INSTAGRAM_URL,
   breadcrumbJsonLd,
   escapeHtml,
+  homeJsonLd,
   jsonLdScript,
   pageTitle,
   productJsonLd,
-  storeJsonLd,
   type Crumb,
 } from './seoShared';
 
@@ -39,26 +38,53 @@ export interface PageDetails {
   /** Plain text for the body, one entry per paragraph. */
   text: string[];
   crumbs: Crumb[];
+  /** The books or products on a list page, so crawlers can follow them. */
+  items?: Crumb[];
   jsonLd: Record<string, unknown>[];
 }
 
 const HOME: Crumb = { name: 'Home', path: '/' };
 const BOOKS: Crumb = { name: 'Books', path: '/catalog' };
 
-// Addresses the app has besides STATIC_PAGES and items. They need no details
-// here (private, or for one person), only to not be answered with a 404.
+// Addresses the app has besides STATIC_PAGES and items: private, or for one
+// person. They need no details here, only to not be answered with a 404, and
+// the middleware keeps them out of search results.
 // Keep in step with the routes in App.tsx; seoPage.test.ts checks.
-const OTHER_PAGES =
-  /^\/(cart|checkout|wishlist|gift-cards|reset-password|newsletter\/unsubscribe|order\/[^/]+|book\/[^/]+\/order|account(\/.*)?|admin(\/.*)?)$/;
+const PRIVATE_PAGE =
+  /^\/(cart|checkout|wishlist|reset-password|newsletter\/unsubscribe|order\/[^/]+|book\/[^/]+\/order|account(\/.*)?|admin(\/.*)?)$/;
 const ITEM_PAGE = /^\/(book|product|category)\/([^/]+)$/;
 const SAFE_SEGMENT = /^[A-Za-z0-9-]{1,100}$/;
 
 const cleanPath = (pathname: string) => `/${pathname.replace(/^\/+|\/+$/g, '')}`;
 
+export const isPrivatePage = (pathname: string): boolean =>
+  PRIVATE_PAGE.test(cleanPath(pathname).toLowerCase());
+
 export const isAppPage = (pathname: string): boolean => {
   const path = cleanPath(pathname).toLowerCase();
-  return path in STATIC_PAGES || ITEM_PAGE.test(path) || OTHER_PAGES.test(path);
+  return path in STATIC_PAGES || ITEM_PAGE.test(path) || isPrivatePage(path);
 };
+
+// The most the API gives in one page; the sitemap lists the rest.
+const LIST_SIZE = 60;
+
+/** Links to the newest books, or a category's newest products; none if the API can't say. */
+async function listItems(
+  kind: 'book' | 'product',
+  filter: string,
+  env: SeoEnv,
+  timeoutMs: number
+): Promise<Crumb[]> {
+  const { data } = await readApi<{ books?: ApiItem[]; products?: ApiItem[] }>(
+    `/${kind}s?lang=en&pageSize=${LIST_SIZE}${filter}`,
+    env,
+    timeoutMs
+  );
+  return (data?.books ?? data?.products ?? []).map((item) => ({
+    name: item.title ?? item.name ?? '',
+    path: `/${kind}/${item.slug}`,
+  }));
+}
 
 const missing = (origin: string, heading: string): PageDetails => ({
   status: 404,
@@ -101,7 +127,8 @@ export async function pageDetails(
       heading: known.title ?? pageTitle(),
       text: [known.description],
       crumbs: isHome ? [BOOKS, { name: 'About', path: '/about' }] : crumbs,
-      jsonLd: isHome ? [storeJsonLd(origin, [INSTAGRAM_URL])] : [],
+      items: path.toLowerCase() === BOOKS.path ? await listItems('book', '', env, timeoutMs) : [],
+      jsonLd: isHome ? homeJsonLd(origin) : [],
     };
   }
 
@@ -109,11 +136,10 @@ export async function pageDetails(
   if (!section || !SAFE_SEGMENT.test(key)) return null;
 
   if (section === 'category') {
-    const { status, data } = await readApi<ApiCategory>(
-      `/categories/${key}?lang=en`,
-      env,
-      timeoutMs
-    );
+    const [{ status, data }, items] = await Promise.all([
+      readApi<ApiCategory>(`/categories/${key}?lang=en`, env, timeoutMs),
+      listItems('product', `&category=${key}`, env, timeoutMs),
+    ]);
     if (status === 404) return missing(origin, 'Category not found');
     if (!data) return null;
     const crumbs = [HOME, { name: data.name, path: `/category/${data.slug}` }];
@@ -123,6 +149,7 @@ export async function pageDetails(
       heading: data.name,
       text: [data.tagline, data.description].filter((line): line is string => Boolean(line)),
       crumbs,
+      items,
       jsonLd: [breadcrumbJsonLd(origin, crumbs)],
     };
   }
@@ -203,14 +230,14 @@ export function fillPage(html: string, page: PageDetails, indexable: boolean): s
         `<script type="application/ld+json" data-page-meta="">${jsonLdScript(data)}</script>`
     ),
   ].join('\n    ');
+  const link = (to: Crumb) => `<a href="${e(to.path)}">${e(to.name)}</a>`;
   const body = [
-    ...(page.crumbs.length
-      ? [
-          `<nav>${page.crumbs.map((c) => `<a href="${e(c.path)}">${e(c.name)}</a>`).join(' ')}</nav>`,
-        ]
-      : []),
+    ...(page.crumbs.length ? [`<nav>${page.crumbs.map(link).join(' ')}</nav>`] : []),
     `<h1>${e(page.heading)}</h1>`,
     ...page.text.map((line) => `<p>${e(line)}</p>`),
+    ...(page.items?.length
+      ? [`<ul>${page.items.map((item) => `<li>${link(item)}</li>`).join('')}</ul>`]
+      : []),
   ].join('');
 
   // Functions, not strings, as replacements: a "$&" in a title must stay text.

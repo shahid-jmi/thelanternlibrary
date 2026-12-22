@@ -48,7 +48,8 @@ Runs on **Cloudflare Pages**, connected to GitHub. `main` deploys the production
 
 `functions/_middleware.ts` runs before each page. It serves `/sitemap.xml` and `/robots.txt`,
 gives link-preview bots (WhatsApp, Facebook) a share card, fills in each page's title,
-description and text, and answers 404 for pages that don't exist. The code it uses is in
+description and text, and answers 404 for pages that don't exist. Private pages, and the whole
+site on its `*.pages.dev` address, are marked `noindex`. The code it uses is in
 `api/seo.ts` and `src/app/lib/seoPage.ts`.
 
 - Every file under `functions/` becomes a route on Pages, so keep tests elsewhere (they are in

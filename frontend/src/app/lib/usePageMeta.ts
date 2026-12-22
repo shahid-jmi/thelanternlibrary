@@ -22,6 +22,11 @@ export interface PageMeta {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null;
   /** Keep this page out of search results (cart, account, admin). */
   noindex?: boolean;
+  /**
+   * The page's data isn't here (still loading, or it failed). Leaves the
+   * details the server put in the page alone instead of blanking them.
+   */
+  pending?: boolean;
 }
 
 const MANAGED = 'data-page-meta';
@@ -53,10 +58,21 @@ const clearManaged = () => {
  * runs (seoPage.ts), and gives link-preview bots their own card (api/seo.ts).
  */
 export function usePageMeta(meta: PageMeta): void {
-  const { title, description, image, path, type = 'website', jsonLd, noindex = false } = meta;
+  const {
+    title,
+    description,
+    image,
+    path,
+    type = 'website',
+    jsonLd,
+    noindex = false,
+    pending = false,
+  } = meta;
   const jsonLdText = jsonLd ? jsonLdScript(jsonLd) : '';
 
   useEffect(() => {
+    if (pending) return;
+
     const origin = window.location.origin;
     const fullTitle = pageTitle(title);
     const text = summarize(description) || DEFAULT_DESCRIPTION;
@@ -96,5 +112,5 @@ export function usePageMeta(meta: PageMeta): void {
       clearManaged();
       setMeta('name', 'description', DEFAULT_DESCRIPTION);
     };
-  }, [title, description, image, path, type, jsonLdText, noindex]);
+  }, [title, description, image, path, type, jsonLdText, noindex, pending]);
 }

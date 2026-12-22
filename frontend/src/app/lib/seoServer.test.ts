@@ -129,6 +129,8 @@ describe('sitemap and robots', () => {
     );
     expect(xml).toContain('<loc>https://shop.test/product/chinar-postcard</loc>');
     expect(xml).toContain('<loc>https://shop.test/category/postcards</loc>');
+    // Online sale can be switched off.
+    expect(xml).not.toContain('/gift-cards');
   });
 
   it('keeps every crawler out unless indexing is switched on', () => {

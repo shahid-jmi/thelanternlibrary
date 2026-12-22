@@ -47,6 +47,7 @@ export default function CategoryPage() {
   const category = categoryQuery.data ?? null;
   const categoryError = categoryQuery.isError ? getErrorMessage(categoryQuery.error) : '';
   usePageMeta({
+    pending: !category,
     title: category?.name,
     description: category?.description || category?.tagline,
     image: category?.coverImage.key ? category.coverImage.url : null,
@@ -100,7 +101,7 @@ export default function CategoryPage() {
 
   if (categoryQuery.isPending) {
     return (
-      <PageFrame>
+      <PageFrame loading>
         <Loader label={t('common.loadingCategory')} />
       </PageFrame>
     );

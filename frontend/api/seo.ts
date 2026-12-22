@@ -52,7 +52,14 @@ export interface SitemapData {
   categories: SitemapEntry[];
 }
 
-export const STATIC_PAGES: Record<string, { title: string | null; description: string }> = {
+interface StaticPage {
+  title: string | null;
+  description: string;
+  /** Left out of the sitemap. */
+  unlisted?: boolean;
+}
+
+export const STATIC_PAGES: Record<string, StaticPage> = {
   '/': { title: null, description: DEFAULT_DESCRIPTION },
   '/catalog': {
     title: 'Books',
@@ -83,6 +90,13 @@ export const STATIC_PAGES: Record<string, { title: string | null; description: s
     title: 'About',
     description:
       'The Lantern Library is a small bookshop and gathering place from Srinagar, Kashmir. Our story, our principles and our Chai Khana evenings.',
+  },
+  '/gift-cards': {
+    title: 'Give a gift card',
+    description:
+      'Give a gift card for books and keepsakes from Kashmir. It arrives by email and works at checkout for a year.',
+    // Selling them online can be switched off in Admin → Settings.
+    unlisted: true,
   },
 };
 
@@ -133,7 +147,9 @@ export function sitemapXml(origin: string, data: SitemapData): string {
       lastmod ? `<lastmod>${day(lastmod)}</lastmod>` : ''
     }</url>`;
   const lines = [
-    ...Object.keys(STATIC_PAGES).map((path) => url(path)),
+    ...Object.entries(STATIC_PAGES)
+      .filter(([, page]) => !page.unlisted)
+      .map(([path]) => url(path)),
     ...data.categories.map((entry) => url(`/category/${entry.slug}`, entry.updatedAt)),
     ...data.books.map((entry) => url(`/book/${entry.slug}`, entry.updatedAt)),
     ...data.products.map((entry) => url(`/product/${entry.slug}`, entry.updatedAt)),

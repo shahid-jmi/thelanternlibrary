@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ShoppingBag, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
+import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
 import { getErrorMessage } from '@/app/api/client';
 import RetryMessage from '@/app/components/RetryMessage';
 import { formatPrice } from '@/app/lib/format';
@@ -33,6 +34,11 @@ export default function CartDrawer() {
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+
+  // Phones: swipe the drawer back off the edge it came from to close it.
+  useSwipeToClose({ panelRef, backdropRef, enabled: open, onClose: closeDrawer });
 
   // Keep the closed drawer out of the tab order. (React 18 has no `inert` prop.)
   useEffect(() => {
@@ -87,17 +93,19 @@ export default function CartDrawer() {
       aria-hidden={!open}
     >
       <div
+        ref={backdropRef}
         className={`absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300 ${
           open ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={closeDrawer}
       />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
         onClickCapture={closeOnLink}
-        className={`absolute inset-y-0 end-0 flex w-full max-w-sm flex-col border-s border-border bg-background shadow-2xl transition-transform duration-300 ease-out ${
+        className={`absolute inset-y-0 end-0 flex w-full max-w-sm flex-col border-s border-border bg-background shadow-2xl touch-pan-y transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'ltr:translate-x-full rtl:-translate-x-full'
         }`}
       >

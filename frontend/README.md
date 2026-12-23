@@ -36,12 +36,12 @@ If `VITE_API_URL` is unset the app calls `/api/v1` relative to its own origin (t
 
 ## Hosting
 
-Runs on **Cloudflare Pages**, connected to GitHub. `main` deploys the production site and
-`develop` the dev site; see [ENVIRONMENTS.md](../ENVIRONMENTS.md).
+Runs on **Cloudflare Pages**, connected to GitHub, as two projects: `thelanternlibrary`
+deploys `main` (production) and `lantern-web-dev` deploys `develop` (the dev site); see [ENVIRONMENTS.md](../ENVIRONMENTS.md).
 
 - Root directory `frontend`, build command `npm run build`, output directory `dist`. The Node
   version comes from `.node-version`.
-- Environment variables, for Production and Preview separately: `VITE_API_URL`,
+- Environment variables, set in each project: `VITE_API_URL`,
   `VITE_ALLOW_INDEXING`, `VITE_COMING_SOON`, `VITE_GOOGLE_CLIENT_ID`, `VITE_FACEBOOK_APP_ID`,
   `VITE_WHATSAPP_NUMBER`. The build puts them in the app, and the middleware reads the first
   three at runtime, so redeploy after changing any.

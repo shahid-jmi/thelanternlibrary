@@ -1,14 +1,9 @@
-import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { itemKey, loadCatalogItems } from '../catalog/catalog.service.js';
+import { cartReminderEmail } from './cartReminder.email.js';
 import Customer, { type CustomerLean } from './customer.model.js';
-
-const rupees = (amount: number): string => `₹${amount.toLocaleString('en-IN')}`;
-
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // One gentle "you left these in your cart" email per cart, to signed-in
 // customers whose cart hasn't changed for the configured delay. Only
@@ -62,38 +57,19 @@ export const sendCartReminders = async (now = new Date(), batchSize = 50): Promi
       // Nothing left to buy: no point reminding.
       if (items.length === 0) continue;
 
-      const cartUrl = `${env.frontendUrl}/cart`;
-      const accountUrl = `${env.frontendUrl}/account`;
-      const lines = [
-        `Hi ${customer.name},`,
-        '',
-        'You left a few things in your cart. They are still waiting for you:',
-        '',
-        ...items.map(
-          ({ line, item }) => `${line.quantity} × ${item!.title} — ${rupees(item!.price)}`
-        ),
-        '',
-        `Finish your order: ${cartUrl}`,
-        '',
-        `Thank you, ${store.name}`,
-        '',
-        `Don't want these reminders? Switch them off in your account: ${accountUrl}`,
-      ];
       await sendMail({
         to: customer.email,
-        subject: `Still thinking it over? Your cart at ${store.name}`,
-        text: lines.join('\n'),
-        html: lines
-          .map((line) => {
-            if (!line) return '';
-            const url = [cartUrl, accountUrl].find((candidate) => line.endsWith(candidate));
-            if (url) {
-              const label = line.slice(0, -url.length);
-              return `<p>${escapeHtml(label)}<a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`;
-            }
-            return `<p>${escapeHtml(line)}</p>`;
-          })
-          .join(''),
+        ...cartReminderEmail(
+          customer.name,
+          items.map(({ line, item }) => ({
+            title: item!.title,
+            price: item!.price,
+            coverImageUrl: item!.coverImageUrl,
+            quantity: line.quantity,
+            personalized: Boolean(line.personalization),
+          })),
+          store.name
+        ),
       });
       sent += 1;
     } catch (error) {

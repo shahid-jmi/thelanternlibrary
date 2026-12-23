@@ -7,6 +7,7 @@ import { escapeRegex } from '../../common/utils/regex.js';
 import { toCsv } from '../../common/utils/csv.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
+import { newsletterWelcomeEmail } from './newsletterWelcome.email.js';
 import NewsletterSubscriber, {
   type NewsletterSource,
   type NewsletterStatus,
@@ -38,19 +39,15 @@ const newToken = () => randomBytes(24).toString('base64url');
 export const unsubscribeUrl = (token: string): string =>
   `${env.frontendUrl}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
 
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 const sendWelcomeEmail = async (subscriber: NewsletterSubscriberLean): Promise<void> => {
   const { store } = await getSettings();
-  const link = unsubscribeUrl(subscriber.unsubscribeToken);
-  const greeting = subscriber.name ? `Hi ${subscriber.name},` : 'Hello,';
-  const intro = `Thank you for joining the ${store.name} letter. Now and then we'll write about new arrivals, gatherings and the occasional offer. Never more than a few times a month.`;
   await sendMail({
     to: subscriber.email,
-    subject: `You're on the ${store.name} list`,
-    text: `${greeting}\n\n${intro}\n\nChanged your mind? Unsubscribe here: ${link}`,
-    html: `<p>${escapeHtml(greeting)}</p><p>${escapeHtml(intro)}</p><p>Changed your mind? <a href="${escapeHtml(link)}">Unsubscribe here</a>.</p>`,
+    ...newsletterWelcomeEmail(
+      subscriber.name,
+      store.name,
+      unsubscribeUrl(subscriber.unsubscribeToken)
+    ),
   });
 };
 

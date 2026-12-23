@@ -3,6 +3,7 @@ import {
   emailButton,
   emailCard,
   emailIntro,
+  emailItemRow,
   emailPage,
   emailPaper,
   emailSignOff,
@@ -42,23 +43,17 @@ export const totalsRows = (order: AdminOrderDto): [label: string, value: string]
   ['Total', rupees(order.total)],
 ];
 
-const itemRow = (item: AdminOrderDto['items'][number]): string => {
-  // Old covers can be site-relative paths, which mean nothing in an email.
-  const photo = /^https?:\/\//.test(item.coverImageUrl ?? '')
-    ? `<img src="${escapeHtml(item.coverImageUrl!)}" width="40" alt="" style="display:block;width:40px;height:auto;border:0;">`
-    : '';
-  const details = [
-    `Quantity ${item.quantity}`,
-    // The message itself is read on the order page, not sent around by email.
-    ...(item.personalization ? ['Personalized'] : []),
-  ].join(' · ');
-  const cell = `border-bottom:1px solid ${EMAIL.line};padding:12px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};`;
-  return `<tr>
-              ${photo ? `<td width="40" valign="top" style="${cell}padding-right:10px;">${photo}</td>` : ''}
-              <td valign="top"${photo ? '' : ' colspan="2"'} style="${cell}font-size:17px;line-height:23px;overflow-wrap:break-word;"><span dir="auto">${escapeHtml(item.title)}</span><br><span style="font-size:14px;color:${EMAIL.muted};">${details}</span></td>
-              <td valign="top" align="right" style="${cell}padding-left:8px;font-size:17px;line-height:23px;white-space:nowrap;">${rupees(item.lineTotal)}</td>
-            </tr>`;
-};
+const itemRow = (item: AdminOrderDto['items'][number]): string =>
+  emailItemRow({
+    title: item.title,
+    amount: item.lineTotal,
+    coverImageUrl: item.coverImageUrl,
+    details: [
+      `Quantity ${item.quantity}`,
+      // The message itself is read on the order page, not sent around by email.
+      ...(item.personalization ? ['Personalized'] : []),
+    ],
+  });
 
 const totalRow = ([label, value]: [string, string], index: number, all: unknown[]): string => {
   const last = index === all.length - 1;

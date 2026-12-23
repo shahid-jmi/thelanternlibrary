@@ -103,3 +103,26 @@ export const emailButton = (label: string, url: string): string =>
 
 export const emailSignOff = (text: string): string =>
   `<p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${EMAIL.line};font-size:16px;line-height:24px;font-style:italic;">${escapeHtml(text)}</p>`;
+
+/** One item in a three-column table on the paper: photo, title with details, amount. */
+export const emailItemRow = (item: {
+  title: string;
+  details: string[];
+  amount: number;
+  coverImageUrl: string | null;
+}): string => {
+  // Old covers can be site-relative paths, which mean nothing in an email.
+  const photo = /^https?:\/\//.test(item.coverImageUrl ?? '')
+    ? `<img src="${escapeHtml(item.coverImageUrl!)}" width="40" alt="" style="display:block;width:40px;height:auto;border:0;">`
+    : '';
+  const cell = `border-bottom:1px solid ${EMAIL.line};padding:12px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};`;
+  return `<tr>
+              ${photo ? `<td width="40" valign="top" style="${cell}padding-right:10px;">${photo}</td>` : ''}
+              <td valign="top"${photo ? '' : ' colspan="2"'} style="${cell}font-size:17px;line-height:23px;overflow-wrap:break-word;"><span dir="auto">${escapeHtml(item.title)}</span><br><span style="font-size:14px;color:${EMAIL.muted};">${escapeHtml(item.details.join(' · '))}</span></td>
+              <td valign="top" align="right" style="${cell}padding-left:8px;font-size:17px;line-height:23px;white-space:nowrap;">${rupees(item.amount)}</td>
+            </tr>`;
+};
+
+/** Small print at the very end, such as how to stop these emails. */
+export const emailSmallPrint = (text: string, link: { label: string; url: string }): string =>
+  `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${EMAIL.muted};">${escapeHtml(text)} <a href="${escapeHtml(link.url)}" style="color:${EMAIL.maroon};">${escapeHtml(link.label)}</a>.</p>`;

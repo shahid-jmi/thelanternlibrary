@@ -98,6 +98,40 @@ export function validatePostalCode(country: string) {
   };
 }
 
+export type PhoneErrorKey =
+  'validation.required' | 'validation.phoneInvalid' | 'validation.phoneAbroadInvalid';
+
+/**
+ * A number the courier can dial. Spaces, dashes, dots and brackets are fine.
+ * India: 10 digits, optionally after +91, 91 or a leading 0. Abroad: 7–15
+ * digits with the country code. Same rule as the server's isDialablePhone.
+ */
+export function validatePhone(country: string) {
+  return (value: string): PhoneErrorKey | undefined => {
+    if (!value.trim()) return 'validation.required';
+    const compact = value.trim().replace(/[\s().-]/g, '');
+    if (country === 'IN') {
+      const digits = compact.replace(/^\+?91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
+      return /^\d{10}$/.test(digits) ? undefined : 'validation.phoneInvalid';
+    }
+    return /^\+?\d{7,15}$/.test(compact) ? undefined : 'validation.phoneAbroadInvalid';
+  };
+}
+
+/** A second number: may be left blank, but if typed must be dialable too. */
+export function validateOptionalPhone(country: string) {
+  const check = validatePhone(country);
+  return (value: string): PhoneErrorKey | undefined => (value.trim() ? check(value) : undefined);
+}
+
+export type OptionalEmailErrorKey = 'validation.emailInvalid';
+
+/** An email that may be left blank, but if typed must look like one. */
+export function validateOptionalEmail(value: string): OptionalEmailErrorKey | undefined {
+  if (!value.trim()) return undefined;
+  return EMAIL_PATTERN.test(value.trim()) ? undefined : 'validation.emailInvalid';
+}
+
 /** India: pick a state. Abroad: the state / region is optional. */
 export function validateRegion(country: string) {
   return (value: string): RequiredErrorKey | undefined =>

@@ -38,6 +38,8 @@ import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
   validatePassword,
+  validateOptionalPhone,
+  validatePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
@@ -467,12 +469,14 @@ function AddressForm({
   const { setCustomer } = useCustomer();
   const [label, setLabel] = useState(initial.label);
   const name = useValidatedField(validateRequired, initial.name);
-  const phone = useValidatedField(validateRequired, initial.phone);
-  const [altPhone, setAltPhone] = useState(initial.altPhone);
   const addressLine = useValidatedField(validateRequired, initial.addressLine);
   const locality = useValidatedField(validateRequired, initial.locality);
   const city = useValidatedField(validateRequired, initial.city);
   const [country, setCountry] = useState(initial.country || HOME_COUNTRY);
+  // A number the courier can dial (10 digits in India), as at checkout.
+  const phone = useValidatedField(validatePhone(country), initial.phone);
+  const altPhone = useValidatedField(validateOptionalPhone(country), initial.altPhone);
+  const abroad = country !== HOME_COUNTRY;
   const countries = useCountryOptions(country);
   const state = useValidatedField(validateRegion(country), initial.state);
   const pincode = useValidatedField(validatePostalCode(country), initial.pincode);
@@ -481,6 +485,9 @@ function AddressForm({
     setCountry(next);
     state.set('');
     pincode.set('');
+    // An error for the old country's rule would be stale: check again on save.
+    phone.set(phone.value);
+    altPhone.set(altPhone.value);
   };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
@@ -497,13 +504,13 @@ function AddressForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const fields = [name, phone, addressLine, locality, city, state, pincode];
+    const fields = [name, phone, altPhone, addressLine, locality, city, state, pincode];
     if (fields.map((field) => field.validateNow()).some(Boolean)) return;
     save.mutate({
       label: label.trim(),
       name: name.value.trim(),
       phone: phone.value.trim(),
-      altPhone: altPhone.trim(),
+      altPhone: altPhone.value.trim(),
       addressLine: addressLine.value.trim(),
       locality: locality.value.trim(),
       city: city.value.trim(),
@@ -544,6 +551,7 @@ function AddressForm({
               type="tel"
               autoComplete="tel"
               label={t('order.phone')}
+              hint={abroad ? t('order.phoneAbroadHint') : undefined}
               value={phone.value}
               onChange={phone.onChange}
               onBlur={phone.onBlur}
@@ -554,8 +562,10 @@ function AddressForm({
             id="address-alt-phone"
             type="tel"
             label={t('order.altPhone')}
-            value={altPhone}
-            onChange={setAltPhone}
+            value={altPhone.value}
+            onChange={altPhone.onChange}
+            onBlur={altPhone.onBlur}
+            error={altPhone.error ? t(altPhone.error) : undefined}
           />
           <FieldTextArea
             id="address-line"

@@ -3,6 +3,7 @@ import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
+import { checkPhoneField } from '../../common/validation/phone.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -98,7 +99,12 @@ export const addressBodySchema = z
     ...addressRegionFields,
     isDefault: z.boolean().optional().default(false),
   })
-  .superRefine((address, ctx) => checkAddressRegion(address, ctx));
+  .superRefine((address, ctx) => {
+    checkAddressRegion(address, ctx);
+    // Saved addresses fill checkout, so they meet its phone rule too.
+    checkPhoneField(address.phone, address.country, ctx, 'phone');
+    checkPhoneField(address.altPhone, address.country, ctx, 'altPhone');
+  });
 
 export const addressIdParamsSchema = z.object({ addressId: objectId('Invalid address id') });
 export const customerOrderParamsSchema = z.object({ id: objectId('Invalid order id') });

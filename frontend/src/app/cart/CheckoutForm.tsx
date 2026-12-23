@@ -15,7 +15,13 @@ import { useCustomer } from '@/app/auth/CustomerContext';
 import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
 import { useCreateOrder } from '@/app/queries/orders';
-import { validatePostalCode, validateRegion, validateRequired } from '@/app/lib/validation';
+import {
+  validateOptionalEmail,
+  validatePhone,
+  validatePostalCode,
+  validateRegion,
+  validateRequired,
+} from '@/app/lib/validation';
 import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
@@ -78,10 +84,14 @@ export default function CheckoutForm({
   const { t } = useTranslation();
   const cart = useCart();
   const name = useValidatedField(validateRequired);
-  const phone = useValidatedField(validateRequired);
+  // Digits a courier can dial (10 in India), checked when the box is left.
+  const phone = useValidatedField(validatePhone(country));
   // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState('');
-  const [email, setEmail] = useState('');
+  // Optional, but a mistyped address is caught here, not by the server later.
+  const emailField = useValidatedField(validateOptionalEmail);
+  const email = emailField.value;
+  const setEmail = emailField.set;
   const [newsletter, setNewsletter] = useState(false);
   const [giftNote, setGiftNote] = useState('');
   const addressLine = useValidatedField(validateRequired);
@@ -165,6 +175,7 @@ export default function CheckoutForm({
     const errors = [
       name.validateNow(),
       phone.validateNow(),
+      emailField.validateNow(),
       addressLine.validateNow(),
       locality.validateNow(),
       city.validateNow(),
@@ -270,6 +281,8 @@ export default function CheckoutForm({
     if (selectedAddressId) setAddressEdited(true);
     state.set('');
     pincode.set('');
+    // An error for the old country's phone rule would be stale.
+    phone.set(phone.value);
     onStateChange('');
     onCountryChange(next);
   };
@@ -332,23 +345,26 @@ export default function CheckoutForm({
             type="email"
             autoComplete="email"
             label={t('order.email')}
-            hint={t('order.emailHint')}
+            // Guests: the email carries their order link, their way back to it.
+            hint={isSignedIn ? t('order.emailHint') : t('order.emailHintGuest')}
             value={email}
-            onChange={setEmail}
+            onChange={emailField.onChange}
+            onBlur={emailField.onBlur}
+            error={emailField.error ? t(emailField.error) : undefined}
           />
-          {/* Unticked by default: joining the list is the customer's choice. */}
-          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              checked={newsletter}
-              onChange={(event) => setNewsletter(event.target.checked)}
-              disabled={!email.trim()}
-              className="mt-1 accent-ember"
-            />
-            <span className={email.trim() ? '' : 'opacity-65'}>
-              {t('newsletter.checkoutOptIn')}
-            </span>
-          </label>
+          {/* Only once there's an email to send it to, rather than a greyed
+              box with no reason. Unticked: joining is the customer's choice. */}
+          {email.trim() && (
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={newsletter}
+                onChange={(event) => setNewsletter(event.target.checked)}
+                className="mt-1 accent-ember"
+              />
+              <span>{t('newsletter.checkoutOptIn')}</span>
+            </label>
+          )}
         </div>
       </FormSection>
 

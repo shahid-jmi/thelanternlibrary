@@ -14,6 +14,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
+import { toast } from '@/app/lib/toast';
 import {
   addAddress,
   changeCustomerPassword,
@@ -45,6 +46,7 @@ import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries
 import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
@@ -143,7 +145,22 @@ function VerifyBanner() {
 
 function OrdersTab() {
   const { t } = useTranslation();
-  const [page, setPage] = useState(1);
+  // The page is kept in the address, so Back from an order returns to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isInteger(requestedPage) && requestedPage > 1 ? requestedPage : 1;
+  const setPage = (next: number) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        params.set('tab', 'orders');
+        if (next > 1) params.set('page', String(next));
+        else params.delete('page');
+        return params;
+      },
+      { preventScrollReset: true }
+    );
+  const fromList = `/account?tab=orders${page > 1 ? `&page=${page}` : ''}`;
   const ordersQuery = useQuery({
     queryKey: customerKeys.orders(page),
     queryFn: () => getMyOrders(page),
@@ -153,7 +170,12 @@ function OrdersTab() {
 
   if (ordersQuery.isPending) return <Loader />;
   if (ordersQuery.isError) {
-    return <StatusMessage tone="error">{getErrorMessage(ordersQuery.error)}</StatusMessage>;
+    return (
+      <RetryMessage
+        message={getErrorMessage(ordersQuery.error)}
+        onRetry={() => void ordersQuery.refetch()}
+      />
+    );
   }
 
   const { orders, total, pageSize } = ordersQuery.data;
@@ -180,6 +202,7 @@ function OrdersTab() {
                 then date and total. */}
             <Link
               to={`/account/orders/${order._id}`}
+              state={{ from: fromList }}
               className="group block p-4 transition hover:bg-ember/[0.035] sm:hidden"
             >
               <div className="flex items-start justify-between gap-3">
@@ -213,6 +236,7 @@ function OrdersTab() {
             {/* Tablet and up: one row. */}
             <Link
               to={`/account/orders/${order._id}`}
+              state={{ from: fromList }}
               className="group hidden items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035] sm:flex"
             >
               <OrderThumbs items={order.items} />
@@ -315,10 +339,26 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
   const { setCustomer } = useCustomer();
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
-  const remove = useMutation({
-    meta: { toast: 'toast.addressRemoved' },
-    mutationFn: deleteAddress,
+  // Removing is instant, with Undo in the toast (as for the cart and
+  // wishlist): it saves the address again, default flag and all.
+  const restore = useMutation({
+    meta: { toast: 'toast.addressRestored' },
+    mutationFn: (address: CustomerAddress) => {
+      const { _id: _removedId, ...input } = address;
+      return addAddress(input);
+    },
     onSuccess: setCustomer,
+    onError: (requestError) => setError(getErrorMessage(requestError)),
+  });
+  const remove = useMutation({
+    mutationFn: (address: CustomerAddress) => deleteAddress(address._id),
+    onSuccess: (updated, address) => {
+      setCustomer(updated);
+      toast(t('toast.addressRemoved'), {
+        description: address.label || address.addressLine,
+        action: { label: t('toast.undo'), onClick: () => restore.mutate(address) },
+      });
+    },
     onError: (requestError) => setError(getErrorMessage(requestError)),
   });
   const makeDefault = useMutation({
@@ -388,8 +428,8 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
               <Button
                 variant="destructive-outline"
                 size="sm"
-                loading={remove.isPending && remove.variables === address._id}
-                onClick={() => remove.mutate(address._id)}
+                loading={remove.isPending && remove.variables?._id === address._id}
+                onClick={() => remove.mutate(address)}
               >
                 <Trash2 className="h-4 w-4" />
                 {t('cart.remove')}

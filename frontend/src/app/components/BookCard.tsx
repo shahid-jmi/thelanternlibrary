@@ -6,7 +6,7 @@ import { isOnSale } from '@/app/lib/pricing';
 import PriceTag, { SaleBadge } from '@/app/components/PriceTag';
 import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
-import AddToCartButton from '@/app/cart/AddToCartButton';
+import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 
 export default function BookCard({
@@ -94,6 +94,14 @@ export default function BookCard({
             className="text-sm text-ember sm:text-base sm:text-foreground"
           />
         </p>
+        {/* "Only 2 left", as on keepsake cards; the disabled button already says "Out of stock". */}
+        {!compact && book.stockStatus === 'low_stock' && (
+          <StockLabel
+            stockStatus={book.stockStatus}
+            stockRemaining={book.stockRemaining}
+            className="mt-1 text-xs"
+          />
+        )}
         <AddToCartButton size="sm" quiet className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>

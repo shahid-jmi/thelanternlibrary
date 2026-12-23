@@ -9,6 +9,8 @@ import {
   requestGuestReturn,
 } from '@/app/api/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import { lastShelf } from '@/app/lib/lastShelf';
+import { WHATSAPP_URL } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
@@ -35,7 +37,9 @@ export default function GuestOrderPage() {
   if (!token) {
     return (
       <PageFrame compact>
-        <StatusMessage tone="error">{t('guestOrder.badLink')}</StatusMessage>
+        <StatusMessage tone="error">
+          {t('guestOrder.badLink')} <MessageUs />
+        </StatusMessage>
       </PageFrame>
     );
   }
@@ -50,7 +54,7 @@ export default function GuestOrderPage() {
     return (
       <PageFrame compact>
         <StatusMessage tone="error">
-          {getErrorMessage(orderQuery.error) || t('guestOrder.badLink')}
+          {getErrorMessage(orderQuery.error) || t('guestOrder.badLink')} <MessageUs />
         </StatusMessage>
       </PageFrame>
     );
@@ -62,7 +66,22 @@ export default function GuestOrderPage() {
     requestReturn: (body) => requestGuestReturn(id, token, body),
     downloadReceipt: () => downloadGuestReceipt(id, token),
     token,
-    back: { to: '/catalog', label: t('cart.continueShopping') },
+    back: { to: lastShelf(), label: t('cart.continueShopping') },
   };
   return <OrderDetail order={orderQuery.data} access={access} />;
+}
+
+/** A way out of a broken order link: the shop's WhatsApp. */
+function MessageUs() {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={WHATSAPP_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="underline underline-offset-4"
+    >
+      {t('guestOrder.messageUs')}
+    </a>
+  );
 }

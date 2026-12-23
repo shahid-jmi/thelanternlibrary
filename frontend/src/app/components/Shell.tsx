@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
@@ -17,6 +17,8 @@ import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu'
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 import { setLanguage } from '@/i18n';
+import { SiteSearchButton, SiteSearchPanel, useSiteSearch } from '@/app/components/SiteSearch';
+import { useTrackLastShelf } from '@/app/lib/lastShelf';
 
 // Account pages whose main content is a form (sign-in, register, passwords),
 // and the account tabs that are forms (the Orders tab is not).
@@ -45,6 +47,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, search } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const siteSearch = useSiteSearch();
+  const searchPanelId = useId();
+  useTrackLastShelf();
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
   const { count: wishlistCount } = useWishlist();
@@ -151,11 +156,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                 {/* Phones: language and theme move into the menu, so the bar keeps
                     just the shopping icons. (The coming-soon page has no menu.) */}
                 <div
+                  role="group"
+                  aria-label={t('nav.language')}
                   className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} rounded-sm border border-border bg-card p-0.5`}
                 >
                   {(['en', 'ur'] as const).map((language) => (
                     <button
                       key={language}
+                      type="button"
+                      aria-pressed={i18n.language === language}
                       onClick={() => void setLanguage(language)}
                       className={`h-8 px-2 text-xs transition sm:px-3 ${
                         i18n.language === language
@@ -180,6 +189,16 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
+                {showShopIcons && (
+                  <SiteSearchButton
+                    open={siteSearch.open}
+                    panelId={searchPanelId}
+                    onToggle={() => {
+                      closeMenu();
+                      siteSearch.setOpen(!siteSearch.open);
+                    }}
+                  />
+                )}
                 {showShopIcons && <AccountLink onNavigate={closeMenu} />}
                 {showShopIcons && (
                   <Link
@@ -231,7 +250,10 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
                 {!isComingSoon && (
                   <button
-                    onClick={() => setIsMenuOpen((open) => !open)}
+                    onClick={() => {
+                      siteSearch.setOpen(false);
+                      setIsMenuOpen((open) => !open);
+                    }}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
                     aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
@@ -241,6 +263,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
               </div>
             </div>
+            {showShopIcons && siteSearch.open && (
+              <SiteSearchPanel id={searchPanelId} onClose={() => siteSearch.setOpen(false)} />
+            )}
             {!isComingSoon && isMenuOpen && (
               <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
                 <div className="flex flex-col gap-1">

@@ -7,7 +7,7 @@ import { useBookCatalog } from '@/app/queries/books';
 import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import BookCard from '@/app/components/BookCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
-import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import PageFrame from '@/app/components/PageFrame';
 import {
   ChoiceGroup,
@@ -170,7 +170,13 @@ export default function CatalogPage() {
         />
         <div className="mb-4 md:hidden">{countLine}</div>
 
-        {error && <StatusMessage tone="error">{error}</StatusMessage>}
+        {error && (
+          <RetryMessage
+            message={error}
+            retrying={booksQuery.isFetching}
+            onRetry={() => void booksQuery.refetch()}
+          />
+        )}
         {!loading && !error && books.length === 0 && (
           <div className="mx-auto max-w-md py-16 text-center">
             <p className="text-xl">{t('catalog.noResults')}</p>

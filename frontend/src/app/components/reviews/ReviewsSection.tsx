@@ -1,4 +1,5 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
+import RetryMessage from '@/app/components/RetryMessage';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -142,7 +143,11 @@ export default function ReviewsSection({
 
         <div>
           {reviewsQuery.isError && (
-            <p className="text-sm text-destructive">{getErrorMessage(reviewsQuery.error)}</p>
+            <RetryMessage
+              message={getErrorMessage(reviewsQuery.error)}
+              retrying={reviewsQuery.isFetching}
+              onRetry={() => void reviewsQuery.refetch()}
+            />
           )}
           <ul className="divide-y divide-border">
             {data?.reviews.map((review) => (

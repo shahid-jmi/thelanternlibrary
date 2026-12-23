@@ -12,6 +12,7 @@ import { useOptionalCustomer } from '@/app/auth/CustomerContext';
 import { useWishlist, type WishlistItem } from '@/app/wishlist/WishlistContext';
 import WishlistButton, { removeFromWishlistWithUndo } from '@/app/wishlist/WishlistButton';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import ContinueShopping from '@/app/components/ContinueShopping';
 import PriceTag from '@/app/components/PriceTag';
 import { useCurrentWishlist, type CurrentWishlistItem } from '@/app/wishlist/useCurrentWishlist';
 
@@ -101,7 +102,10 @@ export default function WishlistPage() {
 
         {!signedIn && (
           <p className="mb-6 rounded-sm border border-border/70 bg-card/70 px-4 py-3 text-sm opacity-85">
-            <Link to="/account/login" className="text-ember underline-offset-4 hover:underline">
+            <Link
+              to="/account/login?next=/wishlist"
+              className="text-ember underline-offset-4 hover:underline"
+            >
               {t('account.signIn')}
             </Link>{' '}
             {t('wishlist.signInHint')}
@@ -169,9 +173,7 @@ export default function WishlistPage() {
           })}
         </ul>
 
-        <Link to="/catalog" className="mt-6 block text-center text-sm opacity-75 hover:opacity-100">
-          {t('cart.continueShopping')}
-        </Link>
+        <ContinueShopping className="mt-6 block text-center text-sm opacity-75 hover:opacity-100" />
       </div>
 
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so

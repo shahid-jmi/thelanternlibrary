@@ -1,7 +1,9 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
+import Breadcrumbs from '@/app/components/Breadcrumbs';
+import { shelfOr } from '@/app/lib/lastShelf';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import LoadErrorPage from '@/app/pages/LoadErrorPage';
@@ -102,13 +104,14 @@ export default function BookDetailPage() {
   };
   return (
     <PageFrame>
-      <Link
-        to="/catalog"
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-        {t('book.backToCatalog')}
-      </Link>
+      {/* The Books link returns to the list as it was left (genre, search, sort). */}
+      <Breadcrumbs
+        items={[
+          { label: t('nav.home'), to: '/' },
+          { label: t('nav.catalog'), to: shelfOr('/catalog') },
+          { label: book.title },
+        ]}
+      />
       <section className="grid gap-8 lg:grid-cols-[minmax(260px,380px)_1fr] lg:items-start lg:gap-12">
         {/* Phones: a smaller cover, so the title and price fit the first screen. */}
         <div className="mx-auto w-full max-w-[15rem] sm:max-w-xs lg:max-w-none">

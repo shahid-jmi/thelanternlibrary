@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
+import { getErrorMessage } from '@/app/api/client';
+import RetryMessage from '@/app/components/RetryMessage';
 import { formatPrice } from '@/app/lib/format';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
@@ -39,7 +41,7 @@ export default function CartDrawer() {
 
   // Only price the cart while the drawer is showing.
   const [deliveryState] = useDeliveryState();
-  const { quote, quoteLine } = useCartQuote({
+  const { quoteQuery, quote, quoteLine } = useCartQuote({
     enabled: open,
     state: deliveryState || undefined,
   });
@@ -193,7 +195,19 @@ export default function CartDrawer() {
               )}
               {/* No payment/returns line here: the drawer stays a quick look, and
                   the full cart page and checkout carry it. */}
-              <CheckoutButton canOrder={Boolean(quote?.canOrder)} className="h-12 sm:h-11" />
+              {/* Checkout waits on the price check: say why it can't be pressed yet. */}
+              {quoteQuery.isError && (
+                <RetryMessage
+                  message={getErrorMessage(quoteQuery.error)}
+                  retrying={quoteQuery.isFetching}
+                  onRetry={() => void quoteQuery.refetch()}
+                />
+              )}
+              <CheckoutButton
+                canOrder={Boolean(quote?.canOrder)}
+                checking={!quote && quoteQuery.isFetching}
+                className="h-12 sm:h-11"
+              />
               <div className="flex items-center justify-between text-sm">
                 <Link
                   to="/cart"

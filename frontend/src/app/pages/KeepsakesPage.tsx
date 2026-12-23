@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { breadcrumbJsonLd } from '@/app/lib/seoShared';
-import { useCategories } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
 import ProductCard from '@/app/components/ProductCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
-import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import PageFrame from '@/app/components/PageFrame';
 import { Button } from '@/app/components/ui';
 import { SelectControl } from '@/app/components/FormField';
@@ -23,7 +22,8 @@ import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import { cn } from '@/app/lib/cn';
 import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import { ShelfCount, ShelfTabs, ShelfTitle, shelfPillClass } from '@/app/components/ShelfLayout';
+import { ShelfCount, ShelfTitle, shelfPillClass } from '@/app/components/ShelfLayout';
+import CategoryTabs from '@/app/components/CategoryTabs';
 import { WHATSAPP_URL } from '@/app/lib/site';
 
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
@@ -39,16 +39,17 @@ const SERVER_SORT: Record<Sort, CatalogSort> = {
  * Every keepsake in one place (/keepsakes): the books have /catalog, and this
  * is its twin for everything else. The categories are tabs above the grid,
  * so a shopper can narrow down without leaving the page. The filters live in
- * the address (?category=&q=&stock=1&sort=): see useUrlFilters.
+ * the address (?q=&stock=1&sort=): see useUrlFilters. Each category has its
+ * own page, which the tabs open (see CategoryTabs).
  */
 export default function KeepsakesPage() {
   const { t, i18n } = useTranslation();
   const { params, update, search, setSearch, urlSearch, clearAll } = useUrlFilters();
 
-  const category = params.get('category') ?? '';
+  // Older links filtered this page by ?category=; that shelf is its own page now.
+  const legacyCategory = params.get('category');
   const inStock = params.get('stock') === '1';
   const sort = pickParam<Sort>(params.get('sort'), SORTS, 'newest');
-  const setCategory = (value: string) => update({ category: value });
   const setInStock = (value: boolean) => update({ stock: value ? '1' : '' });
   const setSort = (value: Sort) => update({ sort: value === 'newest' ? '' : value });
 
@@ -64,11 +65,8 @@ export default function KeepsakesPage() {
     ]),
   });
 
-  const categories = useCategories(i18n.language).data ?? [];
-
   const productsQuery = useProductCatalog({
     lang: i18n.language,
-    category,
     search: urlSearch,
     inStock: inStock ? 'true' : '',
     sort: SERVER_SORT[sort],
@@ -96,7 +94,7 @@ export default function KeepsakesPage() {
       clear: () => setSort('newest'),
     },
   ].filter(Boolean) as ActiveFilter[];
-  const filtering = activeFilters.length > 0 || Boolean(category) || urlSearch !== '';
+  const filtering = activeFilters.length > 0 || urlSearch !== '';
 
   const searchBox = (pill = false) => (
     <SearchBox
@@ -107,10 +105,7 @@ export default function KeepsakesPage() {
     />
   );
 
-  // The line names the shelf you're on: the chosen category ("The Letter Desk
-  // · 1 item"), or "All keepsakes" with none chosen.
-  const selectedCategory = categories.find((item) => item.slug === category);
-  const shelfName = category ? selectedCategory?.name : t('nav.viewAllProducts');
+  const shelfName = t('nav.viewAllProducts');
   const showCount = !loading && !error;
   const countLine = (
     <ShelfCount
@@ -119,27 +114,24 @@ export default function KeepsakesPage() {
     />
   );
 
+  if (legacyCategory) {
+    const rest = new URLSearchParams(params);
+    rest.delete('category');
+    const query = rest.toString();
+    return (
+      <Navigate
+        replace
+        to={`/category/${encodeURIComponent(legacyCategory)}${query ? `?${query}` : ''}`}
+      />
+    );
+  }
+
   return (
     <PageFrame>
       <section className="mx-auto max-w-6xl">
         <ShelfTitle title={t('keepsakes.title')} intro={t('keepsakes.intro')} />
 
-        {categories.length > 1 && (
-          <ShelfTabs
-            label={t('keepsakes.categoriesLabel')}
-            allLabel={t('keepsakes.allCategories')}
-            backLabel={t('keepsakes.scrollBack')}
-            forwardLabel={t('keepsakes.scrollForward')}
-            // The tagline says what the thing is ("Phone covers"); the name
-            // alone is poetic. Same label as the nav menu.
-            options={categories.map((item) => ({
-              value: item.slug,
-              label: item.tagline || item.name,
-            }))}
-            value={category}
-            onChange={setCategory}
-          />
-        )}
+        <CategoryTabs current="" />
 
         {/* Tablet and up: the count on the left, and search, stock and sort as
             one quiet toolbar on the right, each at a fixed width. */}
@@ -180,7 +172,13 @@ export default function KeepsakesPage() {
         />
         <div className="mb-4 md:hidden">{countLine}</div>
 
-        {error && <StatusMessage tone="error">{error}</StatusMessage>}
+        {error && (
+          <RetryMessage
+            message={error}
+            retrying={productsQuery.isFetching}
+            onRetry={() => void productsQuery.refetch()}
+          />
+        )}
         {!loading && !error && products.length === 0 && (
           <div className="mx-auto max-w-md py-16 text-center">
             <p className="text-xl">{filtering ? t('category.noMatches') : t('category.empty')}</p>

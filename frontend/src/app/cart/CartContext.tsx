@@ -53,6 +53,8 @@ interface CartContextValue {
   /** Lines are addressed by cartLineKey(). Personalized lines stay at one copy. */
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
+  /** Replaces a personalized line's message, keeping its place in the cart. */
+  setPersonalization: (key: string, personalization: string) => void;
   clear: () => void;
   has: (itemType: ItemType, itemId: string) => boolean;
   /** Whether there is room for another line. */
@@ -306,6 +308,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines((current) => current.filter((item) => cartLineKey(item) !== key));
   }, []);
 
+  const setPersonalization = useCallback((key: string, personalization: string) => {
+    setLines((current) =>
+      current.map((item) =>
+        cartLineKey(item) === key && item.personalization ? { ...item, personalization } : item
+      )
+    );
+  }, []);
+
   const clear = useCallback(() => setLines([]), []);
 
   const value = useMemo<CartContextValue>(
@@ -315,12 +325,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add,
       setQuantity,
       remove,
+      setPersonalization,
       clear,
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
       hasRoom: lines.length < MAX_CART_LINES,
       orderLines: toRefs(lines),
     }),
-    [lines, add, setQuantity, remove, clear]
+    [lines, add, setQuantity, remove, setPersonalization, clear]
   );
 
   // Stable callbacks: the drawer closes itself in an effect keyed on them.

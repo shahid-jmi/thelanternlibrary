@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CheckCircle2, ChevronDown, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronDown, Copy, ShoppingBag, Truck } from 'lucide-react';
 import type { DeliverySpeed, OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -9,6 +9,7 @@ import { formatPrice } from '@/app/lib/format';
 import { scrollIntoViewCentered } from '@/app/lib/scroll';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import { useCart } from '@/app/cart/CartContext';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import CheckoutForm from '@/app/cart/CheckoutForm';
@@ -21,6 +22,14 @@ import { thumbAspect } from '@/app/cart/CartLineParts';
 import { setDeliveryState, useDeliveryState } from '@/app/cart/deliveryState';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { HOME_COUNTRY } from '@/app/lib/countries';
+import {
+  clearPlacedOrder,
+  guestOrderUrl,
+  readPlacedOrder,
+  savePlacedOrder,
+} from '@/app/lib/placedOrder';
+import { toast } from '@/app/lib/toast';
+import ContinueShopping from '@/app/components/ContinueShopping';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
@@ -40,8 +49,24 @@ export default function CheckoutPage() {
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftCardCode, setGiftCardCode] = useState('');
   usePageMeta({ title: t('checkout.title'), noindex: true });
-  const [placed, setPlaced] = useState<PublicOrder | null>(null);
-  const [paidOnline, setPaidOnline] = useState(false);
+  // The confirmation is kept for this tab, so a refresh, or Back and then
+  // Forward, brings it back (the cart is empty by then). Only an order placed
+  // just now opens the payment window by itself.
+  const [restored] = useState(() => (cart.lines.length > 0 ? null : readPlacedOrder()));
+  const [placed, setPlaced] = useState<PublicOrder | null>(restored?.order ?? null);
+  const [paidOnline, setPaidOnline] = useState(restored?.paidOnline ?? false);
+  useEffect(() => {
+    if (placed) savePlacedOrder({ order: placed, paidOnline });
+  }, [placed, paidOnline]);
+  // Something in the cart means a new checkout: forget the last order here
+  // (its own page and link still have it).
+  const hasLines = cart.lines.length > 0;
+  useEffect(() => {
+    if (!hasLines) return;
+    clearPlacedOrder();
+    setPlaced(null);
+    setPaidOnline(false);
+  }, [hasLines]);
   const { quoteQuery, quote } = useCartQuote({
     country,
     state: state || undefined,
@@ -121,7 +146,7 @@ export default function CheckoutPage() {
                   orderId={order._id}
                   token={order.accessToken}
                   session={order.payment}
-                  autoStart
+                  autoStart={!restored}
                   onPaid={() => setPaidOnline(true)}
                 />
                 {awaitingOnline && order.payment.expiresAt && (
@@ -231,11 +256,12 @@ export default function CheckoutPage() {
                 </Link>
               )}
               {!isSignedIn && order.accessToken && (
-                <p className="text-xs opacity-70">{t('guestOrder.keepLink')}</p>
+                <>
+                  <CopyOrderLink order={order} />
+                  <p className="text-xs opacity-70">{t('guestOrder.keepLink')}</p>
+                </>
               )}
-              <Link to="/catalog" className="mt-1 text-sm opacity-75 hover:opacity-100">
-                {t('cart.continueShopping')}
-              </Link>
+              <ContinueShopping className="mt-1 text-sm opacity-75 hover:opacity-100" />
             </div>
           </div>
         </div>
@@ -278,7 +304,11 @@ export default function CheckoutPage() {
       {couponField('mb-6 lg:hidden')}
 
       {quoteQuery.isError && (
-        <StatusMessage tone="error">{getErrorMessage(quoteQuery.error)}</StatusMessage>
+        <RetryMessage
+          message={getErrorMessage(quoteQuery.error)}
+          retrying={quoteQuery.isFetching}
+          onRetry={() => void quoteQuery.refetch()}
+        />
       )}
       {quote && !quote.canOrder && (
         <StatusMessage tone="error">
@@ -421,5 +451,30 @@ function CodesDisclosure({
         </button>
       )}
     </div>
+  );
+}
+
+/** Guests: copy the order's private link, the only way back to it without an email. */
+function CopyOrderLink({ order }: { order: PublicOrder }) {
+  const { t } = useTranslation();
+  const url = guestOrderUrl(order);
+  if (!url) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t('guestOrder.linkCopied'));
+    } catch {
+      toast.error(t('guestOrder.copyFailed'));
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+    >
+      <Copy aria-hidden="true" className="h-4 w-4" />
+      {t('guestOrder.copyLink')}
+    </button>
   );
 }

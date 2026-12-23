@@ -10,7 +10,7 @@ import { useCategory } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
 import ProductCard from '@/app/components/ProductCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
-import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import PageFrame from '@/app/components/PageFrame';
 import Loader from '@/app/components/Loader';
 import ImageTile from '@/app/components/ImageTile';
@@ -30,6 +30,9 @@ import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { WHATSAPP_URL } from '@/app/lib/site';
+import Breadcrumbs from '@/app/components/Breadcrumbs';
+import CategoryTabs from '@/app/components/CategoryTabs';
+import { shelfOr } from '@/app/lib/lastShelf';
 
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
@@ -129,32 +132,13 @@ export default function CategoryPage() {
 
   return (
     <PageFrame>
-      <nav aria-label={t('nav.breadcrumb')} className="mb-5 text-sm md:mb-8">
-        {/* The links quiet, the page you're on at full strength: it's where
-            you are, so it reads first. */}
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <Link to="/" className="opacity-75 transition hover:text-ember hover:opacity-100">
-              {t('nav.home')}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="opacity-40">
-            /
-          </li>
-          <li>
-            <Link
-              to="/keepsakes"
-              className="opacity-75 transition hover:text-ember hover:opacity-100"
-            >
-              {t('keepsakes.title')}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="opacity-40">
-            /
-          </li>
-          <li aria-current="page">{category.name}</li>
-        </ol>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: t('nav.home'), to: '/' },
+          { label: t('keepsakes.title'), to: shelfOr('/keepsakes') },
+          { label: category.name },
+        ]}
+      />
 
       {/* Compact on purpose: a small framed print of the cover image (the
           same 4:5 photo as the homepage tile, so nothing is cropped) beside
@@ -187,6 +171,11 @@ export default function CategoryPage() {
           </div>
         </header>
       </Reveal>
+
+      {/* The other categories one tap away, as on /keepsakes. */}
+      <div className="md:mb-5">
+        <CategoryTabs current={category.slug} />
+      </div>
 
       {/* Tablet and up: search, availability and sort above the grid, as the
           same pill toolbar as /keepsakes. */}
@@ -225,7 +214,13 @@ export default function CategoryPage() {
         onOpenFilters={() => setFiltersOpen(true)}
       />
 
-      {productsError && <StatusMessage tone="error">{productsError}</StatusMessage>}
+      {productsError && (
+        <RetryMessage
+          message={productsError}
+          retrying={productsQuery.isFetching}
+          onRetry={() => void productsQuery.refetch()}
+        />
+      )}
       {!productsLoading && !productsError && products.length === 0 && (
         <div className="mx-auto max-w-md py-12 text-center">
           <p className="text-xl">{filtering ? t('category.noMatches') : t('category.empty')}</p>

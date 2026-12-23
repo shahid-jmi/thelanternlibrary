@@ -502,8 +502,7 @@ const openApiDocument = {
             type: 'integer',
             minimum: 1,
             maximum: GATHERING_MAX_CAPACITY,
-            nullable: true,
-            description: 'Total seats; null = no limit',
+            description: 'Total seats',
           },
           isLive: {
             type: 'boolean',
@@ -1184,7 +1183,7 @@ const openApiDocument = {
         properties: {
           status: { type: 'string', enum: [...ORDER_STATUSES] },
           courier: { type: 'string', description: 'Required when status is "shipped"' },
-          trackingNumber: { type: 'string' },
+          trackingNumber: { type: 'string', description: 'Required when status is "shipped"' },
           trackingUrl: { type: 'string', format: 'uri' },
           note: { type: 'string' },
         },
@@ -3062,7 +3061,7 @@ const openApiDocument = {
       patch: adminOrderAction(
         'Move an order along (packed, shipped, delivered, returned, cancelled)',
         'OrderStatusUpdate',
-        'Transition not allowed, unpaid order shipped, or courier missing'
+        'Transition not allowed, unpaid order shipped, or courier / tracking number missing'
       ),
     },
     '/admin/orders/{id}/payment': {

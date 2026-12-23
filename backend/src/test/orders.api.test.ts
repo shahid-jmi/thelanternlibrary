@@ -352,7 +352,11 @@ describe('admin order list', () => {
     const first = await placeOrder([bookLine(alchemist)]);
     await placeOrder([bookLine(hawking)]);
     await markPaid(first.body._id);
-    await setStatus(first.body._id, { status: 'shipped', courier: 'India Post' });
+    await setStatus(first.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: 'EK1',
+    });
 
     const all = await request(app).get('/api/v1/admin/orders').set(auth());
     expect(all.body.total).toBe(2);
@@ -460,8 +464,13 @@ describe('payment and stock', () => {
 describe('status changes', () => {
   it('will not ship an unpaid order', async () => {
     const order = await placeOrder([bookLine(alchemist)]);
-    const response = await setStatus(order.body._id, { status: 'shipped', courier: 'DTDC' });
+    const response = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'DTDC',
+      trackingNumber: 'D1',
+    });
     expect(response.status).toBe(400);
+    expect(response.body.details[0].path).toBe('status');
   });
 
   it('records courier details and the timeline when shipping', async () => {
@@ -482,11 +491,18 @@ describe('status changes', () => {
     ]);
   });
 
-  it('requires a courier when shipping', async () => {
+  it('requires a courier and a tracking number when shipping', async () => {
     const order = await placeOrder([bookLine(alchemist)]);
     await markPaid(order.body._id);
-    const response = await setStatus(order.body._id, { status: 'shipped' });
-    expect(response.status).toBe(400);
+    const noCourier = await setStatus(order.body._id, { status: 'shipped', trackingNumber: 'EK1' });
+    expect(noCourier.status).toBe(400);
+    const noTracking = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: '  ',
+    });
+    expect(noTracking.status).toBe(400);
+    expect(noTracking.body.details[0].path).toBe('trackingNumber');
   });
 
   it('rejects transitions that are not allowed', async () => {

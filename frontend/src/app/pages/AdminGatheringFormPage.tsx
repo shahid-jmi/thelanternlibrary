@@ -18,10 +18,10 @@ import Toggle from '@/app/components/ui/Toggle';
 
 const BACK_TO = '/admin/dashboard?tab=gatherings';
 
-type CapacityErrorKey = 'admin.gatherings.capacityInvalid';
+type CapacityErrorKey = 'validation.required' | 'admin.gatherings.capacityInvalid';
 
 const validateCapacity = (value: string): CapacityErrorKey | undefined => {
-  if (!value.trim()) return undefined;
+  if (!value.trim()) return 'validation.required';
   const number = Number(value);
   return Number.isInteger(number) && number >= 1 && number <= 1000
     ? undefined
@@ -141,7 +141,7 @@ function GatheringForm({
         description: optionalText(descriptionEn, descriptionUr),
         // datetime-local is in the admin's own time zone (Srinagar).
         startsAt: new Date(startsAt.value).toISOString(),
-        capacity: capacity.value.trim() ? Number(capacity.value) : null,
+        capacity: Number(capacity.value),
         isLive,
       });
     } catch (requestError) {

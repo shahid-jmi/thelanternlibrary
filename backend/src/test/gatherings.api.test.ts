@@ -178,6 +178,14 @@ describe('POST /api/v1/gatherings/:id/registrations', () => {
 });
 
 describe('admin gatherings', () => {
+  it('requires a total number of seats', async () => {
+    const response = await request(app)
+      .post('/api/v1/admin/gatherings')
+      .set(auth())
+      .send(gatheringPayload({ capacity: null }));
+    expect(response.status).toBe(400);
+  });
+
   it('requires an admin token', async () => {
     expect((await request(app).get('/api/v1/admin/gatherings')).status).toBe(401);
   });
@@ -189,10 +197,10 @@ describe('admin gatherings', () => {
     const updated = await request(app)
       .put(`/api/v1/admin/gatherings/${gathering._id}`)
       .set(auth())
-      .send(gatheringPayload({ capacity: null, description: undefined, isLive: false }));
+      .send(gatheringPayload({ capacity: 8, description: undefined, isLive: false }));
     expect(updated.status).toBe(200);
     expect(updated.body).toMatchObject({
-      capacity: null,
+      capacity: 8,
       description: null,
       isLive: false,
       registrationCount: 1,

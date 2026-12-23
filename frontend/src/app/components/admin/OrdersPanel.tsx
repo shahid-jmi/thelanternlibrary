@@ -478,7 +478,7 @@ export default function OrdersPanel() {
                 id: action.order._id,
                 status: 'shipped',
                 courier: input.courier,
-                trackingNumber: input.trackingNumber || undefined,
+                trackingNumber: input.trackingNumber,
                 trackingUrl: input.trackingUrl || undefined,
               })
             )

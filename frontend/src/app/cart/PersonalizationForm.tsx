@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, PenLine } from 'lucide-react';
+import { AlertCircle, Check, PenLine } from 'lucide-react';
 import type { PersonalizationSpec } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
 import { firstTimeThisSession, toast } from '@/app/lib/toast';
@@ -36,6 +36,28 @@ function saveDraft(itemId: string, message: string): void {
   }
 }
 
+/**
+ * True for a moment after another personalized copy of this item lands in
+ * the cart. Read from the cart rather than the form, so every copy of the
+ * button (desktop row, phone buy bar) says "Added" together.
+ */
+function useJustAdded(itemId: string) {
+  const { lines } = useCart();
+  const count = lines.filter((line) => line.itemId === itemId && line.personalization).length;
+  const previous = useRef(count);
+  const [justAdded, setJustAdded] = useState(false);
+  useEffect(() => {
+    const grew = count > previous.current;
+    previous.current = count;
+    // A line removed meanwhile cancels the "Added" (its timer was just cleared).
+    setJustAdded(grew);
+    if (!grew) return;
+    const timer = window.setTimeout(() => setJustAdded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [count]);
+  return justAdded;
+}
+
 /** The submit button for the form, wherever it sits on the page. */
 export function PersonalizeSubmitButton({
   item,
@@ -47,17 +69,29 @@ export function PersonalizeSubmitButton({
   const { t } = useTranslation();
   const buyable = canBuy(item);
   const editing = usePersonalizationEdit(item.itemId).line;
+  // The cleared message box alone can look like the message was lost: the
+  // button itself confirms it went in, since the toast shows once a session.
+  const justAdded = useJustAdded(item.itemId) && !editing;
   return (
     <button
       type="submit"
       form={PERSONALIZE_FORM_ID}
       disabled={!buyable && !editing}
       className={cn(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
+        'press inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
         className
       )}
     >
-      {editing ? t('personalization.save') : buyable ? t('cart.add') : t('book.unavailable')}
+      {justAdded && <Check aria-hidden="true" className="h-5 w-5" />}
+      <span aria-live="polite">
+        {editing
+          ? t('personalization.save')
+          : justAdded
+            ? t('cart.added')
+            : buyable
+              ? t('cart.add')
+              : t('book.unavailable')}
+      </span>
     </button>
   );
 }

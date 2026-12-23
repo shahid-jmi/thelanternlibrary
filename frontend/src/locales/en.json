@@ -319,6 +319,7 @@
   "validation.wholeNumber": "Enter a whole number (0 or more)",
   "cart.add": "Add to cart",
   "cart.inCart": "In cart — view",
+  "cart.added": "Added",
   "cart.outOfStock": "Out of stock",
   "cart.onlyLeft": "Only {{count}} left",
   "cart.openCart": "Cart ({{count}} items)",

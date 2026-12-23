@@ -558,8 +558,8 @@
   "nav.about": "About",
   "nav.contact": "Contact",
   "nav.library": "Library",
-  "nav.products": "Products",
-  "nav.viewAllProducts": "View all on the homepage",
+  "nav.products": "Keepsakes",
+  "nav.viewAllProducts": "All keepsakes",
   "nav.toggleMenu": "Toggle menu",
   "nav.breadcrumb": "Breadcrumb",
   "theme.toLight": "Switch to light mode",
@@ -1497,5 +1497,13 @@
   "notFound.home": "Go to the homepage",
   "notFound.books": "Browse books",
   "policies.loadError": "We couldn't load the shop's current delivery and contact details.",
-  "policies.tryAgain": "Try again"
+  "policies.tryAgain": "Try again",
+  "keepsakes.title": "Keepsakes",
+  "keepsakes.intro": "Postcards, stamps, letters written by hand and other small things from the valley.",
+  "keepsakes.metaDescription": "Kashmiri keepsakes from a small shop in Srinagar: postcards, stamps, handwritten letters and more, packed by hand and delivered across India.",
+  "keepsakes.search": "Search keepsakes…",
+  "keepsakes.categoriesLabel": "Categories",
+  "keepsakes.allCategories": "All",
+  "keepsakes.scrollBack": "Scroll categories back",
+  "keepsakes.scrollForward": "Scroll categories forward"
 }

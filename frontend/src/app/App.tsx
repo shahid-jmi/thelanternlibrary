@@ -21,6 +21,7 @@ import ContactPage from '@/app/pages/policies/ContactPage';
 import GuestOrderPage from '@/app/pages/GuestOrderPage';
 import NewsletterUnsubscribePage from '@/app/pages/NewsletterUnsubscribePage';
 import CategoryPage from '@/app/pages/CategoryPage';
+import KeepsakesPage from '@/app/pages/KeepsakesPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import ProductDetailPage from '@/app/pages/ProductDetailPage';
 import CartPage from '@/app/pages/CartPage';
@@ -139,6 +140,7 @@ export default function App() {
                                 path="/newsletter/unsubscribe"
                                 element={<NewsletterUnsubscribePage />}
                               />
+                              <Route path="/keepsakes" element={<KeepsakesPage />} />
                               <Route path="/category/:slug" element={<CategoryPage />} />
                               <Route path="/book/:id" element={<BookDetailPage />} />
                               <Route path="/product/:id" element={<ProductDetailPage />} />

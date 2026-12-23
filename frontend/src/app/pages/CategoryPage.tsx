@@ -55,6 +55,7 @@ export default function CategoryPage() {
     jsonLd: category
       ? breadcrumbJsonLd(window.location.origin, [
           { name: t('nav.home'), path: '/' },
+          { name: t('keepsakes.title'), path: '/keepsakes' },
           { name: category.name, path: `/category/${category.slug}` },
         ])
       : null,
@@ -135,6 +136,12 @@ export default function CategoryPage() {
           <li>
             <Link to="/" className="transition hover:text-ember hover:opacity-100">
               {t('nav.home')}
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link to="/keepsakes" className="transition hover:text-ember hover:opacity-100">
+              {t('keepsakes.title')}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -225,7 +232,7 @@ export default function CategoryPage() {
           ) : (
             <p className="mt-3 leading-7 opacity-75">
               <Link
-                to="/#offer"
+                to="/keepsakes"
                 className="text-ember underline decoration-ember/40 underline-offset-4 hover:decoration-ember"
               >
                 {t('category.seeAll')}
@@ -244,7 +251,7 @@ export default function CategoryPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
         {productsLoading
           ? Array.from({ length: 8 }).map((_, index) => (
               <CardSkeleton key={index} aspect="aspect-[4/5]" />

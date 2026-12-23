@@ -66,6 +66,11 @@ export const STATIC_PAGES: Record<string, StaticPage> = {
     description:
       'Urdu, English and Persian books (fiction, poetry, history and more) from a small bookshop in Srinagar, Kashmir, delivered across India.',
   },
+  '/keepsakes': {
+    title: 'Keepsakes',
+    description:
+      'Kashmiri keepsakes from a small shop in Srinagar: postcards, stamps, handwritten letters and more, packed by hand and delivered across India.',
+  },
   '/terms': {
     title: 'Terms & Conditions',
     description: 'The terms that apply when you buy from The Lantern Library.',

@@ -114,7 +114,7 @@ describe('page details before the app runs', () => {
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
 
-  it('links the items on the catalog and category pages', async () => {
+  it('links the items on the catalog, keepsakes and category pages', async () => {
     const fetchMock = vi.fn(async (url: string) =>
       Response.json(
         url.includes('/categories/')
@@ -131,6 +131,7 @@ describe('page details before the app runs', () => {
       );
     expect(await links('/catalog')).toEqual(['/book/the-alchemist']);
     expect(await links('/category/postcards')).toEqual(['/product/dal-lake-postcard']);
+    expect(await links('/keepsakes')).toEqual(['/product/dal-lake-postcard']);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
       'https://api.test/api/v1/products?lang=en&pageSize=60&category=postcards'
     );

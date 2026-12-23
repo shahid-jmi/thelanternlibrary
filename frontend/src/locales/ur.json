@@ -558,8 +558,8 @@
   "nav.about": "تعارف",
   "nav.contact": "رابطہ",
   "nav.library": "کتب خانہ",
-  "nav.products": "مصنوعات",
-  "nav.viewAllProducts": "سب ہوم پیج پر دیکھیں",
+  "nav.products": "یادگاریں",
+  "nav.viewAllProducts": "تمام یادگاریں",
   "nav.toggleMenu": "مینو کھولیں یا بند کریں",
   "nav.breadcrumb": "راستہ",
   "theme.toLight": "روشن موڈ پر جائیں",
@@ -1497,5 +1497,13 @@
   "notFound.home": "ہوم پیج پر جائیں",
   "notFound.books": "کتابیں دیکھیں",
   "policies.loadError": "ہم دکان کی موجودہ ترسیل اور رابطے کی تفصیلات لوڈ نہیں کر سکے۔",
-  "policies.tryAgain": "دوبارہ کوشش کریں"
+  "policies.tryAgain": "دوبارہ کوشش کریں",
+  "keepsakes.title": "یادگاریں",
+  "keepsakes.intro": "پوسٹ کارڈز، ٹکٹیں، ہاتھ سے لکھے خطوط اور وادی کی دوسری چھوٹی چیزیں۔",
+  "keepsakes.metaDescription": "سری نگر کی ایک چھوٹی سی دکان سے کشمیری یادگاریں: پوسٹ کارڈز، ٹکٹیں، ہاتھ سے لکھے خطوط اور مزید، ہاتھ سے پیک کر کے پورے ہندوستان میں بھیجی جاتی ہیں۔",
+  "keepsakes.search": "یادگاریں تلاش کریں…",
+  "keepsakes.categoriesLabel": "زمرے",
+  "keepsakes.allCategories": "سب",
+  "keepsakes.scrollBack": "زمرے پیچھے کریں",
+  "keepsakes.scrollForward": "زمرے آگے کریں"
 }

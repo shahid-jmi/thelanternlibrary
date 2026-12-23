@@ -255,7 +255,7 @@ function Closing() {
             {t('contact.whatsappCta')}
           </a>
           <Link
-            to="/#offer"
+            to="/keepsakes"
             className="w-full rounded-sm border border-ember/70 px-8 py-[17px] text-center text-lg text-ember transition hover:-translate-y-px hover:border-ember hover:bg-ember/[0.06] sm:w-auto"
           >
             {t('hero.secondaryCta')}

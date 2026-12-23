@@ -138,7 +138,7 @@ export function EmptyCartLinks({ onNavigate }: { onNavigate?: () => void }) {
         {t('cart.browse')}
       </Link>
       <Link
-        to="/#offer"
+        to="/keepsakes"
         onClick={onNavigate}
         className="inline-flex h-11 items-center underline decoration-border underline-offset-[6px] opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
       >

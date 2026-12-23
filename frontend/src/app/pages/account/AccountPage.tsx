@@ -162,7 +162,7 @@ function OrdersTab() {
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
         </Link>{' '}
-        <Link to="/#offer" className="opacity-75 hover:text-ember hover:opacity-100">
+        <Link to="/keepsakes" className="opacity-75 hover:text-ember hover:opacity-100">
           {t('cart.seeKeepsakes')}
         </Link>
       </StatusMessage>

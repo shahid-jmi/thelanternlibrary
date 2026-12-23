@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle } from 'lucide-react';
+import { BookHeart, Leaf, MessageCircle, MessagesSquare, type LucideIcon } from 'lucide-react';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import ImageTile from '@/app/components/ImageTile';
@@ -14,6 +14,12 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import shopPhoto from '@/assets/images/hero/lantern-corner.webp';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
+/** A gold line icon beside each principle, in the site's icon style. */
+const PRINCIPLE_ICONS: Record<(typeof PRINCIPLES)[number], LucideIcon> = {
+  handpicked: BookHeart,
+  conversation: MessagesSquare,
+  keepsakes: Leaf,
+};
 
 /** EB Garamond's true small capitals, for running heads and labels. */
 const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
@@ -70,10 +76,10 @@ function Opening() {
               <p className="text-lg leading-8 ltr:first-letter:float-left ltr:first-letter:me-2.5 ltr:first-letter:mt-1 ltr:first-letter:text-[3.6rem] ltr:first-letter:leading-[0.8] ltr:first-letter:text-ember sm:text-xl sm:leading-9 sm:ltr:first-letter:me-3 sm:ltr:first-letter:mt-1.5 sm:ltr:first-letter:text-[4.6rem]">
                 {t('aboutPage.hero.lead')}
               </p>
-              <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
+              <p className="mt-5 text-[17px] leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
                 {t('aboutPage.hero.body')}
               </p>
-              <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
+              <p className="mt-5 text-[17px] leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
                 {t('aboutPage.hero.body2')}
               </p>
             </div>
@@ -191,20 +197,31 @@ function Principles() {
         </Reveal>
 
         <ul className="border-b border-border">
-          {PRINCIPLES.map((key, index) => (
-            <li key={key} className="border-t border-border">
-              <Reveal delay={index * 90}>
-                <div className="py-7 sm:py-10">
-                  <h3 className="text-xl leading-snug sm:text-[1.7rem]">
-                    {t(`aboutPage.principles.${key}.title`)}
-                  </h3>
-                  <p className="mt-2 text-base leading-7 opacity-80 sm:mt-3 sm:text-[17px] sm:leading-8">
-                    {t(`aboutPage.principles.${key}.body`)}
-                  </p>
-                </div>
-              </Reveal>
-            </li>
-          ))}
+          {PRINCIPLES.map((key, index) => {
+            const PrincipleIcon = PRINCIPLE_ICONS[key];
+            return (
+              <li key={key} className="border-t border-border">
+                <Reveal delay={index * 90}>
+                  <div className="flex gap-5 py-7 sm:gap-7 sm:py-10">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent/40 text-accent"
+                    >
+                      <PrincipleIcon className="h-6 w-6" strokeWidth={1.25} />
+                    </span>
+                    <div>
+                      <h3 className="text-xl leading-snug sm:text-[1.7rem]">
+                        {t(`aboutPage.principles.${key}.title`)}
+                      </h3>
+                      <p className="mt-2 text-[17px] leading-8 opacity-85 sm:mt-3 sm:text-lg sm:leading-9">
+                        {t(`aboutPage.principles.${key}.body`)}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
@@ -222,25 +239,27 @@ function Closing() {
         <h2 className="text-3xl leading-tight tracking-snug sm:text-[2.6rem]">
           {t('aboutPage.closing.title')}
         </h2>
-        <p className="mx-auto mt-4 max-w-lg text-base leading-7 opacity-80 sm:mt-5 sm:text-[17px] sm:leading-8">
+        <p className="mx-auto mt-4 max-w-lg text-[17px] leading-8 opacity-85 sm:mt-5 sm:text-lg sm:leading-9">
           {t('aboutPage.closing.body')}
         </p>
-        <div className="mt-8 flex flex-col items-center gap-4 sm:mt-10 sm:flex-row sm:justify-center sm:gap-6">
-          <Link
-            to="/catalog"
-            className="w-full max-w-xs rounded-sm bg-ember px-10 py-4 text-center text-lg text-ember-foreground transition hover:brightness-110 sm:w-auto sm:max-w-none"
-          >
-            {t('aboutPage.closing.browse')}
-          </Link>
+        {/* "Something particular" is a question for a person, so WhatsApp is
+            the main button; the keepsakes sit beside it, as on the homepage. */}
+        <div className="mt-8 flex flex-col items-center gap-3 sm:mt-10 sm:flex-row sm:justify-center sm:gap-4">
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 text-lg underline decoration-border underline-offset-[6px] opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+            className="inline-flex w-full items-center justify-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:w-auto"
           >
-            <MessageCircle className="h-4 w-4" />
-            {t('aboutPage.closing.message')}
+            <MessageCircle className="h-5 w-5" />
+            {t('contact.whatsappCta')}
           </a>
+          <Link
+            to="/#offer"
+            className="w-full rounded-sm border border-ember/70 px-8 py-[17px] text-center text-lg text-ember transition hover:-translate-y-px hover:border-ember hover:bg-ember/[0.06] sm:w-auto"
+          >
+            {t('hero.secondaryCta')}
+          </Link>
         </div>
       </Reveal>
     </section>

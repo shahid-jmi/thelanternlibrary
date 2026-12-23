@@ -77,7 +77,7 @@ export default function AccountPage() {
       <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
+          <h1 className="text-2xl leading-tight">{t('account.title')}</h1>
           <p className="truncate text-sm opacity-70">
             {customer.name} · {customer.email}
           </p>
@@ -109,7 +109,7 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
       >
         <Icon className="h-6 w-6" />
       </div>
-      <h2 className="text-3xl leading-none tracking-[0.03em]">{t(`account.tab.${tab}`)}</h2>
+      <h2 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h2>
     </div>
   );
 }
@@ -118,9 +118,9 @@ function VerifyBanner() {
   const { t } = useTranslation();
   const resend = useMutation({ mutationFn: resendVerification });
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-ember/35 bg-ember/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <span className="flex items-center gap-2">
-        <MailWarning className="h-4 w-4 shrink-0" />
+        <MailWarning className="h-4 w-4 shrink-0 text-ember" />
         {t('account.verifyBanner')}
       </span>
       {resend.isSuccess ? (
@@ -161,10 +161,9 @@ function OrdersTab() {
         {t('account.noOrders')}{' '}
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
-        </Link>
-        {' · '}
-        <Link to="/#offer" className="text-ember">
-          {t('cart.browseKeepsakes')}
+        </Link>{' '}
+        <Link to="/#offer" className="opacity-75 hover:text-ember hover:opacity-100">
+          {t('cart.seeKeepsakes')}
         </Link>
       </StatusMessage>
     );
@@ -589,7 +588,7 @@ function CardHeading({ children }: { children: ReactNode }) {
   return (
     <div className="mb-5 flex items-center gap-3 border-b border-border/60 pb-4">
       <AutumnLeaf className="h-7 w-7 -rotate-[18deg]" />
-      <h2 className="text-lg tracking-[0.03em]">{children}</h2>
+      <h2 className="text-lg">{children}</h2>
     </div>
   );
 }
@@ -640,7 +639,7 @@ function ProfileTab() {
           onChange={setPhone}
         />
         <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-          <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
+          <p className="text-sm opacity-60">{t('account.email')}</p>
           <p className="mt-1 truncate">{customer?.email}</p>
         </div>
         <div className="mb-5">

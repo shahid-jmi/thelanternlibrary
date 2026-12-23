@@ -1,12 +1,29 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import ArchedPhoto from '@/app/components/ArchedPhoto';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
-import DriftingLeaves from '@/app/components/DriftingLeaves';
-import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
+import { usePublicSettings } from '@/app/queries/orders';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
+
+/**
+ * Shop facts for the line under the button, all read from the admin Settings
+ * so the hero never promises what checkout won't do. Free delivery is left
+ * out: the banner right above the header already says it. Nothing shows until the
+ * settings load: better no line than a wrong one.
+ */
+function useShopFacts(): string[] {
+  const { t } = useTranslation();
+  const { data: settings } = usePublicSettings();
+  if (!settings) return [];
+
+  const facts = [
+    settings.international.enabled ? t('hero.facts.deliveryAbroad') : t('hero.facts.deliveryIndia'),
+  ];
+  if (settings.onlinePayments) facts.push(t('hero.facts.onlinePayments'));
+  if (settings.cod.enabled && !settings.cod.localOnly) facts.push(t('hero.facts.cod'));
+  return facts;
+}
 
 /** Hairline rule with a small diamond at its inner end, used to frame short lines. */
 function Ornament({ flip = false }: { flip?: boolean }) {
@@ -21,110 +38,87 @@ function Ornament({ flip = false }: { flip?: boolean }) {
   );
 }
 
+/**
+ * The homepage's first screen: what we sell, one button, and the facts a
+ * buyer checks first. The shop's name lives in the header, so the headline
+ * says what the shop is instead.
+ */
 export default function HeroSection() {
   const { t } = useTranslation();
-
-  const promises = [
-    { icon: Truck, label: t('hero.delivery') },
-    { icon: ShoppingBag, label: t('hero.secureCheckout') },
-    { icon: Sparkles, label: t('hero.handpicked') },
-  ];
+  const facts = useShopFacts();
 
   return (
     <section className="relative isolate overflow-hidden">
-      {/* Soft lantern glow behind the photo. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -z-10 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl start-[22%] top-1/2 rtl:translate-x-1/2"
-        style={{
-          background: 'radial-gradient(circle, var(--gold) 0%, transparent 62%)',
-          opacity: 0.16,
-        }}
-      />
+      <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-15 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-25 rtl:rotate-[16deg]" />
 
-      <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-20 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-30 rtl:rotate-[16deg]" />
-      <DriftingLeaves className="absolute inset-0 -z-10" />
-
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 md:py-20 lg:grid-cols-[44fr_56fr] lg:gap-20 lg:px-8 xl:items-start">
-        {/* Photo, seen through a Kashmiri window arch with its caption underneath. */}
-        <Reveal>
-          <figure className="mx-auto w-full max-w-[16rem] sm:max-w-sm lg:max-w-none">
-            <ArchedPhoto src={heroPhoto} alt={t('hero.imageAlt')} objectPosition="50% 62%" />
-            <figcaption className="mt-6 text-center text-sm italic tracking-normal opacity-60 sm:mt-7">
-              {t('hero.placeholder')}
-            </figcaption>
-          </figure>
-        </Reveal>
-
-        <Reveal delay={120}>
-          {/* The arch narrows to a point, so on wide screens the text starts a little
-              below its tip; level with it, the text looks too high. */}
-          <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start xl:pt-8">
-            <p className="mb-5 flex items-center justify-center gap-3 text-[10px] uppercase tracking-widest text-accent sm:mb-6 lg:justify-start">
-              <span aria-hidden="true" className="hidden h-px w-10 bg-gold/70 lg:block" />
-              {t('hero.eyebrow', { location: t('site.location') })}
-            </p>
-
-            <h1 className="text-5xl leading-[1.02] tracking-tight sm:text-7xl">
-              The Lantern
-              <span className="mt-1 block italic text-accent sm:mt-2">Library</span>
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
+        {/* Phones: a short, wide crop of the photo, then the text, so the first
+            screen has both the feeling and the button. lg+: the arch beside it. */}
+        <Reveal className="lg:order-2">
+          <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
+            <img
+              src={heroPhoto}
+              alt={t('hero.imageAlt')}
+              // Lowercase: this React version passes it to the DOM as written.
+              {...{ fetchpriority: 'high' }}
+              className="mb-5 aspect-[5/2] w-full sm:mb-7 sm:aspect-[16/7] rounded-sm object-cover shadow-[0_12px_28px_-16px_rgba(46,26,8,0.5)] lg:hidden"
+              style={{ objectPosition: '50% 45%' }}
+            />
+            <h1 className="text-[2.35rem] leading-[1.06] tracking-tight sm:text-6xl lg:text-[4.25rem] rtl:leading-[1.45]">
+              {t('hero.title')}
             </h1>
 
-            {/* Tagline, set between ornaments as the hero's centrepiece. */}
-            <div className="mx-auto mt-7 flex max-w-md items-center gap-4 sm:mt-9 lg:mx-0 xl:mt-7">
+            {/* The shop's tagline between ornaments, and its one-line story:
+                the atmosphere, kept to two short lines under the plain headline. */}
+            <div className="mx-auto mt-5 flex max-w-md items-center gap-4 sm:mt-8 lg:mx-0">
               <Ornament />
               <p className="shrink-0 text-xs uppercase tracking-wider text-ember sm:text-sm">
                 {t('site.tagline')}
               </p>
               <Ornament flip />
             </div>
-            <p className="mt-3 text-lg italic tracking-normal opacity-75 sm:text-xl lg:max-w-md lg:text-center">
+            <p className="mx-auto mt-2 max-w-md text-center text-lg italic opacity-75 sm:text-xl lg:mx-0">
+              {t('hero.storyLine')}
+            </p>
+
+            <p className="mx-auto mt-4 max-w-[32rem] text-[17px] leading-7 opacity-85 sm:mt-8 sm:text-xl sm:leading-9 lg:mx-0">
               {t('hero.subtitle')}
             </p>
 
-            <p className="mx-auto mt-7 max-w-[34rem] text-base leading-7 opacity-85 sm:mt-9 sm:text-lg sm:leading-8 lg:mx-0 xl:mt-7">
-              {t('hero.intro')}
-            </p>
-
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:justify-start xl:mt-8">
+            <div className="mt-6 flex flex-col items-center gap-4 sm:mt-10 sm:flex-row sm:justify-center sm:gap-6 lg:justify-start">
               <Link
                 to="/catalog"
-                className="flex items-center justify-center rounded-sm bg-ember px-3 py-3.5 text-center text-xs uppercase tracking-[0.12em] text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:px-8 sm:tracking-label"
+                className="w-full rounded-sm bg-ember px-10 py-4 text-center text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:w-auto"
               >
-                {t('hero.browse')}
+                {t('hero.cta')}
               </Link>
               <a
                 href="#offer"
-                className="flex items-center justify-center rounded-sm border border-[var(--button-border)] px-3 py-3.5 text-center text-xs uppercase tracking-[0.12em] transition hover:border-ember hover:text-ember sm:px-8 sm:tracking-label"
+                className="text-lg underline decoration-border underline-offset-[6px] opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
               >
-                {t('hero.browseKeepsakes')}
-              </a>
-              <a
-                href="#contact"
-                className="col-span-2 mt-1 inline-flex items-center justify-center gap-2 text-xs uppercase tracking-label opacity-70 underline-offset-[6px] transition hover:text-ember hover:underline hover:opacity-100 sm:col-span-1 sm:mt-0 sm:ms-2"
-              >
-                <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-                {t('hero.orderDirectly')}
+                {t('hero.secondaryCta')}
               </a>
             </div>
 
-            {/* Promises: one quiet strip with hairline dividers. */}
-            <ul className="mt-10 grid grid-cols-3 divide-x divide-border/60 border-y border-border/60 py-4 sm:mt-12 xl:mt-9 rtl:divide-x-reverse">
-              {promises.map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="flex flex-col items-center gap-2 px-2 text-center text-[10px] uppercase leading-snug tracking-[0.12em] opacity-80 sm:text-[11px] sm:tracking-label"
-                >
-                  <Icon className="h-[18px] w-[18px] text-accent" strokeWidth={1.25} />
-                  {label}
-                </li>
-              ))}
-            </ul>
+            {facts.length > 0 && (
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[15px] opacity-75 sm:mt-10 lg:justify-start">
+                {facts.map((fact, index) => (
+                  <li key={fact} className="flex items-center gap-3">
+                    {index > 0 && (
+                      <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-accent" />
+                    )}
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Reveal>
 
-            <p className="mt-7 flex items-center justify-center gap-3 text-[10px] uppercase tracking-wide-lg opacity-55 sm:mt-8 lg:justify-start xl:mt-6">
-              <LanternMark className="h-4 w-auto opacity-80" />
-              {t('site.established')}
-            </p>
+        {/* The photo, seen through a Kashmiri window arch (lg+; phones get the crop above). */}
+        <Reveal delay={120} className="hidden lg:order-1 lg:block">
+          <div className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-md">
+            <ArchedPhoto src={heroPhoto} alt={t('hero.imageAlt')} objectPosition="50% 62%" />
           </div>
         </Reveal>
       </div>

@@ -1,12 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { Heart, Instagram } from 'lucide-react';
 import ImageTile from '@/app/components/ImageTile';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
 import { useInstagramPosts } from '@/app/queries/instagram';
-import { INSTAGRAM_POSTS } from './data';
 
 interface FeedTile {
   id: string;
@@ -16,30 +13,15 @@ interface FeedTile {
   href: string;
 }
 
-const fallbackTiles = (t: TFunction): FeedTile[] =>
-  INSTAGRAM_POSTS.map((post) => ({
-    id: String(post.id),
-    caption: t(post.captionKey),
-    image: post.image,
-    likes: null,
-    href: INSTAGRAM_URL,
-  }));
+/**
+ * The live feed only: never stand-in photos dressed up as our posts. Empty
+ * while it loads, and when it's unavailable or empty (e.g. before
+ * INSTAGRAM_ACCESS_TOKEN is set on the backend).
+ */
+function useFeedTiles(): FeedTile[] {
+  const { data: posts } = useInstagramPosts();
 
-// Image-less tiles (line-art placeholder) while the live feed loads, so the
-// fallback photos never flash in before the real posts replace them.
-const LOADING_TILES: FeedTile[] = INSTAGRAM_POSTS.map((post) => ({
-  id: String(post.id),
-  caption: '',
-  image: undefined,
-  likes: null,
-  href: INSTAGRAM_URL,
-}));
-
-function useFeedTiles(t: TFunction): FeedTile[] {
-  const { data: posts, isPending } = useInstagramPosts();
-
-  if (isPending) return LOADING_TILES;
-  if (!posts?.length) return fallbackTiles(t);
+  if (!posts?.length) return [];
 
   return posts.map((post) => ({
     id: post.id,
@@ -52,16 +34,20 @@ function useFeedTiles(t: TFunction): FeedTile[] {
 
 export default function InstagramSection() {
   const { t } = useTranslation();
-  const tiles = useFeedTiles(t);
+  const tiles = useFeedTiles();
+
+  // No posts, no section: a heading over a lone button is an empty room.
+  // Instagram is still linked from "Write to us" and the footer. The section
+  // sits low on the page, so appearing once the feed loads doesn't shift
+  // anything the visitor is reading.
+  if (tiles.length === 0) return null;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Reveal>
-        <Eyebrow className="mb-3 text-center">vi.</Eyebrow>
-        <h2 className="mb-4 text-center text-3xl tracking-tight">{t('instagram.title')}</h2>
-        <p className="mx-auto mb-8 max-w-xl text-center italic leading-7 opacity-70 sm:mb-12">
-          {t('instagram.subtitle', { handle: INSTAGRAM_HANDLE })}
-        </p>
+        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12">
+          {t('instagram.title')}
+        </h2>
       </Reveal>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {tiles.map((tile, index) => (
@@ -105,7 +91,7 @@ export default function InstagramSection() {
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-lake hover:bg-lake hover:text-lake-foreground"
+          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
         >
           <Instagram className="h-4 w-4" />
           {t('instagram.follow', { handle: INSTAGRAM_HANDLE })}

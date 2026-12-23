@@ -17,6 +17,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
+import DeliveryNote from '@/app/cart/DeliveryNote';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import PersonalizationForm, { PersonalizeSubmitButton } from '@/app/cart/PersonalizationForm';
@@ -117,8 +118,9 @@ export default function ProductDetailPage() {
         {t('product.backTo', { category: product.category.name })}
       </Link>
       <section className="grid gap-8 lg:grid-cols-[minmax(260px,420px)_1fr] lg:items-start lg:gap-12">
-        {/* Phones: a smaller photo, so the name and price fit the first screen. */}
-        <div className="mx-auto w-full max-w-[17rem] sm:max-w-sm lg:max-w-none">
+        {/* Full width on phones: the photo is the product, and the buy bar
+            keeps the price and button in view. */}
+        <div className="mx-auto w-full sm:max-w-md lg:max-w-none">
           <ImageGallery
             images={product.images}
             alt={product.name}
@@ -131,8 +133,8 @@ export default function ProductDetailPage() {
             }
             overlay={
               !product.isAvailable && (
-                <span className="absolute start-5 top-5 rounded-sm bg-destructive px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
-                  {t('admin.dashboard.unavailable')}
+                <span className="absolute start-4 top-4 rounded-sm bg-destructive px-2.5 py-1 text-sm text-destructive-foreground shadow-sm">
+                  {t('product.unavailable')}
                 </span>
               )
             }
@@ -141,12 +143,6 @@ export default function ProductDetailPage() {
 
         <div className="lg:py-2">
           <div className="text-center lg:text-start">
-            <Link
-              to={`/category/${product.category.slug}`}
-              className="mb-3 inline-block text-[10px] uppercase tracking-widest text-accent transition hover:text-ember lg:mb-4"
-            >
-              · {product.category.name} ·
-            </Link>
             <h1 className="text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:text-5xl">
               {product.name}
             </h1>
@@ -156,53 +152,31 @@ export default function ProductDetailPage() {
               href={`#${REVIEWS_ANCHOR}`}
               className="mt-3"
             />
-            <p className="mt-4 lg:hidden">
+            {/* Price straight under the name, on every screen. */}
+            <p className="mt-4 lg:mt-5">
               <PriceTag
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
                 showPercent
-                className="text-2xl tracking-[0.04em] text-ember"
+                className="text-2xl tracking-[0.04em] text-ember lg:text-3xl"
               />
             </p>
           </div>
 
-          <div aria-hidden="true" className="my-6 flex items-center justify-center gap-3 lg:hidden">
-            <span className="h-px w-12 bg-border" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-accent/60" />
-            <span className="h-px w-12 bg-border" />
-          </div>
-
-          <p className="max-w-2xl whitespace-pre-line text-base leading-8 opacity-85 lg:mb-10 lg:mt-6">
-            {product.description}
-          </p>
-
-          {/* Personalized products: the customer's message goes in first. */}
+          {/* Personalized products: the customer's message goes in before the button. */}
           {personalization && (
-            <PersonalizationForm
-              item={item}
-              spec={personalization}
-              className="mt-6 max-w-2xl lg:mb-8 lg:mt-0"
-            />
+            <PersonalizationForm item={item} spec={personalization} className="mt-6 max-w-2xl" />
           )}
 
-          {/* Desktop: price and buttons beside the photo. Phones use the bar below. */}
-          <div className="hidden lg:block">
-            <div className="mb-10 h-px max-w-xs bg-border" />
-            <div className="flex flex-wrap items-center gap-8">
-              <PriceTag
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                showPercent
-                className="text-3xl tracking-[0.04em] text-ember"
-              />
-              <div className="flex items-center gap-3">
-                {personalization ? (
-                  <PersonalizeSubmitButton item={item} />
-                ) : (
-                  <AddToCartButton item={item} />
-                )}
-                <WishlistButton item={item} variant="inline" />
-              </div>
+          {/* Desktop: the buttons right under the price. Phones use the bar below. */}
+          <div className="mt-6 hidden lg:block">
+            <div className="flex items-center gap-3">
+              {personalization ? (
+                <PersonalizeSubmitButton item={item} />
+              ) : (
+                <AddToCartButton item={item} />
+              )}
+              <WishlistButton item={item} variant="inline" />
             </div>
             <StockLabel
               stockStatus={product.stockStatus}
@@ -211,15 +185,28 @@ export default function ProductDetailPage() {
             />
           </div>
 
+          {canBuy(item) && <DeliveryNote className="mt-5 text-center lg:text-start" />}
+
           {!canBuy(item) && (
-            <BackInStockForm itemType="product" itemId={product._id} className="mt-6 max-w-md" />
+            <BackInStockForm
+              itemType="product"
+              itemId={product._id}
+              className="mx-auto mt-6 max-w-md lg:mx-0"
+            />
           )}
+
+          <p className="mt-8 max-w-2xl whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
+            {product.description}
+          </p>
         </div>
       </section>
 
       <ReviewsSection itemType="product" itemId={product._id} />
 
-      <RelatedShelf count={related.length}>
+      <RelatedShelf
+        count={related.length}
+        title={t('related.moreFrom', { category: product.category.name })}
+      >
         {related.map((relatedProduct) => (
           <ProductCard key={relatedProduct._id} product={relatedProduct} compact />
         ))}

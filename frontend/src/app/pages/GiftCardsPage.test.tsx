@@ -22,11 +22,11 @@ it('fills in the card preview as the buyer types', () => {
       </MemoryRouter>
     </I18nextProvider>
   );
-  expect(screen.getByText('For someone special')).toBeInTheDocument();
+  expect(screen.getByText('For [their name]')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('radio', { name: '₹2,000' }));
   fireEvent.change(screen.getByLabelText('Their name (optional)'), { target: { value: 'Aisha' } });
-  fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Bilal' } });
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Bilal' } });
 
   // Once on the amount button, once on the card.
   expect(screen.getAllByText('₹2,000')).toHaveLength(2);

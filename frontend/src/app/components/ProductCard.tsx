@@ -41,7 +41,7 @@ export default function ProductCard({
 
   return (
     <div
-      className={`group relative flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md transition duration-300 focus-within:ring-2 focus-within:ring-ember/50 hover:-translate-y-1 hover:border-ember/60 sm:p-3 ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] transition duration-300 focus-within:ring-2 focus-within:ring-ember/50 hover:-translate-y-1 hover:border-ember/60 sm:p-3 ${
         product.isAvailable ? '' : 'opacity-60 grayscale hover:opacity-80'
       }`}
     >
@@ -77,9 +77,7 @@ export default function ProductCard({
             <h2 className="line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:line-clamp-1 sm:text-base">
               <ProductLink slug={product.slug}>{product.name}</ProductLink>
             </h2>
-            <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">
-              {product.category.name}
-            </p>
+            <p className="mt-1 truncate text-xs opacity-75 sm:text-sm">{product.category.name}</p>
             <p className="mt-auto pt-1.5 sm:pt-2">
               <PriceTag
                 price={product.price}
@@ -90,10 +88,8 @@ export default function ProductCard({
           </>
         ) : (
           <>
-            <span className="inline-block rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
-              {product.category.name}
-            </span>
-            <h2 className="mt-2 line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:text-lg">
+            <p className="text-xs text-accent">{product.category.name}</p>
+            <h2 className="mt-1 line-clamp-2 text-sm leading-snug transition group-hover:text-ember sm:text-lg">
               <ProductLink slug={product.slug}>{product.name}</ProductLink>
             </h2>
             <p className="mt-auto pt-1.5 sm:pt-2">
@@ -110,7 +106,7 @@ export default function ProductCard({
             />
           </>
         )}
-        <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
+        <AddToCartButton size="sm" quiet className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>
   );

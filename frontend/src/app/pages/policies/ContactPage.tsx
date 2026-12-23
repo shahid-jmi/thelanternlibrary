@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Instagram, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { Mail, MessageCircle } from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import {
@@ -12,7 +12,6 @@ import {
 } from '@/app/lib/site';
 import { telHref } from '@/app/lib/contact';
 import PageFrame from '@/app/components/PageFrame';
-import { Eyebrow } from '@/app/components/ui';
 import PolicyNav from './PolicyNav';
 import { policyFacts } from './policyContent';
 
@@ -32,83 +31,80 @@ export default function ContactPage() {
     path: '/contact',
   });
 
+  // Quickest way first: WhatsApp when the shop has a number, otherwise email.
+  const primary = WHATSAPP_NUMBER
+    ? { href: WHATSAPP_URL, label: t('policies.contact.whatsappCta'), external: true }
+    : { href: `mailto:${facts.email}`, label: t('policies.contact.emailCta'), external: false };
+  const linkClass =
+    'text-ember underline decoration-ember/30 underline-offset-4 hover:decoration-ember';
+
   return (
     <PageFrame>
       <div className="mx-auto max-w-3xl">
-        <Eyebrow className="mb-2">{t('policies.eyebrow')}</Eyebrow>
         <h1 className="text-3xl tracking-snug sm:text-5xl">{t('policies.title.contact')}</h1>
-        <p className="mt-3 max-w-xl italic leading-7 opacity-80">{t('policies.contactIntro')}</p>
+        <p className="mt-3 max-w-xl leading-7 opacity-80">{t('policies.contactIntro')}</p>
         <div className="mt-6">
           <PolicyNav />
         </div>
 
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <ContactItem icon={MapPin} label={t('policies.contact.business')}>
-            <span className="block">{facts.businessName}</span>
-            <span className="block whitespace-pre-line opacity-80">{facts.address}</span>
-          </ContactItem>
-          <ContactItem icon={Mail} label={t('policies.contact.email')}>
-            <a href={`mailto:${facts.email}`} className="break-all text-ember hover:opacity-80">
+        <a
+          href={primary.href}
+          {...(primary.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+          className="inline-flex items-center gap-2 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground transition hover:brightness-110"
+        >
+          {WHATSAPP_NUMBER ? (
+            <MessageCircle aria-hidden="true" className="h-5 w-5" />
+          ) : (
+            <Mail aria-hidden="true" className="h-5 w-5" />
+          )}
+          {primary.label}
+        </a>
+        <p className="mt-3 text-sm opacity-75">{t('policies.contact.replyTime')}</p>
+
+        <h2 className="mt-12 text-2xl">{t('policies.contact.otherWays')}</h2>
+        <dl className="mt-4 divide-y divide-border border-y border-border">
+          <ContactRow label={t('policies.contact.email')}>
+            <a href={`mailto:${facts.email}`} className={`break-all ${linkClass}`}>
               {facts.email}
             </a>
-          </ContactItem>
+          </ContactRow>
           {facts.phone && (
-            <ContactItem icon={Phone} label={t('policies.contact.phone')}>
-              <a href={telHref(facts.phone)} className="text-ember hover:opacity-80">
+            <ContactRow label={t('policies.contact.phone')}>
+              <a href={telHref(facts.phone)} className={linkClass}>
                 <span dir="ltr">{facts.phone}</span>
               </a>
-            </ContactItem>
+            </ContactRow>
           )}
-          {WHATSAPP_NUMBER && (
-            <ContactItem icon={MessageCircle} label={t('contact.whatsapp')}>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-ember hover:opacity-80"
-              >
-                {t('policies.contact.whatsappCta')}
-              </a>
-            </ContactItem>
-          )}
-          <ContactItem icon={Instagram} label="Instagram">
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ember hover:opacity-80"
-            >
+          <ContactRow label="Instagram">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className={linkClass}>
               @{INSTAGRAM_HANDLE}
             </a>
-          </ContactItem>
-          <ContactItem icon={ShieldCheck} label={t('policies.contact.grievance')}>
-            <span className="block">{facts.grievanceOfficer || facts.businessName}</span>
-            <span className="block text-sm opacity-75">{t('policies.contact.grievanceHint')}</span>
-          </ContactItem>
+          </ContactRow>
         </dl>
 
-        <p className="mt-8 text-sm opacity-70">{t('policies.contact.replyTime')}</p>
+        {/* Required details (payment partners and the e-commerce rules look
+            for them), kept quiet at the end. */}
+        <section className="mt-12 text-sm opacity-80" aria-labelledby="contact-shop">
+          <h2 id="contact-shop" className="text-lg opacity-100">
+            {t('policies.contact.business')}
+          </h2>
+          <p className="mt-2">{facts.businessName}</p>
+          <p className="whitespace-pre-line">{facts.address}</p>
+          <p className="mt-4">
+            {t('policies.contact.grievance')}: {facts.grievanceOfficer || facts.businessName}
+          </p>
+          <p className="opacity-80">{t('policies.contact.grievanceHint')}</p>
+        </section>
       </div>
     </PageFrame>
   );
 }
 
-function ContactItem({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: typeof Mail;
-  label: string;
-  children: ReactNode;
-}) {
+function ContactRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-sm border border-border bg-card p-4">
-      <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" strokeWidth={1.5} />
-      <div className="min-w-0">
-        <dt className="text-xs uppercase tracking-label opacity-60">{label}</dt>
-        <dd className="mt-1">{children}</dd>
-      </div>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
+      <dt className="opacity-70">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
     </div>
   );
 }

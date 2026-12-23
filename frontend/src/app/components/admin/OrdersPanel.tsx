@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { countryName, HOME_COUNTRY, regionLine } from '@/app/lib/countries';
 import {
@@ -42,6 +43,10 @@ import OrderPersonalization from '@/app/components/OrderPersonalization';
 
 const PAGE_SIZE = 25;
 
+// The views staff use every day get tabs; the rest sit behind "More".
+const DAILY_VIEWS: OrderView[] = ['attention', 'to_ship', 'unpaid', 'shipped'];
+const MORE_VIEWS: OrderView[] = ORDER_VIEWS.filter((item) => !DAILY_VIEWS.includes(item));
+
 type PendingAction =
   | { kind: 'pay'; order: AdminOrder }
   | { kind: 'ship'; order: AdminOrder }
@@ -68,7 +73,12 @@ const formatDateTime = (value: string) =>
 
 export default function OrdersPanel() {
   const { t } = useTranslation();
-  const [view, setView] = useState<OrderView>('to_ship');
+  // Today links here with ?view= (e.g. attention); otherwise orders to ship.
+  const [searchParams] = useSearchParams();
+  const viewParam = searchParams.get('view');
+  const [view, setView] = useState<OrderView>(
+    ORDER_VIEWS.includes(viewParam as OrderView) ? (viewParam as OrderView) : 'to_ship'
+  );
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [page, setPage] = useState(1);
@@ -158,7 +168,15 @@ export default function OrdersPanel() {
   const setStatus = (order: AdminOrder, status: AdminOrder['status']) =>
     run(() => updateStatus.mutateAsync({ id: order._id, status }));
 
-  const rowActions = (order: AdminOrder) => {
+  type OrderAction = {
+    key: string;
+    label: ReactNode;
+    onClick: () => void;
+    destructive?: boolean;
+  };
+
+  /** Every action this order allows right now, in the order staff would take them. */
+  const actionsFor = (order: AdminOrder): OrderAction[] => {
     const paid = order.paymentStatus === 'paid';
     const open = order.status === 'placed' || order.status === 'packed';
     // Online orders that haven't been paid yet. The admin can still record a
@@ -167,91 +185,150 @@ export default function OrdersPanel() {
     // Cash on delivery ships unpaid; the cash is recorded once collected.
     const cod = order.paymentPlan === 'cod';
     const codCollectable = cod && (order.status === 'shipped' || order.status === 'delivered');
-    return (
-      <div className="flex flex-wrap gap-2">
-        {order.needsAttention && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAction({ kind: 'resolve', order, skipStock: false })}
-          >
-            {t('admin.orders.resolve')}
-          </Button>
-        )}
-        {(open || unpaidOnline || codCollectable) && !paid && (
-          <Button size="sm" onClick={() => setAction({ kind: 'pay', order })}>
-            {t('admin.orders.recordPayment')}
-          </Button>
-        )}
-        {order.status === 'placed' && (
-          <Button variant="outline" size="sm" onClick={() => setStatus(order, 'packed')}>
-            {t('admin.orders.markPacked')}
-          </Button>
-        )}
-        {((open && (paid || cod)) || order.status === 'returned') && (
-          <Button size="sm" onClick={() => setAction({ kind: 'ship', order })}>
-            {order.status === 'returned' ? t('admin.orders.reship') : t('admin.orders.ship')}
-          </Button>
-        )}
-        {order.status === 'shipped' && (
+    const actions: (OrderAction | false)[] = [
+      order.needsAttention && {
+        key: 'resolve',
+        label: t('admin.orders.resolve'),
+        onClick: () => setAction({ kind: 'resolve', order, skipStock: false }),
+      },
+      (open || unpaidOnline || codCollectable) &&
+        !paid && {
+          key: 'pay',
+          label: t('admin.orders.recordPayment'),
+          onClick: () => setAction({ kind: 'pay', order }),
+        },
+      order.status === 'placed' && {
+        key: 'pack',
+        label: t('admin.orders.markPacked'),
+        onClick: () => setStatus(order, 'packed'),
+      },
+      ((open && (paid || cod)) || order.status === 'returned') && {
+        key: 'ship',
+        label: order.status === 'returned' ? t('admin.orders.reship') : t('admin.orders.ship'),
+        onClick: () => setAction({ kind: 'ship', order }),
+      },
+      order.status === 'shipped' && {
+        key: 'delivered',
+        label: t('admin.orders.markDelivered'),
+        onClick: () => setStatus(order, 'delivered'),
+      },
+      order.status === 'shipped' && {
+        key: 'returned',
+        label: t('admin.orders.markReturned'),
+        onClick: () => setStatus(order, 'returned'),
+      },
+      paid &&
+        (order.status === 'cancelled' || order.status === 'returned') && {
+          key: 'refund',
+          label: t('admin.orders.markRefunded'),
+          onClick: () => setAction({ kind: 'refund', order }),
+        },
+      order.paymentStatus !== 'unpaid' && {
+        key: 'receipt',
+        label: (
           <>
-            <Button variant="outline" size="sm" onClick={() => setStatus(order, 'delivered')}>
-              {t('admin.orders.markDelivered')}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setStatus(order, 'returned')}>
-              {t('admin.orders.markReturned')}
-            </Button>
-          </>
-        )}
-        {paid && (order.status === 'cancelled' || order.status === 'returned') && (
-          <Button variant="outline" size="sm" onClick={() => setAction({ kind: 'refund', order })}>
-            {t('admin.orders.markRefunded')}
-          </Button>
-        )}
-        {order.paymentStatus !== 'unpaid' && (
-          <Button variant="outline" size="sm" onClick={() => getReceipt(order)}>
             <Download className="h-4 w-4" />
             {t('admin.orders.receipt')}
-          </Button>
-        )}
-        {(open || order.status === 'returned' || order.status === 'awaiting_payment') && (
-          <Button
-            variant="destructive-outline"
-            size="sm"
-            onClick={() => setAction({ kind: 'cancel', order })}
-          >
-            {t('admin.orders.markCancelled')}
-          </Button>
-        )}
-      </div>
-    );
+          </>
+        ),
+        onClick: () => void getReceipt(order),
+      },
+      (open || order.status === 'returned' || order.status === 'awaiting_payment') && {
+        key: 'cancel',
+        label: t('admin.orders.markCancelled'),
+        onClick: () => setAction({ kind: 'cancel', order }),
+        destructive: true,
+      },
+    ];
+    return actions.filter((item): item is OrderAction => Boolean(item));
   };
+
+  /**
+   * The one thing to do next, shown on the row: fix a problem first, then
+   * take the payment (unless it's cash on delivery), then pack, ship and
+   * deliver. Cash on delivery is collected once it has been delivered.
+   */
+  const nextStepKey = (order: AdminOrder, actions: OrderAction[]): string | null => {
+    const has = (key: string) => actions.some((item) => item.key === key);
+    const cod = order.paymentPlan === 'cod';
+    const sequence: string[] = [
+      'resolve',
+      ...(cod && order.status !== 'delivered' ? [] : ['pay']),
+      'pack',
+      'ship',
+      'delivered',
+      'pay',
+      'refund',
+    ];
+    return sequence.find(has) ?? null;
+  };
+
+  // A row's next step is outlined in ember, not filled: a page of 25 orders
+  // shouldn't be 25 solid blocks.
+  const actionButton = (item: OrderAction, primary = false) => (
+    <Button
+      key={item.key}
+      variant={item.destructive ? 'destructive-outline' : 'outline'}
+      size="sm"
+      onClick={item.onClick}
+      className={primary ? 'border-ember/60 text-ember' : undefined}
+    >
+      {item.label}
+    </Button>
+  );
 
   return (
     <section>
-      <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
-        {ORDER_VIEWS.map((item) => {
-          const count = countsQuery.data?.[item];
-          return (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={view === item}
-              onClick={() => changeView(item)}
-              className={cn(
-                'inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3 text-sm transition',
-                view === item
-                  ? 'border-ember bg-ember/10 text-ember'
-                  : 'border-border hover:bg-secondary',
-                item === 'attention' && count ? 'text-destructive' : ''
-              )}
-            >
-              {t(`admin.orders.view.${item}`)}
-              {count !== undefined && <span className="text-xs opacity-70">{count}</span>}
-            </button>
-          );
-        })}
+      {/* Daily work as tabs; the archive views behind "More". */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {DAILY_VIEWS.map((item) => {
+            const count = countsQuery.data?.[item];
+            return (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={view === item}
+                onClick={() => changeView(item)}
+                className={cn(
+                  'inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3 text-sm transition',
+                  view === item
+                    ? 'border-ember bg-ember/10 text-ember'
+                    : 'border-border hover:bg-secondary',
+                  item === 'attention' && count ? 'text-destructive' : ''
+                )}
+              >
+                {t(`admin.orders.view.${item}`)}
+                {count !== undefined && <span className="text-xs opacity-70">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <SelectControl
+          value={MORE_VIEWS.includes(view) ? view : ''}
+          aria-label={t('admin.orders.moreViews')}
+          onChange={(event) => {
+            if (event.target.value) changeView(event.target.value as OrderView);
+          }}
+          className={cn(
+            `h-9 w-auto cursor-pointer !text-sm ${fieldClass(false)}`,
+            MORE_VIEWS.includes(view) && '!border-ember text-ember'
+          )}
+        >
+          <option value="" disabled>
+            {t('admin.orders.moreViews')}
+          </option>
+          {MORE_VIEWS.map((item) => {
+            const count = countsQuery.data?.[item];
+            return (
+              <option key={item} value={item}>
+                {t(`admin.orders.view.${item}`)}
+                {count !== undefined ? ` (${count})` : ''}
+              </option>
+            );
+          })}
+        </SelectControl>
       </div>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -280,7 +357,9 @@ export default function OrdersPanel() {
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {ordersQuery.isPending && <Loader label={t('admin.orders.loading')} />}
       {!ordersQuery.isPending && orders.length === 0 && (
-        <StatusMessage>{t('admin.orders.noOrders')}</StatusMessage>
+        <StatusMessage>
+          {debouncedSearch.trim() ? t('admin.orders.noMatches') : t(`admin.orders.empty.${view}`)}
+        </StatusMessage>
       )}
 
       {orders.length > 0 && (
@@ -299,6 +378,10 @@ export default function OrdersPanel() {
             {orders.map((order) => {
               const expanded = expandedId === order._id;
               const [firstItem, ...otherItems] = order.items;
+              const actions = actionsFor(order);
+              const nextKey = nextStepKey(order, actions);
+              const next = actions.find((item) => item.key === nextKey);
+              const others = actions.filter((item) => item.key !== nextKey);
               return (
                 <Fragment key={order._id}>
                   <TableRow className={cn(order.needsAttention && 'bg-destructive/5')}>
@@ -328,13 +411,6 @@ export default function OrdersPanel() {
                       {otherItems.length > 0 && (
                         <div className="text-xs opacity-60">
                           {t('admin.orders.moreItems', { count: otherItems.length })}
-                        </div>
-                      )}
-                      {/* So orders with a message to write stand out before opening. */}
-                      {order.items.some((item) => item.personalization) && (
-                        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
-                          <PenLine aria-hidden="true" className="h-3 w-3" />
-                          {t('personalization.included')}
                         </div>
                       )}
                     </Td>
@@ -377,42 +453,40 @@ export default function OrdersPanel() {
                           {t(`admin.orders.payment.${order.paymentStatus}`)}
                           {order.paymentPlan === 'cod' && ` · ${t('admin.orders.cod')}`}
                         </span>
-                        {(order.giftWrap || order.giftNote) && (
-                          <span className="inline-flex items-center gap-1 text-xs text-accent">
-                            <Gift className="h-3.5 w-3.5" />
-                            {t('gift.badge')}
-                          </span>
-                        )}
-                        {order.deliveryRegion === 'international' && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-lake">
-                            <Globe className="h-3.5 w-3.5" />
-                            {t('admin.orders.international')}
-                          </span>
-                        )}
-                        {order.deliverySpeed === 'express' && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-ember">
-                            <Zap className="h-3.5 w-3.5" />
-                            {t('admin.orders.express')}
-                          </span>
-                        )}
-                        {order.returnRequest?.status === 'requested' && (
-                          <span className="text-xs text-ember">
-                            {t('admin.orders.returnRequested')}
-                          </span>
-                        )}
+                        {/* Extras that change how the parcel is packed or sent, each with
+                            its name: there's no hover on a phone. */}
+                        <OrderTags order={order} />
+                        {/* A problem is flagged once: the row tint plus its reason. */}
                         {order.needsAttention && (
-                          <span className="inline-flex items-center gap-1 text-xs text-destructive">
-                            <AlertTriangle className="h-3.5 w-3.5" />
-                            {t('admin.orders.needsAttention')}
+                          <span className="inline-flex max-w-56 items-start gap-1 text-xs text-destructive">
+                            <AlertTriangle
+                              aria-hidden="true"
+                              className="mt-px h-3.5 w-3.5 shrink-0"
+                            />
+                            {order.attentionReason || t('admin.orders.needsAttention')}
                           </span>
                         )}
                       </div>
                     </Td>
-                    <Td actions>{rowActions(order)}</Td>
+                    <Td actions>
+                      {next ? (
+                        actionButton(next, true)
+                      ) : (
+                        <span className="text-xs opacity-50">{t('admin.orders.nothingToDo')}</span>
+                      )}
+                    </Td>
                   </TableRow>
                   {expanded && (
                     <tr className="border-b border-border/70 bg-secondary/40">
                       <td colSpan={6} className="px-4 py-4">
+                        {others.length > 0 && (
+                          <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border/60 pb-4">
+                            <span className="me-1 text-sm opacity-60">
+                              {t('admin.orders.moreActions')}
+                            </span>
+                            {others.map((item) => actionButton(item))}
+                          </div>
+                        )}
                         <OrderDetails
                           order={order}
                           onUnpay={() => setAction({ kind: 'unpay', order })}
@@ -640,9 +714,7 @@ function OrderDetails({
   return (
     <div className="grid gap-6 text-sm md:grid-cols-3">
       <div>
-        <h3 className="mb-2 text-xs uppercase tracking-label opacity-60">
-          {t('admin.orders.items')}
-        </h3>
+        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.items')}</h3>
         <ul className="space-y-1">
           {/* By position: two personalized lines can be for the same product. */}
           {order.items.map((item, index) => (
@@ -728,9 +800,7 @@ function OrderDetails({
       </div>
 
       <div>
-        <h3 className="mb-2 text-xs uppercase tracking-label opacity-60">
-          {t('admin.orders.deliverTo')}
-        </h3>
+        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.deliverTo')}</h3>
         <p>{order.customerName}</p>
         <p className="opacity-80">
           <a href={telHref(order.customerPhone)} className="hover:text-ember">
@@ -762,7 +832,7 @@ function OrderDetails({
         )}
         {(order.giftWrap || order.giftNote) && (
           <div className="mt-3 rounded-sm border border-gold/50 bg-gold/10 p-3">
-            <p className="flex items-center gap-1.5 text-xs uppercase tracking-label text-accent">
+            <p className="flex items-center gap-1.5 text-sm text-accent">
               <Gift className="h-3.5 w-3.5" />
               {order.giftWrap ? t('gift.adminWrap') : t('gift.adminNoteOnly')}
             </p>
@@ -773,7 +843,7 @@ function OrderDetails({
         )}
         {order.returnRequest && (
           <div className="mt-3 rounded-sm border border-ember/40 p-3">
-            <p className="text-xs uppercase tracking-label text-ember">
+            <p className="text-sm text-ember">
               {t(`admin.orders.returnStatus.${order.returnRequest.status}`)}
             </p>
             <p className="mt-1">{t(`returns.reason.${order.returnRequest.reason}`)}</p>
@@ -828,9 +898,7 @@ function OrderDetails({
       </div>
 
       <div>
-        <h3 className="mb-2 text-xs uppercase tracking-label opacity-60">
-          {t('admin.orders.timeline')}
-        </h3>
+        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.timeline')}</h3>
         <ul className="space-y-1.5">
           {[
             ...order.statusHistory.map((entry) => ({
@@ -854,5 +922,47 @@ function OrderDetails({
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Gift, personalized, express and abroad as small icons, so the status cell stays short. */
+function OrderTags({ order }: { order: AdminOrder }) {
+  const { t } = useTranslation();
+  const tags = [
+    order.items.some((item) => item.personalization) && {
+      key: 'personalized',
+      icon: PenLine,
+      label: t('personalization.included'),
+      tone: 'text-accent',
+    },
+    (order.giftWrap || order.giftNote) && {
+      key: 'gift',
+      icon: Gift,
+      label: t('gift.badge'),
+      tone: 'text-accent',
+    },
+    order.deliverySpeed === 'express' && {
+      key: 'express',
+      icon: Zap,
+      label: t('admin.orders.express'),
+      tone: 'text-ember',
+    },
+    order.deliveryRegion === 'international' && {
+      key: 'abroad',
+      icon: Globe,
+      label: t('admin.orders.international'),
+      tone: 'text-lake',
+    },
+  ].filter(Boolean) as { key: string; icon: typeof Gift; label: string; tone: string }[];
+  if (tags.length === 0) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {tags.map(({ key, icon: Icon, label, tone }) => (
+        <span key={key} className={`inline-flex items-center gap-1 text-xs ${tone}`}>
+          <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+          {label}
+        </span>
+      ))}
+    </span>
   );
 }

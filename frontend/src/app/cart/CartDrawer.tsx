@@ -1,13 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatPrice } from '@/app/lib/format';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
-import { usePublicSettings } from '@/app/queries/orders';
 import {
   CartLineThumb,
   CheckoutButton,
@@ -15,6 +14,9 @@ import {
   PersonalizationSnippet,
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
+import DeliveryStatePicker from '@/app/cart/DeliveryStatePicker';
+import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
+import { useDeliveryState } from '@/app/cart/deliveryState';
 
 /**
  * Slide-out cart. Opens when something is added (or from the navbar bag) so
@@ -26,7 +28,6 @@ export default function CartDrawer() {
   const cart = useCart();
   const { open, closeDrawer } = useCartDrawer();
   const { pathname } = useLocation();
-  const threshold = usePublicSettings().data?.freeDeliveryThreshold ?? null;
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,7 +38,11 @@ export default function CartDrawer() {
   }, [open]);
 
   // Only price the cart while the drawer is showing.
-  const { quote, quoteLine } = useCartQuote({ enabled: open });
+  const [deliveryState] = useDeliveryState();
+  const { quote, quoteLine } = useCartQuote({
+    enabled: open,
+    state: deliveryState || undefined,
+  });
 
   // Close when the page changes (e.g. "View cart" or a product link).
   useEffect(() => closeDrawer(), [pathname, closeDrawer]);
@@ -83,7 +88,7 @@ export default function CartDrawer() {
       >
         <header className="flex items-center justify-between border-b border-border/80 px-5 py-4">
           <div>
-            <h2 id="cart-drawer-title" className="text-xl tracking-[0.05em]">
+            <h2 id="cart-drawer-title" className="text-xl">
               {t('cart.title')}
             </h2>
             {cart.itemCount > 0 && (
@@ -139,7 +144,7 @@ export default function CartDrawer() {
                             {title}
                           </Link>
                           {line.subtitle && (
-                            <p className="truncate text-xs italic opacity-65">{line.subtitle}</p>
+                            <p className="truncate text-xs opacity-65">{line.subtitle}</p>
                           )}
                           <PersonalizationSnippet line={line} className="mt-1" />
                         </div>
@@ -147,7 +152,7 @@ export default function CartDrawer() {
                           type="button"
                           onClick={() => removeWithUndo(cart, line, title, t)}
                           aria-label={`${t('cart.remove')}: ${title}`}
-                          className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-destructive opacity-60 transition hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
+                          className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm opacity-45 transition hover:text-destructive hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -170,40 +175,28 @@ export default function CartDrawer() {
                 <span className="text-sm opacity-75">{t('cart.subtotal')}</span>
                 <span className="text-lg">{formatPrice(subtotal)}</span>
               </div>
-              {/* Progress towards free delivery: a bar that fills as items are
-                  added, then a "free delivery" note once it's reached. */}
-              {threshold !== null && threshold > 0 ? (
-                <div>
-                  <p className="flex items-center gap-1.5 text-xs opacity-80">
-                    <Truck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
-                    {subtotal >= threshold
-                      ? t('cart.freeDeliveryUnlocked')
-                      : t('cart.freeDeliveryHint', {
-                          amount: formatPrice(quote?.freeDeliveryRemaining ?? threshold - subtotal),
-                        })}
-                  </p>
-                  <div
-                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/70"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={threshold}
-                    aria-valuenow={Math.min(subtotal, threshold)}
-                    aria-label={t('cart.freeDeliveryProgress')}
-                  >
-                    <div
-                      className="h-full rounded-full bg-ember transition-[width] duration-500"
-                      style={{ width: `${Math.min(100, (subtotal / threshold) * 100)}%` }}
-                    />
-                  </div>
+              <DeliveryStatePicker className="text-sm" />
+              {quote && quote.deliveryCharge !== null && (
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="opacity-75">{t('cart.delivery')}</span>
+                  <span>
+                    {quote.deliveryCharge === 0
+                      ? t('cart.free')
+                      : formatPrice(quote.deliveryCharge)}
+                    {quote.deliveryEstimate && (
+                      <span className="ms-2 text-xs opacity-60">
+                        {t('cart.deliveryEstimate', { estimate: quote.deliveryEstimate })}
+                      </span>
+                    )}
+                  </span>
                 </div>
-              ) : (
-                <p className="text-xs opacity-65">
-                  {`${t('cart.delivery')}: ${t('cart.deliveryAtCheckout')}`}
-                </p>
               )}
+              <FreeDeliveryProgress subtotal={subtotal} remaining={quote?.freeDeliveryRemaining} />
               {quote && !quote.canOrder && (
                 <p className="text-xs text-destructive">{t('cart.fixProblems')}</p>
               )}
+              {/* No payment/returns line here: the drawer stays a quick look, and
+                  the full cart page and checkout carry it. */}
               <CheckoutButton canOrder={Boolean(quote?.canOrder)} className="h-12 sm:h-11" />
               <div className="flex items-center justify-between text-sm">
                 <Link

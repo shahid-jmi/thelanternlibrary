@@ -8,7 +8,6 @@ import BookCard from '@/app/components/BookCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import PageFrame from '@/app/components/PageFrame';
-import LanternMark from '@/app/components/LanternMark';
 import {
   ChoiceGroup,
   FilterSheet,
@@ -17,11 +16,10 @@ import {
   type ActiveFilter,
 } from '@/app/components/ListFilters';
 import { FilterSelect } from '@/app/components/FormControls';
-import { Button, Eyebrow } from '@/app/components/ui';
+import { Button } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-
-const AVAILABILITY = ['true', 'false'] as const;
+import { WHATSAPP_URL } from '@/app/lib/site';
 
 /**
  * The book catalogue. Desktop/tablet: search and three dropdowns beside the
@@ -35,7 +33,7 @@ export default function CatalogPage() {
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [language, setLanguage] = useState('');
-  const [available, setAvailable] = useState('');
+  const [inStock, setInStock] = useState(false);
   const [sort, setSort] = useState<CatalogSort>('newest');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
@@ -50,7 +48,7 @@ export default function CatalogPage() {
     search: debouncedSearch,
     genre,
     language,
-    available,
+    inStock: inStock ? 'true' : '',
     sort,
   });
 
@@ -60,9 +58,6 @@ export default function CatalogPage() {
   const total = pages.at(-1)?.total ?? 0;
   const loading = booksQuery.isPending;
   const error = booksQuery.isError ? getErrorMessage(booksQuery.error) : '';
-
-  const availabilityLabel = (value: string) =>
-    value === 'true' ? t('admin.dashboard.available') : t('admin.dashboard.unavailable');
 
   // What's applied, as chips (phones) — each knows how to remove itself.
   const sortLabel = (value: string) => t(`catalog.sort.${value}`);
@@ -74,10 +69,10 @@ export default function CatalogPage() {
       label: t(`bookLanguage.${language}`),
       clear: () => setLanguage(''),
     },
-    available && {
-      key: 'available',
-      label: availabilityLabel(available),
-      clear: () => setAvailable(''),
+    inStock && {
+      key: 'inStock',
+      label: t('catalog.filter.inStock'),
+      clear: () => setInStock(false),
     },
     sort !== 'newest' && {
       key: 'sort',
@@ -89,7 +84,7 @@ export default function CatalogPage() {
   const clearAll = () => {
     setGenre('');
     setLanguage('');
-    setAvailable('');
+    setInStock(false);
     setSort('newest');
     setSearch('');
   };
@@ -103,10 +98,9 @@ export default function CatalogPage() {
       <section className="mx-auto max-w-7xl">
         <div className="mb-6 flex flex-col gap-6 md:mb-10 md:flex-row md:items-end md:justify-between">
           <div>
-            <Eyebrow className="mb-2">{t('catalog.eyebrow')}</Eyebrow>
             <h1 className="text-3xl tracking-snug sm:text-5xl">{t('catalog.title')}</h1>
             {!loading && !error && (
-              <p className="mt-2 text-sm italic opacity-60">
+              <p className="mt-2 text-sm opacity-60">
                 {t('catalog.resultCount', { count: total })}
               </p>
             )}
@@ -131,16 +125,17 @@ export default function CatalogPage() {
               values={BOOK_LANGUAGES}
               formatLabel={(item) => t(`bookLanguage.${item}`)}
             />
-            <SelectControl
-              value={available}
-              aria-label={t('catalog.filter.allAvailability')}
-              onChange={(event) => setAvailable(event.target.value)}
-              className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+            <label
+              className={`flex h-11 cursor-pointer select-none items-center gap-2.5 !text-sm ${fieldClass(false)}`}
             >
-              <option value="">{t('catalog.filter.allAvailability')}</option>
-              <option value="true">{t('admin.dashboard.available')}</option>
-              <option value="false">{t('admin.dashboard.unavailable')}</option>
-            </SelectControl>
+              <input
+                type="checkbox"
+                checked={inStock}
+                onChange={(event) => setInStock(event.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[var(--ember)]"
+              />
+              {t('catalog.filter.inStock')}
+            </label>
             <SelectControl
               value={sort}
               aria-label={t('catalog.sort.label')}
@@ -166,9 +161,19 @@ export default function CatalogPage() {
 
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
         {!loading && !error && books.length === 0 && (
-          <div className="py-16 text-center">
-            <LanternMark className="mx-auto mb-6 h-20 w-auto text-accent opacity-70" />
-            <p className="italic opacity-70">{t('catalog.noResults')}</p>
+          <div className="mx-auto max-w-md py-16 text-center">
+            <p className="text-xl">{t('catalog.noResults')}</p>
+            <p className="mt-3 leading-7 opacity-75">
+              {t('catalog.askUs')}{' '}
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-ember underline decoration-ember/40 underline-offset-4 hover:decoration-ember"
+              >
+                {t('catalog.askUsLink')}
+              </a>
+            </p>
             {(activeFilters.length > 0 || search) && (
               <Button variant="outline" className="mt-6" onClick={clearAll}>
                 {t('catalog.clearFilters')}
@@ -185,7 +190,7 @@ export default function CatalogPage() {
 
         {!loading && !error && booksQuery.hasNextPage && (
           <div className="mt-10 flex flex-col items-center gap-3">
-            <p className="text-sm italic opacity-60">
+            <p className="text-sm opacity-60">
               {t('catalog.showingOf', { shown: books.length, total })}
             </p>
             <Button
@@ -206,7 +211,7 @@ export default function CatalogPage() {
         onClearAll={() => {
           setGenre('');
           setLanguage('');
-          setAvailable('');
+          setInStock(false);
           setSort('newest');
         }}
         resultLabel={
@@ -239,11 +244,11 @@ export default function CatalogPage() {
         />
         <ChoiceGroup
           title={t('catalog.filter.availability')}
-          value={available}
-          onChange={setAvailable}
+          value={inStock ? 'true' : ''}
+          onChange={(value) => setInStock(value === 'true')}
           options={[
-            { value: '', label: t('catalog.filter.allAvailability') },
-            ...AVAILABILITY.map((item) => ({ value: item, label: availabilityLabel(item) })),
+            { value: '', label: t('catalog.filter.allBooks') },
+            { value: 'true', label: t('catalog.filter.inStock') },
           ]}
         />
       </FilterSheet>

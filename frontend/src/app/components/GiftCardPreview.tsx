@@ -34,7 +34,7 @@ export default function GiftCardPreview({
             <LanternMark className="h-10 w-auto" />
             <span className="text-sm leading-tight tracking-wide">
               The Lantern
-              <span className="block italic">Library</span>
+              <span className="block">Library</span>
             </span>
           </div>
           <span className="text-[10px] uppercase tracking-label opacity-80">

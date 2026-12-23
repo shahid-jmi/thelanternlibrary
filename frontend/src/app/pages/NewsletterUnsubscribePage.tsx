@@ -35,7 +35,12 @@ export default function NewsletterUnsubscribePage() {
             {leave.isError && (
               <StatusMessage tone="error">{getErrorMessage(leave.error)}</StatusMessage>
             )}
-            <Button className="mt-5" loading={leave.isPending} onClick={() => leave.mutate()}>
+            <Button
+              variant="ember"
+              className="mt-5"
+              loading={leave.isPending}
+              onClick={() => leave.mutate()}
+            >
               {t('newsletter.unsubscribeButton')}
             </Button>
           </>

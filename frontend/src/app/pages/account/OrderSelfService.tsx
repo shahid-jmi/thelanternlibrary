@@ -70,7 +70,7 @@ export default function OrderSelfService({
     <div className="rounded-sm border border-border bg-card p-5 text-sm">
       {request && (
         <div>
-          <h2 className="mb-1 text-xs uppercase tracking-label opacity-60">{t('returns.title')}</h2>
+          <h2 className="mb-1 text-sm opacity-60">{t('returns.title')}</h2>
           <p className={request.status === 'declined' ? 'text-destructive' : 'text-ember'}>
             {t(`returns.status.${request.status}`, { date: formatDate(request.requestedAt) })}
           </p>
@@ -174,7 +174,7 @@ export default function OrderSelfService({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" loading={askReturn.isPending}>
+            <Button variant="ember" type="submit" size="sm" loading={askReturn.isPending}>
               {t('returns.submit')}
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setMode('idle')}>

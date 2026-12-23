@@ -145,7 +145,7 @@ export function FilterSheet({
           >
             {t('catalog.clearAll')}
           </Button>
-          <Button type="button" className="h-12 flex-1" onClick={onClose}>
+          <Button variant="ember" type="button" className="h-12 flex-1" onClick={onClose}>
             {resultLabel}
           </Button>
         </div>

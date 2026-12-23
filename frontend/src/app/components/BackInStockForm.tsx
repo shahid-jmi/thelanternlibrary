@@ -67,7 +67,7 @@ export default function BackInStockForm({
           onChange={(event) => setEmail(event.target.value)}
           className={cn('h-10 min-w-0 flex-1 text-sm', fieldClass(subscribe.isError))}
         />
-        <Button type="submit" loading={subscribe.isPending}>
+        <Button variant="ember" type="submit" loading={subscribe.isPending}>
           {t('stockAlert.submit')}
         </Button>
       </div>

@@ -36,6 +36,7 @@ export default function CheckoutForm({
   quote,
   country,
   onCountryChange,
+  initialState = '',
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
@@ -51,6 +52,8 @@ export default function CheckoutForm({
   /** ISO code; the page re-quotes delivery when it changes. */
   country: string;
   onCountryChange: (country: string) => void;
+  /** The state picked in the cart; fills the field until an address does. */
+  initialState?: string;
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
@@ -74,7 +77,8 @@ export default function CheckoutForm({
   const addressLine = useValidatedField(validateRequired);
   const locality = useValidatedField(validateRequired);
   const city = useValidatedField(validateRequired);
-  const state = useValidatedField(validateRegion(country));
+  // Starts with the state picked in the cart; a saved address replaces it.
+  const state = useValidatedField(validateRegion(country), initialState);
   const pincode = useValidatedField(validatePostalCode(country));
   const abroad = country !== HOME_COUNTRY;
   const [note, setNote] = useState('');
@@ -226,7 +230,7 @@ export default function CheckoutForm({
       <FormPanel>
         <div className="flex items-center gap-3">
           <AutumnLeaf className="leaf-shadow h-9 w-9 -rotate-[24deg]" />
-          <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
+          <h2 className="text-xl">{t('order.title')}</h2>
         </div>
         {!isSignedIn && (
           <p className="mt-3 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
@@ -299,11 +303,7 @@ export default function CheckoutForm({
         </div>
       </FormSection>
 
-      <FormSection
-        stacked
-        title={t('checkout.section.address')}
-        description={t('checkout.section.addressHint')}
-      >
+      <FormSection stacked title={t('checkout.section.address')}>
         {customer && customer.addresses.length > 0 && (
           <div className="mb-5 md:col-span-2">
             <p className="mb-2 text-sm opacity-85">{t('checkout.savedAddresses')}</p>
@@ -429,12 +429,7 @@ export default function CheckoutForm({
       </FormSection>
 
       {quote?.express && (
-        <FormSection
-          stacked
-          single
-          title={t('checkout.section.delivery')}
-          description={t('checkout.section.deliveryHint')}
-        >
+        <FormSection stacked single title={t('checkout.section.delivery')}>
           <fieldset className="space-y-2">
             <legend className="sr-only">{t('checkout.section.delivery')}</legend>
             {(['standard', 'express'] as const).map((speed) => (
@@ -474,12 +469,7 @@ export default function CheckoutForm({
       )}
 
       {showPaymentChoice && quote && (
-        <FormSection
-          stacked
-          single
-          title={t('checkout.section.payment')}
-          description={t('checkout.section.paymentHint')}
-        >
+        <FormSection stacked single title={t('checkout.section.payment')}>
           <fieldset className="space-y-2">
             <legend className="sr-only">{t('checkout.section.payment')}</legend>
             {(['prepaid', 'cod'] as const).map((plan) => {
@@ -565,7 +555,7 @@ export default function CheckoutForm({
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          <p className="text-center text-xs italic opacity-60 sm:text-start">
+          <p className="text-center text-xs opacity-60 sm:text-start">
             {cod
               ? t('checkout.codExplain')
               : nothingDue

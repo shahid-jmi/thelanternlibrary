@@ -7,7 +7,6 @@ import { useLiveGathering } from '@/app/queries/gatherings';
 import { formatEventDate } from '@/app/lib/format';
 import Reveal from '@/app/components/Reveal';
 import { BotanicalCorner } from '@/app/components/Botanicals';
-import { Eyebrow } from '@/app/components/ui';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
 import GatheringRsvpDialog from './GatheringRsvpDialog';
 
@@ -17,14 +16,20 @@ const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
 /**
  * Chai Khana ("a house of tea") — small offline gatherings.
  *
- * With no gathering live (set in admin → Chai Khana), the invitation card is
- * stamped "coming soon". With one live, the card shows its date, venue and
- * seats left, and "Save your seat" opens the registration form.
+ * With no gathering live (set in admin → Chai Khana), the details say
+ * "coming soon". With one live, they show its date, venue and seats left,
+ * and "Save your seat" opens the registration form. Beside the text, the
+ * evening as a letterpress invitation card with a rubber stamp for where
+ * booking stands. When the live one is fully booked, the text speaks about
+ * the gatherings in general with a "follow us for the next date" line, and
+ * the card's stamp says "Fully booked".
  */
 export default function ChaiKhanaSection() {
   const { t, i18n } = useTranslation();
   const gathering = useLiveGathering(i18n.language).data ?? null;
   const [rsvpOpen, setRsvpOpen] = useState(false);
+
+  const full = Boolean(gathering && gathering.seatsLeft === 0 && !gathering.registrationOpen);
 
   return (
     // overflow-x-clip: on narrow phones the tilted card's stamp hangs past the
@@ -32,9 +37,13 @@ export default function ChaiKhanaSection() {
     <section className="mx-auto max-w-6xl overflow-x-clip px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="grid items-center gap-10 sm:gap-14 lg:grid-cols-[6fr_5fr] lg:gap-20">
         <Reveal>
-          <Eyebrow uppercase tracking="widest" className="mb-5">
-            {gathering ? t('chaiKhana.eyebrowLive') : t('chaiKhana.eyebrow')}
-          </Eyebrow>
+          <p className="mb-4 text-ember">
+            {full
+              ? t('chaiKhana.eyebrowFull')
+              : gathering
+                ? t('chaiKhana.eyebrowLive')
+                : t('chaiKhana.eyebrow')}
+          </p>
           <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-4xl leading-tight tracking-snug sm:text-6xl">
             {t('chaiKhana.title')}
             <span className="text-2xl text-accent sm:text-4xl" lang={t('chaiKhana.altLang')}>
@@ -52,7 +61,11 @@ export default function ChaiKhanaSection() {
           </p>
 
           <p className="mt-6 max-w-xl whitespace-pre-line text-[17px] leading-8 opacity-80">
-            {gathering ? (gathering.description ?? t('chaiKhana.liveBody')) : t('chaiKhana.body')}
+            {full
+              ? t('chaiKhana.fullBody')
+              : gathering
+                ? (gathering.description ?? t('chaiKhana.liveBody'))
+                : t('chaiKhana.body')}
           </p>
 
           <p
@@ -66,7 +79,20 @@ export default function ChaiKhanaSection() {
             ))}
           </p>
 
-          {gathering ? (
+          {full ? (
+            <div className="mt-10">
+              <p className="text-sm italic opacity-75">{t('chaiKhana.fullNote')}</p>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-7 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+              >
+                <Instagram className="h-4 w-4" />
+                {t('chaiKhana.followNext', { handle: INSTAGRAM_HANDLE })}
+              </a>
+            </div>
+          ) : gathering ? (
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
               {gathering.registrationOpen ? (
                 <button
@@ -79,7 +105,8 @@ export default function ChaiKhanaSection() {
                 </button>
               ) : (
                 <p className="text-sm italic opacity-75">
-                  {gathering.seatsLeft === 0 ? t('chaiKhana.fullNote') : t('chaiKhana.closedNote')}
+                  {/* A full evening takes the "full" branch above, so this is closed only. */}
+                  {t('chaiKhana.closedNote')}
                 </p>
               )}
               <a

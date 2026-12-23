@@ -8,7 +8,6 @@ import ProductCard from '@/app/components/ProductCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
 import { NEW_ARRIVALS_PER_CATEGORY, pickNewArrivals, type ShelfItem } from '@/app/lib/newArrivals';
 import { useCarousel } from './useCarousel';
 
@@ -115,9 +114,7 @@ export default function FeaturedSection() {
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Reveal>
         <div className="mb-8">
-          <Eyebrow className="mb-3">ii.</Eyebrow>
           <h2 className="text-3xl tracking-tight">{t('featured.title')}</h2>
-          <p className="mt-2 italic opacity-70">{t('featured.subtitle')}</p>
         </div>
       </Reveal>
 
@@ -139,10 +136,8 @@ export default function FeaturedSection() {
                   onClick={() => setChosenTab(tab.id)}
                   className={`rounded-full px-4 py-1.5 text-sm transition ${
                     selected
-                      ? tab.id === 'new'
-                        ? 'bg-lake text-lake-foreground'
-                        : 'bg-ember text-ember-foreground'
-                      : `opacity-70 hover:opacity-100 ${tab.id === 'new' ? 'hover:text-lake' : 'hover:text-ember'}`
+                      ? 'bg-ember text-ember-foreground'
+                      : 'opacity-70 hover:text-ember hover:opacity-100'
                   }`}
                 >
                   {tab.label}

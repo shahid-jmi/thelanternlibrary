@@ -8,6 +8,18 @@
     radial-gradient(circle at 75% 80%, rgba(220, 196, 150, 0.25) 0%, transparent 50%), #f4ead6;
 }
 
+/* Paper texture layer (GrainTexture): tints the light paper; on the dark
+   theme it lifts instead, like the tooth of a dark card stock. */
+.paper-texture {
+  mix-blend-mode: multiply;
+  opacity: 0.4;
+}
+
+.dark .paper-texture {
+  mix-blend-mode: soft-light;
+  opacity: 0.6;
+}
+
 .dark .lantern-bg {
   background:
     radial-gradient(circle at 30% 20%, #382c1e 0%, transparent 50%),

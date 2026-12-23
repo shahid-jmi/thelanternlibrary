@@ -23,7 +23,7 @@ import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
-import { Button, Eyebrow } from '@/app/components/ui';
+import { Button } from '@/app/components/ui';
 
 // Suggested amounts; only those within the shop's range are offered.
 const PRESETS = [500, 1000, 2000, 5000];
@@ -149,9 +149,8 @@ export default function GiftCardsPage() {
       <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[60px] -z-10 w-[480px] -rotate-[16deg] text-gold opacity-20 lg:-end-[220px] lg:top-[20px] lg:w-[720px] lg:opacity-30 rtl:rotate-[16deg]" />
       <PageFrame>
         <div className={cn('mx-auto', selling ? 'max-w-6xl' : 'max-w-3xl')}>
-          <Eyebrow className="mb-2">{t('giftCardShop.eyebrow')}</Eyebrow>
           <h1 className="text-3xl tracking-snug sm:text-5xl">{t('giftCardShop.title')}</h1>
-          <p className="mt-3 max-w-xl italic leading-7 opacity-80">{t('giftCardShop.intro')}</p>
+          <p className="mt-3 max-w-xl leading-7 opacity-80">{t('giftCardShop.intro')}</p>
 
           <div className="mt-8">
             {done ? (
@@ -192,7 +191,7 @@ export default function GiftCardsPage() {
                       </p>
                     )}
                   </div>
-                  <p className="mt-4 text-center text-xs italic leading-5 opacity-65">
+                  <p className="mt-4 text-center text-xs leading-5 opacity-65">
                     {t('giftCardShop.preview.note')}
                   </p>
                 </aside>
@@ -224,8 +223,10 @@ export default function GiftCardsPage() {
                               className={cn(
                                 'flex min-h-14 items-center max-sm:last:col-span-2 justify-center rounded-sm border px-2 py-2 text-center leading-tight tabular-nums transition',
                                 choice === 'other' ? 'text-sm' : 'text-lg',
+                                // Picked like the delivery choice below: border and tint,
+                                // so Pay stays the one filled button.
                                 selected
-                                  ? 'border-ember bg-ember text-ember-foreground shadow-[0_8px_18px_-10px_var(--ember)]'
+                                  ? 'border-ember bg-ember/5 text-ember ring-1 ring-ember'
                                   : 'border-border bg-input-background hover:border-ember hover:text-ember'
                               )}
                             >

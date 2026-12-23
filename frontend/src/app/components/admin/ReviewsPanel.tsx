@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, Eye, EyeOff, MessageSquareText, Trash2 } from 'lucide-react';
 import type { AdminReview, AdminReviewStatus } from '@/app/api/types';
@@ -22,7 +22,12 @@ const STATUSES: AdminReviewStatus[] = ['all', 'pending', 'visible', 'hidden'];
  */
 export default function ReviewsPanel() {
   const { t, i18n } = useTranslation();
-  const [status, setStatus] = useState<AdminReviewStatus>('all');
+  // Today links here with ?status=pending.
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get('status');
+  const [status, setStatus] = useState<AdminReviewStatus>(
+    STATUSES.includes(statusParam as AdminReviewStatus) ? (statusParam as AdminReviewStatus) : 'all'
+  );
   const [page, setPage] = useState(1);
   const [actionError, setActionError] = useState('');
   const { confirm, dialog } = useConfirm();

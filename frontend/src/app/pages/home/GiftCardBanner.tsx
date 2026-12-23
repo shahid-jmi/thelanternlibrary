@@ -1,34 +1,29 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
 import { useGiftCardsOnSale } from '@/app/queries/orders';
 
-/** A quiet strip under the keepsakes pointing to gift cards, shown only while they're on sale. */
+/**
+ * Gift cards as a full-width ember band: a block of real colour between the
+ * paper sections instead of another framed card. Shown only while they're
+ * on sale.
+ */
 export default function GiftCardBanner() {
   const { t } = useTranslation();
   if (!useGiftCardsOnSale()) return null;
 
   return (
-    <section className="mx-auto max-w-5xl px-4 pb-4 pt-6 sm:px-6 sm:pt-10 lg:px-8">
+    <section className="my-12 bg-ember text-ember-foreground sm:my-16">
       <Reveal>
-        <div className="flex flex-col items-center gap-6 rounded-sm border border-border bg-card px-6 py-8 text-center sm:flex-row sm:gap-10 sm:px-10 sm:text-start">
-          {/* A small drawn gift card. */}
-          <div
-            aria-hidden="true"
-            className="flex h-24 w-40 shrink-0 -rotate-3 items-center justify-center rounded-md bg-ember p-1.5 text-ember-foreground shadow-[0_10px_24px_-10px_var(--vignette)] rtl:rotate-3"
-          >
-            <div className="flex h-full w-full items-center justify-center rounded-sm border border-ember-foreground/40">
-              <LanternMark className="h-12 w-auto" />
-            </div>
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-6 sm:py-14 lg:px-8">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl leading-tight sm:text-4xl">{t('giftCardBanner.title')}</h2>
+            <p className="mt-3 text-lg leading-8 opacity-90">{t('giftCardBanner.text')}</p>
           </div>
-          <div className="flex-1">
-            <h3 className="text-2xl leading-snug tracking-tight">{t('giftCardBanner.title')}</h3>
-            <p className="mt-2 italic leading-7 opacity-75">{t('giftCardBanner.text')}</p>
-          </div>
+          {/* On the ember band the button is the paper colour, so it still reads as the action. */}
           <Link
             to="/gift-cards"
-            className="shrink-0 rounded-sm border border-[var(--button-border)] px-6 py-3 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            className="shrink-0 rounded-sm bg-ember-foreground px-8 py-4 text-lg text-ember transition hover:brightness-95"
           >
             {t('giftCardBanner.cta')}
           </Link>

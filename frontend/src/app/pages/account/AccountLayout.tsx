@@ -52,9 +52,7 @@ export default function AccountLayout() {
           expanded={menuOpen}
           onExpand={() => setMenuOpen(true)}
           className="sticky top-[var(--header-h,4rem)] h-[calc(100dvh-var(--header-h,4rem))] shrink-0 self-start"
-          footer={
-            <RailItem icon={LogOut} onClick={logout} label={t('account.signOut')} destructive />
-          }
+          footer={<RailItem icon={LogOut} onClick={logout} label={t('account.signOut')} />}
         >
           <RailDivider className="bg-ember" />
           <div className="flex flex-col items-center gap-1">
@@ -139,8 +137,7 @@ function AccountSidebarContent({
       <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.18em] opacity-50">{t('account.title')}</p>
-          <p className="mt-0.5 truncate">{customer.name}</p>
+          <p className="truncate">{customer.name}</p>
           <p className="truncate text-xs opacity-60">{customer.email}</p>
         </div>
       </div>
@@ -181,7 +178,7 @@ function AccountSidebarContent({
         <button
           type="button"
           onClick={logout}
-          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-destructive opacity-80 transition hover:bg-destructive/10 hover:opacity-100"
+          className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm opacity-70 transition hover:bg-secondary hover:opacity-100"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {t('account.signOut')}

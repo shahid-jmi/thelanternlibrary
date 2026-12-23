@@ -111,7 +111,7 @@ export default function Footer() {
         </div>
       </div>
       {/* Phones: the tagline is already above, and the bottom padding keeps the
-          floating WhatsApp button off the copyright line. */}
+          floating buttons (back-to-top stacked on WhatsApp) off the last lines. */}
       <nav
         aria-label={t('policies.navLabel')}
         className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-border/60 px-4 pt-5 text-xs sm:px-6 lg:px-8"
@@ -126,7 +126,7 @@ export default function Footer() {
           </Link>
         ))}
       </nav>
-      <div className="pb-24 pt-4 text-center text-[10px] uppercase tracking-[0.3em] opacity-55 md:py-5">
+      <div className="pb-36 pt-4 text-center text-[10px] uppercase tracking-[0.3em] opacity-55 md:py-5">
         © {new Date().getFullYear()} The Lantern Library
         <span className="hidden md:inline">
           <span className="mx-2" aria-hidden="true">

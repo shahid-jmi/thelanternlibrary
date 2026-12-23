@@ -127,7 +127,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <div className="min-h-screen relative text-foreground">
+    <div className={`min-h-screen relative text-foreground ${isAdmin ? '' : 'display-headings'}`}>
       <div className="fixed inset-0 z-0 lantern-bg" />
       {!isAdmin && <Bokeh />}
       <div

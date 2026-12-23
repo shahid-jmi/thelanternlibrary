@@ -41,6 +41,8 @@ export const listPublicBooksQuerySchema = z.object({
   genre: z.enum(BOOK_GENRES, { message: 'Invalid genre' }).optional(),
   language: z.enum(BOOK_LANGUAGES, { message: 'Invalid book language' }).optional(),
   available: booleanFromString('available must be true or false').optional(),
+  // Shoppers' "In stock only": on sale and not sold out (untracked stock counts as in stock).
+  inStock: booleanFromString('inStock must be true or false').optional(),
   featured: booleanFromString('featured must be true or false').optional(),
   search: z
     .string()

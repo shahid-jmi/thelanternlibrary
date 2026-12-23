@@ -49,7 +49,7 @@ export default function NewsletterSignup({ className }: { className?: string }) 
             onChange={(event) => setEmail(event.target.value)}
             className={cn('h-10 min-w-0 flex-1 text-sm', fieldClass(signUp.isError))}
           />
-          <Button type="submit" loading={signUp.isPending}>
+          <Button variant="ember" type="submit" loading={signUp.isPending}>
             {t('newsletter.submit')}
           </Button>
         </form>

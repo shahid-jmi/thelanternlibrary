@@ -3,21 +3,49 @@ import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
 import { useGalleryPhotos } from '@/app/queries/gallery';
-import { MOSAIC } from './data';
+
+const NUMERALS = ['i', 'ii', 'iii', 'iv'];
+
+// TODO(client photos): these are stock photos from Pexels standing in for the
+// shop. Get four real photos from the client (the lamp, a reading corner, the
+// shelves, kahwa beside a book) and either upload them in admin → Gallery
+// (the newest four replace these automatically) or put them in
+// src/assets/images/ and point `image` at them. Then delete this list.
+const STOCK_PHOTOS = [
+  {
+    labelKey: 'feeling.mosaic.lamplight',
+    image:
+      'https://images.pexels.com/photos/32824756/pexels-photo-32824756/free-photo-of-elegant-ornate-lantern-with-warm-glow-indoors.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.readingCorners',
+    image:
+      'https://images.pexels.com/photos/30710413/pexels-photo-30710413/free-photo-of-cozy-reading-nook-with-armchair-and-bookshelf.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.shelves',
+    image:
+      'https://images.pexels.com/photos/35615925/pexels-photo-35615925/free-photo-of-quiet-library-aisle-with-bookshelves.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.kahwa',
+    image:
+      'https://images.pexels.com/photos/34012546/pexels-photo-34012546/free-photo-of-cozy-still-life-with-tea-and-books.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+];
 
 export default function FeelingSection() {
   const { t, i18n } = useTranslation();
-  // The four newest gallery photos (the API returns newest first) fill the
-  // mosaic; any slot without one keeps its stock photo, so the band never has
-  // gaps while the gallery is small, loading or unavailable.
+  // The four newest admin Gallery photos (the API returns newest first); any
+  // slot without one keeps its stock photo for now (see the TODO above), so
+  // the band always shows four.
   const { data: gallery = [] } = useGalleryPhotos(i18n.language);
-  const tiles = MOSAIC.map((tile, index) => {
+  const photos = STOCK_PHOTOS.map((stock, index) => {
     const photo = gallery[index];
     return photo
-      ? { ...tile, key: photo._id, image: photo.image.url, alt: photo.caption || t(tile.labelKey) }
-      : { ...tile, key: tile.labelKey, alt: t(tile.labelKey) };
+      ? { key: photo._id, src: photo.image.url, alt: photo.caption || t('feeling.photoAlt') }
+      : { key: stock.labelKey, src: stock.image, alt: t(stock.labelKey) };
   });
 
   return (
@@ -30,7 +58,6 @@ export default function FeelingSection() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:px-8">
         <Reveal>
-          <Eyebrow className="mb-3">iii.</Eyebrow>
           <h2 className="mb-4 text-3xl leading-tight tracking-tight sm:mb-6 sm:text-4xl">
             {t('feeling.title')}
           </h2>
@@ -48,27 +75,22 @@ export default function FeelingSection() {
         {/* Phones: the four photos as a swipe row (the next one peeking in)
             instead of a tall 2×2 block. Larger screens: the mosaic. */}
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0">
-          {tiles.map((tile, index) => (
+          {photos.map((photo, index) => (
             <Reveal
-              key={tile.key}
+              key={photo.key}
               delay={index * 80}
               className="w-[62%] shrink-0 snap-start sm:w-auto"
             >
               <ImageTile
                 className="aspect-square"
-                src={tile.image}
-                alt={tile.alt}
-                placeholder={
-                  <div className="flex flex-col items-center gap-3 text-tile-foreground">
-                    <tile.icon className="h-8 w-8 text-tile-accent" strokeWidth={1.25} />
-                    <span className="text-[9px] uppercase tracking-wide-lg opacity-70">
-                      {t(tile.labelKey)}
-                    </span>
-                  </div>
-                }
+                src={photo.src}
+                alt={photo.alt}
                 overlay={
-                  <span className="absolute left-3 top-2 text-sm italic text-tile-accent">
-                    {tile.numeral}.
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-3 top-2 text-sm italic text-tile-accent"
+                  >
+                    {NUMERALS[index]}.
                   </span>
                 }
               />

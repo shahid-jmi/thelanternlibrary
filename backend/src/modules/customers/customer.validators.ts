@@ -16,12 +16,17 @@ const email = z
 
 const name = z.string().trim().min(1, 'Name is required').max(120, 'Name is too long');
 const phone = z.string().trim().max(30, 'Phone number is too long');
+// The account's own phone (no country beside it): optional, India's rule,
+// or another country's code (+971…). Sign-up and the profile share it.
+const profilePhone = phone.refine(isDialableProfilePhone, {
+  message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
+});
 
 export const registerBodySchema = z.object({
   email,
   password: passwordSchema,
   name,
-  phone: phone.optional().default(''),
+  phone: profilePhone.optional().default(''),
 });
 
 export const loginBodySchema = z.object({
@@ -78,9 +83,7 @@ export const changePasswordBodySchema = z
 
 export const updateProfileBodySchema = z.object({
   name,
-  phone: phone.refine(isDialableProfilePhone, {
-    message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
-  }),
+  phone: profilePhone,
   // Left out = unchanged (older app builds don't send it).
   cartReminders: z.boolean().optional(),
 });

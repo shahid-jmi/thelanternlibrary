@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { isDialablePhone, isDialableProfilePhone } from './phone.js';
-import { addressBodySchema } from '../../modules/customers/customer.validators.js';
+import {
+  addressBodySchema,
+  registerBodySchema,
+} from '../../modules/customers/customer.validators.js';
 
 describe('isDialablePhone', () => {
   it('takes Indian numbers with or without +91, 91 or 0, spaces and dashes', () => {
@@ -61,5 +64,18 @@ describe('isDialableProfilePhone', () => {
     expect(isDialableProfilePhone('+971 50 123 4567')).toBe(true);
     expect(isDialableProfilePhone('98765')).toBe(false);
     expect(isDialableProfilePhone('+91 98765')).toBe(false);
+  });
+});
+
+describe('sign-up phone rule', () => {
+  const signUp = { email: 'asha@example.com', password: 'a-long-password', name: 'Asha' };
+
+  it('allows no phone or a dialable one, refuses a short one', () => {
+    expect(registerBodySchema.safeParse(signUp).success).toBe(true);
+    expect(registerBodySchema.safeParse({ ...signUp, phone: '+91 98765 43210' }).success).toBe(
+      true
+    );
+    const short = registerBodySchema.safeParse({ ...signUp, phone: '98765' });
+    expect(short.error?.issues[0]?.path).toEqual(['phone']);
   });
 });

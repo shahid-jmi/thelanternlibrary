@@ -7,7 +7,7 @@ export type ButtonVariant = 'primary' | 'ember' | 'outline' | 'destructive-outli
 export type ButtonSize = 'sm' | 'md';
 
 const base =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-sm text-sm transition disabled:cursor-not-allowed disabled:opacity-60';
+  'press inline-flex shrink-0 items-center justify-center gap-2 rounded-sm text-sm transition disabled:cursor-not-allowed disabled:opacity-60';
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-foreground hover:opacity-90',

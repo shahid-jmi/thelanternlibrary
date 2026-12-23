@@ -9,7 +9,7 @@ vi.mock('sonner', () => ({
 }));
 vi.mock('@/i18n', () => ({ default: { t: (key: string) => `t:${key}` } }));
 
-const { toastMutationSuccess } = await import('./toast');
+const { toastMutationSuccess, firstTimeThisSession } = await import('./toast');
 
 const withMeta = (meta?: unknown) => ({ meta }) as unknown as Mutation<unknown, unknown, unknown>;
 
@@ -44,5 +44,23 @@ describe('toastMutationSuccess', () => {
     toastMutationSuccess(undefined, withMeta());
     toastMutationSuccess(undefined, withMeta({ toast: () => null }));
     expect(success).not.toHaveBeenCalled();
+  });
+});
+
+describe('firstTimeThisSession', () => {
+  it('is true once per name, then false', () => {
+    sessionStorage.clear();
+    expect(firstTimeThisSession('added-to-cart')).toBe(true);
+    expect(firstTimeThisSession('added-to-cart')).toBe(false);
+    expect(firstTimeThisSession('added-to-wishlist')).toBe(true);
+  });
+
+  it('stays true when storage is blocked', () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(firstTimeThisSession('added-to-cart')).toBe(true);
+    expect(firstTimeThisSession('added-to-cart')).toBe(true);
+    spy.mockRestore();
   });
 });

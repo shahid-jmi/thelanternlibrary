@@ -4,7 +4,7 @@ import { Check, PenLine, ShoppingBag } from 'lucide-react';
 import type { ItemType, StockStatus } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
 import { useCart, useCartDrawer, type CartLine } from '@/app/cart/CartContext';
-import { toast } from '@/app/lib/toast';
+import { firstTimeThisSession, toast } from '@/app/lib/toast';
 
 export interface CartableItem extends Omit<CartLine, 'quantity'> {
   isAvailable: boolean;
@@ -67,10 +67,10 @@ export default function AddToCartButton({
       ? 'h-12 px-6 text-base'
       : 'h-10 px-3 text-xs sm:h-9';
   const tone = plain
-    ? 'transition hover:text-ember'
+    ? 'press transition hover:text-ember'
     : quiet
-      ? 'rounded-sm border border-[var(--button-border)] transition hover:border-ember hover:bg-ember hover:text-ember-foreground'
-      : 'rounded-sm bg-ember text-ember-foreground transition hover:brightness-110';
+      ? 'press rounded-sm border border-[var(--button-border)] transition hover:border-ember hover:bg-ember hover:text-ember-foreground'
+      : 'press rounded-sm bg-ember text-ember-foreground transition hover:brightness-110';
 
   if (!canBuy(item)) {
     return (
@@ -108,7 +108,7 @@ export default function AddToCartButton({
         type="button"
         onClick={() => openDrawer()}
         className={cn(
-          'inline-flex items-center justify-center gap-2 text-ember transition',
+          'press inline-flex items-center justify-center gap-2 text-ember transition',
           plain
             ? 'hover:underline hover:underline-offset-4'
             : 'rounded-sm border border-ember hover:bg-ember/10',
@@ -142,7 +142,10 @@ export default function AddToCartButton({
         }
         cart.add(line);
         // A toast instead of sliding the drawer open, so shoppers can keep
-        // browsing; "View cart" opens it when they want it.
+        // browsing; "View cart" opens it when they want it. Only the first
+        // add of the session: after that the button turning "In cart" and
+        // the header bag's hop say it.
+        if (!firstTimeThisSession('added-to-cart')) return;
         toast.success(t('toast.addedToCart'), {
           description: line.title,
           action: { label: t('cart.viewCart'), onClick: () => openDrawer() },

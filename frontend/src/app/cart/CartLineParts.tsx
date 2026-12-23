@@ -64,7 +64,7 @@ export function QuantityStepper({
   const { t } = useTranslation();
   const { setQuantity } = useCart();
   const button = cn(
-    'flex items-center justify-center transition hover:bg-secondary disabled:opacity-40',
+    'press flex items-center justify-center transition hover:bg-secondary disabled:opacity-40',
     compact ? 'h-10 w-10 sm:h-7 sm:w-7' : 'size-[44px] sm:size-9'
   );
   const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
@@ -108,7 +108,10 @@ export function QuantityStepper({
           <Minus className={icon} />
         </button>
         <span className={cn('w-8 text-center text-sm', compact && 'sm:w-7 sm:text-xs')}>
-          {line.quantity}
+          {/* Keyed so the number pops each time it changes. */}
+          <span key={line.quantity} className="qty-pop inline-block tabular-nums">
+            {line.quantity}
+          </span>
         </span>
         <button
           type="button"

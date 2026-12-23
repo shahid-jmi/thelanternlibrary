@@ -82,10 +82,16 @@ export function StarInput({
   const [hovered, setHovered] = useState(0);
   const shown = hovered || value;
   return (
-    <fieldset className="flex items-center gap-1" onMouseLeave={() => setHovered(0)}>
+    <fieldset className="flex items-center" onMouseLeave={() => setHovered(0)}>
       <legend className="sr-only">{t('reviews.yourRating')}</legend>
       {STARS.map((star) => (
-        <label key={star} className="cursor-pointer p-0.5" onMouseEnter={() => setHovered(star)}>
+        // 44px tap areas (the stars themselves stay their size), touching so
+        // the row stays as compact as before.
+        <label
+          key={star}
+          className="flex size-[44px] cursor-pointer items-center justify-center"
+          onMouseEnter={() => setHovered(star)}
+        >
           <input
             type="radio"
             name={name}

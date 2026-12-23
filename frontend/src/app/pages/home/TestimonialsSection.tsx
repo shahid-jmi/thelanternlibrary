@@ -113,7 +113,8 @@ export default function TestimonialsSection() {
         </div>
 
         {/* Where you are in the row, and a way to jump (phones only). */}
-        <div className="mt-2 flex justify-center gap-2 md:hidden">
+        {/* 44px tap areas around the small dots, touching rather than gapped. */}
+        <div className="mt-2 flex justify-center md:hidden">
           {testimonials.map((testimonial, index) => (
             <button
               key={testimonial._id}
@@ -121,7 +122,7 @@ export default function TestimonialsSection() {
               onClick={() => goTo(index)}
               aria-label={t('testimonials.goTo', { index: index + 1 })}
               aria-current={index === active ? 'true' : undefined}
-              className="flex h-6 w-6 items-center justify-center"
+              className="flex size-[44px] items-center justify-center"
             >
               <span
                 className={`block h-1.5 rounded-full transition-all duration-300 ${

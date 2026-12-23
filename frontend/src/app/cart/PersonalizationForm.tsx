@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, PenLine } from 'lucide-react';
 import type { PersonalizationSpec } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
-import { toast } from '@/app/lib/toast';
+import { firstTimeThisSession, toast } from '@/app/lib/toast';
 import { fieldClass } from '@/app/components/FormField';
 import { canBuy, type CartableItem } from '@/app/cart/AddToCartButton';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
@@ -137,6 +137,8 @@ export default function PersonalizationForm({
     } = item;
     cart.add({ ...line, lineId: newLineId(), personalization: message.trim() });
     setMessage('');
+    // Shares the plain Add to Cart's flag: one "added" toast a session in all.
+    if (!firstTimeThisSession('added-to-cart')) return;
     toast.success(t('toast.addedToCart'), {
       description: item.title,
       action: { label: t('cart.viewCart'), onClick: () => openDrawer() },

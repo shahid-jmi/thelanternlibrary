@@ -33,7 +33,8 @@ export default function DeliverySection() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
       <Reveal>
-        <h2 className="text-center text-3xl tracking-tight sm:text-4xl">{t('delivery.title')}</h2>
+        {/* A size down: the practical page, a quiet beat after Chai Khana's big title. */}
+        <h2 className="text-center text-2xl tracking-tight sm:text-3xl">{t('delivery.title')}</h2>
         {settings.freeDeliveryThreshold !== null && (
           <div className="mx-auto mt-4 flex max-w-md items-center gap-4">
             <Ornament />

@@ -87,7 +87,7 @@ export default function BottomSheet({
         {/* Grab handle: shows the sheet can be dragged down to close. */}
         <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border" />
         <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-2">
-          <h2 id={titleId} className="text-xl tracking-[0.04em]">
+          <h2 id={titleId} className="text-xl tracking-tight">
             {title}
           </h2>
           <button

@@ -147,7 +147,7 @@ export default function ProductDetailPage() {
 
         <div className="lg:py-2">
           <div className="text-center lg:text-start">
-            <h1 className="text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:text-5xl">
+            <h1 className="text-3xl leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               {product.name}
             </h1>
             <RatingSummary
@@ -162,7 +162,7 @@ export default function ProductDetailPage() {
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
                 showPercent
-                className="text-2xl tracking-[0.04em] text-ember lg:text-3xl"
+                className="text-2xl tracking-tight text-ember lg:text-3xl"
               />
             </p>
           </div>

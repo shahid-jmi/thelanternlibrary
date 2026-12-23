@@ -31,13 +31,13 @@ export default function LoadErrorPage({
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-sm bg-ember px-6 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
+            className="rounded-sm bg-ember px-6 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
           >
             {t('loadError.retry')}
           </button>
           <Link
             to="/"
-            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-base transition hover:border-ember hover:text-ember"
           >
             {t('notFound.home')}
           </Link>

@@ -28,7 +28,7 @@ export default function ComingSoonPage() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm bg-ember px-8 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-sm bg-ember px-8 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
           >
             <MessageCircle className="h-4 w-4" />
             {t('comingSoon.messageUs')}
@@ -37,7 +37,7 @@ export default function ComingSoonPage() {
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-base transition hover:border-ember hover:text-ember"
           >
             <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
           </a>

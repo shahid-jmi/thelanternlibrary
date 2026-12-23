@@ -9,6 +9,7 @@ import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
 import Reveal from '@/app/components/Reveal';
 import { NEW_ARRIVALS_PER_CATEGORY, pickNewArrivals, type ShelfItem } from '@/app/lib/newArrivals';
+import ShelfArrow from '@/app/components/ShelfArrow';
 import { useCarousel } from './useCarousel';
 
 const CARD_WIDTH = 'w-40 shrink-0 snap-start sm:w-48 lg:w-56';
@@ -17,7 +18,7 @@ const CARD_WIDTH = 'w-40 shrink-0 snap-start sm:w-48 lg:w-56';
 const CARD_ASPECT = 'aspect-[4/5]';
 
 const ARROW_CLASS =
-  'flex h-8 w-8 items-center justify-center rounded-full border border-[var(--button-border)] transition hover:border-ember hover:text-ember disabled:pointer-events-none disabled:opacity-30';
+  'group flex h-8 w-8 items-center justify-center rounded-full border border-[var(--button-border)] transition hover:border-ember hover:text-ember disabled:pointer-events-none disabled:opacity-30';
 
 type Tab = 'picks' | 'new';
 
@@ -112,63 +113,70 @@ export default function FeaturedSection() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
-      {/* Centred like the other shelves of the page, with its line of voice. */}
+      {/* Set like a shelf label, flush to the start edge where the row of
+          cards begins: the heading and its line of voice, with the tabs (and,
+          for a mouse, the arrows) beside it on wider screens, under it on
+          phones. Breaks the run of centred headings down the page. */}
       <Reveal>
-        <div className="mb-6 text-center sm:mb-8">
-          <h2 className="text-3xl tracking-tight sm:text-4xl">{t('featured.title')}</h2>
-          <p className="mt-2 text-lg italic opacity-70">{t('featured.subtitle')}</p>
+        <div className="mb-6 flex flex-col gap-5 sm:mb-8 md:flex-row md:items-end md:justify-between md:gap-8">
+          <div>
+            <h2 className="text-3xl tracking-tight sm:text-4xl">{t('featured.title')}</h2>
+            <p className="mt-2 text-lg italic opacity-70">{t('featured.subtitle')}</p>
+          </div>
+
+          {/* The tabs as words with an ember underline, like a book's running
+              heads; the arrows (mouse only, when the row overflows) after them. */}
+          {(tabs.length > 1 || carousel.overflowing) && (
+            <div className="flex items-center gap-8">
+              {tabs.length > 1 && (
+                <div role="tablist" aria-label={t('featured.title')} className="flex gap-8">
+                  {tabs.map((tab) => {
+                    const selected = tab.id === activeTab?.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setChosenTab(tab.id)}
+                        className={`border-b-2 pb-1.5 text-lg transition ${
+                          selected
+                            ? 'border-ember text-ember'
+                            : 'border-transparent opacity-65 hover:text-ember hover:opacity-100'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {carousel.overflowing && (
+                <div className="ms-auto flex items-center gap-2 pointer-coarse:hidden">
+                  <button
+                    type="button"
+                    onClick={() => carousel.scrollBy(-1)}
+                    disabled={carousel.atStart}
+                    aria-label={t('featured.scrollBack', { label: activeTab?.label })}
+                    className={ARROW_CLASS}
+                  >
+                    <ShelfArrow direction="back" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => carousel.scrollBy(1)}
+                    disabled={carousel.atEnd}
+                    aria-label={t('featured.scrollForward', { label: activeTab?.label })}
+                    className={ARROW_CLASS}
+                  >
+                    <ShelfArrow direction="forward" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </Reveal>
-
-      {/* The tabs as words with an ember underline, like a book's running
-          heads; the arrows (mouse only, when the row overflows) at the end. */}
-      <div className="relative mb-6 flex items-center justify-center sm:mb-8">
-        {tabs.length > 1 && (
-          <div role="tablist" aria-label={t('featured.title')} className="flex gap-8">
-            {tabs.map((tab) => {
-              const selected = tab.id === activeTab?.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setChosenTab(tab.id)}
-                  className={`border-b-2 pb-1.5 text-lg transition ${
-                    selected
-                      ? 'border-ember text-ember'
-                      : 'border-transparent opacity-65 hover:text-ember hover:opacity-100'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {carousel.overflowing && (
-          <div className="absolute end-0 flex items-center gap-2 pointer-coarse:hidden">
-            <button
-              type="button"
-              onClick={() => carousel.scrollBy(-1)}
-              disabled={carousel.atStart}
-              aria-label={t('featured.scrollBack', { label: activeTab?.label })}
-              className={ARROW_CLASS}
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={() => carousel.scrollBy(1)}
-              disabled={carousel.atEnd}
-              aria-label={t('featured.scrollForward', { label: activeTab?.label })}
-              className={ARROW_CLASS}
-            >
-              ›
-            </button>
-          </div>
-        )}
-      </div>
 
       {error ? (
         <StatusMessage tone="error">{error}</StatusMessage>
@@ -176,11 +184,8 @@ export default function FeaturedSection() {
         <div
           ref={carousel.ref}
           role="tabpanel"
-          // A row that fits sits centred under the heading; one that
-          // overflows starts at the edge so it can scroll.
-          className={`no-scrollbar flex snap-x gap-3 overflow-x-auto pb-2 sm:gap-6 ${
-            carousel.overflowing ? '' : 'sm:justify-center'
-          }`}
+          // Starts at the edge, under the heading, whether or not it overflows.
+          className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-2 sm:gap-6"
         >
           {loading
             ? Array.from({ length: 5 }).map((_, index) => (

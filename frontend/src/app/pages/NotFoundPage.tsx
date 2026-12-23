@@ -20,13 +20,13 @@ export default function NotFoundPage({ heading }: { heading?: string }) {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="rounded-sm bg-ember px-6 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
+            className="rounded-sm bg-ember px-6 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
           >
             {t('notFound.home')}
           </Link>
           <Link
             to="/catalog"
-            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-base transition hover:border-ember hover:text-ember"
           >
             {t('notFound.books')}
           </Link>

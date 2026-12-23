@@ -19,9 +19,12 @@ export function useCarousel(contentKey?: unknown) {
     const node = ref.current;
     if (!node) return;
     // 1px slack absorbs sub-pixel rounding at fractional zoom levels.
+    // In right-to-left pages scrollLeft runs from 0 down to negative values,
+    // so the distance from the start is its absolute value.
+    const fromStart = Math.abs(node.scrollLeft);
     setOverflowing(node.scrollWidth > node.clientWidth + 1);
-    setAtStart(node.scrollLeft <= 1);
-    setAtEnd(node.scrollLeft + node.clientWidth >= node.scrollWidth - 1);
+    setAtStart(fromStart <= 1);
+    setAtEnd(fromStart + node.clientWidth >= node.scrollWidth - 1);
   }, []);
 
   useEffect(() => {
@@ -46,8 +49,12 @@ export function useCarousel(contentKey?: unknown) {
     return () => cancelAnimationFrame(frame);
   }, [contentKey, measure]);
 
+  /** 1 moves towards the end of the row, -1 back towards its start, in either text direction. */
   const scrollBy = (direction: number) => {
-    ref.current?.scrollBy({ left: direction * 300, behavior: 'smooth' });
+    const node = ref.current;
+    if (!node) return;
+    const rtl = getComputedStyle(node).direction === 'rtl';
+    node.scrollBy({ left: direction * (rtl ? -300 : 300), behavior: 'smooth' });
   };
 
   return { ref, scrollBy, overflowing, atStart, atEnd };

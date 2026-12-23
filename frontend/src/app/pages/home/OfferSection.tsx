@@ -24,8 +24,10 @@ export default function OfferSection() {
       id="offer"
       className="mx-auto max-w-7xl scroll-mt-32 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
     >
+      {/* One size up from the plainer shelves: the first heading after the
+          hero, so it opens the page's second beat. */}
       <Reveal>
-        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12 sm:text-4xl">
+        <h2 className="mb-8 text-center text-4xl tracking-tight sm:mb-12 sm:text-5xl">
           {t('offer.title')}
         </h2>
       </Reveal>

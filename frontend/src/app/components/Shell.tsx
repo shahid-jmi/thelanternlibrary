@@ -105,6 +105,24 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   const closeMenu = () => setIsMenuOpen(false);
 
+  // Moving to another page: the new page fades in softly instead of cutting
+  // in. Not on the first load (the homepage hero has its own entrance), not in
+  // admin, not with reduced motion. Opacity only: a transform here would
+  // break the sticky and fixed bars inside the pages.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const isFirstPage = useRef(true);
+  useEffect(() => {
+    if (isFirstPage.current) {
+      isFirstPage.current = false;
+      return;
+    }
+    if (isAdmin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    contentRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 320,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+    });
+  }, [pathname, isAdmin]);
+
   return (
     <div className={`min-h-screen relative text-foreground ${isAdmin ? '' : 'display-headings'}`}>
       <div className="fixed inset-0 z-0 lantern-bg" />
@@ -336,7 +354,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             )}
           </nav>
         </div>
-        {children}
+        <div ref={contentRef}>{children}</div>
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}

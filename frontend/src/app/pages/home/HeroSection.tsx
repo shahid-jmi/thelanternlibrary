@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Banknote, CreditCard, Package, type LucideIcon } from 'lucide-react';
 import ArchedPhoto from '@/app/components/ArchedPhoto';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { usePublicSettings } from '@/app/queries/orders';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
 
@@ -30,6 +30,33 @@ function useShopFacts(): ShopFact[] {
     facts.push({ key: 'cod', icon: Banknote, label: t('hero.facts.cod') });
   }
   return facts;
+}
+
+/** Session storage key set once the hero entrance has played in this visit. */
+const ENTRANCE_PLAYED_KEY = 'hero-entrance-played';
+
+/**
+ * Whether the entrance should play: only the first time the homepage opens
+ * in a visit (a browser tab's session). Read once on mount, before the first
+ * paint, so a return visit never flashes the dimmed start. Storage can be
+ * unavailable (some private modes); then it just plays.
+ */
+function usePlayEntranceOnce(): boolean {
+  const [play] = useState(() => {
+    try {
+      return sessionStorage.getItem(ENTRANCE_PLAYED_KEY) === null;
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(ENTRANCE_PLAYED_KEY, '1');
+    } catch {
+      // Not stored: it plays again next time, which is harmless.
+    }
+  }, []);
+  return play;
 }
 
 /** Delay for one step of the hero entrance (see .hero-step in index.css). */
@@ -61,15 +88,19 @@ function Ornament({ flip = false }: { flip?: boolean }) {
  * It opens with the lamp being lit (styles in index.css, "Homepage hero
  * entrance"): the arched photo warms from dim, the headline words rise in
  * turn, the ornaments draw out, then the rest follows. It plays on mount
- * rather than on scroll, since the hero is always in view.
+ * rather than on scroll, since the hero is always in view, and only once
+ * per visit: coming back to the homepage shows it as it is.
  */
 export default function HeroSection() {
   const { t } = useTranslation();
   const facts = useShopFacts();
   const titleWords = t('hero.title').split(' ');
+  const playEntrance = usePlayEntranceOnce();
 
   return (
-    <section className="hero-ease relative isolate overflow-hidden">
+    <section
+      className={`hero-ease relative isolate overflow-hidden ${playEntrance ? '' : 'hero-played'}`}
+    >
       <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-15 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-25 rtl:rotate-[16deg]" />
 
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
@@ -78,7 +109,7 @@ export default function HeroSection() {
           <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
             {/* Each word its own span so they can rise in turn; the spaces
                 stay plain text, so lines still break between words. */}
-            <h1 className="text-[2.35rem] leading-[1.06] tracking-tight sm:text-6xl lg:text-[4.25rem] rtl:leading-[1.45]">
+            <h1 className="text-[2.35rem] leading-[1.04] tracking-tight sm:text-6xl lg:text-[4.75rem] xl:text-[5.25rem] rtl:leading-[1.45]">
               {titleWords.map((word, index) => (
                 <span key={index}>
                   {index > 0 && ' '}

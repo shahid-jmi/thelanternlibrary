@@ -193,6 +193,12 @@
   --tracking-wide-lg: 0.3em;
   --tracking-widest: 0.32em;
   --tracking-loose: 0.35em;
+
+  /* Every `transition` utility (hovers, colour changes, lifts) eases on the
+     site's quart-out curve instead of Tailwind's stock one: a quick start
+     and a soft landing, the same family as the reveals and the hero. */
+  --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 @layer base {
@@ -202,6 +208,32 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Selected text takes a soft ember wash, the text keeping its own colour
+     so it stays readable on paper and on the dark bands alike (the variables
+     follow .dark). On the ember band itself, a paper wash instead. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--ember) 24%, transparent);
+    color: inherit;
+  }
+
+  .bg-ember ::selection {
+    background-color: color-mix(in srgb, var(--ember-foreground) 32%, transparent);
+  }
+
+  /* Keyboard focus: a solid ember ring set just off the element, following
+     its corners. Keyboard only (:focus-visible), so mouse clicks show none.
+     Fields and controls that draw their own focus ring (outline-none +
+     ring-*) keep theirs, as utilities win over this base layer. On the
+     ember band the ring turns paper-coloured so it still shows. */
+  :focus-visible {
+    outline: 2px solid var(--ember);
+    outline-offset: 3px;
+  }
+
+  .bg-ember :focus-visible {
+    outline-color: var(--ember-foreground);
   }
 
   /* overflow-x lives on html, not on a wrapper div inside the page — an

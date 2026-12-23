@@ -66,13 +66,16 @@
   filter: sepia(0.25) saturate(0.85) brightness(0.95) contrast(1.05);
 }
 
-/* Scroll-reveal — sections settle into place. */
+/* Scroll-reveal — sections settle into place. Expo-out on the rise (quick
+   start, long soft landing) so it feels weighted; the fade runs a touch
+   faster on quart-out so the content is readable before it finishes moving.
+   Same family of curves as the homepage hero entrance. */
 .reveal {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(16px);
   transition:
-    opacity 0.55s ease-out,
-    transform 0.55s ease-out;
+    opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal.is-visible {
@@ -612,6 +615,16 @@ main:has(> #contact:last-child) + .site-footer {
   from {
     transform: scaleX(0);
   }
+}
+
+/* Already played this visit (HeroSection adds .hero-played): show it as-is. */
+.hero-played .hero-lamp,
+.hero-played .hero-lamp::before,
+.hero-played .hero-word,
+.hero-played .hero-step,
+.hero-played .hero-diamond,
+.hero-played .hero-rule {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
-import { MailX } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { unsubscribeFromNewsletter } from '@/app/api/newsletter';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -23,8 +22,8 @@ export default function NewsletterUnsubscribePage() {
   return (
     <PageFrame compact>
       <div className="mx-auto max-w-md rounded-sm border border-border bg-card p-6 text-center sm:p-8">
-        <MailX aria-hidden="true" className="mx-auto h-8 w-8 text-accent" strokeWidth={1.5} />
-        <h1 className="mt-4 text-2xl tracking-[0.04em]">{t('newsletter.unsubscribeTitle')}</h1>
+        <SealedLetter className="mx-auto h-10 w-auto text-accent" />
+        <h1 className="mt-4 text-2xl tracking-tight">{t('newsletter.unsubscribeTitle')}</h1>
         {!token ? (
           <StatusMessage tone="error">{t('newsletter.badLink')}</StatusMessage>
         ) : leave.isSuccess ? (
@@ -50,5 +49,25 @@ export default function NewsletterUnsubscribePage() {
         </Link>
       </div>
     </PageFrame>
+  );
+}
+
+/** A letter sealed with wax, in the site's line-art style: the newsletter as post. */
+function SealedLetter({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 6h40v26H4z" />
+      <path d="M4 6l20 15 20-15" />
+      <circle cx="24" cy="21" r="4" fill="currentColor" fillOpacity="0.25" />
+    </svg>
   );
 }

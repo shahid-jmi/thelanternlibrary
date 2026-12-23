@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Heart, Package, ShoppingBag } from 'lucide-react';
+import { BookOpen, Package, ShoppingBag } from 'lucide-react';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { cn } from '@/app/lib/cn';
 import { toast } from '@/app/lib/toast';
 import PageFrame from '@/app/components/PageFrame';
@@ -69,7 +70,8 @@ export default function WishlistPage() {
     return (
       <PageFrame compact>
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-          <Heart className="h-10 w-10 opacity-50" strokeWidth={1.5} />
+          {/* A Chinar leaf, the kind pressed between pages to keep. */}
+          <AutumnLeaf className="h-14 w-14 -rotate-12" />
           <h1 className="text-3xl">{t('wishlist.emptyTitle')}</h1>
           <p className="opacity-70">{t('wishlist.emptyText')}</p>
           <EmptyCartLinks />

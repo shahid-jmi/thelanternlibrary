@@ -79,7 +79,7 @@ export default function ImageGallery({
               type="button"
               onClick={() => go(-1)}
               aria-label={t('gallery.previous')}
-              className="absolute start-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
+              className="absolute start-3 top-1/2 flex size-[44px] -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
             >
               <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
             </button>
@@ -87,7 +87,7 @@ export default function ImageGallery({
               type="button"
               onClick={() => go(1)}
               aria-label={t('gallery.next')}
-              className="absolute end-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
+              className="absolute end-3 top-1/2 flex size-[44px] -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm transition hover:border-ember hover:text-ember"
             >
               <ChevronRight className="h-5 w-5 rtl:rotate-180" />
             </button>

@@ -21,13 +21,15 @@ export default function Stars({
     <span
       role="img"
       aria-label={t('reviews.starsLabel', { rating })}
-      className={cn('inline-flex items-center gap-0.5 text-gold', className)}
+      className={cn('inline-flex items-center gap-0.5 text-star', className)}
     >
       {STARS.map((star) => (
         <Star
           key={star}
           aria-hidden="true"
-          className={cn(starClassName, star <= filled ? 'fill-current' : 'opacity-35')}
+          // Empty stars are full-colour outlines (not faded), so they stay
+          // visible: filled versus outlined is what tells the rating.
+          className={cn(starClassName, star <= filled && 'fill-current')}
           strokeWidth={1.5}
         />
       ))}
@@ -103,8 +105,8 @@ export function StarInput({
           <Star
             aria-hidden="true"
             className={cn(
-              'h-7 w-7 text-gold transition peer-focus-visible:rounded-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ember/50',
-              star <= shown ? 'fill-current' : 'opacity-35'
+              'h-7 w-7 text-star transition peer-focus-visible:rounded-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ember/50',
+              star <= shown && 'fill-current'
             )}
             strokeWidth={1.5}
           />

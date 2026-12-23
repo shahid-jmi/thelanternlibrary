@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ShoppingBag, X } from 'lucide-react';
@@ -49,6 +49,17 @@ export default function CartDrawer() {
   // Close when the page changes (e.g. "View cart" or a product link).
   useEffect(() => closeDrawer(), [pathname, closeDrawer]);
 
+  // Any link followed from inside the drawer closes it too, even one to the
+  // page already behind it (a line's Edit or "Add another" on its own
+  // product page changes only the query or #anchor, not the path).
+  // Ctrl/Cmd/Shift/middle clicks open elsewhere, so the drawer stays.
+  const closeOnLink = (event: MouseEvent<HTMLElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    if ((event.target as HTMLElement).closest('a[href]')) closeDrawer();
+  };
+
   useEffect(() => {
     if (!open) return;
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -61,7 +72,8 @@ export default function CartDrawer() {
     return () => {
       unlockScroll();
       document.removeEventListener('keydown', onKey);
-      returnFocusRef.current?.focus?.();
+      // Without scrolling: after a link, the page may be heading to an #anchor.
+      returnFocusRef.current?.focus?.({ preventScroll: true });
     };
   }, [open, closeDrawer]);
 
@@ -84,6 +96,7 @@ export default function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
+        onClickCapture={closeOnLink}
         className={`absolute inset-y-0 end-0 flex w-full max-w-sm flex-col border-s border-border bg-background shadow-2xl transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'ltr:translate-x-full rtl:-translate-x-full'
         }`}

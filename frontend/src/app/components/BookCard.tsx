@@ -91,7 +91,7 @@ export default function BookCard({
           <PriceTag
             price={book.price}
             compareAtPrice={book.compareAtPrice}
-            className="text-[15px] text-ember sm:text-base sm:text-foreground"
+            className="text-sm text-ember sm:text-base sm:text-foreground"
           />
         </p>
         <AddToCartButton size="sm" quiet className="relative z-10 mt-2 w-full" item={item} />

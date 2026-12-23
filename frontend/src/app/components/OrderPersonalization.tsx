@@ -174,7 +174,7 @@ function MessageDialog({
           </button>
         </header>
         <div className="overflow-y-auto px-6 py-5">
-          <p className="whitespace-pre-wrap break-words text-[17px] leading-8" dir="auto">
+          <p className="whitespace-pre-wrap break-words text-base leading-8" dir="auto">
             {message}
           </p>
         </div>

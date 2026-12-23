@@ -60,7 +60,7 @@ function StatCard({
             )}
           </p>
         )}
-        <p className="mt-2 text-[11px] uppercase leading-snug tracking-label opacity-60 sm:truncate">
+        <p className="mt-2 text-[12px] uppercase leading-snug tracking-label opacity-60 sm:truncate">
           {label}
         </p>
       </div>

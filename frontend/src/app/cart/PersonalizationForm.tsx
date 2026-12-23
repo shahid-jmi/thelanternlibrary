@@ -163,7 +163,7 @@ export default function PersonalizationForm({
         <p
           id="personalization-count"
           aria-live="polite"
-          className={cn('shrink-0', overLimit ? 'text-destructive' : 'opacity-60')}
+          className={cn('shrink-0', overLimit ? 'text-destructive' : 'opacity-70')}
         >
           {t('personalization.count', { count: length, limit: spec.maxLength })}
         </p>

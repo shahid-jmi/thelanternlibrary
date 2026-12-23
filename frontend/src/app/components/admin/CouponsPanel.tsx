@@ -74,7 +74,7 @@ export default function CouponsPanel() {
               <div className="mb-2 flex items-center justify-between gap-3">
                 <p className="truncate font-mono text-lg tracking-wider">{coupon.code}</p>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] ${STATE_STYLES[state]}`}
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] ${STATE_STYLES[state]}`}
                 >
                   {t(`admin.coupons.state.${state}`)}
                 </span>

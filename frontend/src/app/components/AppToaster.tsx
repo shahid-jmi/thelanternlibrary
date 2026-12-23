@@ -66,7 +66,7 @@ export default function AppToaster() {
             toast: `!items-start !gap-3 !py-3.5 !ps-3.5 !pe-4 ${EDGE_COLOURS}`,
             icon: `!h-8 !w-8 [&_svg]:h-4 [&_svg]:w-4 ${ICON_COLOURS}`,
             content: '!gap-0.5 self-center',
-            title: '!text-[15px] !font-normal leading-snug',
+            title: '!text-sm !font-normal leading-snug',
             description: '!text-[13px] italic opacity-70 truncate max-w-[13rem]',
             actionButton: `!text-sm ${ACTION}`,
           },
@@ -84,9 +84,9 @@ export default function AppToaster() {
             toast: `!items-center !gap-4 !py-4 !ps-4 !pe-5 ${EDGE_COLOURS}`,
             icon: `!h-10 !w-10 [&_svg]:h-5 [&_svg]:w-5 ${ICON_COLOURS}`,
             content: '!gap-1',
-            title: '!text-[17px] !font-normal leading-snug',
+            title: '!text-base !font-normal leading-snug',
             description: '!text-sm italic opacity-70',
-            actionButton: `!text-[15px] ${ACTION}`,
+            actionButton: `!text-sm ${ACTION}`,
           },
         }}
       />

@@ -49,7 +49,7 @@ export default function CartPage() {
     <PageFrame>
       <div className="mb-6 sm:mb-8">
         <h1 className="text-3xl sm:text-4xl">{t('cart.title')}</h1>
-        <p className="mt-2 text-sm opacity-60">{t('cart.itemCount', { count: cart.itemCount })}</p>
+        <p className="mt-2 text-sm opacity-70">{t('cart.itemCount', { count: cart.itemCount })}</p>
       </div>
 
       {quoteQuery.isError && (
@@ -70,7 +70,7 @@ export default function CartPage() {
                 <Link to={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <CartLineThumb
                     line={line}
-                    className="h-24 w-16 bg-background"
+                    className="w-16 bg-background"
                     iconClassName="h-5 w-5"
                   />
                 </Link>
@@ -92,7 +92,7 @@ export default function CartPage() {
                       onClick={() => removeWithUndo(cart, line, title, t)}
                       aria-label={t('cart.removeItem', { title })}
                       title={t('cart.remove')}
-                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-2 text-sm underline decoration-border underline-offset-4 opacity-60 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
+                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-2 text-sm underline decoration-border underline-offset-4 opacity-70 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
                     >
                       {t('cart.remove')}
                     </button>
@@ -141,12 +141,12 @@ export default function CartPage() {
         )}
         <div className="flex items-center gap-4">
           <div className="min-w-0">
-            <p className="text-xs opacity-60">{t('cart.total')}</p>
+            <p className="text-xs opacity-70">{t('cart.total')}</p>
             <p className="text-xl leading-tight text-ember">
               {total !== null ? formatPrice(total) : '—'}
             </p>
             {quote && quote.total === null && (
-              <p className="truncate text-[11px] opacity-60">{t('cart.plusDelivery')}</p>
+              <p className="truncate text-xs opacity-70">{t('cart.plusDelivery')}</p>
             )}
           </div>
           <CheckoutButton canOrder={canOrder} className="h-12 flex-1" />

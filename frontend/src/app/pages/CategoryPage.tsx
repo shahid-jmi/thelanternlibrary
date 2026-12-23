@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Tag } from 'lucide-react';
+import { Check, Tag } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import LoadErrorPage from '@/app/pages/LoadErrorPage';
@@ -16,7 +16,9 @@ import Loader from '@/app/components/Loader';
 import ImageTile from '@/app/components/ImageTile';
 import Reveal from '@/app/components/Reveal';
 import { Button } from '@/app/components/ui';
-import { SelectControl, fieldClass } from '@/app/components/FormField';
+import { SelectControl } from '@/app/components/FormField';
+import { shelfPillClass } from '@/app/components/ShelfLayout';
+import { cn } from '@/app/lib/cn';
 import {
   ChoiceGroup,
   FilterSheet,
@@ -24,7 +26,7 @@ import {
   SearchBox,
   type ActiveFilter,
 } from '@/app/components/ListFilters';
-import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { WHATSAPP_URL } from '@/app/lib/site';
@@ -62,16 +64,19 @@ export default function CategoryPage() {
       : null,
   });
 
-  const [search, setSearch] = useState('');
-  const [inStock, setInStock] = useState(false);
-  const [sort, setSort] = useState<Sort>('newest');
+  // The filters live in the address (?q=&stock=1&sort=), like /keepsakes and
+  // /catalog, so Back from a product returns to the same list: see useUrlFilters.
+  const { params, update, search, setSearch, urlSearch, clearAll } = useUrlFilters();
+  const inStock = params.get('stock') === '1';
+  const sort = pickParam<Sort>(params.get('sort'), SORTS, 'newest');
+  const setInStock = (value: boolean) => update({ stock: value ? '1' : '' });
+  const setSort = (value: Sort) => update({ sort: value === 'newest' ? '' : value });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const debouncedSearch = useDebouncedValue(search);
 
   const productsQuery = useProductCatalog({
     lang: i18n.language,
     category: slug,
-    search: debouncedSearch,
+    search: urlSearch,
     inStock: inStock ? 'true' : '',
     sort: SERVER_SORT[sort],
   });
@@ -96,12 +101,7 @@ export default function CategoryPage() {
       clear: () => setSort('newest'),
     },
   ].filter(Boolean) as ActiveFilter[];
-  const filtering = activeFilters.length > 0 || search.trim() !== '';
-  const clearAll = () => {
-    setInStock(false);
-    setSort('newest');
-    setSearch('');
-  };
+  const filtering = activeFilters.length > 0 || urlSearch !== '';
 
   if (categoryQuery.isPending) {
     return (
@@ -118,33 +118,41 @@ export default function CategoryPage() {
     return <LoadErrorPage message={categoryError} onRetry={() => void categoryQuery.refetch()} />;
   }
 
-  const searchBox = (
+  const searchBox = (pill = false) => (
     <SearchBox
       value={search}
       onChange={setSearch}
       placeholder={t('category.search', { category: category.name })}
+      pill={pill}
     />
   );
 
   return (
     <PageFrame>
       <nav aria-label={t('nav.breadcrumb')} className="mb-5 text-sm md:mb-8">
-        <ol className="flex flex-wrap items-center gap-2 opacity-75">
+        {/* The links quiet, the page you're on at full strength: it's where
+            you are, so it reads first. */}
+        <ol className="flex flex-wrap items-center gap-2">
           <li>
-            <Link to="/" className="transition hover:text-ember hover:opacity-100">
+            <Link to="/" className="opacity-75 transition hover:text-ember hover:opacity-100">
               {t('nav.home')}
             </Link>
           </li>
-          <li aria-hidden="true">/</li>
+          <li aria-hidden="true" className="opacity-40">
+            /
+          </li>
           <li>
-            <Link to="/keepsakes" className="transition hover:text-ember hover:opacity-100">
+            <Link
+              to="/keepsakes"
+              className="opacity-75 transition hover:text-ember hover:opacity-100"
+            >
               {t('keepsakes.title')}
             </Link>
           </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="opacity-80">
-            {category.name}
+          <li aria-hidden="true" className="opacity-40">
+            /
           </li>
+          <li aria-current="page">{category.name}</li>
         </ol>
       </nav>
 
@@ -172,7 +180,7 @@ export default function CategoryPage() {
               </p>
             )}
             {!productsLoading && !productsError && products.length > 0 && (
-              <p className="mt-2 text-sm opacity-60 sm:mt-3">
+              <p className="mt-2 text-sm opacity-70 sm:mt-3">
                 {t('category.itemCount', { count: total })}
               </p>
             )}
@@ -180,26 +188,25 @@ export default function CategoryPage() {
         </header>
       </Reveal>
 
-      {/* Tablet and up: search, availability and sort above the grid. */}
+      {/* Tablet and up: search, availability and sort above the grid, as the
+          same pill toolbar as /keepsakes. */}
       <div className="mb-6 hidden items-center justify-between gap-3 md:flex">
-        <div className="w-full max-w-xs">{searchBox}</div>
-        <div className="flex gap-3">
-          <label
-            className={`flex h-11 cursor-pointer select-none items-center gap-2.5 whitespace-nowrap !text-sm ${fieldClass(false)}`}
+        <div className="w-60">{searchBox(true)}</div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-pressed={inStock}
+            onClick={() => setInStock(!inStock)}
+            className={cn(shelfPillClass(inStock), 'px-4')}
           >
-            <input
-              type="checkbox"
-              checked={inStock}
-              onChange={(event) => setInStock(event.target.checked)}
-              className="h-4 w-4 shrink-0 accent-[var(--ember)]"
-            />
+            {inStock && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
             {t('catalog.filter.inStock')}
-          </label>
+          </button>
           <SelectControl
             value={sort}
             aria-label={t('category.sort.label')}
             onChange={(event) => setSort(event.target.value as Sort)}
-            className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+            className={cn(shelfPillClass(), 'w-44 cursor-pointer ps-4')}
           >
             {SORTS.map((value) => (
               <option key={value} value={value}>
@@ -212,7 +219,7 @@ export default function CategoryPage() {
 
       {/* Phones: search + Filters, kept in reach under the header. */}
       <MobileFilterBar
-        search={searchBox}
+        search={searchBox()}
         activeFilters={activeFilters}
         filtersOpen={filtersOpen}
         onOpenFilters={() => setFiltersOpen(true)}
@@ -251,14 +258,14 @@ export default function CategoryPage() {
       <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
         {productsLoading
           ? Array.from({ length: 8 }).map((_, index) => (
-              <CardSkeleton key={index} aspect="aspect-[4/5]" />
+              <CardSkeleton key={index} aspect="aspect-[4/5]" print />
             ))
           : products.map((product) => <ProductCard key={product._id} product={product} />)}
       </div>
 
       {!productsLoading && !productsError && productsQuery.hasNextPage && (
         <div className="mt-10 flex flex-col items-center gap-3">
-          <p className="text-sm opacity-60">
+          <p className="text-sm opacity-70">
             {t('catalog.showingOf', { shown: products.length, total })}
           </p>
           <Button
@@ -275,10 +282,7 @@ export default function CategoryPage() {
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         canClear={activeFilters.length > 0}
-        onClearAll={() => {
-          setInStock(false);
-          setSort('newest');
-        }}
+        onClearAll={() => update({ stock: '', sort: '' })}
         resultLabel={
           productsLoading
             ? t('category.showItemsLoading')

@@ -117,7 +117,7 @@ export default function GiftCardsPanel() {
                   </button>
                   <span
                     className={cn(
-                      'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em]',
+                      'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em]',
                       state === 'active'
                         ? 'bg-ember text-ember-foreground'
                         : 'border border-border opacity-70'

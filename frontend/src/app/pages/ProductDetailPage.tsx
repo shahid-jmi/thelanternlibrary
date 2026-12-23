@@ -122,7 +122,7 @@ export default function ProductDetailPage() {
             alt={product.name}
             aspect="aspect-[4/5]"
             fallback={
-              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-60">
+              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-70">
                 <Package className="h-12 w-12" />
                 <span className="text-xl">{product.name}</span>
               </div>
@@ -191,7 +191,7 @@ export default function ProductDetailPage() {
             />
           )}
 
-          <p className="mt-8 max-w-2xl whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
+          <p className="mt-8 max-w-prose whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
             {product.description}
           </p>
         </div>

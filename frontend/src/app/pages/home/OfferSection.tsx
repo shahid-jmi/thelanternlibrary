@@ -25,7 +25,9 @@ export default function OfferSection() {
       className="mx-auto max-w-7xl scroll-mt-32 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
     >
       <Reveal>
-        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12">{t('offer.title')}</h2>
+        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12 sm:text-4xl">
+          {t('offer.title')}
+        </h2>
       </Reveal>
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {!loading && !error && categories.length === 0 && (

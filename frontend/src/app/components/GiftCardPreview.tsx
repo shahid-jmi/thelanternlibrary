@@ -37,7 +37,7 @@ export default function GiftCardPreview({
               <span className="block">Library</span>
             </span>
           </div>
-          <span className="text-[10px] uppercase tracking-label opacity-80">
+          <span className="text-[12px] uppercase tracking-label opacity-80">
             {t('giftCardShop.preview.label')}
           </span>
         </div>

@@ -65,7 +65,7 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
 
   return (
     <PageFrame>
-      <article className="mx-auto max-w-3xl">
+      <article className="mx-auto max-w-[65ch]">
         <h1 className="text-3xl tracking-snug sm:text-5xl">{title}</h1>
         <p className="mt-2 text-sm opacity-60">
           {t('policies.updated', { date: POLICIES_UPDATED })}

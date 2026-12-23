@@ -101,13 +101,13 @@ export default function GatheringsPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg">{item.title.en}</h3>
                     {item.isLive && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ember px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-ember-foreground">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ember px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] text-ember-foreground">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember-foreground" />
                         {t('admin.gatherings.live')}
                       </span>
                     )}
                     {isPast && (
-                      <span className="rounded-full border border-border px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] opacity-70">
+                      <span className="rounded-full border border-border px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] opacity-70">
                         {t('admin.gatherings.past')}
                       </span>
                     )}

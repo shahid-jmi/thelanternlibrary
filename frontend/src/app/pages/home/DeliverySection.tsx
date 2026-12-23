@@ -59,7 +59,7 @@ export default function DeliverySection() {
               <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
                 {delivery.map((row) => (
                   <div key={row.key}>
-                    <dt className="text-[15px] italic opacity-65">{row.label}</dt>
+                    <dt className="text-sm italic opacity-65">{row.label}</dt>
                     <dd>{row.values.join(', ')}</dd>
                   </div>
                 ))}
@@ -116,11 +116,11 @@ function Column({
       </span>
       <h3 className="mt-4 text-2xl">{title}</h3>
       <span aria-hidden="true" className="mx-auto mb-5 mt-3 block h-px w-10 bg-accent/50" />
-      <div className="text-[17px] leading-7">{children}</div>
+      <div className="text-base leading-7">{children}</div>
       {link && (
         <Link
           to={link.to}
-          className="mx-auto mt-auto pt-5 text-[15px] underline decoration-border underline-offset-[6px] opacity-75 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+          className="mx-auto mt-auto pt-5 text-sm underline decoration-border underline-offset-[6px] opacity-75 transition hover:text-ember hover:decoration-ember hover:opacity-100"
         >
           {link.label}
         </Link>

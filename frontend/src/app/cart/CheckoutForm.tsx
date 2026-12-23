@@ -251,7 +251,9 @@ export default function CheckoutForm({
         title={t('checkout.section.contact')}
         description={t('checkout.section.contactHint')}
       >
-        <div className="md:col-span-2">
+        {/* Name and phone side by side from tablets up, like locality and
+            city below, so neither box runs the full width of the form. */}
+        <div>
           <FieldInput
             id="order-name"
             autoComplete="name"
@@ -265,7 +267,7 @@ export default function CheckoutForm({
         </div>
         {/* No alternate phone box: one number is enough to reach someone. A
             saved address that has one still sends it (see fillAddress). */}
-        <div className="md:col-span-2">
+        <div>
           <FieldInput
             id="order-phone"
             type="tel"
@@ -480,7 +482,7 @@ export default function CheckoutForm({
                   key={plan}
                   className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition ${
                     paymentPlan === plan ? 'border-ember bg-ember/5' : 'border-border'
-                  } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+                  } ${disabled ? 'cursor-not-allowed' : ''}`}
                 >
                   <input
                     type="radio"
@@ -491,8 +493,10 @@ export default function CheckoutForm({
                     onChange={() => onPaymentPlanChange(plan)}
                     className="mt-1 accent-ember"
                   />
+                  {/* Unavailable: the option's name fades, but the reason
+                      under it stays readable. */}
                   <span>
-                    <span className="block">
+                    <span className={cn('block', disabled && 'opacity-60')}>
                       {plan === 'cod'
                         ? t('checkout.payCod', { fee: formatPrice(quote.cod.fee) })
                         : onlinePayments
@@ -580,17 +584,17 @@ export default function CheckoutForm({
       </FormSection>
 
       <FormActions error={error}>
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex w-full flex-col gap-2 max-sm:!h-auto sm:flex-row sm:items-center sm:gap-4">
           <Button
             variant="ember"
             loading={createOrder.isPending}
             disabled={blocked}
-            className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
+            className="h-12 w-full px-6 text-base sm:w-auto"
           >
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          <p className="text-center text-xs opacity-60 sm:text-start">
+          <p className="text-center text-xs opacity-70 sm:text-start">
             {cod
               ? t('checkout.codExplain')
               : nothingDue

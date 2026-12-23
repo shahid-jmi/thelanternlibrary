@@ -109,18 +109,18 @@ export default function OrderSummary({
             {t('cart.freeDeliveryHint', { amount: formatPrice(quote.freeDeliveryRemaining) })}
           </p>
         ) : null}
-        <div className="flex justify-between border-t border-border pt-3 text-base">
+        <div className="flex items-baseline justify-between border-t border-border pt-3 text-lg">
           <span>{t('cart.total')}</span>
           <span className="text-ember">
             {quote ? formatPrice(quote.total ?? quote.subtotal - quote.discount) : '—'}
           </span>
         </div>
         {quote?.deliveryEstimate && (
-          <p className="text-xs opacity-60">
+          <p className="text-xs opacity-70">
             {t('cart.deliveryEstimate', { estimate: quote.deliveryEstimate })}
           </p>
         )}
-        {processingTime && <p className="text-xs opacity-60">{processingTime}</p>}
+        {processingTime && <p className="text-xs opacity-70">{processingTime}</p>}
       </div>
     </div>
   );

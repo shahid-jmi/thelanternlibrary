@@ -90,7 +90,7 @@ export default function DeliveryFactsCard({ settings }: { settings: PublicSettin
       <dl className="space-y-4 rounded-[2px] border border-dashed border-lake/40 px-5 py-6 sm:px-8 sm:py-7">
         {rows.map((row) => (
           <div key={row.key} className="flex items-baseline gap-3">
-            <dt className={`max-w-[45%] text-[17px] leading-7 text-lake ${SMALL_CAPS}`}>
+            <dt className={`max-w-[45%] text-base leading-7 text-lake ${SMALL_CAPS}`}>
               {row.label}
             </dt>
             <span

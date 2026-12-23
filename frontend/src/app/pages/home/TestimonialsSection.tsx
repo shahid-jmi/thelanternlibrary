@@ -102,7 +102,7 @@ export default function TestimonialsSection() {
 
                       <figcaption className="mt-6 border-t border-border/70 pt-4">
                         <span className="block text-base">— {name}</span>
-                        {city && <span className="block text-xs italic opacity-60">{city}</span>}
+                        {city && <span className="block text-xs italic opacity-70">{city}</span>}
                       </figcaption>
                     </div>
                   </figure>

@@ -13,7 +13,7 @@ export default function ComingSoonPage() {
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center lg:min-h-[calc(100vh-5rem)] px-4 py-20 sm:px-6">
       <Reveal className="mx-auto max-w-xl text-center">
         <LanternMark className="mx-auto h-20 w-auto text-accent opacity-90 sm:h-24" />
-        <p className="mt-8 text-[10px] uppercase tracking-widest text-accent">
+        <p className="mt-8 text-[12px] uppercase tracking-widest text-accent">
           {t('comingSoon.eyebrow', { location: t('site.location') })}
         </p>
         <h1 className="mt-5 text-4xl leading-tight tracking-normal sm:text-5xl">
@@ -42,7 +42,7 @@ export default function ComingSoonPage() {
             <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
           </a>
         </div>
-        <p className="mt-12 text-[10px] uppercase tracking-wide-lg opacity-55">
+        <p className="mt-12 text-[12px] uppercase tracking-wide-lg opacity-55">
           {t('site.established')}
         </p>
       </Reveal>

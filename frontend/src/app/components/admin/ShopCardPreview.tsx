@@ -65,7 +65,7 @@ export default function ShopCardPreview({
                 <span
                   key={tag}
                   className={cn(
-                    'rounded-full px-2.5 py-0.5 text-[9px] uppercase tracking-[0.14em]',
+                    'rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em]',
                     index === 0 ? 'bg-ember text-ember-foreground' : 'bg-accent/15 text-accent'
                   )}
                 >

@@ -32,6 +32,7 @@ import { customerKeys, useCustomer } from '@/app/auth/CustomerContext';
 import { FacebookButton } from '@/app/auth/SocialSignIn';
 import { FACEBOOK_APP_ID, startFacebookLogin } from '@/app/auth/facebookLogin';
 import { formatPrice } from '@/app/lib/format';
+import { thumbAspect } from '@/app/cart/CartLineParts';
 import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
@@ -77,7 +78,8 @@ export default function AccountPage() {
       <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight">{t('account.title')}</h1>
+          {/* The section below is the page's heading; this just says whose account. */}
+          <p className="text-2xl leading-tight">{t('account.title')}</p>
           <p className="truncate text-sm opacity-70">
             {customer.name} · {customer.email}
           </p>
@@ -109,7 +111,7 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
       >
         <Icon className="h-6 w-6" />
       </div>
-      <h2 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h2>
+      <h1 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h1>
     </div>
   );
 }
@@ -183,7 +185,7 @@ function OrdersTab() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate">{order.orderNumber}</p>
-                  <p className="text-xs opacity-60">{formatOrderDate(order.createdAt)}</p>
+                  <p className="text-xs opacity-70">{formatOrderDate(order.createdAt)}</p>
                 </div>
                 <Badge tone={orderStatusTone(order.status)} className="shrink-0">
                   {t(`account.orderStatus.${order.status}`)}
@@ -196,7 +198,7 @@ function OrdersTab() {
                 </p>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
-                <span className="text-xs opacity-60">
+                <span className="text-xs opacity-70">
                   {t('cart.itemCount', {
                     count: order.items.reduce((sum, item) => sum + item.quantity, 0),
                   })}
@@ -217,7 +219,7 @@ function OrdersTab() {
               <div className="min-w-0 flex-1">
                 <p>
                   {order.orderNumber}
-                  <span className="ms-2 text-sm opacity-60">
+                  <span className="ms-2 text-sm opacity-70">
                     {formatOrderDate(order.createdAt)}
                   </span>
                 </p>
@@ -240,7 +242,7 @@ function OrdersTab() {
       </ul>
       {total > pageSize && (
         <div className="mt-4 flex items-center justify-between gap-2 sm:justify-end">
-          <span className="text-xs opacity-60 sm:me-2">
+          <span className="text-xs opacity-70 sm:me-2">
             {t('account.pageOf', { page, pages: Math.ceil(total / pageSize) })}
           </span>
           <div className="flex gap-2">
@@ -274,17 +276,20 @@ const formatOrderDate = (value: string) =>
     year: 'numeric',
   });
 
-/** Up to three item covers, overlapped like a small stack of books. */
+/**
+ * Up to three item covers, overlapped like a small stack of books, each in its
+ * own shape (2:3 for a book, 4:5 for a keepsake) and standing on one line.
+ */
 function OrderThumbs({ items }: { items: CustomerOrder['items'] }) {
   const shown = items.slice(0, 3);
   return (
-    <div className="flex shrink-0" aria-hidden="true">
+    <div className="flex shrink-0 items-end" aria-hidden="true">
       {shown.map((item, index) => (
         <ItemThumb
           key={`${item.itemType}-${item.itemId}`}
           src={item.coverImageUrl}
           icon={item.itemType === 'book' ? BookOpen : Package}
-          className={cn('h-14 w-10 bg-card shadow-sm', index > 0 && '-ms-4')}
+          className={cn('w-10 bg-card shadow-sm', thumbAspect(item.itemType), index > 0 && '-ms-4')}
         />
       ))}
     </div>
@@ -639,7 +644,7 @@ function ProfileTab() {
           onChange={setPhone}
         />
         <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-          <p className="text-sm opacity-60">{t('account.email')}</p>
+          <p className="text-sm opacity-70">{t('account.email')}</p>
           <p className="mt-1 truncate">{customer?.email}</p>
         </div>
         <div className="mb-5">
@@ -649,7 +654,7 @@ function ProfileTab() {
             onChange={setCartReminders}
             label={t('account.cartReminders')}
           />
-          <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
+          <p className="mt-1 text-xs opacity-70">{t('account.cartRemindersHint')}</p>
         </div>
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
         <Button variant="ember" loading={saveProfile.isPending}>
@@ -685,7 +690,7 @@ function NewsletterCard() {
             onChange={(value) => change.mutate(value)}
             label={t('newsletter.accountToggle')}
           />
-          <p className="mt-1 text-xs opacity-60">{t('newsletter.pitch')}</p>
+          <p className="mt-1 text-xs opacity-70">{t('newsletter.pitch')}</p>
           {change.isError && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {getErrorMessage(change.error)}

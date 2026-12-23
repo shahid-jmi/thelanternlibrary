@@ -129,11 +129,7 @@ export default function CartDrawer() {
 
                 return (
                   <li key={key} className="flex gap-3 py-4">
-                    <CartLineThumb
-                      line={line}
-                      className="h-20 w-14 bg-card"
-                      iconClassName="h-4 w-4"
-                    />
+                    <CartLineThumb line={line} className="w-14 bg-card" iconClassName="h-4 w-4" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

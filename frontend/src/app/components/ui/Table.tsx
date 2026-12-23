@@ -54,7 +54,7 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   return (
     <th
       className={cn(
-        'px-4 py-3 text-[11px] font-normal uppercase tracking-[0.14em] opacity-65',
+        'px-4 py-3 text-[12px] font-normal uppercase tracking-[0.14em] opacity-65',
         className
       )}
       {...props}
@@ -84,7 +84,7 @@ export function Td({
         className={cn(
           'px-4 py-3',
           'max-md:flex max-md:items-center max-md:justify-between max-md:gap-4 max-md:py-1.5',
-          'max-md:before:shrink-0 max-md:before:text-[11px] max-md:before:uppercase max-md:before:tracking-[0.14em] max-md:before:opacity-60 max-md:before:content-[attr(data-label)]',
+          'max-md:before:shrink-0 max-md:before:text-[12px] max-md:before:uppercase max-md:before:tracking-[0.14em] max-md:before:opacity-60 max-md:before:content-[attr(data-label)]',
           className
         )}
         {...props}
@@ -98,7 +98,7 @@ export function Td({
     <td
       className={cn(
         'px-4 py-3',
-        primary && 'max-md:pb-2 max-md:pt-3 max-md:text-[15px]',
+        primary && 'max-md:pb-2 max-md:pt-3 max-md:text-sm',
         actions && 'max-md:pb-3 max-md:pt-2.5',
         className
       )}

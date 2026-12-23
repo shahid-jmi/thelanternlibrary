@@ -355,7 +355,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                   y={y(tick)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="fill-current text-[11px] opacity-60"
+                  className="fill-current text-[12px] opacity-60"
                 >
                   {compactRupees(tick)}
                 </text>
@@ -375,7 +375,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                       x={x + barW / 2}
                       y={PAD.top + plotH + 18}
                       textAnchor="middle"
-                      className="fill-current text-[11px] opacity-60"
+                      className="fill-current text-[12px] opacity-60"
                     >
                       {label(point.period)}
                     </text>
@@ -405,7 +405,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                 x={PAD.left + peak * slot + slot / 2}
                 y={y(points[peak]!.revenue) - 6}
                 textAnchor="middle"
-                className="fill-current text-[11px] font-semibold"
+                className="fill-current text-[12px] font-semibold"
               >
                 {compactRupees(points[peak]!.revenue)}
               </text>

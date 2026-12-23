@@ -36,7 +36,7 @@ const navLinkClass = (active: boolean) =>
   }`;
 
 const mobileNavLinkClass = (active: boolean) =>
-  `rounded-sm px-3 py-2.5 text-[15px] transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
+  `rounded-sm px-3 py-2.5 text-sm transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
     active ? 'bg-secondary text-ember opacity-100' : 'opacity-80'
   }`;
 

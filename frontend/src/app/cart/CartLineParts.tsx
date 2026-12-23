@@ -3,8 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Minus, Package, PenLine, Plus } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { cartLineKey, useCart, type CartLine } from '@/app/cart/CartContext';
+import type { ItemType } from '@/app/api/types';
 
 // Pieces shared by the cart drawer (compact) and the cart page (roomier).
+
+/**
+ * A thumbnail's shape, by what it shows: a book's cover is 2:3 and a
+ * keepsake's photo 4:5 (as on their cards), so neither is cropped. Give the
+ * thumbnail a width; the height follows.
+ */
+export const thumbAspect = (itemType: ItemType) =>
+  itemType === 'book' ? 'aspect-[2/3]' : 'aspect-[4/5]';
 
 export function CartLineThumb({
   line,
@@ -17,7 +26,13 @@ export function CartLineThumb({
 }) {
   const Icon = line.itemType === 'book' ? BookOpen : Package;
   return (
-    <div className={cn('shrink-0 overflow-hidden rounded-sm border border-border', className)}>
+    <div
+      className={cn(
+        'shrink-0 overflow-hidden rounded-sm border border-border',
+        thumbAspect(line.itemType),
+        className
+      )}
+    >
       {line.coverImageUrl ? (
         <img
           src={line.coverImageUrl}

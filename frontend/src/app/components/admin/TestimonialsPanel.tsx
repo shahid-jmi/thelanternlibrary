@@ -101,7 +101,7 @@ export default function TestimonialsPanel() {
                 {item.city && <span className="italic opacity-60"> · {item.city.en}</span>}
               </p>
               <span
-                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] ${
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] ${
                   item.isPublished
                     ? 'bg-ember text-ember-foreground'
                     : 'border border-border opacity-80'

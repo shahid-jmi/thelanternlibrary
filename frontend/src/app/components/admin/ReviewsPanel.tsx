@@ -120,12 +120,12 @@ export default function ReviewsPanel() {
                 {review.itemTitle}
               </Link>
               {!review.isApproved && (
-                <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-ember-foreground">
+                <span className="rounded-full bg-ember px-2 py-0.5 text-[12px] uppercase tracking-[0.14em] text-ember-foreground">
                   {t('admin.reviews.pending')}
                 </span>
               )}
               {review.isHidden && (
-                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]">
+                <span className="rounded-full border border-border px-2 py-0.5 text-[12px] uppercase tracking-[0.14em]">
                   {t('admin.reviews.hidden')}
                 </span>
               )}

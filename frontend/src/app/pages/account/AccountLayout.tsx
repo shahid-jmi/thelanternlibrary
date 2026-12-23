@@ -138,7 +138,7 @@ function AccountSidebarContent({
         <Avatar name={customer.name} />
         <div className="min-w-0">
           <p className="truncate">{customer.name}</p>
-          <p className="truncate text-xs opacity-60">{customer.email}</p>
+          <p className="truncate text-xs opacity-70">{customer.email}</p>
         </div>
       </div>
       <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
@@ -168,7 +168,7 @@ function AccountSidebarContent({
           <Heart className="h-4 w-4 shrink-0 text-ember" />
           <span className="flex-1">{t('account.tab.wishlist')}</span>
           {wishlistCount > 0 && (
-            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[11px] leading-none">
+            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-xs leading-none">
               {wishlistCount > 99 ? '99+' : wishlistCount}
             </span>
           )}

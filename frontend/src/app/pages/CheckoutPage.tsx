@@ -17,6 +17,7 @@ import CouponField from '@/app/cart/CouponField';
 import GiftCardField from '@/app/cart/GiftCardField';
 import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useCartQuote } from '@/app/cart/useCartQuote';
+import { thumbAspect } from '@/app/cart/CartLineParts';
 import { setDeliveryState, useDeliveryState } from '@/app/cart/deliveryState';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { HOME_COUNTRY } from '@/app/lib/countries';
@@ -124,7 +125,7 @@ export default function CheckoutPage() {
                   onPaid={() => setPaidOnline(true)}
                 />
                 {awaitingOnline && order.payment.expiresAt && (
-                  <p className="mt-2 text-xs opacity-60">
+                  <p className="mt-2 text-xs opacity-70">
                     {t('payment.holdUntil', {
                       time: new Date(order.payment.expiresAt).toLocaleTimeString(undefined, {
                         hour: 'numeric',
@@ -142,14 +143,14 @@ export default function CheckoutPage() {
                   <li key={index} className="flex justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block leading-snug">
-                        <span className="opacity-60">{item.quantity} × </span>
+                        <span className="opacity-70">{item.quantity} × </span>
                         {item.title}
                       </span>
                       {item.subtitle && (
-                        <span className="block truncate text-xs opacity-60">{item.subtitle}</span>
+                        <span className="block truncate text-xs opacity-70">{item.subtitle}</span>
                       )}
                       {item.hasPersonalization && (
-                        <span className="block text-xs opacity-60">
+                        <span className="block text-xs opacity-70">
                           {t('personalization.included')}
                         </span>
                       )}
@@ -203,7 +204,7 @@ export default function CheckoutPage() {
                     <span className="tabular-nums">−{formatPrice(order.giftCardAmount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between pt-1 text-base text-ember">
+                <div className="flex items-baseline justify-between pt-1 text-lg text-ember">
                   <span>{t('cart.total')}</span>
                   <span className="tabular-nums">{formatPrice(order.total)}</span>
                 </div>
@@ -230,7 +231,7 @@ export default function CheckoutPage() {
                 </Link>
               )}
               {!isSignedIn && order.accessToken && (
-                <p className="text-xs opacity-60">{t('guestOrder.keepLink')}</p>
+                <p className="text-xs opacity-70">{t('guestOrder.keepLink')}</p>
               )}
               <Link to="/catalog" className="mt-1 text-sm opacity-75 hover:opacity-100">
                 {t('cart.continueShopping')}
@@ -344,7 +345,7 @@ function MobileOrderSummary({
         <span className="min-w-0 flex-1 text-sm">
           <span className="group-open:hidden">{t('checkout.showSummary')}</span>
           <span className="hidden group-open:inline">{t('checkout.hideSummary')}</span>
-          <span className="ms-1.5 opacity-60">({t('cart.itemCount', { count: itemCount })})</span>
+          <span className="ms-1.5 opacity-70">({t('cart.itemCount', { count: itemCount })})</span>
         </span>
         <span className="text-base text-ember">{total !== null ? formatPrice(total) : '—'}</span>
         <ChevronDown
@@ -358,7 +359,9 @@ function MobileOrderSummary({
           <ul className="mb-3 space-y-3">
             {quote.lines.map((line) => (
               <li key={`${line.itemType}-${line.itemId}`} className="flex items-center gap-3">
-                <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
+                <span
+                  className={`relative w-10 shrink-0 overflow-hidden rounded-sm border border-border bg-background ${thumbAspect(line.itemType)}`}
+                >
                   {line.coverImageUrl && (
                     <img
                       src={line.coverImageUrl}
@@ -375,7 +378,7 @@ function MobileOrderSummary({
                   >
                     {line.title}
                   </span>
-                  <span className="text-xs opacity-60">× {line.quantity}</span>
+                  <span className="text-xs opacity-70">× {line.quantity}</span>
                 </span>
                 <span className="shrink-0 text-sm">{formatPrice(line.lineTotal)}</span>
               </li>

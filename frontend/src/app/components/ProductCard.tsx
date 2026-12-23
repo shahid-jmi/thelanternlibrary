@@ -113,7 +113,7 @@ export default function ProductCard({
               <PriceTag
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
-                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+                className="text-sm text-ember sm:text-base sm:text-foreground"
               />
             </p>
           </>
@@ -127,7 +127,7 @@ export default function ProductCard({
               <PriceTag
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
-                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+                className="text-sm text-ember sm:text-base sm:text-foreground"
               />
             </p>
             <StockLabel

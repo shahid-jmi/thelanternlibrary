@@ -178,7 +178,7 @@ export function ChoiceGroup({
 }) {
   return (
     <fieldset className="border-b border-border/70 py-4 last:border-b-0">
-      <legend className="float-start mb-3 w-full text-xs uppercase tracking-[0.16em] opacity-60">
+      <legend className="float-start mb-3 w-full text-xs uppercase tracking-[0.16em] opacity-70">
         {title}
       </legend>
       <div className="clear-both flex flex-wrap gap-2">

@@ -132,6 +132,14 @@ export default function AddToCartButton({
     <button
       type="button"
       onClick={() => {
+        // A full cart takes nothing more: say so, rather than a toast for an
+        // item that never went in.
+        if (!cart.hasRoom) {
+          toast.error(t('personalization.errorCartFull'), {
+            action: { label: t('cart.viewCart'), onClick: () => openDrawer() },
+          });
+          return;
+        }
         cart.add(line);
         // A toast instead of sliding the drawer open, so shoppers can keep
         // browsing; "View cart" opens it when they want it.

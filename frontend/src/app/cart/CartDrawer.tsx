@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, Trash2, X } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { getErrorMessage } from '@/app/api/client';
@@ -149,10 +149,11 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => removeWithUndo(cart, line, title, t)}
-                          aria-label={`${t('cart.remove')}: ${title}`}
-                          className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm opacity-45 transition hover:text-destructive hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
+                          aria-label={t('cart.removeItem', { title })}
+                          className="-me-2 -mt-2.5 inline-flex h-10 shrink-0 items-center justify-center rounded-sm px-2 text-xs underline decoration-border underline-offset-4 opacity-70 transition hover:text-destructive hover:decoration-destructive hover:opacity-100 sm:-mt-1.5 sm:h-7"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {/* Worded, as on the cart page: a faint bin icon was easy to miss. */}
+                          {t('cart.remove')}
                         </button>
                       </div>
                       {priced?.problem && (

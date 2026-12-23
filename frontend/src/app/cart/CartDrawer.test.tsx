@@ -73,7 +73,7 @@ describe('CartDrawer', () => {
     await user.click(screen.getByRole('button', { name: /add to cart/i }));
     await user.click(screen.getByRole('button', { name: /in cart/i }));
 
-    await user.click(screen.getByRole('button', { name: /remove: dal lake postcard/i }));
+    await user.click(screen.getByRole('button', { name: /remove dal lake postcard from your cart/i }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Your cart is empty');
   });
 });

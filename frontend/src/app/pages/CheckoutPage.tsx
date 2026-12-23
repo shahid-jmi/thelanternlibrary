@@ -76,13 +76,32 @@ export default function CheckoutPage() {
     giftCardCode: giftCardCode || undefined,
     deliverySpeed,
   });
+  // When the page changes a choice the customer made, it says so beside that
+  // choice until they pick again — otherwise COD could turn into "pay online"
+  // with only a button label to show for it.
+  const [paymentSwitched, setPaymentSwitched] = useState(false);
+  const [deliverySwitched, setDeliverySwitched] = useState(false);
+  const choosePaymentPlan = (plan: PaymentPlan) => {
+    setPaymentPlan(plan);
+    setPaymentSwitched(false);
+  };
+  const chooseDeliverySpeed = (speed: DeliverySpeed) => {
+    setDeliverySpeed(speed);
+    setDeliverySwitched(false);
+  };
   // COD can stop applying (another state, a bigger cart): fall back to paying first.
   useEffect(() => {
-    if (paymentPlan === 'cod' && quote && !quote.cod.available) setPaymentPlan('prepaid');
+    if (paymentPlan === 'cod' && quote && !quote.cod.available) {
+      setPaymentPlan('prepaid');
+      setPaymentSwitched(true);
+    }
   }, [paymentPlan, quote]);
   // Express isn't offered for every state: fall back to standard.
   useEffect(() => {
-    if (deliverySpeed === 'express' && quote && !quote.express) setDeliverySpeed('standard');
+    if (deliverySpeed === 'express' && quote && !quote.express) {
+      setDeliverySpeed('standard');
+      setDeliverySwitched(true);
+    }
   }, [deliverySpeed, quote]);
   // Folded behind one quiet link: an open code box at the top of checkout
   // sends people off hunting for codes. Opens by itself once one is applied.
@@ -327,9 +346,11 @@ export default function CheckoutPage() {
           initialState={cartState}
           onStateChange={changeState}
           paymentPlan={paymentPlan}
-          onPaymentPlanChange={setPaymentPlan}
+          onPaymentPlanChange={choosePaymentPlan}
+          paymentSwitched={paymentSwitched}
           deliverySpeed={deliverySpeed}
-          onDeliverySpeedChange={setDeliverySpeed}
+          onDeliverySpeedChange={chooseDeliverySpeed}
+          deliverySwitched={deliverySwitched}
           giftWrap={giftWrap}
           onGiftWrapChange={setGiftWrap}
           onlinePayments={settingsQuery.data?.onlinePayments ?? false}

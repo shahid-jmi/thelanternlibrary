@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Loader2, Minus, Package, PenLine, Plus } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
-import { cartLineKey, useCart, type CartLine } from '@/app/cart/CartContext';
+import { MAX_LINE_QUANTITY, cartLineKey, useCart, type CartLine } from '@/app/cart/CartContext';
 import type { ItemType } from '@/app/api/types';
 import { EDIT_PARAM, PERSONALIZE_ANCHOR } from '@/app/cart/personalizationEdit';
 
@@ -69,38 +69,63 @@ export function QuantityStepper({
   );
   const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
 
-  // A personalized item is one of a kind: no more copies of it.
+  // A personalized item is one of a kind: no more copies of it. Another one
+  // is a new line with its own message, written on the product page.
   if (line.personalization) {
-    return <span className="text-xs italic opacity-65">{t('personalization.oneCopy')}</span>;
+    return (
+      <span className="flex flex-col items-start gap-0.5 text-xs">
+        <span className="italic opacity-65">{t('personalization.oneCopy')}</span>
+        <Link
+          to={`/${line.itemType}/${line.itemId}#${PERSONALIZE_ANCHOR}`}
+          className="underline decoration-border underline-offset-4 opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+        >
+          {t('personalization.addAnother')}
+        </Link>
+      </span>
+    );
   }
   const change = (quantity: number) => setQuantity(cartLineKey(line), quantity);
+  // At the top: say why "+" stopped, rather than leave a grey button.
+  const atLimit = line.quantity >= max;
+  const limitNote =
+    max < MAX_LINE_QUANTITY
+      ? t('cart.onlyLeft', { count: max })
+      : t('cart.maxPerOrder', { count: MAX_LINE_QUANTITY });
 
   return (
-    <div
-      className="inline-flex items-center rounded-sm border border-border"
-      aria-label={t('cart.quantity')}
-    >
-      <button
-        type="button"
-        aria-label={t('cart.decrease')}
-        disabled={line.quantity <= 1}
-        onClick={() => change(line.quantity - 1)}
-        className={button}
+    <div className="flex flex-col items-start gap-1">
+      <div
+        className="inline-flex items-center rounded-sm border border-border"
+        aria-label={t('cart.quantity')}
       >
-        <Minus className={icon} />
-      </button>
-      <span className={cn('w-8 text-center text-sm', compact && 'sm:w-7 sm:text-xs')}>
-        {line.quantity}
-      </span>
-      <button
-        type="button"
-        aria-label={t('cart.increase')}
-        disabled={line.quantity >= max}
-        onClick={() => change(line.quantity + 1)}
-        className={button}
-      >
-        <Plus className={icon} />
-      </button>
+        <button
+          type="button"
+          aria-label={t('cart.decrease')}
+          disabled={line.quantity <= 1}
+          onClick={() => change(line.quantity - 1)}
+          className={button}
+        >
+          <Minus className={icon} />
+        </button>
+        <span className={cn('w-8 text-center text-sm', compact && 'sm:w-7 sm:text-xs')}>
+          {line.quantity}
+        </span>
+        <button
+          type="button"
+          aria-label={t('cart.increase')}
+          disabled={atLimit}
+          title={atLimit ? limitNote : undefined}
+          onClick={() => change(line.quantity + 1)}
+          className={button}
+        >
+          <Plus className={icon} />
+        </button>
+      </div>
+      {atLimit && (
+        <span role="status" className="text-xs opacity-70">
+          {limitNote}
+        </span>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ export default function HomePage() {
   return (
     <main id="home">
       <HeroSection />
+      <Divider />
       <OfferSection />
       <GiftCardBanner />
       <FeaturedSection />

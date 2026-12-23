@@ -2,10 +2,20 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
 import { BotanicalCorner } from '@/app/components/Botanicals';
+import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
 import { useGalleryPhotos } from '@/app/queries/gallery';
 
-const NUMERALS = ['i', 'ii', 'iii', 'iv'];
+/**
+ * Each print's resting angle and nudge on wider screens, so the four sit like
+ * photos laid on a desk rather than a grid; hover straightens one.
+ */
+const PRINT_POSES = [
+  'sm:-rotate-[2deg]',
+  'sm:rotate-[1.5deg] sm:translate-y-4',
+  'sm:rotate-[1deg] sm:-translate-y-2',
+  'sm:-rotate-[1.5deg] sm:translate-y-2',
+];
 
 // TODO(client photos): these are stock photos from Pexels standing in for the
 // shop. Get four real photos from the client (the lamp, a reading corner, the
@@ -44,8 +54,18 @@ export default function FeelingSection() {
   const photos = STOCK_PHOTOS.map((stock, index) => {
     const photo = gallery[index];
     return photo
-      ? { key: photo._id, src: photo.image.url, alt: photo.caption || t('feeling.photoAlt') }
-      : { key: stock.labelKey, src: stock.image, alt: t(stock.labelKey) };
+      ? {
+          key: photo._id,
+          src: photo.image.url,
+          alt: photo.caption || t('feeling.photoAlt'),
+          caption: photo.caption || '',
+        }
+      : {
+          key: stock.labelKey,
+          src: stock.image,
+          alt: t(stock.labelKey),
+          caption: t(stock.labelKey),
+        };
   });
 
   return (
@@ -58,6 +78,7 @@ export default function FeelingSection() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:px-8">
         <Reveal>
+          <LanternMark className="mb-5 h-14 w-auto text-accent opacity-80 sm:h-16" />
           <h2 className="mb-4 text-3xl leading-tight tracking-tight sm:mb-6 sm:text-4xl">
             {t('feeling.title')}
           </h2>
@@ -72,28 +93,24 @@ export default function FeelingSection() {
             {t('feeling.readMore')}
           </Link>
         </Reveal>
-        {/* Phones: the four photos as a swipe row (the next one peeking in)
-            instead of a tall 2×2 block. Larger screens: the mosaic. */}
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0">
+        {/* The photos as prints on a cream mat, each with a small caption,
+            resting at slight angles like photos laid on a desk (straight on
+            hover). Phones: a swipe row with the next print peeking in. */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 py-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-2 sm:py-2">
           {photos.map((photo, index) => (
             <Reveal
               key={photo.key}
               delay={index * 80}
               className="w-[62%] shrink-0 snap-start sm:w-auto"
             >
-              <ImageTile
-                className="aspect-square"
-                src={photo.src}
-                alt={photo.alt}
-                overlay={
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-3 top-2 text-sm italic text-tile-accent"
-                  >
-                    {NUMERALS[index]}.
-                  </span>
-                }
-              />
+              <figure
+                className={`rounded-[2px] bg-[#f4ead6] p-2 pb-1 shadow-[0_2px_4px_rgba(0,0,0,0.25),0_14px_30px_rgba(0,0,0,0.35)] transition duration-300 hover:rotate-0 hover:translate-y-0 motion-reduce:transition-none sm:p-2.5 sm:pb-1.5 ${PRINT_POSES[index % PRINT_POSES.length]}`}
+              >
+                <ImageTile className="aspect-square" src={photo.src} alt={photo.alt} />
+                <figcaption className="truncate px-1 py-1.5 text-center text-sm italic text-[#5a4630]">
+                  {photo.caption || '\u00a0'}
+                </figcaption>
+              </figure>
             </Reveal>
           ))}
         </div>

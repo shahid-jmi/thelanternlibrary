@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Reveal from '@/app/components/Reveal';
 import { TESTIMONIALS_MIN_TO_SHOW } from '@/app/api/types';
@@ -38,16 +38,20 @@ export default function TestimonialsSection() {
     <div className="border-b border-border/60 bg-tint-rose">
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
         <Reveal>
-          <h2 className="mb-10 text-3xl tracking-tight sm:mb-14 sm:text-4xl">
-            {t('testimonials.title')}
-          </h2>
+          <div className="mb-8 text-center sm:mb-12">
+            <h2 className="text-3xl tracking-tight sm:text-4xl">{t('testimonials.title')}</h2>
+            <p className="mt-2 text-lg italic opacity-70">{t('testimonials.subtitle')}</p>
+          </div>
         </Reveal>
 
         {/* Phones: a swipe row that bleeds to the screen edges (the padding
-            keeps room for the tilted corners and shadows). md+: the grid. */}
+            keeps room for the tilted corners and shadows). md+: centred rows
+            that wrap, two to a row on tablets and three (four when the count
+            divides by four) on desktops, so a last card never sits alone at
+            the left. */}
         <div
           ref={rowRef}
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9%] py-5 sm:-mx-6 md:mx-0 md:grid md:snap-none md:grid-cols-3 md:gap-8 md:overflow-visible md:p-0"
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9%] py-5 sm:-mx-6 md:mx-0 md:snap-none md:flex-wrap md:justify-center md:gap-8 md:overflow-visible md:p-0"
         >
           {testimonials.map((testimonial, index) => {
             const { name, city, quote } = testimonial;
@@ -61,7 +65,11 @@ export default function TestimonialsSection() {
             return (
               <div
                 key={testimonial._id}
-                className="w-full shrink-0 snap-center md:w-auto"
+                className={`w-full shrink-0 snap-center md:w-[calc((100%-2rem)/2)] ${
+                  testimonials.length % 4 === 0
+                    ? 'lg:w-[calc((100%-6rem)/4)]'
+                    : 'lg:w-[calc((100%-4rem)/3)]'
+                }`}
                 role="group"
                 aria-roledescription={t('testimonials.slide')}
                 aria-label={t('testimonials.slideOf', {
@@ -78,18 +86,7 @@ export default function TestimonialsSection() {
                         <span className="pt-1 text-xs uppercase tracking-[0.2em] text-accent">
                           {ROMAN_NUMERALS[index] ?? index + 1}.
                         </span>
-                        {/* Postmark: the reader's town (Kashmir when none is given)
-                            inside a double ring, slightly askew like a real stamp. */}
-                        <span
-                          aria-hidden="true"
-                          className="flex h-16 w-16 shrink-0 rotate-[-12deg] items-center justify-center rounded-full border-2 border-ember/35 p-1 text-ember/60"
-                        >
-                          <span className="flex h-full w-full items-center justify-center rounded-full border border-ember/30 text-center leading-none">
-                            <span className="max-w-full truncate px-1 text-[8px] uppercase tracking-[0.12em]">
-                              {city || t('testimonials.postmark')}
-                            </span>
-                          </span>
-                        </span>
+                        <Postmark place={city || t('testimonials.postmark')} />
                       </div>
 
                       <blockquote className="mt-4 flex-1 text-lg italic leading-relaxed sm:text-xl">
@@ -194,4 +191,57 @@ function useSnapRow(count: number) {
   }, []);
 
   return { rowRef, active, goTo };
+}
+
+/**
+ * A round postmark: the reader's town set along the top of a double ring
+ * (so longer names fit instead of being cut off), a small star in the middle,
+ * tilted like a real stamp.
+ */
+function Postmark({ place }: { place: string }) {
+  const arcId = useId();
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      className="h-16 w-16 shrink-0 rotate-[-12deg] text-ember/60"
+    >
+      <defs>
+        <path id={arcId} d="M 12,32 A 20,20 0 1 1 52,32" />
+      </defs>
+      <circle
+        cx="32"
+        cy="32"
+        r="30"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.6"
+        strokeWidth="2"
+      />
+      <circle
+        cx="32"
+        cy="32"
+        r="25"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.5"
+        strokeWidth="1"
+      />
+      <text
+        fill="currentColor"
+        fontSize={place.length > 10 ? 6 : 7}
+        letterSpacing="1"
+        style={{ textTransform: 'uppercase' }}
+      >
+        <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
+          {place}
+        </textPath>
+      </text>
+      <path
+        d="M32 33.5l1.5 3.2 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z"
+        fill="currentColor"
+        fillOpacity="0.7"
+      />
+    </svg>
+  );
 }

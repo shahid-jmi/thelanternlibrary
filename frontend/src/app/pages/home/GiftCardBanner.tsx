@@ -18,7 +18,9 @@ export default function GiftCardBanner() {
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="max-w-2xl">
             <h2 className="text-3xl leading-tight sm:text-4xl">{t('giftCardBanner.title')}</h2>
-            <p className="mt-3 text-lg leading-8 opacity-90">{t('giftCardBanner.text')}</p>
+            <p className="mt-3 text-pretty text-lg leading-8 opacity-90">
+              {t('giftCardBanner.text')}
+            </p>
           </div>
           {/* On the ember band the button is the paper colour, so it still reads as the action. */}
           <Link

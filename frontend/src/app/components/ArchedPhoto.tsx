@@ -11,10 +11,13 @@ export default function ArchedPhoto({
   src,
   alt,
   objectPosition,
+  priority = false,
 }: {
   src: string;
   alt: string;
   objectPosition?: string;
+  /** The first thing on the page: ask the browser to fetch it before anything else. */
+  priority?: boolean;
 }) {
   const clipId = useId();
   const clipPath = `url(#${clipId})`;
@@ -35,6 +38,8 @@ export default function ArchedPhoto({
           src={src}
           alt={alt}
           decoding="async"
+          // Lowercase: this React version passes it to the DOM as written.
+          {...(priority ? { fetchpriority: 'high' } : {})}
           className="h-full w-full object-cover"
           style={objectPosition ? { objectPosition } : undefined}
         />

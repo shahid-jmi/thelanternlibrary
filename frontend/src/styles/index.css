@@ -89,6 +89,21 @@
   display: none;
 }
 
+/* Small icon buttons (the 36px header icons on phones): an invisible edge
+   grows the tappable area to the 44px phones need, without changing how
+   the buttons look or how much room the bar takes. */
+@media (max-width: 639.98px) {
+  .tap-44 {
+    position: relative;
+  }
+
+  .tap-44::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+}
+
 /* Number fields (price, delivery charge, pincode, etc.) are plain numeric
    inputs, not steppers — suppress the native up/down spinner UI. */
 input[type='number'] {
@@ -457,10 +472,39 @@ section:nth-of-type(3n) .form-section-leaf {
 .cart-badge-pop {
   animation: cart-badge-pop 0.6s ease-out;
 }
+/* Press feedback: buttons sink a touch while held, so a tap on a phone
+   (where hover never fires) answers right away. */
+.press:not(:disabled):active {
+  scale: 0.97;
+}
+
+/* Cart quantity: the number hops when it changes. */
+@keyframes qty-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.qty-pop {
+  animation: qty-pop 0.25s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cart-bump,
-  .cart-badge-pop {
+  .cart-badge-pop,
+  .qty-pop {
     animation: none;
+  }
+
+  .press:not(:disabled):active {
+    scale: none;
   }
 }
 

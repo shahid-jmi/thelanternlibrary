@@ -46,7 +46,7 @@ export default function GallerySection() {
                 {t('aboutPage.gallery.title')}
               </h2>
             </div>
-            <p className="text-base italic leading-7 opacity-75 sm:text-[17px] sm:leading-8">
+            <p className="text-base italic leading-7 opacity-75 sm:leading-8">
               {t('aboutPage.gallery.intro')}
             </p>
           </div>
@@ -112,7 +112,7 @@ function GalleryPrint({
         />
       </span>
       <span className="flex items-baseline justify-between gap-3 px-1 pb-1 pt-3 sm:pt-3.5">
-        <span className="text-[15px] italic leading-snug sm:text-base">{photo.caption}</span>
+        <span className="text-sm italic leading-snug sm:text-base">{photo.caption}</span>
         {photo.eventYear && (
           <span className={`shrink-0 text-sm text-accent ${SMALL_CAPS}`}>{photo.eventYear}</span>
         )}

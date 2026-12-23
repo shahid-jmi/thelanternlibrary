@@ -72,7 +72,7 @@ export default function AdminDashboardPage() {
             <TabIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] opacity-50">
+            <p className="text-xs uppercase tracking-[0.18em] opacity-65">
               {t('admin.dashboard.heading')}
             </p>
             <h1 className="mt-1 text-3xl leading-none tracking-[0.02em]">
@@ -80,7 +80,7 @@ export default function AdminDashboardPage() {
             </h1>
           </div>
         </div>
-        <p className="text-sm italic opacity-60">{today}</p>
+        <p className="text-sm italic opacity-65">{today}</p>
       </header>
 
       <DashboardStats />

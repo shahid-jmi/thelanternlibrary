@@ -98,7 +98,7 @@ export default function ProductsPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchProducts')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         {activeCategories.length === 0 ? (
@@ -149,7 +149,7 @@ export default function ProductsPanel() {
               <Td label={t('admin.form.category')}>
                 {product.category.tagline?.en?.trim() || product.category.name.en}
                 {!product.category.isActive && (
-                  <span className="ml-2 text-xs italic opacity-60 rtl:ml-0 rtl:mr-2">
+                  <span className="ml-2 text-xs italic opacity-65 rtl:ml-0 rtl:mr-2">
                     ({t('admin.admins.inactive')})
                   </span>
                 )}

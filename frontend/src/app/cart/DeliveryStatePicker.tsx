@@ -23,7 +23,7 @@ export default function DeliveryStatePicker({ className }: { className?: string 
         value={state}
         onChange={(event) => setState(event.target.value)}
         autoComplete="address-level1"
-        className="min-w-0 max-w-[60%] truncate rounded-sm border border-border bg-background px-2 py-1.5 text-sm transition hover:border-ember/60 focus:border-ember focus:outline-none"
+        className="min-w-0 max-w-[60%] truncate rounded-sm border border-border bg-background px-2 py-1.5 text-sm max-sm:text-[16px] transition hover:border-ember/60 focus:border-ember focus:outline-none"
       >
         <option value="">{t('cart.chooseState')}</option>
         {INDIAN_STATES.map((item) => (

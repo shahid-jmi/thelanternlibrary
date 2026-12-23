@@ -141,7 +141,7 @@ function SidebarContent({
         <LanternMark className="h-9 w-auto shrink-0 text-ember" />
         <div className="min-w-0">
           <p className="truncate text-sm leading-tight">{t('admin.nav.brand')}</p>
-          <p className="text-[11px] uppercase tracking-[0.18em] opacity-55">
+          <p className="text-[12px] uppercase tracking-[0.18em] opacity-65">
             {t('admin.nav.adminPanel')}
           </p>
         </div>
@@ -149,9 +149,9 @@ function SidebarContent({
       <nav aria-label={t('admin.nav.adminPanel')} className="flex flex-col gap-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.labelKey}>
-            <p className="mb-1 flex items-center gap-2 px-3 text-[11px] font-medium uppercase tracking-[0.12em]">
+            <p className="mb-1 flex items-center gap-2 px-3 text-[12px] font-medium uppercase tracking-[0.12em]">
               <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${group.tone.dot}`} />
-              <span className="opacity-50">{t(group.labelKey)}</span>
+              <span className="opacity-65">{t(group.labelKey)}</span>
             </p>
             <ul className="flex flex-col gap-0.5">
               {group.tabs.map((id) => (
@@ -301,7 +301,7 @@ function NavItem({
       <span className="flex-1 truncate">{label}</span>
       {badge && badge.count > 0 && (
         <span
-          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] leading-none ${
+          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[12px] leading-none ${
             badge.urgent
               ? 'bg-destructive text-white'
               : active

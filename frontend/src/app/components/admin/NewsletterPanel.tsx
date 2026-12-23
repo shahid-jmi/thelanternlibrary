@@ -126,7 +126,7 @@ export default function NewsletterPanel() {
             }}
             placeholder={t('admin.newsletter.search')}
             aria-label={t('admin.newsletter.search')}
-            className="h-10 w-full rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-10 w-full rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
       </div>
@@ -155,7 +155,7 @@ export default function NewsletterPanel() {
                 <Td primary>
                   <span className="block break-all">{subscriber.email}</span>
                   {subscriber.name && (
-                    <span className="block text-xs opacity-60">{subscriber.name}</span>
+                    <span className="block text-xs opacity-65">{subscriber.name}</span>
                   )}
                 </Td>
                 <Td label={t('admin.newsletter.source')}>
@@ -199,7 +199,7 @@ export default function NewsletterPanel() {
           >
             {t('reviews.newer')}
           </Button>
-          <span className="text-xs opacity-60">
+          <span className="text-xs opacity-65">
             {t('reviews.pageOf', { page, total: pageCount })}
           </span>
           <Button

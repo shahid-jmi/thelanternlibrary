@@ -150,7 +150,7 @@ function ContactRow({
     <>
       <span className="shrink-0 text-accent">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm opacity-60">{label}</span>
+        <span className="block text-sm opacity-65">{label}</span>
         <span className="mt-0.5 block break-words text-base transition group-hover:text-ember sm:truncate sm:text-lg">
           {detail}
         </span>

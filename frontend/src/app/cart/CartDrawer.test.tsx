@@ -26,10 +26,10 @@ const postcard = {
   stockStatus: 'untracked' as const,
 };
 
-function renderShop() {
+function renderShop(path = '/') {
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <CartProvider>
           <AddToCartButton item={postcard} />
           <CartDrawer />
@@ -73,7 +73,21 @@ describe('CartDrawer', () => {
     await user.click(screen.getByRole('button', { name: /add to cart/i }));
     await user.click(screen.getByRole('button', { name: /in cart/i }));
 
-    await user.click(screen.getByRole('button', { name: /remove: dal lake postcard/i }));
+    await user.click(
+      screen.getByRole('button', { name: /remove dal lake postcard from your cart/i })
+    );
     expect(screen.getByRole('dialog')).toHaveTextContent('Your cart is empty');
+  });
+
+  it('closes when a link inside it points at the page already open', async () => {
+    const user = userEvent.setup();
+    // On the postcard's own page: its link in the drawer changes nothing in
+    // the path, so only the click itself can close the drawer.
+    renderShop('/product/p1');
+    await user.click(screen.getByRole('button', { name: /add to cart/i }));
+    await user.click(screen.getByRole('button', { name: /in cart/i }));
+
+    await user.click(screen.getByRole('link', { name: 'Dal Lake Postcard' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

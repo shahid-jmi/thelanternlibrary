@@ -1,36 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap');
+/* The font files are requested from index.html (with preconnect), not
+   @imported here: an @import inside the CSS bundle is only found after the
+   bundle itself has downloaded, which delays the fonts by a round trip.
 
-* {
-  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
-}
+   Set on body only, and inherited from there (Tailwind's preflight makes
+   buttons and inputs inherit too), so a child can switch face by language.
 
+   Noto Nastaliq Urdu sits after EB Garamond in the stack: Garamond has no
+   Urdu letters, so the browser takes those glyphs (and only those) from
+   Nastaliq. Its Google CSS is split by unicode-range, so English-only pages
+   never download it. That covers the Urdu UI and Urdu book titles shown in
+   the English UI alike. */
 body {
-  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-button,
-label,
-input,
-p,
-div {
-  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-family: 'EB Garamond', 'Noto Nastaliq Urdu', Georgia, 'Times New Roman', serif;
 }
 
 /* Headline face for the public site: IM Fell English, a revival of the type
    Bishop Fell gave Oxford in the 1670s, with the uneven ink of old printing.
    Only on h1/h2 (and anything inside them), only outside admin (Shell sets
    .display-headings), so body text and small headings stay EB Garamond.
-   Fell has no Urdu letters; those fall back exactly as before. It has one
-   weight, so headings using it are set at 400 instead of a faked bold. */
+   Fell has no Urdu letters; those fall back to Nastaliq. It has one weight,
+   so headings using it are set at 400 instead of a faked bold. */
 .display-headings :is(h1, h2),
 .display-headings :is(h1, h2) * {
-  font-family: 'IM Fell English', 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-family: 'IM Fell English', 'EB Garamond', 'Noto Nastaliq Urdu', Georgia, 'Times New Roman',
+    serif;
   font-weight: 400;
 }

@@ -1,11 +1,11 @@
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '@/app/api/client';
 import { cancelMyOrder, downloadMyReceipt, getMyOrder, requestReturn } from '@/app/api/customer';
 import { customerKeys } from '@/app/auth/CustomerContext';
 import PageFrame from '@/app/components/PageFrame';
-import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import Loader from '@/app/components/Loader';
 import OrderDetail, { type OrderAccess } from './OrderDetail';
 
@@ -13,6 +13,10 @@ import OrderDetail, { type OrderAccess } from './OrderDetail';
 export default function AccountOrderPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
+  // Opened from the list: back to the same page of it.
+  const from = (useLocation().state as { from?: unknown } | null)?.from;
+  const backTo =
+    typeof from === 'string' && from.startsWith('/account') ? from : '/account?tab=orders';
   const orderQuery = useQuery({ queryKey: customerKeys.order(id), queryFn: () => getMyOrder(id) });
 
   if (orderQuery.isPending) {
@@ -25,7 +29,10 @@ export default function AccountOrderPage() {
   if (orderQuery.isError) {
     return (
       <PageFrame compact>
-        <StatusMessage tone="error">{getErrorMessage(orderQuery.error)}</StatusMessage>
+        <RetryMessage
+          message={getErrorMessage(orderQuery.error)}
+          onRetry={() => void orderQuery.refetch()}
+        />
       </PageFrame>
     );
   }
@@ -35,7 +42,7 @@ export default function AccountOrderPage() {
     cancel: (reason) => cancelMyOrder(id, reason),
     requestReturn: (body) => requestReturn(id, body),
     downloadReceipt: () => downloadMyReceipt(id),
-    back: { to: '/account', label: t('account.backToOrders') },
+    back: { to: backTo, label: t('account.backToOrders') },
   };
   return <OrderDetail order={orderQuery.data} access={access} />;
 }

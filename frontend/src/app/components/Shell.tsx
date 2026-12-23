@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
@@ -17,6 +17,8 @@ import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu'
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 import { setLanguage } from '@/i18n';
+import { SiteSearchButton, SiteSearchPanel, useSiteSearch } from '@/app/components/SiteSearch';
+import { useTrackLastShelf } from '@/app/lib/lastShelf';
 
 // Account pages whose main content is a form (sign-in, register, passwords),
 // and the account tabs that are forms (the Orders tab is not).
@@ -36,7 +38,7 @@ const navLinkClass = (active: boolean) =>
   }`;
 
 const mobileNavLinkClass = (active: boolean) =>
-  `rounded-sm px-3 py-2.5 text-[15px] transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
+  `rounded-sm px-3 py-2.5 text-sm transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
     active ? 'bg-secondary text-ember opacity-100' : 'opacity-80'
   }`;
 
@@ -45,6 +47,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, search } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const siteSearch = useSiteSearch();
+  const searchPanelId = useId();
+  useTrackLastShelf();
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
   const { count: wishlistCount } = useWishlist();
@@ -151,11 +156,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                 {/* Phones: language and theme move into the menu, so the bar keeps
                     just the shopping icons. (The coming-soon page has no menu.) */}
                 <div
+                  role="group"
+                  aria-label={t('nav.language')}
                   className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} rounded-sm border border-border bg-card p-0.5`}
                 >
                   {(['en', 'ur'] as const).map((language) => (
                     <button
                       key={language}
+                      type="button"
+                      aria-pressed={i18n.language === language}
                       onClick={() => void setLanguage(language)}
                       className={`h-8 px-2 text-xs transition sm:px-3 ${
                         i18n.language === language
@@ -171,7 +180,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
-                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
+                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} tap-44 h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
                   aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                 >
                   {theme === 'dark' ? (
@@ -180,12 +189,22 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
+                {showShopIcons && (
+                  <SiteSearchButton
+                    open={siteSearch.open}
+                    panelId={searchPanelId}
+                    onToggle={() => {
+                      closeMenu();
+                      siteSearch.setOpen(!siteSearch.open);
+                    }}
+                  />
+                )}
                 {showShopIcons && <AccountLink onNavigate={closeMenu} />}
                 {showShopIcons && (
                   <Link
                     to="/wishlist"
                     onClick={closeMenu}
-                    className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
+                    className={`relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
                       isWishlist ? 'border-ember' : 'border-border'
                     }`}
                     aria-label={t('wishlist.open', { count: wishlistCount })}
@@ -197,7 +216,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                       }`}
                     />
                     {wishlistCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground">
+                      <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground">
                         {wishlistCount > 99 ? '99+' : wishlistCount}
                       </span>
                     )}
@@ -210,7 +229,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                       closeMenu();
                       openDrawer();
                     }}
-                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
+                    className="relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
                     aria-label={t('cart.openCart', { count: itemCount })}
                     aria-haspopup="dialog"
                   >
@@ -222,7 +241,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     {itemCount > 0 && (
                       <span
                         key={`badge-${cartBumps}`}
-                        className={`absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
+                        className={`absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
                       >
                         {itemCount > 99 ? '99+' : itemCount}
                       </span>
@@ -231,8 +250,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
                 {!isComingSoon && (
                   <button
-                    onClick={() => setIsMenuOpen((open) => !open)}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
+                    onClick={() => {
+                      siteSearch.setOpen(false);
+                      setIsMenuOpen((open) => !open);
+                    }}
+                    className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
                     aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
                   >
@@ -241,6 +263,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
               </div>
             </div>
+            {showShopIcons && siteSearch.open && (
+              <SiteSearchPanel id={searchPanelId} onClose={() => siteSearch.setOpen(false)} />
+            )}
             {!isComingSoon && isMenuOpen && (
               <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
                 <div className="flex flex-col gap-1">

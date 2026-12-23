@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, PenLine } from 'lucide-react';
+import { AlertCircle, Check, PenLine } from 'lucide-react';
 import type { PersonalizationSpec } from '@/app/api/types';
 import { cn } from '@/app/lib/cn';
-import { toast } from '@/app/lib/toast';
+import { firstTimeThisSession, toast } from '@/app/lib/toast';
 import { fieldClass } from '@/app/components/FormField';
 import { canBuy, type CartableItem } from '@/app/cart/AddToCartButton';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { messageLength, newLineId } from '@/app/lib/personalization';
+import { PERSONALIZE_ANCHOR, usePersonalizationEdit } from '@/app/cart/personalizationEdit';
 
 /** The in-page anchor product cards link to ("Personalize"). */
-export const PERSONALIZE_ANCHOR = 'personalize';
+export { PERSONALIZE_ANCHOR };
 /** The form's id, so buttons elsewhere (desktop row, phone buy bar) can submit it. */
 export const PERSONALIZE_FORM_ID = 'personalize-form';
 
@@ -35,6 +36,28 @@ function saveDraft(itemId: string, message: string): void {
   }
 }
 
+/**
+ * True for a moment after another personalized copy of this item lands in
+ * the cart. Read from the cart rather than the form, so every copy of the
+ * button (desktop row, phone buy bar) says "Added" together.
+ */
+function useJustAdded(itemId: string) {
+  const { lines } = useCart();
+  const count = lines.filter((line) => line.itemId === itemId && line.personalization).length;
+  const previous = useRef(count);
+  const [justAdded, setJustAdded] = useState(false);
+  useEffect(() => {
+    const grew = count > previous.current;
+    previous.current = count;
+    // A line removed meanwhile cancels the "Added" (its timer was just cleared).
+    setJustAdded(grew);
+    if (!grew) return;
+    const timer = window.setTimeout(() => setJustAdded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [count]);
+  return justAdded;
+}
+
 /** The submit button for the form, wherever it sits on the page. */
 export function PersonalizeSubmitButton({
   item,
@@ -45,17 +68,30 @@ export function PersonalizeSubmitButton({
 }) {
   const { t } = useTranslation();
   const buyable = canBuy(item);
+  const editing = usePersonalizationEdit(item.itemId).line;
+  // The cleared message box alone can look like the message was lost: the
+  // button itself confirms it went in, since the toast shows once a session.
+  const justAdded = useJustAdded(item.itemId) && !editing;
   return (
     <button
       type="submit"
       form={PERSONALIZE_FORM_ID}
-      disabled={!buyable}
+      disabled={!buyable && !editing}
       className={cn(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
+        'press inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
         className
       )}
     >
-      {buyable ? t('cart.add') : t('book.unavailable')}
+      {justAdded && <Check aria-hidden="true" className="h-5 w-5" />}
+      <span aria-live="polite">
+        {editing
+          ? t('personalization.save')
+          : justAdded
+            ? t('cart.added')
+            : buyable
+              ? t('cart.add')
+              : t('book.unavailable')}
+      </span>
     </button>
   );
 }
@@ -77,11 +113,26 @@ export default function PersonalizationForm({
   const { t } = useTranslation();
   const cart = useCart();
   const { openDrawer } = useCartDrawer();
-  const [message, setMessage] = useState(() => loadDraft(item.itemId));
+  // From the cart's Edit link: the line's message, to change in place.
+  const edit = usePersonalizationEdit(item.itemId);
+  const editing = edit.line;
+  const [message, setMessage] = useState(() => editing?.personalization ?? loadDraft(item.itemId));
   const [error, setError] = useState('');
   const fieldRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => saveDraft(item.itemId, message), [item.itemId, message]);
+  // The cart can load after the page (a signed-in cart comes from the
+  // server), or the Edit link can be followed from this same page: fill the
+  // box whenever a different line comes up for editing.
+  const editKey = editing?.key ?? null;
+  const [seenEditKey, setSeenEditKey] = useState(editKey);
+  if (editKey !== seenEditKey) {
+    setSeenEditKey(editKey);
+    if (editing?.personalization) setMessage(editing.personalization);
+  }
+  // The draft is for a new line; an edit isn't saved as one.
+  useEffect(() => {
+    if (!editing) saveDraft(item.itemId, message);
+  }, [editing, item.itemId, message]);
 
   const length = messageLength(message);
   const overLimit = length > spec.maxLength;
@@ -95,12 +146,20 @@ export default function PersonalizationForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canBuy(item)) return;
+    if (!canBuy(item) && !editing) return;
     if (!message.trim()) return showProblem(t('personalization.errorEmpty', { label }));
     if (overLimit) {
       return showProblem(
         t('personalization.errorTooLong', { count: length, limit: spec.maxLength })
       );
+    }
+    if (editing) {
+      cart.setPersonalization(editing.key, message.trim());
+      setMessage(loadDraft(item.itemId));
+      edit.stopEditing();
+      toast.success(t('personalization.updated'), { description: item.title });
+      openDrawer();
+      return;
     }
     if (!cart.hasRoom) return showProblem(t('personalization.errorCartFull'));
 
@@ -112,6 +171,8 @@ export default function PersonalizationForm({
     } = item;
     cart.add({ ...line, lineId: newLineId(), personalization: message.trim() });
     setMessage('');
+    // Shares the plain Add to Cart's flag: one "added" toast a session in all.
+    if (!firstTimeThisSession('added-to-cart')) return;
     toast.success(t('toast.addedToCart'), {
       description: item.title,
       action: { label: t('cart.viewCart'), onClick: () => openDrawer() },
@@ -133,6 +194,22 @@ export default function PersonalizationForm({
         <PenLine aria-hidden="true" className="h-4 w-4 text-accent" />
         {label}
       </label>
+      {editing && (
+        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs opacity-80">
+          {t('personalization.editingNote')}
+          <button
+            type="button"
+            onClick={() => {
+              setMessage(loadDraft(item.itemId));
+              setError('');
+              edit.stopEditing();
+            }}
+            className="underline underline-offset-4 hover:text-ember"
+          >
+            {t('personalization.cancelEdit')}
+          </button>
+        </p>
+      )}
       <textarea
         ref={fieldRef}
         id="personalization-message"
@@ -163,7 +240,7 @@ export default function PersonalizationForm({
         <p
           id="personalization-count"
           aria-live="polite"
-          className={cn('shrink-0', overLimit ? 'text-destructive' : 'opacity-60')}
+          className={cn('shrink-0', overLimit ? 'text-destructive' : 'opacity-70')}
         >
           {t('personalization.count', { count: length, limit: spec.maxLength })}
         </p>

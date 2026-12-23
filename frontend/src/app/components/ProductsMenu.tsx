@@ -21,6 +21,21 @@ function useCategoryLinks() {
   return { categories: query.data ?? [], loading: query.isPending, error: query.isError };
 }
 
+/**
+ * The category's name, as its page is headed, with the tagline under it to
+ * say what the thing is (names are poetic: "The Letter Desk").
+ */
+function CategoryLabel({ name, tagline }: { name: string; tagline?: string | null }) {
+  return (
+    <span className="min-w-0">
+      <span className="block">{name}</span>
+      {tagline && tagline !== name && (
+        <span className="block text-xs leading-snug opacity-65">{tagline}</span>
+      )}
+    </span>
+  );
+}
+
 export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => string }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -129,7 +144,7 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
                             current ? 'text-ember' : 'text-[var(--icon-color)] opacity-80'
                           }`}
                         />
-                        <span>{category.tagline || category.name}</span>
+                        <CategoryLabel name={category.name} tagline={category.tagline} />
                       </Link>
                     </li>
                   );
@@ -222,7 +237,7 @@ export function MobileProductsMenu({
                   className={`flex items-center gap-2.5 ${linkClass(pathname === href)}`}
                 >
                   <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
-                  <span>{category.tagline || category.name}</span>
+                  <CategoryLabel name={category.name} tagline={category.tagline} />
                 </Link>
               );
             })

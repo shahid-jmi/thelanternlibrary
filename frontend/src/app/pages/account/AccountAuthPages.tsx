@@ -15,6 +15,7 @@ import {
   validateConfirmPassword,
   validateEmail,
   validatePassword,
+  validateProfilePhone,
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
@@ -180,7 +181,8 @@ export function CustomerRegisterPage() {
   const navigate = useNavigate();
   const name = useValidatedField(validateRequired);
   const email = useValidatedField(validateEmail);
-  const [phone, setPhone] = useState('');
+  // Optional; the same rule as the profile's phone, which it becomes.
+  const phone = useValidatedField(validateProfilePhone);
   const password = useValidatedField(validatePassword);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -188,14 +190,20 @@ export function CustomerRegisterPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if ([name.validateNow(), email.validateNow(), password.validateNow()].some(Boolean)) return;
+    const errors = [
+      name.validateNow(),
+      email.validateNow(),
+      phone.validateNow(),
+      password.validateNow(),
+    ];
+    if (errors.some(Boolean)) return;
     setSubmitting(true);
     setError('');
     try {
       await register({
         name: name.value.trim(),
         email: email.value.trim(),
-        phone: phone.trim(),
+        phone: phone.value.trim(),
         password: password.value,
       });
       navigate(next, { replace: true });
@@ -248,8 +256,10 @@ export function CustomerRegisterPage() {
           type="tel"
           autoComplete="tel"
           label={t('account.phoneOptional')}
-          value={phone}
-          onChange={setPhone}
+          value={phone.value}
+          onChange={phone.onChange}
+          onBlur={phone.onBlur}
+          error={phone.error ? t(phone.error) : undefined}
         />
         <FieldInput
           id="register-password"

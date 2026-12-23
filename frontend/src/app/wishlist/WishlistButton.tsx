@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Heart } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
-import { toast } from '@/app/lib/toast';
+import { firstTimeThisSession, toast } from '@/app/lib/toast';
 import {
   useWishlist,
   type WishlistItem,
@@ -50,6 +50,9 @@ export default function WishlistButton({
       return;
     }
     wishlist.add(item);
+    // First save of the session only: it points to the wishlist page; after
+    // that the filled heart is enough.
+    if (!firstTimeThisSession('added-to-wishlist')) return;
     toast.success(t('toast.addedToWishlist'), {
       description: item.title,
       action: { label: t('wishlist.view'), onClick: () => void navigate('/wishlist') },
@@ -66,9 +69,10 @@ export default function WishlistButton({
       className={cn(
         'inline-flex shrink-0 items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/60',
         variant === 'overlay'
-          ? // 36px tap target on phones; sits above the card's stretched link.
-            'absolute end-1.5 top-1.5 z-10 h-9 w-9 rounded-full bg-background/85 shadow-sm backdrop-blur-sm hover:scale-110 sm:end-2 sm:top-2'
-          : 'h-12 w-12 rounded-sm border border-border hover:border-ember hover:bg-ember/10',
+          ? // Looks 40px; an invisible 2px edge (::before) makes the tap area
+            // 44px. Sits above the card's stretched link.
+            "absolute end-1.5 top-1.5 z-10 h-9 w-9 before:absolute before:-inset-[2px] before:content-[''] rounded-full bg-background/85 shadow-sm backdrop-blur-sm hover:scale-110 motion-safe:active:scale-90 sm:end-2 sm:top-2"
+          : 'press h-12 w-12 rounded-sm border border-border hover:border-ember hover:bg-ember/10',
         saved ? 'text-ember' : 'text-foreground/70 hover:text-ember',
         className
       )}

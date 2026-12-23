@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { CartProvider, MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
+import { CartProvider, MAX_CART_LINES, MAX_LINE_QUANTITY, useCart } from '@/app/cart/CartContext';
 
 const wrapper = ({ children }: { children: ReactNode }) => <CartProvider>{children}</CartProvider>;
 
@@ -86,5 +86,17 @@ describe('CartContext', () => {
 
     act(() => result.current.remove('personalized:a'));
     expect(result.current.lines.map((line) => line.lineId)).toEqual(['b']);
+  });
+
+  it('canAdd reads the cart as it is now: no new line in a full cart, more of one is fine', () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    // An Undo callback keeps the cart from before it filled up.
+    const { canAdd } = result.current;
+    act(() => {
+      for (let i = 0; i < MAX_CART_LINES; i += 1) result.current.add({ ...book, itemId: `b${i}` });
+    });
+
+    expect(canAdd({ ...book, itemId: 'new' })).toBe(false);
+    expect(canAdd({ ...book, itemId: 'b0' })).toBe(true);
   });
 });

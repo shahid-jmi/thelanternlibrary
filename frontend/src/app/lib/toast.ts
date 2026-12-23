@@ -37,4 +37,22 @@ export function toastMutationSuccess(
   toast.success(i18n.t(key), onAdmin ? { toasterId: ADMIN_TOASTER_ID } : undefined);
 }
 
+/**
+ * True the first time it is asked for `name` in this browser session, false
+ * after. For "added" toasts: the first one tells a new shopper where things
+ * went; after that the button's own state and the header's hop are enough.
+ * If storage is unavailable (some private modes), it always says true, so
+ * the shopper still gets the toast rather than nothing.
+ */
+export function firstTimeThisSession(name: string) {
+  const key = `lantern:seen:${name}`;
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // Storage blocked: fall through and show it.
+  }
+  return true;
+}
+
 export { toast };

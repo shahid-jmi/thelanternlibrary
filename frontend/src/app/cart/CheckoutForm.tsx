@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Plus } from 'lucide-react';
+import { Info, MapPin, Plus } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
   type CustomerAddress,
@@ -10,12 +10,18 @@ import {
   type PaymentPlan,
   type PublicOrder,
 } from '@/app/api/types';
-import { addAddress } from '@/app/api/customer';
+import { addAddress, updateAddress } from '@/app/api/customer';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
 import { useCreateOrder } from '@/app/queries/orders';
-import { validatePostalCode, validateRegion, validateRequired } from '@/app/lib/validation';
+import {
+  validateOptionalEmail,
+  validatePhone,
+  validatePostalCode,
+  validateRegion,
+  validateRequired,
+} from '@/app/lib/validation';
 import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
@@ -40,11 +46,14 @@ export default function CheckoutForm({
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
+  paymentSwitched = false,
   deliverySpeed,
   onDeliverySpeedChange,
+  deliverySwitched = false,
   giftWrap,
   onGiftWrapChange,
   onlinePayments,
+  priceCheckFailed = false,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
@@ -57,22 +66,32 @@ export default function CheckoutForm({
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
+  /** The page moved the order off cash on delivery (it stopped applying). */
+  paymentSwitched?: boolean;
   deliverySpeed: DeliverySpeed;
   onDeliverySpeedChange: (speed: DeliverySpeed) => void;
+  /** The page moved the order off express (not offered to this address). */
+  deliverySwitched?: boolean;
   giftWrap: boolean;
   onGiftWrapChange: (giftWrap: boolean) => void;
   /** Paying on the site (Razorpay) is set up. Without it only cash on
    *  delivery, or an order a gift card fully covers, can be placed. */
   onlinePayments: boolean;
+  /** The price check failed with nothing to show (the page offers Retry). */
+  priceCheckFailed?: boolean;
   onPlaced: (order: PublicOrder) => void;
 }) {
   const { t } = useTranslation();
   const cart = useCart();
   const name = useValidatedField(validateRequired);
-  const phone = useValidatedField(validateRequired);
+  // Digits a courier can dial (10 in India), checked when the box is left.
+  const phone = useValidatedField(validatePhone(country));
   // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState('');
-  const [email, setEmail] = useState('');
+  // Optional, but a mistyped address is caught here, not by the server later.
+  const emailField = useValidatedField(validateOptionalEmail);
+  const email = emailField.value;
+  const setEmail = emailField.set;
   const [newsletter, setNewsletter] = useState(false);
   const [giftNote, setGiftNote] = useState('');
   const addressLine = useValidatedField(validateRequired);
@@ -86,15 +105,26 @@ export default function CheckoutForm({
   const [noteOpen, setNoteOpen] = useState(false);
   // Open already if gift wrap was switched on earlier (it lives in the parent).
   const [isGift, setIsGift] = useState(giftWrap);
+  // The wrap choice from before "This is a gift" went off, to put back when
+  // it comes on again (the note is simply kept, and not sent while off).
+  const wrapBeforeOff = useRef(false);
   const [error, setError] = useState('');
   const createOrder = useCreateOrder();
   const { customer, isSignedIn, setCustomer } = useCustomer();
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  // A saved address changed here stays the chosen one, marked as edited: the
+  // customer is correcting their address, not starting a new one. Off by
+  // default, the changes are for this order only (a gift to someone else's
+  // door shouldn't overwrite home).
+  const [addressEdited, setAddressEdited] = useState(false);
+  const [updateSaved, setUpdateSaved] = useState(false);
   const [saveAddress, setSaveAddress] = useState(true);
   const prefilled = useRef(false);
 
   const fillAddress = (address: CustomerAddress) => {
     setSelectedAddressId(address._id);
+    setAddressEdited(false);
+    setUpdateSaved(false);
     name.set(address.name);
     phone.set(address.phone);
     setAltPhone(address.altPhone);
@@ -109,6 +139,7 @@ export default function CheckoutForm({
 
   const clearAddress = () => {
     setSelectedAddressId(null);
+    setAddressEdited(false);
     for (const field of [addressLine, locality, city, state, pincode]) field.set('');
     setAltPhone('');
     onStateChange('');
@@ -144,6 +175,7 @@ export default function CheckoutForm({
     const errors = [
       name.validateNow(),
       phone.validateNow(),
+      emailField.validateNow(),
       addressLine.validateNow(),
       locality.validateNow(),
       city.validateNow(),
@@ -154,7 +186,16 @@ export default function CheckoutForm({
       // The form reveals the first invalid field (revealErrorsOnSubmit).
       return;
     }
-    if (blocked) return;
+    if (blocked) {
+      // The reason is beside the button; for an address problem, show the
+      // fields it's about too.
+      if (quote?.deliveryError) {
+        document
+          .getElementById(DELIVERY_ERROR_ID)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
 
     setError('');
     try {
@@ -174,34 +215,39 @@ export default function CheckoutForm({
         couponCode: quote?.coupon?.code,
         newsletter: newsletter && Boolean(email.trim()),
         giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
-        giftNote: giftNote.trim() || undefined,
+        giftNote: (isGift && giftNote.trim()) || undefined,
         giftCardCode: quote?.giftCard?.code,
         paymentPlan,
         // What the quote charged for (standard unless express is offered here).
         deliverySpeed: quote?.deliverySpeed ?? 'standard',
       });
 
-      // Remember a newly typed address for next time (best effort — the order
-      // is already placed, so a failure here is not worth bothering anyone).
-      if (
+      // Remember a newly typed address, or the changes to a saved one, for
+      // next time (best effort — the order is already placed, so a failure
+      // here is not worth bothering anyone).
+      const typed = {
+        name: name.value,
+        phone: phone.value,
+        altPhone: altPhone.trim(),
+        addressLine: addressLine.value,
+        locality: locality.value,
+        city: city.value,
+        state: state.value.trim(),
+        pincode: pincode.value.trim(),
+        country,
+      };
+      const saved = customer?.addresses.find((item) => item._id === selectedAddressId);
+      if (isSignedIn && saved && addressEdited && updateSaved) {
+        updateAddress(saved._id, { ...typed, label: saved.label, isDefault: saved.isDefault })
+          .then(setCustomer)
+          .catch(() => undefined);
+      } else if (
         isSignedIn &&
         !selectedAddressId &&
         saveAddress &&
         (customer?.addresses.length ?? 0) < 10
       ) {
-        addAddress({
-          label: '',
-          name: name.value,
-          phone: phone.value,
-          altPhone: altPhone.trim(),
-          addressLine: addressLine.value,
-          locality: locality.value,
-          city: city.value,
-          state: state.value.trim(),
-          pincode: pincode.value.trim(),
-          country,
-          isDefault: false,
-        })
+        addAddress({ ...typed, label: '', isDefault: false })
           .then(setCustomer)
           .catch(() => undefined);
       }
@@ -213,17 +259,30 @@ export default function CheckoutForm({
   };
 
   const total = quote?.total ?? null;
+  // Why the order can't go yet, said where the customer is looking: beside
+  // the (sticky) button, not only up by the address or atop the page.
+  const blockReason = !quote
+    ? priceCheckFailed
+      ? t('checkout.priceCheckFailed')
+      : t('cart.checkingPrices')
+    : quote.deliveryError
+      ? quote.deliveryError
+      : !quote.canOrder
+        ? t('checkout.cartChanged')
+        : '';
   const editAddress = (field: { onChange: (value: string) => void }) => (value: string) => {
     field.onChange(value);
-    setSelectedAddressId(null);
+    if (selectedAddressId) setAddressEdited(true);
   };
 
   // A state or pincode from one country means nothing in another.
   const changeCountry = (next: string) => {
     if (next === country) return;
-    setSelectedAddressId(null);
+    if (selectedAddressId) setAddressEdited(true);
     state.set('');
     pincode.set('');
+    // An error for the old country's phone rule would be stale.
+    phone.set(phone.value);
     onStateChange('');
     onCountryChange(next);
   };
@@ -251,7 +310,9 @@ export default function CheckoutForm({
         title={t('checkout.section.contact')}
         description={t('checkout.section.contactHint')}
       >
-        <div className="md:col-span-2">
+        {/* Name and phone side by side from tablets up, like locality and
+            city below, so neither box runs the full width of the form. */}
+        <div>
           <FieldInput
             id="order-name"
             autoComplete="name"
@@ -265,7 +326,7 @@ export default function CheckoutForm({
         </div>
         {/* No alternate phone box: one number is enough to reach someone. A
             saved address that has one still sends it (see fillAddress). */}
-        <div className="md:col-span-2">
+        <div>
           <FieldInput
             id="order-phone"
             type="tel"
@@ -284,23 +345,26 @@ export default function CheckoutForm({
             type="email"
             autoComplete="email"
             label={t('order.email')}
-            hint={t('order.emailHint')}
+            // Guests: the email carries their order link, their way back to it.
+            hint={isSignedIn ? t('order.emailHint') : t('order.emailHintGuest')}
             value={email}
-            onChange={setEmail}
+            onChange={emailField.onChange}
+            onBlur={emailField.onBlur}
+            error={emailField.error ? t(emailField.error) : undefined}
           />
-          {/* Unticked by default: joining the list is the customer's choice. */}
-          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              checked={newsletter}
-              onChange={(event) => setNewsletter(event.target.checked)}
-              disabled={!email.trim()}
-              className="mt-1 accent-ember"
-            />
-            <span className={email.trim() ? '' : 'opacity-60'}>
-              {t('newsletter.checkoutOptIn')}
-            </span>
-          </label>
+          {/* Only once there's an email to send it to, rather than a greyed
+              box with no reason. Unticked: joining is the customer's choice. */}
+          {email.trim() && (
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={newsletter}
+                onChange={(event) => setNewsletter(event.target.checked)}
+                className="mt-1 accent-ember"
+              />
+              <span>{t('newsletter.checkoutOptIn')}</span>
+            </label>
+          )}
         </div>
       </FormSection>
 
@@ -332,7 +396,14 @@ export default function CheckoutForm({
                       )}
                     />
                     <span className="min-w-0">
-                      <span className="block">{address.label || address.name}</span>
+                      <span className="block">
+                        {address.label || address.name}
+                        {selected && addressEdited && (
+                          <span className="ms-2 text-xs text-ember">
+                            {t('checkout.addressEdited')}
+                          </span>
+                        )}
+                      </span>
                       <span className="block truncate text-xs opacity-70">
                         {address.addressLine}, {address.city}
                       </span>
@@ -412,10 +483,16 @@ export default function CheckoutForm({
         />
 
         {quote?.deliveryError && (
-          <p role="alert" className="text-sm text-destructive md:col-span-2">
+          <p
+            id={DELIVERY_ERROR_ID}
+            role="alert"
+            className="scroll-mt-24 text-sm text-destructive md:col-span-2"
+          >
             {quote.deliveryError}
           </p>
         )}
+        {/* The address is what took express away, so the note sits here. */}
+        {deliverySwitched && <SwitchedNote>{t('checkout.expressSwitched')}</SwitchedNote>}
 
         {isSignedIn && !selectedAddressId && (
           <div className="md:col-span-2">
@@ -424,6 +501,29 @@ export default function CheckoutForm({
               checked={saveAddress}
               onChange={setSaveAddress}
               label={t('checkout.saveAddress')}
+            />
+          </div>
+        )}
+        {isSignedIn && selectedAddressId && addressEdited && (
+          <div className="space-y-2 md:col-span-2">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-80">
+              {t('checkout.addressEditedNote')}
+              <button
+                type="button"
+                onClick={() => {
+                  const saved = customer?.addresses.find((item) => item._id === selectedAddressId);
+                  if (saved) fillAddress(saved);
+                }}
+                className="underline decoration-border underline-offset-4 transition hover:text-ember hover:decoration-ember"
+              >
+                {t('checkout.undoAddressChanges')}
+              </button>
+            </p>
+            <Toggle
+              id="order-update-address"
+              checked={updateSaved}
+              onChange={setUpdateSaved}
+              label={t('checkout.updateSavedAddress')}
             />
           </div>
         )}
@@ -480,7 +580,7 @@ export default function CheckoutForm({
                   key={plan}
                   className={`flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition ${
                     paymentPlan === plan ? 'border-ember bg-ember/5' : 'border-border'
-                  } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+                  } ${disabled ? 'cursor-not-allowed' : ''}`}
                 >
                   <input
                     type="radio"
@@ -491,8 +591,10 @@ export default function CheckoutForm({
                     onChange={() => onPaymentPlanChange(plan)}
                     className="mt-1 accent-ember"
                   />
+                  {/* Unavailable: the option's name fades, but the reason
+                      under it stays readable. */}
                   <span>
-                    <span className="block">
+                    <span className={cn('block', disabled && 'opacity-60')}>
                       {plan === 'cod'
                         ? t('checkout.payCod', { fee: formatPrice(quote.cod.fee) })
                         : onlinePayments
@@ -513,6 +615,11 @@ export default function CheckoutForm({
               );
             })}
           </fieldset>
+          {paymentSwitched && (
+            <SwitchedNote>
+              {onlinePayments ? t('checkout.codSwitchedOnline') : t('checkout.codSwitched')}
+            </SwitchedNote>
+          )}
         </FormSection>
       )}
 
@@ -524,10 +631,13 @@ export default function CheckoutForm({
           checked={isGift}
           onChange={(checked) => {
             setIsGift(checked);
-            // Off again: drop the wrap (and its fee) and the note with it.
+            // Off again: the wrap (and its fee) comes off the order, but the
+            // note and wrap choice are kept, so switching back on loses nothing.
             if (!checked) {
+              wrapBeforeOff.current = giftWrap;
               onGiftWrapChange(false);
-              setGiftNote('');
+            } else if (wrapBeforeOff.current) {
+              onGiftWrapChange(true);
             }
           }}
           label={t('gift.isGift')}
@@ -580,27 +690,63 @@ export default function CheckoutForm({
       </FormSection>
 
       <FormActions error={error}>
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex w-full flex-col gap-2 max-sm:!h-auto sm:flex-row sm:items-center sm:gap-4">
+          {/* Pressable even when something blocks the order, so the fields still
+              get checked and the reason gets shown, not just a grey button.
+              Only "still pricing" and "online payment isn't set up" (which
+              the line beside it explains) keep it from being pressed. */}
           <Button
             variant="ember"
             loading={createOrder.isPending}
-            disabled={blocked}
-            className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
+            disabled={!quote || paymentUnavailable}
+            className="h-12 w-full px-6 text-base sm:w-auto"
           >
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          <p className="text-center text-xs opacity-60 sm:text-start">
-            {cod
-              ? t('checkout.codExplain')
-              : nothingDue
-                ? t('checkout.giftCardCoversExplain')
-                : paymentUnavailable
-                  ? t('checkout.onlineUnavailable')
-                  : t('checkout.onlineExplain')}
-          </p>
+          {blockReason ? (
+            <p
+              role="alert"
+              className={cn(
+                'text-center text-xs sm:text-start',
+                quote || priceCheckFailed ? 'text-destructive' : 'opacity-70'
+              )}
+            >
+              {blockReason}
+              {quote && !quote.canOrder && !quote.deliveryError && (
+                <>
+                  {' '}
+                  <Link to="/cart" className="underline underline-offset-2">
+                    {t('checkout.backToCart')}
+                  </Link>
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="text-center text-xs opacity-70 sm:text-start">
+              {cod
+                ? t('checkout.codExplain')
+                : nothingDue
+                  ? t('checkout.giftCardCoversExplain')
+                  : paymentUnavailable
+                    ? t('checkout.onlineUnavailable')
+                    : t('checkout.onlineExplain')}
+            </p>
+          )}
         </div>
       </FormActions>
     </FormCard>
+  );
+}
+
+const DELIVERY_ERROR_ID = 'order-delivery-error';
+
+/** A choice the page changed by itself, said in words beside it. */
+function SwitchedNote({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="mt-2 flex items-start gap-1.5 text-sm text-ember md:col-span-2">
+      <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{children}</span>
+    </p>
   );
 }

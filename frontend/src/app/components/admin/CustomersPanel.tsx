@@ -54,7 +54,7 @@ export default function CustomersPanel() {
             setPage(1);
           }}
           placeholder={t('admin.customers.search')}
-          className="h-11 w-full rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+          className="h-11 w-full rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
         />
       </div>
 
@@ -105,7 +105,7 @@ export default function CustomersPanel() {
                         )}
                         <span>
                           <span className="block">{customer.name}</span>
-                          <span className="block text-xs opacity-60">
+                          <span className="block text-xs opacity-65">
                             {customer.email}
                             {!customer.emailVerified && ` · ${t('admin.customers.unverified')}`}
                           </span>
@@ -193,14 +193,14 @@ function CustomerDetail({
   return (
     <div className="grid gap-6 text-sm md:grid-cols-2">
       <div>
-        <h3 className="mb-2 text-xs uppercase tracking-label opacity-60">
+        <h3 className="mb-2 text-xs uppercase tracking-label opacity-65">
           {t('account.tab.addresses')}
         </h3>
-        {customer.addresses.length === 0 && <p className="opacity-60">—</p>}
+        {customer.addresses.length === 0 && <p className="opacity-65">—</p>}
         <ul className="space-y-2">
           {customer.addresses.map((address) => (
             <li key={address._id}>
-              {address.label && <span className="opacity-60">{address.label}: </span>}
+              {address.label && <span className="opacity-65">{address.label}: </span>}
               {address.addressLine}, {address.locality}, {address.city}, {regionLine(address)} ·{' '}
               <a href={telHref(address.phone)} className="hover:text-ember">
                 {address.phone}
@@ -208,15 +208,15 @@ function CustomerDetail({
             </li>
           ))}
         </ul>
-        <p className="mt-3 opacity-60">
+        <p className="mt-3 opacity-65">
           {t('admin.customers.lastSignIn')}: {formatDate(customer.lastLoginAt)}
         </p>
       </div>
       <div>
-        <h3 className="mb-2 text-xs uppercase tracking-label opacity-60">
+        <h3 className="mb-2 text-xs uppercase tracking-label opacity-65">
           {t('admin.customers.recentOrders')}
         </h3>
-        {customer.orders.length === 0 && <p className="opacity-60">—</p>}
+        {customer.orders.length === 0 && <p className="opacity-65">—</p>}
         <ul className="space-y-1">
           {customer.orders.map((order) => (
             <li key={order._id} className="flex justify-between gap-3">
@@ -298,7 +298,7 @@ function DeleteCustomerDialog({
           />
           <span>{t('admin.customers.deleteReviews')}</span>
         </label>
-        <p className="mt-3 text-xs opacity-60">{t('admin.customers.deleteNewsletterNote')}</p>
+        <p className="mt-3 text-xs opacity-65">{t('admin.customers.deleteNewsletterNote')}</p>
         {mutation.isError && (
           <div className="mt-3">
             <StatusMessage tone="error">{getErrorMessage(mutation.error)}</StatusMessage>

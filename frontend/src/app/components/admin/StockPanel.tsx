@@ -41,7 +41,7 @@ const STATUS_STYLES: Record<StockStatus, string> = {
   in_stock: 'text-emerald-600 dark:text-emerald-400',
   low_stock: 'text-amber-600 dark:text-amber-400',
   out_of_stock: 'text-destructive',
-  untracked: 'opacity-60',
+  untracked: 'opacity-65',
 };
 
 export default function StockPanel() {
@@ -100,7 +100,7 @@ export default function StockPanel() {
         <SelectControl
           value={itemType}
           onChange={(event) => setItemType(event.target.value as ItemType | '')}
-          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+          className={`h-11 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.stock.allItems')}</option>
           <option value="book">{t('admin.dashboard.tab.books')}</option>
@@ -153,7 +153,7 @@ export default function StockPanel() {
                     </div>
                     <div className="min-w-0">
                       <div className="truncate">{item.title}</div>
-                      <div className="truncate text-xs opacity-60">
+                      <div className="truncate text-xs opacity-65">
                         {item.subtitle}
                         {!item.isAvailable && ` · ${t('admin.stock.hidden')}`}
                       </div>
@@ -170,7 +170,7 @@ export default function StockPanel() {
                   {item.stock === null ? (
                     <span className="opacity-50">—</span>
                   ) : (
-                    <span className={item.lowStockThreshold === null ? 'opacity-60' : ''}>
+                    <span className={item.lowStockThreshold === null ? 'opacity-65' : ''}>
                       {item.effectiveLowStockThreshold}
                       {item.lowStockThreshold === null && ` (${t('admin.stock.default')})`}
                     </span>
@@ -441,7 +441,7 @@ function StockHistoryDialog({ item, onClose }: { item: InventoryItem; onClose: (
                     {movement.orderNumber && ` · ${movement.orderNumber}`}
                   </div>
                   {movement.note && <div className="text-xs opacity-70">{movement.note}</div>}
-                  <div className="text-xs opacity-50">
+                  <div className="text-xs opacity-65">
                     {new Date(movement.createdAt).toLocaleString(undefined, {
                       day: 'numeric',
                       month: 'short',
@@ -461,7 +461,7 @@ function StockHistoryDialog({ item, onClose }: { item: InventoryItem; onClose: (
                   >
                     {movement.delta > 0 ? `+${movement.delta}` : movement.delta || '—'}
                   </div>
-                  <div className="text-xs opacity-60">
+                  <div className="text-xs opacity-65">
                     {movement.stockAfter === null
                       ? t('admin.stock.notTracked')
                       : `= ${movement.stockAfter}`}

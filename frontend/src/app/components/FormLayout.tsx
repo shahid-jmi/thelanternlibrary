@@ -90,7 +90,7 @@ export function FormSection({
           <div className="min-w-0">
             <h2 className="text-lg leading-snug">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-[13px] leading-relaxed opacity-75">{description}</p>
+              <p className="mt-0.5 text-xs leading-relaxed opacity-75">{description}</p>
             )}
           </div>
         </div>

@@ -126,7 +126,7 @@ export default function AdminBookImportPage() {
             <ol className="max-h-96 divide-y divide-border overflow-y-auto rounded-sm border border-border text-sm">
               {result.rows.map((row) => (
                 <li key={row.line} className="flex gap-3 px-3 py-2">
-                  <span className="w-12 shrink-0 text-xs opacity-50">
+                  <span className="w-12 shrink-0 text-xs opacity-65">
                     {t('admin.import.line', { line: row.line })}
                   </span>
                   <span className="min-w-0 flex-1">

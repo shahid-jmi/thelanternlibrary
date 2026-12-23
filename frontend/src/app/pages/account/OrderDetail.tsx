@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/app/api/client';
 import type { CustomerOrder, OrderStatus, ReturnReason } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
+import { thumbAspect } from '@/app/cart/CartLineParts';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { Button } from '@/app/components/ui';
@@ -133,18 +134,18 @@ export default function OrderDetail({
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs sm:mb-2',
                       done
                         ? 'border-ember bg-ember text-ember-foreground'
-                        : 'border-border bg-card opacity-50'
+                        : 'border-border bg-card opacity-70'
                     )}
                   >
                     {done ? <Check className="h-4 w-4" /> : index + 1}
                   </span>
                   <span className="flex min-h-8 flex-col justify-center text-sm sm:min-h-0">
-                    <span className={done ? '' : 'opacity-50'}>
+                    {/* Steps still to come stay readable: the filled circle and tick
+                        are what mark the ones done. */}
+                    <span className={done ? '' : 'opacity-70'}>
                       {t(`account.orderStatus.${status}`)}
                     </span>
-                    {at && (
-                      <span className="text-xs opacity-60 sm:text-[11px]">{formatDate(at)}</span>
-                    )}
+                    {at && <span className="text-xs opacity-70">{formatDate(at)}</span>}
                   </span>
                 </li>
               );
@@ -201,7 +202,12 @@ export default function OrderDetail({
         <ul className="divide-y divide-border rounded-sm border border-border bg-card">
           {order.items.map((item, index) => (
             <li key={index} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
-              <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-background">
+              <div
+                className={cn(
+                  'w-14 shrink-0 overflow-hidden rounded-sm border border-border bg-background',
+                  thumbAspect(item.itemType)
+                )}
+              >
                 {item.coverImageUrl ? (
                   <img src={item.coverImageUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -284,13 +290,13 @@ export default function OrderDetail({
                 {t('gift.yourNote')}: “{order.giftNote}”
               </p>
             )}
-            <div className="mt-3 flex justify-between border-t border-border pt-3 text-base">
+            <div className="mt-3 flex items-baseline justify-between border-t border-border pt-3 text-lg">
               <span>{t('cart.total')}</span>
               <span className="text-ember">{formatPrice(order.total)}</span>
             </div>
           </div>
           <div className="rounded-sm border border-border bg-card p-5 text-sm">
-            <h2 className="mb-2 text-sm opacity-60">{t('admin.orders.deliverTo')}</h2>
+            <h2 className="mb-2 text-sm opacity-70">{t('admin.orders.deliverTo')}</h2>
             <p>{order.customerName}</p>
             <p className="opacity-80">{order.customerPhone}</p>
             <p className="opacity-80">

@@ -6,7 +6,10 @@ const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
 interface RazorpayInstance {
   open: () => void;
-  on: (event: 'payment.failed', handler: (response: { error?: { description?: string } }) => void) => void;
+  on: (
+    event: 'payment.failed',
+    handler: (response: { error?: { description?: string } }) => void
+  ) => void;
 }
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
 

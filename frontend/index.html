@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tints the phone browser's toolbar to the page; ThemeProvider keeps it
+         in step when the theme changes (light #f4ead6, dark #2a2018). -->
+    <meta name="theme-color" content="#f4ead6" />
     <title>The Lantern Library: Books &amp; Keepsakes from Kashmir</title>
     <!-- Lantern mark (LanternMark.tsx); PNGs for browsers and phones without SVG icons. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -19,6 +22,16 @@
       content="Books and keepsakes from Kashmir — handpicked Urdu and English books, postcards, stamps, handwritten letters and small things from the valley, delivered across India."
     />
     <meta property="og:type" content="website" />
+    <!-- Fonts: EB Garamond (text), IM Fell English (public h1/h2), Noto
+         Nastaliq Urdu (Urdu letters; downloaded only when Urdu text is on
+         the page). Linked here rather than @imported in CSS so the request
+         starts with the page, not after the CSS bundle arrives. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IM+Fell+English:ital@0;1&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
       html,
@@ -36,12 +49,14 @@
     <div id="root"></div>
     <script>
       // Apply the saved theme before first paint to avoid a light-mode flash.
+      // New visitors get light whatever their system setting, as in
+      // ThemeProvider (ThemeContext.tsx): the two must agree, or the page
+      // paints one theme and then flips to the other.
       (function () {
-        var stored = localStorage.getItem('bookstore-theme');
-        var dark =
-          stored === 'dark' ||
-          (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
+        if (localStorage.getItem('bookstore-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#2a2018');
+        }
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

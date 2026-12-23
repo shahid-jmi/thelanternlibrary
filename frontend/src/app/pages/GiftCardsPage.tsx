@@ -381,11 +381,16 @@ function GiftCardBought({
   recipientName: string;
 }) {
   const { t, i18n } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const copy = async () => {
     if (!purchase.code) return;
-    await navigator.clipboard?.writeText(purchase.code).catch(() => undefined);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(purchase.code);
+      setCopied('copied');
+    } catch {
+      // The code stays on screen to write down or select.
+      setCopied('failed');
+    }
   };
 
   return (
@@ -406,11 +411,22 @@ function GiftCardBought({
             type="button"
             onClick={copy}
             className="mx-auto mt-6 flex items-center gap-2 rounded-sm border border-dashed border-ember px-5 py-3 font-mono text-lg tracking-wider text-ember transition hover:bg-ember/5"
-            aria-label={t('giftCardShop.copyCode')}
+            aria-label={t('giftCardShop.copyCodeLabel', { code: purchase.code })}
           >
             {purchase.code}
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4 opacity-70" />}
+            {copied === 'copied' ? (
+              <Check aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Copy aria-hidden="true" className="h-4 w-4 opacity-70" />
+            )}
           </button>
+          <p role="status" className="mt-2 text-xs opacity-70">
+            {copied === 'copied'
+              ? t('giftCardShop.codeCopied')
+              : copied === 'failed'
+                ? t('giftCardShop.copyFailed')
+                : ''}
+          </p>
           {purchase.expiresAt && (
             <p className="mt-3 text-xs opacity-65">
               {t('giftCardShop.validUntil', {

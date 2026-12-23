@@ -101,13 +101,13 @@ export default function GatheringsPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg">{item.title.en}</h3>
                     {item.isLive && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ember px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-ember-foreground">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ember px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] text-ember-foreground">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember-foreground" />
                         {t('admin.gatherings.live')}
                       </span>
                     )}
                     {isPast && (
-                      <span className="rounded-full border border-border px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] opacity-70">
+                      <span className="rounded-full border border-border px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] opacity-70">
                         {t('admin.gatherings.past')}
                       </span>
                     )}
@@ -116,14 +116,14 @@ export default function GatheringsPanel() {
                     {formatEventDate(item.startsAt, i18n.language)} · {item.venue.en}
                   </p>
                   <p className="mt-2 text-sm">
-                    <Users className="me-1.5 inline h-4 w-4 align-[-3px] opacity-60" />
+                    <Users className="me-1.5 inline h-4 w-4 align-[-3px] opacity-65" />
                     {item.capacity
                       ? t('admin.gatherings.seatsOf', {
                           taken: item.seatsTaken,
                           capacity: item.capacity,
                         })
                       : t('admin.gatherings.seatsNoLimit', { taken: item.seatsTaken })}
-                    <span className="opacity-60">
+                    <span className="opacity-65">
                       {' '}
                       · {t('admin.gatherings.registrations', { count: item.registrationCount })}
                     </span>

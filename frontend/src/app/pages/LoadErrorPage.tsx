@@ -26,7 +26,7 @@ export default function LoadErrorPage({
         <LanternMark className="mx-auto h-20 w-auto text-accent opacity-90" />
         <h1 className="mt-6 text-3xl leading-tight sm:text-4xl">{t('loadError.title')}</h1>
         <p className="mt-4 leading-7 opacity-75">{t('loadError.text')}</p>
-        {message && <p className="mt-2 text-sm opacity-60">{message}</p>}
+        {message && <p className="mt-2 text-sm opacity-65">{message}</p>}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <button
             type="button"

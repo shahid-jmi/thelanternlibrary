@@ -7,11 +7,12 @@ import PageFrame from '@/app/components/PageFrame';
 import { Button } from '@/app/components/ui';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import { MAX_CART_LINES, useCart, useCartDrawer } from '@/app/cart/CartContext';
-import { EmptyCartLinks } from '@/app/cart/CartLineParts';
+import { EmptyCartLinks, thumbAspect } from '@/app/cart/CartLineParts';
 import { useOptionalCustomer } from '@/app/auth/CustomerContext';
 import { useWishlist, type WishlistItem } from '@/app/wishlist/WishlistContext';
 import WishlistButton, { removeFromWishlistWithUndo } from '@/app/wishlist/WishlistButton';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import ContinueShopping from '@/app/components/ContinueShopping';
 import PriceTag from '@/app/components/PriceTag';
 import { useCurrentWishlist, type CurrentWishlistItem } from '@/app/wishlist/useCurrentWishlist';
 
@@ -81,89 +82,99 @@ export default function WishlistPage() {
 
   return (
     <PageFrame>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
-        <div>
-          <h1 className="text-3xl sm:text-4xl">{t('wishlist.title')}</h1>
-          <p className="mt-2 text-sm opacity-60">
-            {t('wishlist.itemCount', { count: wishlist.count })}
-          </p>
+      {/* A measured column, so on wide screens a row's Add to Cart sits near
+          its title instead of across the page. */}
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
+          <div>
+            <h1 className="text-3xl sm:text-4xl">{t('wishlist.title')}</h1>
+            <p className="mt-2 text-sm opacity-70">
+              {t('wishlist.itemCount', { count: wishlist.count })}
+            </p>
+          </div>
+          {addable.length > 0 && (
+            <Button variant="ember" className="hidden md:inline-flex" onClick={addAll}>
+              <ShoppingBag aria-hidden="true" className="h-4 w-4" />
+              {addAllLabel}
+            </Button>
+          )}
         </div>
-        {addable.length > 0 && (
-          <Button variant="ember" className="hidden md:inline-flex" onClick={addAll}>
-            <ShoppingBag aria-hidden="true" className="h-4 w-4" />
-            {addAllLabel}
-          </Button>
+
+        {!signedIn && (
+          <p className="mb-6 rounded-sm border border-border/70 bg-card/70 px-4 py-3 text-sm opacity-85">
+            <Link
+              to="/account/login?next=/wishlist"
+              className="text-ember underline-offset-4 hover:underline"
+            >
+              {t('account.signIn')}
+            </Link>{' '}
+            {t('wishlist.signInHint')}
+          </p>
         )}
-      </div>
 
-      {!signedIn && (
-        <p className="mb-6 rounded-sm border border-border/70 bg-card/70 px-4 py-3 text-sm opacity-85">
-          <Link to="/account/login" className="text-ember underline-offset-4 hover:underline">
-            {t('account.signIn')}
-          </Link>{' '}
-          {t('wishlist.signInHint')}
-        </p>
-      )}
-
-      {/* Phones: cards, like the catalogue. */}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:hidden">
-        {items.map((item) => (
-          <li key={`${item.itemType}-${item.itemId}`}>
-            <WishlistCard item={item} />
-          </li>
-        ))}
-      </ul>
-
-      {/* Tablet and up: a list. */}
-      <ul className="hidden divide-y divide-border rounded-sm border border-border bg-card md:block">
-        {items.map((item) => {
-          const href = hrefOf(item);
-          return (
-            <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
-              <Link
-                to={href}
-                className="h-24 w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-background"
-                tabIndex={-1}
-                aria-hidden="true"
-              >
-                <Cover item={item} />
-              </Link>
-
-              <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link to={href} className="leading-snug hover:text-ember">
-                    {item.title}
-                  </Link>
-                  {item.subtitle && <p className="truncate text-sm opacity-70">{item.subtitle}</p>}
-                  <p className="mt-1 text-sm">
-                    <PriceTag price={item.price} compareAtPrice={item.compareAtPrice} />
-                  </p>
-                  <StockLabel
-                    stockStatus={item.stockStatus}
-                    stockRemaining={null}
-                    className="mt-1 block text-xs"
-                  />
-                </div>
-
-                <div className="flex flex-col items-end gap-4">
-                  <AddToCartButton size="sm" quiet className="min-w-36" item={toCartable(item)} />
-                  <button
-                    type="button"
-                    onClick={() => removeFromWishlistWithUndo(wishlist, toSaved(item), t)}
-                    className="text-sm underline decoration-border underline-offset-4 opacity-60 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
-                  >
-                    {t('cart.remove')}
-                  </button>
-                </div>
-              </div>
+        {/* Phones: cards, like the catalogue. */}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:hidden">
+          {items.map((item) => (
+            <li key={`${item.itemType}-${item.itemId}`}>
+              <WishlistCard item={item} />
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
 
-      <Link to="/catalog" className="mt-6 block text-center text-sm opacity-75 hover:opacity-100">
-        {t('cart.continueShopping')}
-      </Link>
+        {/* Tablet and up: a list. */}
+        <ul className="hidden divide-y divide-border rounded-sm border border-border bg-card md:block">
+          {items.map((item) => {
+            const href = hrefOf(item);
+            return (
+              <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
+                <Link
+                  to={href}
+                  className={cn(
+                    'w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-background',
+                    thumbAspect(item.itemType)
+                  )}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                >
+                  <Cover item={item} />
+                </Link>
+
+                <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link to={href} className="leading-snug hover:text-ember">
+                      {item.title}
+                    </Link>
+                    {item.subtitle && (
+                      <p className="truncate text-sm opacity-70">{item.subtitle}</p>
+                    )}
+                    <p className="mt-1 text-sm">
+                      <PriceTag price={item.price} compareAtPrice={item.compareAtPrice} />
+                    </p>
+                    <StockLabel
+                      stockStatus={item.stockStatus}
+                      stockRemaining={null}
+                      className="mt-1 block text-xs"
+                    />
+                  </div>
+
+                  <div className="flex flex-col items-end gap-4">
+                    <AddToCartButton size="sm" quiet className="min-w-36" item={toCartable(item)} />
+                    <button
+                      type="button"
+                      onClick={() => removeFromWishlistWithUndo(wishlist, toSaved(item), t)}
+                      className="text-sm underline decoration-border underline-offset-4 opacity-70 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
+                    >
+                      {t('cart.remove')}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <ContinueShopping className="mt-6 block text-center text-sm opacity-75 hover:opacity-100" />
+      </div>
 
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so
           it lets go above the footer. */}
@@ -204,7 +215,13 @@ function WishlistCard({ item }: { item: CurrentWishlistItem }) {
 
   return (
     <div className="flex h-full flex-col rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)]">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-background">
+      {/* The catalogue cards' shapes: 2:3 for a book, 4:5 for a keepsake. */}
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-sm bg-background',
+          thumbAspect(item.itemType)
+        )}
+      >
         <Link
           to={href}
           tabIndex={-1}

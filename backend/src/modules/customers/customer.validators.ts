@@ -3,6 +3,7 @@ import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
+import { checkPhoneField, isDialableProfilePhone } from '../../common/validation/phone.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -15,12 +16,17 @@ const email = z
 
 const name = z.string().trim().min(1, 'Name is required').max(120, 'Name is too long');
 const phone = z.string().trim().max(30, 'Phone number is too long');
+// The account's own phone (no country beside it): optional, India's rule,
+// or another country's code (+971…). Sign-up and the profile share it.
+const profilePhone = phone.refine(isDialableProfilePhone, {
+  message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
+});
 
 export const registerBodySchema = z.object({
   email,
   password: passwordSchema,
   name,
-  phone: phone.optional().default(''),
+  phone: profilePhone.optional().default(''),
 });
 
 export const loginBodySchema = z.object({
@@ -77,7 +83,7 @@ export const changePasswordBodySchema = z
 
 export const updateProfileBodySchema = z.object({
   name,
-  phone,
+  phone: profilePhone,
   // Left out = unchanged (older app builds don't send it).
   cartReminders: z.boolean().optional(),
 });
@@ -98,7 +104,12 @@ export const addressBodySchema = z
     ...addressRegionFields,
     isDefault: z.boolean().optional().default(false),
   })
-  .superRefine((address, ctx) => checkAddressRegion(address, ctx));
+  .superRefine((address, ctx) => {
+    checkAddressRegion(address, ctx);
+    // Saved addresses fill checkout, so they meet its phone rule too.
+    checkPhoneField(address.phone, address.country, ctx, 'phone');
+    checkPhoneField(address.altPhone, address.country, ctx, 'altPhone');
+  });
 
 export const addressIdParamsSchema = z.object({ addressId: objectId('Invalid address id') });
 export const customerOrderParamsSchema = z.object({ id: objectId('Invalid order id') });

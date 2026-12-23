@@ -248,7 +248,7 @@ function GatheringForm({
             onChange={setIsLive}
             label={t('admin.gatherings.liveToggle')}
           />
-          <p className="mt-2 text-xs italic opacity-60">{t('admin.gatherings.liveToggleHint')}</p>
+          <p className="mt-2 text-xs italic opacity-65">{t('admin.gatherings.liveToggleHint')}</p>
         </div>
       </FormSection>
       <FormActions error={error}>

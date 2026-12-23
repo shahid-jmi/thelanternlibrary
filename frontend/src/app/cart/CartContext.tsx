@@ -53,10 +53,18 @@ interface CartContextValue {
   /** Lines are addressed by cartLineKey(). Personalized lines stay at one copy. */
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
+  /** Replaces a personalized line's message, keeping its place in the cart. */
+  setPersonalization: (key: string, personalization: string) => void;
   clear: () => void;
   has: (itemType: ItemType, itemId: string) => boolean;
   /** Whether there is room for another line. */
   hasRoom: boolean;
+  /**
+   * Whether add(line) would put it in the cart right now (the cart as it is
+   * at call time, not at the last render) — for an Undo pressed long after
+   * the item was taken out.
+   */
+  canAdd: (line: Omit<CartLine, 'quantity'>) => boolean;
   /** The lines as the server wants them; stable between unrelated renders. */
   orderLines: OrderLineInput[];
 }
@@ -306,7 +314,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines((current) => current.filter((item) => cartLineKey(item) !== key));
   }, []);
 
+  const setPersonalization = useCallback((key: string, personalization: string) => {
+    setLines((current) =>
+      current.map((item) =>
+        cartLineKey(item) === key && item.personalization ? { ...item, personalization } : item
+      )
+    );
+  }, []);
+
   const clear = useCallback(() => setLines([]), []);
+
+  // Mirrors add(): more of a plain item already in the cart, or a line put
+  // back that is already there, needs no new room.
+  const canAdd = useCallback((line: Omit<CartLine, 'quantity'>) => {
+    const current = linesRef.current;
+    if (line.personalization && line.lineId) {
+      if (current.some((item) => cartLineKey(item) === cartLineKey(line))) return true;
+    } else if (current.some((item) => samePlainItem(item, line.itemType, line.itemId))) {
+      return true;
+    }
+    return current.length < MAX_CART_LINES;
+  }, []);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -315,12 +343,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add,
       setQuantity,
       remove,
+      setPersonalization,
       clear,
       has: (itemType, itemId) => lines.some((line) => sameItem(line, itemType, itemId)),
       hasRoom: lines.length < MAX_CART_LINES,
+      canAdd,
       orderLines: toRefs(lines),
     }),
-    [lines, add, setQuantity, remove, clear]
+    [lines, add, setQuantity, remove, setPersonalization, clear, canAdd]
   );
 
   // Stable callbacks: the drawer closes itself in an effect keyed on them.

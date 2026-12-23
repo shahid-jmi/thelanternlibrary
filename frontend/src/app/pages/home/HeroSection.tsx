@@ -79,7 +79,7 @@ export default function HeroSection() {
               {t('hero.storyLine')}
             </p>
 
-            <p className="mx-auto mt-4 max-w-[32rem] text-pretty text-[17px] leading-7 opacity-85 sm:mt-8 sm:text-xl sm:leading-9 lg:mx-0">
+            <p className="mx-auto mt-4 max-w-[32rem] text-pretty text-base leading-7 opacity-85 sm:mt-8 sm:text-xl sm:leading-9 lg:mx-0">
               {t('hero.subtitle')}
             </p>
 
@@ -101,7 +101,7 @@ export default function HeroSection() {
             </div>
 
             {facts.length > 0 && (
-              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] sm:mt-10 lg:justify-start">
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:mt-10 lg:justify-start">
                 {facts.map(({ key, icon: Icon, label }) => (
                   <li key={key} className="inline-flex items-center gap-2">
                     <Icon aria-hidden="true" className="h-4 w-4 text-accent" strokeWidth={1.5} />

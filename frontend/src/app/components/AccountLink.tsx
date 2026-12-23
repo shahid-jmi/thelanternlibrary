@@ -22,7 +22,7 @@ export default function AccountLink({ onNavigate }: { onNavigate?: () => void })
       onClick={onNavigate}
       aria-label={t(isSignedIn ? 'account.title' : 'account.signIn')}
       aria-current={onAccount ? 'page' : undefined}
-      className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
+      className={`relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
         isSignedIn ? 'border-ember' : 'border-border'
       }`}
     >

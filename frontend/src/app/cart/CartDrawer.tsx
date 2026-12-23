@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, Trash2, X } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
+import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
+import { getErrorMessage } from '@/app/api/client';
+import RetryMessage from '@/app/components/RetryMessage';
 import { formatPrice } from '@/app/lib/format';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
@@ -31,6 +34,11 @@ export default function CartDrawer() {
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+
+  // Phones: swipe the drawer back off the edge it came from to close it.
+  useSwipeToClose({ panelRef, backdropRef, enabled: open, onClose: closeDrawer });
 
   // Keep the closed drawer out of the tab order. (React 18 has no `inert` prop.)
   useEffect(() => {
@@ -39,13 +47,24 @@ export default function CartDrawer() {
 
   // Only price the cart while the drawer is showing.
   const [deliveryState] = useDeliveryState();
-  const { quote, quoteLine } = useCartQuote({
+  const { quoteQuery, quote, quoteLine } = useCartQuote({
     enabled: open,
     state: deliveryState || undefined,
   });
 
   // Close when the page changes (e.g. "View cart" or a product link).
   useEffect(() => closeDrawer(), [pathname, closeDrawer]);
+
+  // Any link followed from inside the drawer closes it too, even one to the
+  // page already behind it (a line's Edit or "Add another" on its own
+  // product page changes only the query or #anchor, not the path).
+  // Ctrl/Cmd/Shift/middle clicks open elsewhere, so the drawer stays.
+  const closeOnLink = (event: MouseEvent<HTMLElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    if ((event.target as HTMLElement).closest('a[href]')) closeDrawer();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +78,8 @@ export default function CartDrawer() {
     return () => {
       unlockScroll();
       document.removeEventListener('keydown', onKey);
-      returnFocusRef.current?.focus?.();
+      // Without scrolling: after a link, the page may be heading to an #anchor.
+      returnFocusRef.current?.focus?.({ preventScroll: true });
     };
   }, [open, closeDrawer]);
 
@@ -73,16 +93,19 @@ export default function CartDrawer() {
       aria-hidden={!open}
     >
       <div
+        ref={backdropRef}
         className={`absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300 ${
           open ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={closeDrawer}
       />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
-        className={`absolute inset-y-0 end-0 flex w-full max-w-sm flex-col border-s border-border bg-background shadow-2xl transition-transform duration-300 ease-out ${
+        onClickCapture={closeOnLink}
+        className={`absolute inset-y-0 end-0 flex w-full max-w-sm flex-col border-s border-border bg-background shadow-2xl touch-pan-y transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'ltr:translate-x-full rtl:-translate-x-full'
         }`}
       >
@@ -129,11 +152,7 @@ export default function CartDrawer() {
 
                 return (
                   <li key={key} className="flex gap-3 py-4">
-                    <CartLineThumb
-                      line={line}
-                      className="h-20 w-14 bg-card"
-                      iconClassName="h-4 w-4"
-                    />
+                    <CartLineThumb line={line} className="w-14 bg-card" iconClassName="h-4 w-4" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -151,10 +170,11 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => removeWithUndo(cart, line, title, t)}
-                          aria-label={`${t('cart.remove')}: ${title}`}
-                          className="-me-2.5 -mt-2.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm opacity-45 transition hover:text-destructive hover:opacity-100 sm:-me-1.5 sm:-mt-1.5 sm:h-7 sm:w-7"
+                          aria-label={t('cart.removeItem', { title })}
+                          className="-me-2 -mt-2.5 inline-flex h-10 shrink-0 items-center justify-center rounded-sm px-2 text-xs underline decoration-border underline-offset-4 opacity-70 transition hover:text-destructive hover:decoration-destructive hover:opacity-100 sm:-mt-1.5 sm:h-7"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {/* Worded, as on the cart page: a faint bin icon was easy to miss. */}
+                          {t('cart.remove')}
                         </button>
                       </div>
                       {priced?.problem && (
@@ -184,7 +204,7 @@ export default function CartDrawer() {
                       ? t('cart.free')
                       : formatPrice(quote.deliveryCharge)}
                     {quote.deliveryEstimate && (
-                      <span className="ms-2 text-xs opacity-60">
+                      <span className="ms-2 text-xs opacity-65">
                         {t('cart.deliveryEstimate', { estimate: quote.deliveryEstimate })}
                       </span>
                     )}
@@ -197,7 +217,19 @@ export default function CartDrawer() {
               )}
               {/* No payment/returns line here: the drawer stays a quick look, and
                   the full cart page and checkout carry it. */}
-              <CheckoutButton canOrder={Boolean(quote?.canOrder)} className="h-12 sm:h-11" />
+              {/* Checkout waits on the price check: say why it can't be pressed yet. */}
+              {quoteQuery.isError && (
+                <RetryMessage
+                  message={getErrorMessage(quoteQuery.error)}
+                  retrying={quoteQuery.isFetching}
+                  onRetry={() => void quoteQuery.refetch()}
+                />
+              )}
+              <CheckoutButton
+                canOrder={Boolean(quote?.canOrder)}
+                checking={!quote && quoteQuery.isFetching}
+                className="h-12 sm:h-11"
+              />
               <div className="flex items-center justify-between text-sm">
                 <Link
                   to="/cart"

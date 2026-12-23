@@ -1,4 +1,5 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
+import RetryMessage from '@/app/components/RetryMessage';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -108,7 +109,7 @@ export default function ReviewsSection({
                           style={{ width: `${(count / total) * 100}%` }}
                         />
                       </span>
-                      <span className="w-6 shrink-0 text-end opacity-60">{count}</span>
+                      <span className="w-6 shrink-0 text-end opacity-70">{count}</span>
                     </li>
                   );
                 })}
@@ -142,7 +143,11 @@ export default function ReviewsSection({
 
         <div>
           {reviewsQuery.isError && (
-            <p className="text-sm text-destructive">{getErrorMessage(reviewsQuery.error)}</p>
+            <RetryMessage
+              message={getErrorMessage(reviewsQuery.error)}
+              retrying={reviewsQuery.isFetching}
+              onRetry={() => void reviewsQuery.refetch()}
+            />
           )}
           <ul className="divide-y divide-border">
             {data?.reviews.map((review) => (
@@ -150,7 +155,7 @@ export default function ReviewsSection({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Stars rating={review.rating} starClassName="h-3.5 w-3.5" />
                   <span className="text-sm">{review.displayName}</span>
-                  <span className="text-xs opacity-60">
+                  <span className="text-xs opacity-70">
                     {t('reviews.verified')} · {dateFormat.format(new Date(review.createdAt))}
                   </span>
                 </div>
@@ -170,7 +175,7 @@ export default function ReviewsSection({
               >
                 {t('reviews.newer')}
               </Button>
-              <span className="text-xs opacity-60">
+              <span className="text-xs opacity-70">
                 {t('reviews.pageOf', { page, total: pageCount })}
               </span>
               <Button
@@ -240,7 +245,7 @@ function MyReview({
   if (existing && !editing) {
     return (
       <div className="rounded-sm border border-border bg-card/60 p-4 text-sm">
-        <p className="mb-2 text-xs uppercase tracking-label opacity-60">{t('reviews.yours')}</p>
+        <p className="mb-2 text-xs uppercase tracking-label opacity-70">{t('reviews.yours')}</p>
         <Stars rating={existing.rating} />
         {existing.body && <p className="mt-2 whitespace-pre-line opacity-85">{existing.body}</p>}
         {existing.isHidden ? (

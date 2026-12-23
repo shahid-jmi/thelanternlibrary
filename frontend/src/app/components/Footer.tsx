@@ -137,7 +137,7 @@ export default function Footer() {
           </Link>
         ))}
       </nav>
-      <div className="pb-36 pt-4 text-center text-xs uppercase tracking-[0.25em] opacity-60 md:pb-8 md:pt-5">
+      <div className="pb-36 pt-4 text-center text-xs uppercase tracking-[0.25em] opacity-65 md:pb-8 md:pt-5">
         © {new Date().getFullYear()} The Lantern Library
       </div>
     </footer>

@@ -1,7 +1,9 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Package } from 'lucide-react';
+import { Package } from 'lucide-react';
+import Breadcrumbs from '@/app/components/Breadcrumbs';
+import { shelfOr } from '@/app/lib/lastShelf';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import LoadErrorPage from '@/app/pages/LoadErrorPage';
@@ -71,6 +73,7 @@ export default function ProductDetailPage() {
           ),
           breadcrumbJsonLd(window.location.origin, [
             { name: t('nav.home'), path: '/' },
+            { name: t('keepsakes.title'), path: '/keepsakes' },
             { name: product.category.name, path: `/category/${product.category.slug}` },
             { name: product.name, path: `/product/${product.slug}` },
           ]),
@@ -106,13 +109,18 @@ export default function ProductDetailPage() {
   const personalization = product.personalization;
   return (
     <PageFrame>
-      <Link
-        to={`/category/${product.category.slug}`}
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-        {t('product.backTo', { category: product.category.name })}
-      </Link>
+      {/* Each list link returns to that list as it was left, if it was the last one browsed. */}
+      <Breadcrumbs
+        items={[
+          { label: t('nav.home'), to: '/' },
+          { label: t('keepsakes.title'), to: shelfOr('/keepsakes') },
+          {
+            label: product.category.name,
+            to: shelfOr(`/category/${product.category.slug}`),
+          },
+          { label: product.name },
+        ]}
+      />
       <section className="grid gap-8 lg:grid-cols-[minmax(260px,420px)_1fr] lg:items-start lg:gap-12">
         {/* Full width on phones: the photo is the product, and the buy bar
             keeps the price and button in view. */}
@@ -122,7 +130,7 @@ export default function ProductDetailPage() {
             alt={product.name}
             aspect="aspect-[4/5]"
             fallback={
-              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-60">
+              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-70">
                 <Package className="h-12 w-12" />
                 <span className="text-xl">{product.name}</span>
               </div>
@@ -191,7 +199,7 @@ export default function ProductDetailPage() {
             />
           )}
 
-          <p className="mt-8 max-w-2xl whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
+          <p className="mt-8 max-w-prose whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
             {product.description}
           </p>
         </div>

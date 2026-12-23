@@ -45,7 +45,7 @@ export default function HeroSection() {
       <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-20 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-30 rtl:rotate-[16deg]" />
       <DriftingLeaves className="absolute inset-0 -z-10" />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 md:py-20 lg:grid-cols-[44fr_56fr] lg:gap-20 lg:px-8">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 md:py-20 lg:grid-cols-[44fr_56fr] lg:gap-20 lg:px-8 xl:items-start">
         {/* Photo, seen through a Kashmiri window arch with its caption underneath. */}
         <Reveal>
           <figure className="mx-auto w-full max-w-[16rem] sm:max-w-sm lg:max-w-none">
@@ -57,7 +57,9 @@ export default function HeroSection() {
         </Reveal>
 
         <Reveal delay={120}>
-          <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
+          {/* The arch narrows to a point, so on wide screens the text starts a little
+              below its tip; level with it, the text looks too high. */}
+          <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start xl:pt-8">
             <p className="mb-5 flex items-center justify-center gap-3 text-[10px] uppercase tracking-widest text-accent sm:mb-6 lg:justify-start">
               <span aria-hidden="true" className="hidden h-px w-10 bg-gold/70 lg:block" />
               {t('hero.eyebrow', { location: t('site.location') })}
@@ -69,7 +71,7 @@ export default function HeroSection() {
             </h1>
 
             {/* Tagline, set between ornaments as the hero's centrepiece. */}
-            <div className="mx-auto mt-7 flex max-w-md items-center gap-4 sm:mt-9 lg:mx-0">
+            <div className="mx-auto mt-7 flex max-w-md items-center gap-4 sm:mt-9 lg:mx-0 xl:mt-7">
               <Ornament />
               <p className="shrink-0 text-xs uppercase tracking-wider text-ember sm:text-sm">
                 {t('site.tagline')}
@@ -80,11 +82,11 @@ export default function HeroSection() {
               {t('hero.subtitle')}
             </p>
 
-            <p className="mx-auto mt-7 max-w-[34rem] text-base leading-7 opacity-85 sm:mt-9 sm:text-lg sm:leading-8 lg:mx-0">
+            <p className="mx-auto mt-7 max-w-[34rem] text-base leading-7 opacity-85 sm:mt-9 sm:text-lg sm:leading-8 lg:mx-0 xl:mt-7">
               {t('hero.intro')}
             </p>
 
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:justify-start">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:justify-start xl:mt-8">
               <Link
                 to="/catalog"
                 className="flex items-center justify-center rounded-sm bg-ember px-3 py-3.5 text-center text-xs uppercase tracking-[0.12em] text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:px-8 sm:tracking-label"
@@ -107,7 +109,7 @@ export default function HeroSection() {
             </div>
 
             {/* Promises: one quiet strip with hairline dividers. */}
-            <ul className="mt-10 grid grid-cols-3 divide-x divide-border/60 border-y border-border/60 py-4 sm:mt-12 rtl:divide-x-reverse">
+            <ul className="mt-10 grid grid-cols-3 divide-x divide-border/60 border-y border-border/60 py-4 sm:mt-12 xl:mt-9 rtl:divide-x-reverse">
               {promises.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
@@ -119,7 +121,7 @@ export default function HeroSection() {
               ))}
             </ul>
 
-            <p className="mt-7 flex items-center justify-center gap-3 text-[10px] uppercase tracking-wide-lg opacity-55 sm:mt-8 lg:justify-start">
+            <p className="mt-7 flex items-center justify-center gap-3 text-[10px] uppercase tracking-wide-lg opacity-55 sm:mt-8 lg:justify-start xl:mt-6">
               <LanternMark className="h-4 w-auto opacity-80" />
               {t('site.established')}
             </p>

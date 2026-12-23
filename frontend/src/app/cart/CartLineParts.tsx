@@ -58,14 +58,14 @@ export function QuantityStepper({
 }: {
   line: CartLine;
   max: number;
-  /** Drawer size: large touch targets on phones, small on desktop. */
+  /** Drawer size: smaller on desktop than the cart page's. Both are 44px+ on phones. */
   compact?: boolean;
 }) {
   const { t } = useTranslation();
   const { setQuantity } = useCart();
   const button = cn(
     'flex items-center justify-center transition hover:bg-secondary disabled:opacity-40',
-    compact ? 'h-10 w-10 sm:h-7 sm:w-7' : 'h-9 w-9'
+    compact ? 'h-10 w-10 sm:h-7 sm:w-7' : 'size-[44px] sm:size-9'
   );
   const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
 

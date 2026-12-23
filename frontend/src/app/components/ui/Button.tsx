@@ -21,7 +21,8 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3',
+  /** 44px tall on phones (the smallest comfortable tap); compact from 640px up. */
+  sm: 'h-[44px] px-3 sm:h-9',
   md: 'h-10 px-5',
 };
 

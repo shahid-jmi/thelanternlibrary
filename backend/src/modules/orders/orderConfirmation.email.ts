@@ -64,10 +64,37 @@ const totalRow = ([label, value]: [string, string], index: number, all: unknown[
   const last = index === all.length - 1;
   const style = `font-family:${EMAIL.serif};${
     last
-      ? `padding:12px 0 0;font-size:21px;line-height:28px;color:${EMAIL.maroon};`
+      ? `padding:12px 0 0;font-size:19px;line-height:26px;color:${EMAIL.maroon};`
       : `padding:${index === 0 ? 14 : 4}px 0 0;font-size:15px;line-height:22px;color:${EMAIL.muted};`
   }`;
   return `<tr><td colspan="2" style="${style}word-break:break-word;">${escapeHtml(label)}</td><td align="right" valign="top" style="${style}padding-left:8px;white-space:nowrap;">${value}</td></tr>`;
+};
+
+/** The order's items, with more table rows below them, on the paper under the card. */
+export const itemsPaper = (order: AdminOrderDto, rows: string): string =>
+  emailPaper(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            ${order.items.map(itemRow).join('')}
+            ${rows}
+            </table>`,
+    14
+  );
+
+/** Items and what was paid for them, ending with the total. */
+export const receiptPaper = (order: AdminOrderDto): string =>
+  itemsPaper(order, totalsRows(order).map(totalRow).join(''));
+
+export const deliveringTo = (order: AdminOrderDto): string => {
+  const address = [
+    order.customerName,
+    order.addressLine,
+    order.locality,
+    [order.city, order.state, order.pincode].filter(Boolean).join(', '),
+    order.country !== HOME_COUNTRY ? countryName(order.country) : '',
+  ].filter(Boolean);
+
+  return `<p style="margin:0 0 6px;font-size:16px;line-height:24px;color:${EMAIL.maroon};">Delivering to</p>
+      <p dir="auto" style="margin:0;font-size:16px;line-height:25px;text-align:center;word-break:break-word;">${address.map(escapeHtml).join('<br>')}</p>`;
 };
 
 /** The confirmation as a receipt tucked under the shop's card. */
@@ -79,16 +106,8 @@ export const orderConfirmationHtml = (
     delivery,
     link,
   }: { storeName: string; intro: string; delivery: string; link: string | null }
-): string => {
-  const address = [
-    order.customerName,
-    order.addressLine,
-    order.locality,
-    [order.city, order.state, order.pincode].filter(Boolean).join(', '),
-    order.country !== HOME_COUNTRY ? countryName(order.country) : '',
-  ].filter(Boolean);
-
-  return emailPage({
+): string =>
+  emailPage({
     title: `Order ${order.orderNumber} confirmed`,
     preview: intro,
     rows: `${emailIntro(`Hi ${order.customerName},`, intro)}
@@ -99,19 +118,11 @@ export const orderConfirmationHtml = (
       headlineSize: 38,
       detail: `Order ${order.orderNumber} confirmed`,
     })}
-    ${emailPaper(
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${order.items.map(itemRow).join('')}
-            ${totalsRows(order).map(totalRow).join('')}
-            </table>`,
-      14
-    )}
+    ${receiptPaper(order)}
     <tr><td style="padding:28px 4px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};text-align:center;">
-      <p style="margin:0 0 6px;font-size:16px;line-height:24px;color:${EMAIL.maroon};">Delivering to</p>
-      <p dir="auto" style="margin:0;font-size:16px;line-height:25px;text-align:center;word-break:break-word;">${address.map(escapeHtml).join('<br>')}</p>
+      ${deliveringTo(order)}
       <p style="margin:14px 0 0;font-size:15px;line-height:24px;color:${EMAIL.muted};">${escapeHtml(delivery)}</p>
       ${link ? emailButton('View your order', link) : ''}
       ${emailSignOff(`Thank you, ${storeName}`)}
     </td></tr>`,
   });
-};

@@ -21,10 +21,13 @@ export function SearchBox({
   value,
   onChange,
   placeholder,
+  pill = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** Rounded and a little shorter, to sit in a row of pill controls. */
+  pill?: boolean;
 }) {
   return (
     <label className="relative block">
@@ -39,7 +42,12 @@ export function SearchBox({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-11 w-full min-w-0 md:min-w-48 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+        className={cn(
+          'w-full min-w-0 border border-border px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 md:min-w-48',
+          pill
+            ? 'h-10 rounded-full bg-card hover:border-ember/50'
+            : 'h-11 rounded-sm bg-input-background'
+        )}
       />
     </label>
   );
@@ -145,7 +153,7 @@ export function FilterSheet({
           >
             {t('catalog.clearAll')}
           </Button>
-          <Button type="button" className="h-12 flex-1" onClick={onClose}>
+          <Button variant="ember" type="button" className="h-12 flex-1" onClick={onClose}>
             {resultLabel}
           </Button>
         </div>

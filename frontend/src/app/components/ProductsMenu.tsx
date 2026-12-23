@@ -1,12 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Gift } from 'lucide-react';
 import { useCategories } from '@/app/queries/categories';
+import { useGiftCardsOnSale } from '@/app/queries/orders';
 import { categoryIcon } from '@/app/lib/categoryIcon';
 
-// Navbar mirror of the homepage "What We Offer" section: the same live,
-// admin-managed categories, each linking to its /category/:slug page.
+// The navbar's Keepsakes menu: every keepsake (/keepsakes) first, then the
+// same live, admin-managed categories as the homepage "What We Offer"
+// section, each linking to its /category/:slug page.
+
+const GIFT_CARDS_PATH = '/gift-cards';
+const KEEPSAKES_PATH = '/keepsakes';
+const inProducts = (pathname: string) =>
+  pathname === KEEPSAKES_PATH || pathname.startsWith('/category/') || pathname === GIFT_CARDS_PATH;
 
 function useCategoryLinks() {
   const { i18n } = useTranslation();
@@ -22,7 +29,8 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
   const rootRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const menuId = useId();
-  const isActive = pathname.startsWith('/category/');
+  const giftCardsOnSale = useGiftCardsOnSale();
+  const isActive = inProducts(pathname);
 
   // Close on route change, outside click, and Escape.
   useEffect(() => setOpen(false), [pathname]);
@@ -81,6 +89,16 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
       {open && (
         <div id={menuId} className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-4">
           <div className="min-w-56 max-w-xs rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgba(46,26,8,0.08),0_12px_28px_rgba(46,26,8,0.14)] backdrop-blur-md">
+            <Link
+              to={KEEPSAKES_PATH}
+              onClick={() => setOpen(false)}
+              aria-current={pathname === KEEPSAKES_PATH ? 'page' : undefined}
+              className={`mb-1 block rounded-sm border-b border-border/70 px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
+                pathname === KEEPSAKES_PATH ? 'bg-secondary text-ember' : ''
+              }`}
+            >
+              {t('nav.viewAllProducts')}
+            </Link>
             {loading ? (
               <div className="space-y-1.5 p-1.5">
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -118,15 +136,29 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
                 })}
               </ul>
             )}
-            <div className="mt-1 border-t border-border/70 pt-1">
-              <Link
-                to="/#offer"
-                onClick={() => setOpen(false)}
-                className="block rounded-sm px-3 py-2 text-xs italic opacity-70 transition hover:bg-secondary hover:text-ember hover:opacity-100"
-              >
-                {t('nav.viewAllProducts')}
-              </Link>
-            </div>
+            {giftCardsOnSale && (
+              <div className="mt-1 border-t border-border/70 pt-1">
+                <Link
+                  to={GIFT_CARDS_PATH}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === GIFT_CARDS_PATH ? 'page' : undefined}
+                  className={`group/item flex items-center gap-2.5 rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
+                    pathname === GIFT_CARDS_PATH ? 'bg-secondary text-ember' : ''
+                  }`}
+                >
+                  <Gift
+                    aria-hidden="true"
+                    strokeWidth={1.5}
+                    className={`h-4 w-4 shrink-0 transition group-hover/item:text-ember ${
+                      pathname === GIFT_CARDS_PATH
+                        ? 'text-ember'
+                        : 'text-[var(--icon-color)] opacity-80'
+                    }`}
+                  />
+                  <span>{t('nav.giftCards')}</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -144,14 +176,15 @@ export function MobileProductsMenu({
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { categories, loading, error } = useCategoryLinks();
-  const [open, setOpen] = useState(pathname.startsWith('/category/'));
+  const [open, setOpen] = useState(inProducts(pathname));
+  const giftCardsOnSale = useGiftCardsOnSale();
   const menuId = useId();
 
   return (
     <div>
       <button
         type="button"
-        className={`flex w-full items-center justify-between ${linkClass(pathname.startsWith('/category/'))}`}
+        className={`flex w-full items-center justify-between ${linkClass(inProducts(pathname))}`}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
@@ -164,6 +197,14 @@ export function MobileProductsMenu({
       </button>
       {open && (
         <div id={menuId} className="ms-3 mt-1 flex flex-col gap-0.5 border-s border-border/70 ps-2">
+          <Link
+            to={KEEPSAKES_PATH}
+            onClick={onNavigate}
+            aria-current={pathname === KEEPSAKES_PATH ? 'page' : undefined}
+            className={linkClass(pathname === KEEPSAKES_PATH)}
+          >
+            {t('nav.viewAllProducts')}
+          </Link>
           {loading ? (
             <div className="shimmer my-1 h-5 rounded-sm" />
           ) : error || categories.length === 0 ? (
@@ -185,6 +226,17 @@ export function MobileProductsMenu({
                 </Link>
               );
             })
+          )}
+          {giftCardsOnSale && (
+            <Link
+              to={GIFT_CARDS_PATH}
+              onClick={onNavigate}
+              aria-current={pathname === GIFT_CARDS_PATH ? 'page' : undefined}
+              className={`flex items-center gap-2.5 ${linkClass(pathname === GIFT_CARDS_PATH)}`}
+            >
+              <Gift aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+              <span>{t('nav.giftCards')}</span>
+            </Link>
           )}
         </div>
       )}

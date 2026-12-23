@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
 import { MAX_ITEM_IMAGES, type ImageUpload, type ItemImage } from '@/app/api/types';
+import { cn } from '@/app/lib/cn';
 import { prepareImageForUpload, UnsupportedImageError } from '@/app/lib/prepareImageUpload';
 
 /** One tile in the field: a photo already saved, or one picked in this form. */
@@ -66,6 +67,7 @@ export default function MultiImageField({
     []
   );
 
+  const isEmpty = slots.length + preparingCount === 0;
   const room = MAX_ITEM_IMAGES - slots.length - preparingCount;
 
   const addFiles = async (picked: File[]) => {
@@ -116,11 +118,19 @@ export default function MultiImageField({
   };
 
   return (
-    <div>
+    <div
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        // Photo files from the computer; dragging a tile only reorders.
+        if (dragIndex !== null || event.dataTransfer.files.length === 0) return;
+        event.preventDefault();
+        void addFiles(Array.from(event.dataTransfer.files));
+      }}
+    >
       <p className="mb-1 text-sm">{label}</p>
-      <p className="mb-3 text-xs italic opacity-60">
-        {t('admin.images.hint', { max: MAX_ITEM_IMAGES })}
-      </p>
+      <p className="mb-3 text-xs opacity-70">{t('admin.images.hint', { max: MAX_ITEM_IMAGES })}</p>
 
       {/* Phones: three even columns with thumb-sized controls (no drag on
           touch, so the arrows do the reordering). Larger screens: fixed tiles. */}
@@ -196,14 +206,20 @@ export default function MultiImageField({
         ))}
 
         {room > 0 && (
-          <li>
+          <li className={isEmpty ? 'col-span-3 w-full' : undefined}>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-xs opacity-70 transition hover:border-ember hover:text-ember hover:opacity-100 sm:w-24"
+              className={cn(
+                'photo-drop flex w-full flex-col items-center justify-center rounded-lg border border-dashed transition',
+                isEmpty ? 'min-h-28 gap-2.5 text-sm' : 'aspect-[3/4] gap-1.5 text-xs sm:w-24'
+              )}
             >
-              <ImagePlus className="h-5 w-5" />
-              {t('admin.images.add')}
+              <ImagePlus
+                strokeWidth={isEmpty ? 1.25 : 2}
+                className={cn('text-[var(--leaf)]', isEmpty ? 'h-9 w-9' : 'h-5 w-5')}
+              />
+              {isEmpty ? t('admin.images.drop') : t('admin.images.add')}
               <span className="opacity-70">
                 {slots.length + preparingCount}/{MAX_ITEM_IMAGES}
               </span>

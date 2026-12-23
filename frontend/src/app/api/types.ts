@@ -115,6 +115,8 @@ export interface BookFilters {
   genre?: string;
   language?: string;
   available?: string;
+  /** 'true': only books on sale and not sold out (the catalog's "In stock only"). */
+  inStock?: string;
   featured?: string;
   sort?: CatalogSort;
   page?: number;
@@ -245,6 +247,8 @@ export interface ProductFilters {
   sort?: CatalogSort;
   category?: string;
   available?: string;
+  /** 'true': only products on sale and not sold out (the "In stock only" switch). */
+  inStock?: string;
   featured?: string;
   search?: string;
   page?: number;
@@ -552,6 +556,8 @@ export interface AdminDashboard {
   orders: { toShip: number; needsAttention: number; unpaid: number; placedToday: number };
   revenue: { today: number; thisMonth: number };
   stock: { lowStock: number; outOfStock: number };
+  /** Reviews held for approval. Optional until every backend sends it. */
+  reviews?: { toApprove: number };
 }
 
 export const ADMIN_ROLES = ['admin', 'super_admin'] as const;

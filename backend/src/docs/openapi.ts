@@ -1527,6 +1527,10 @@ const openApiDocument = {
             type: 'object',
             properties: { lowStock: { type: 'integer' }, outOfStock: { type: 'integer' } },
           },
+          reviews: {
+            type: 'object',
+            properties: { toApprove: { type: 'integer' } },
+          },
         },
       },
     },
@@ -1555,6 +1559,13 @@ const openApiDocument = {
             in: 'query',
             required: false,
             schema: { type: 'string', enum: ['true', 'false'] },
+          },
+          {
+            name: 'inStock',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['true', 'false'] },
+            description: 'true: only books on sale and not sold out (untracked stock counts).',
           },
           {
             name: 'featured',
@@ -1651,6 +1662,13 @@ const openApiDocument = {
             in: 'query',
             required: false,
             schema: { type: 'string', enum: ['true', 'false'] },
+          },
+          {
+            name: 'inStock',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['true', 'false'] },
+            description: 'true: only products on sale and not sold out (untracked stock counts).',
           },
           {
             name: 'featured',

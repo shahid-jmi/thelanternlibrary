@@ -2,22 +2,73 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
 import { BotanicalCorner } from '@/app/components/Botanicals';
+import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
 import { useGalleryPhotos } from '@/app/queries/gallery';
-import { MOSAIC } from './data';
+
+/**
+ * Each print's resting angle and nudge on wider screens, so the four sit like
+ * photos laid on a desk rather than a grid; hover straightens one.
+ */
+const PRINT_POSES = [
+  'sm:-rotate-[2deg]',
+  'sm:rotate-[1.5deg] sm:translate-y-4',
+  'sm:rotate-[1deg] sm:-translate-y-2',
+  'sm:-rotate-[1.5deg] sm:translate-y-2',
+];
+
+// TODO(client photos): these are stock photos from Pexels standing in for the
+// shop. This band shows the four newest photos from admin → Gallery, and only
+// falls back to these for slots the Gallery can't fill. Once the client has
+// uploaded four or more real photos there (with captions, which show under
+// each print), these never appear. Keep the list anyway as the fallback in
+// case the Gallery is emptied or fails to load.
+// Note: the Gallery also feeds "From the road" on the About page, so the same
+// photos show in both places.
+const STOCK_PHOTOS = [
+  {
+    labelKey: 'feeling.mosaic.lamplight',
+    image:
+      'https://images.pexels.com/photos/32824756/pexels-photo-32824756/free-photo-of-elegant-ornate-lantern-with-warm-glow-indoors.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.readingCorners',
+    image:
+      'https://images.pexels.com/photos/30710413/pexels-photo-30710413/free-photo-of-cozy-reading-nook-with-armchair-and-bookshelf.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.shelves',
+    image:
+      'https://images.pexels.com/photos/35615925/pexels-photo-35615925/free-photo-of-quiet-library-aisle-with-bookshelves.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+  {
+    labelKey: 'feeling.mosaic.kahwa',
+    image:
+      'https://images.pexels.com/photos/34012546/pexels-photo-34012546/free-photo-of-cozy-still-life-with-tea-and-books.jpeg?auto=compress&cs=tinysrgb&fm=webp&w=800',
+  },
+];
 
 export default function FeelingSection() {
   const { t, i18n } = useTranslation();
-  // The four newest gallery photos (the API returns newest first) fill the
-  // mosaic; any slot without one keeps its stock photo, so the band never has
-  // gaps while the gallery is small, loading or unavailable.
+  // The four newest admin Gallery photos (the API returns newest first); any
+  // slot without one keeps its stock photo for now (see the TODO above), so
+  // the band always shows four.
   const { data: gallery = [] } = useGalleryPhotos(i18n.language);
-  const tiles = MOSAIC.map((tile, index) => {
+  const photos = STOCK_PHOTOS.map((stock, index) => {
     const photo = gallery[index];
     return photo
-      ? { ...tile, key: photo._id, image: photo.image.url, alt: photo.caption || t(tile.labelKey) }
-      : { ...tile, key: tile.labelKey, alt: t(tile.labelKey) };
+      ? {
+          key: photo._id,
+          src: photo.image.url,
+          alt: photo.caption || t('feeling.photoAlt'),
+          caption: photo.caption || '',
+        }
+      : {
+          key: stock.labelKey,
+          src: stock.image,
+          alt: t(stock.labelKey),
+          caption: t(stock.labelKey),
+        };
   });
 
   return (
@@ -30,7 +81,7 @@ export default function FeelingSection() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:px-8">
         <Reveal>
-          <Eyebrow className="mb-3">iii.</Eyebrow>
+          <LanternMark className="mb-5 h-14 w-auto text-accent opacity-80 sm:h-16" />
           <h2 className="mb-4 text-3xl leading-tight tracking-tight sm:mb-6 sm:text-4xl">
             {t('feeling.title')}
           </h2>
@@ -45,33 +96,24 @@ export default function FeelingSection() {
             {t('feeling.readMore')}
           </Link>
         </Reveal>
-        {/* Phones: the four photos as a swipe row (the next one peeking in)
-            instead of a tall 2×2 block. Larger screens: the mosaic. */}
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0">
-          {tiles.map((tile, index) => (
+        {/* The photos as prints on a cream mat, each with a small caption,
+            resting at slight angles like photos laid on a desk (straight on
+            hover). Phones: a swipe row with the next print peeking in. */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 py-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-2 sm:py-2">
+          {photos.map((photo, index) => (
             <Reveal
-              key={tile.key}
+              key={photo.key}
               delay={index * 80}
               className="w-[62%] shrink-0 snap-start sm:w-auto"
             >
-              <ImageTile
-                className="aspect-square"
-                src={tile.image}
-                alt={tile.alt}
-                placeholder={
-                  <div className="flex flex-col items-center gap-3 text-tile-foreground">
-                    <tile.icon className="h-8 w-8 text-tile-accent" strokeWidth={1.25} />
-                    <span className="text-[9px] uppercase tracking-wide-lg opacity-70">
-                      {t(tile.labelKey)}
-                    </span>
-                  </div>
-                }
-                overlay={
-                  <span className="absolute left-3 top-2 text-sm italic text-tile-accent">
-                    {tile.numeral}.
-                  </span>
-                }
-              />
+              <figure
+                className={`rounded-[2px] bg-[#f4ead6] p-2 pb-1 shadow-[0_2px_4px_rgba(0,0,0,0.25),0_14px_30px_rgba(0,0,0,0.35)] transition duration-300 hover:rotate-0 hover:translate-y-0 motion-reduce:transition-none sm:p-2.5 sm:pb-1.5 ${PRINT_POSES[index % PRINT_POSES.length]}`}
+              >
+                <ImageTile className="aspect-square" src={photo.src} alt={photo.alt} />
+                <figcaption className="truncate px-1 py-1.5 text-center text-sm italic text-[#5a4630]">
+                  {photo.caption || '\u00a0'}
+                </figcaption>
+              </figure>
             </Reveal>
           ))}
         </div>

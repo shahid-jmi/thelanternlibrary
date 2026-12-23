@@ -8,6 +8,11 @@ export function scrollIntoViewCentered(element: Element) {
   element.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
 }
 
+// Bring an element to the top; its scroll-margin keeps it clear of sticky bars.
+export function scrollToStart(element: Element | null) {
+  element?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+}
+
 export function scrollToTop() {
   window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }

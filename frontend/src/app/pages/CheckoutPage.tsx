@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CheckCircle2, ChevronDown, ShoppingBag, Truck } from 'lucide-react';
@@ -17,6 +17,7 @@ import CouponField from '@/app/cart/CouponField';
 import GiftCardField from '@/app/cart/GiftCardField';
 import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useCartQuote } from '@/app/cart/useCartQuote';
+import { setDeliveryState, useDeliveryState } from '@/app/cart/deliveryState';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { HOME_COUNTRY } from '@/app/lib/countries';
 
@@ -24,7 +25,14 @@ export default function CheckoutPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const [country, setCountry] = useState(HOME_COUNTRY);
-  const [state, setState] = useState('');
+  // Starts with the state picked in the cart, if any, so delivery is priced
+  // straight away; a saved address replaces it.
+  const [cartState] = useDeliveryState();
+  const [state, setState] = useState(cartState);
+  const changeState = (value: string) => {
+    setState(value);
+    setDeliveryState(value);
+  };
   const [couponCode, setCouponCode] = useState('');
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('prepaid');
   const [deliverySpeed, setDeliverySpeed] = useState<DeliverySpeed>('standard');
@@ -50,8 +58,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (deliverySpeed === 'express' && quote && !quote.express) setDeliverySpeed('standard');
   }, [deliverySpeed, quote]);
+  // Folded behind one quiet link: an open code box at the top of checkout
+  // sends people off hunting for codes. Opens by itself once one is applied.
   const couponField = (className: string) => (
-    <div className={className}>
+    <CodesDisclosure className={className} open={Boolean(couponCode || giftCardCode)}>
       <CouponField
         appliedCode={couponCode}
         onApply={setCouponCode}
@@ -65,7 +75,7 @@ export default function CheckoutPage() {
         loading={quoteQuery.isFetching}
         className="mt-4"
       />
-    </div>
+    </CodesDisclosure>
   );
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);
@@ -100,10 +110,7 @@ export default function CheckoutPage() {
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ember/10 text-ember ring-8 ring-ember/5">
               <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
             </span>
-            <p className="mt-5 text-[11px] uppercase tracking-[0.22em] text-accent">
-              {t('checkout.placedEyebrow')}
-            </p>
-            <h1 className="mt-2 text-2xl tracking-[0.04em] sm:text-3xl">
+            <h1 className="mt-5 text-2xl sm:text-3xl">
               {t('checkout.placedTitle', { number: order.orderNumber })}
             </h1>
             <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">{message}</p>
@@ -139,12 +146,10 @@ export default function CheckoutPage() {
                         {item.title}
                       </span>
                       {item.subtitle && (
-                        <span className="block truncate text-xs italic opacity-60">
-                          {item.subtitle}
-                        </span>
+                        <span className="block truncate text-xs opacity-60">{item.subtitle}</span>
                       )}
                       {item.hasPersonalization && (
-                        <span className="block text-xs italic opacity-60">
+                        <span className="block text-xs opacity-60">
                           {t('personalization.included')}
                         </span>
                       )}
@@ -259,7 +264,8 @@ export default function CheckoutPage() {
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {t('checkout.backToCart')}
       </Link>
-      <h1 className="mb-5 text-3xl tracking-[0.05em] sm:text-4xl lg:mb-8">{t('checkout.title')}</h1>
+      {/* The form's own heading names the step; the page title is for screen readers. */}
+      <h1 className="sr-only">{t('checkout.title')}</h1>
 
       {/* Phones and tablets: what's being bought, folded up above the form. */}
       <MobileOrderSummary
@@ -287,7 +293,8 @@ export default function CheckoutPage() {
           quote={quote}
           country={country}
           onCountryChange={setCountry}
-          onStateChange={setState}
+          initialState={cartState}
+          onStateChange={changeState}
           paymentPlan={paymentPlan}
           onPaymentPlanChange={setPaymentPlan}
           deliverySpeed={deliverySpeed}
@@ -379,5 +386,37 @@ function MobileOrderSummary({
         <OrderSummary bare quote={quote} loading={loading} processingTime={processingTime} />
       </div>
     </details>
+  );
+}
+
+/** "Have a code or gift card?" — a link that opens the two fields. */
+function CodesDisclosure({
+  open: applied,
+  className,
+  children,
+}: {
+  open: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(applied);
+  const panelId = useId();
+
+  return (
+    <div className={className}>
+      {open || applied ? (
+        <div id={panelId}>{children}</div>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+          className="text-sm underline decoration-border underline-offset-4 opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+        >
+          {t('checkout.haveCode')}
+        </button>
+      )}
+    </div>
   );
 }

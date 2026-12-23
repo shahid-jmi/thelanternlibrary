@@ -51,7 +51,7 @@ export function PersonalizeSubmitButton({
       form={PERSONALIZE_FORM_ID}
       disabled={!buyable}
       className={cn(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-primary px-6 text-base text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
         className
       )}
     >

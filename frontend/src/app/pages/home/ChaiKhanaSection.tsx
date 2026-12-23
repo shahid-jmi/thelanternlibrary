@@ -1,30 +1,55 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Armchair, Instagram } from 'lucide-react';
+import {
+  Armchair,
+  BookOpen,
+  Coffee,
+  Instagram,
+  PenLine,
+  Repeat,
+  type LucideIcon,
+} from 'lucide-react';
 import type { PublicGathering } from '@/app/api/types';
 import { useLiveGathering } from '@/app/queries/gatherings';
 import { formatEventDate } from '@/app/lib/format';
 import Reveal from '@/app/components/Reveal';
 import { BotanicalCorner } from '@/app/components/Botanicals';
-import { Eyebrow } from '@/app/components/ui';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
 import GatheringRsvpDialog from './GatheringRsvpDialog';
 
-const EXPECT = ['readings', 'swaps', 'letters', 'chai'] as const;
+// What happens at a gathering, each with a small gold icon.
+const EXPECT: { key: string; icon: LucideIcon }[] = [
+  { key: 'readings', icon: BookOpen },
+  { key: 'swaps', icon: Repeat },
+  { key: 'letters', icon: PenLine },
+  { key: 'chai', icon: Coffee },
+];
+// The site's buttons: hero-sized, sentence case. Filled for the main action,
+// outlined (ember) for following along on Instagram.
+const BUTTON =
+  'inline-flex items-center justify-center gap-2.5 rounded-sm px-8 py-4 text-lg transition hover:-translate-y-px';
+const BUTTON_FILLED = `${BUTTON} bg-ember text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] hover:brightness-110`;
+const BUTTON_OUTLINED = `${BUTTON} border border-ember/70 py-[17px] text-ember hover:border-ember hover:bg-ember/[0.06]`;
 const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
 
 /**
  * Chai Khana ("a house of tea") — small offline gatherings.
  *
- * With no gathering live (set in admin → Chai Khana), the invitation card is
- * stamped "coming soon". With one live, the card shows its date, venue and
- * seats left, and "Save your seat" opens the registration form.
+ * With no gathering live (set in admin → Chai Khana), the details say
+ * "coming soon". With one live, they show its date, venue and seats left,
+ * and "Save your seat" opens the registration form. Beside the text, the
+ * evening as a letterpress invitation card with a rubber stamp for where
+ * booking stands. When the live one is fully booked, the text speaks about
+ * the gatherings in general with a "follow us for the next date" line, and
+ * the card's stamp says "Fully booked".
  */
 export default function ChaiKhanaSection() {
   const { t, i18n } = useTranslation();
   const gathering = useLiveGathering(i18n.language).data ?? null;
   const [rsvpOpen, setRsvpOpen] = useState(false);
+
+  const full = Boolean(gathering && gathering.seatsLeft === 0 && !gathering.registrationOpen);
 
   return (
     // overflow-x-clip: on narrow phones the tilted card's stamp hangs past the
@@ -32,9 +57,19 @@ export default function ChaiKhanaSection() {
     <section className="mx-auto max-w-6xl overflow-x-clip px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="grid items-center gap-10 sm:gap-14 lg:grid-cols-[6fr_5fr] lg:gap-20">
         <Reveal>
-          <Eyebrow uppercase tracking="widest" className="mb-5">
-            {gathering ? t('chaiKhana.eyebrowLive') : t('chaiKhana.eyebrow')}
-          </Eyebrow>
+          {/* The small label in ember small caps after a gold rule and diamond,
+              like the hero's "From Kashmir to Kashmir". */}
+          <p className={`mb-4 flex items-center gap-3 text-ember ${SMALL_CAPS} text-lg`}>
+            <span aria-hidden="true" className="flex items-center gap-1.5">
+              <span className="h-px w-10 bg-gradient-to-r from-transparent to-gold/70 rtl:bg-gradient-to-l" />
+              <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
+            </span>
+            {full
+              ? t('chaiKhana.eyebrowFull')
+              : gathering
+                ? t('chaiKhana.eyebrowLive')
+                : t('chaiKhana.eyebrow')}
+          </p>
           <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-4xl leading-tight tracking-snug sm:text-6xl">
             {t('chaiKhana.title')}
             <span className="text-2xl text-accent sm:text-4xl" lang={t('chaiKhana.altLang')}>
@@ -52,43 +87,59 @@ export default function ChaiKhanaSection() {
           </p>
 
           <p className="mt-6 max-w-xl whitespace-pre-line text-[17px] leading-8 opacity-80">
-            {gathering ? (gathering.description ?? t('chaiKhana.liveBody')) : t('chaiKhana.body')}
+            {full
+              ? t('chaiKhana.fullBody')
+              : gathering
+                ? (gathering.description ?? t('chaiKhana.liveBody'))
+                : t('chaiKhana.body')}
           </p>
 
-          <p
-            className={`mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-ember ${SMALL_CAPS}`}
-          >
-            {EXPECT.map((key, index) => (
-              <span key={key} className="inline-flex items-center gap-3">
-                {index > 0 && <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-accent" />}
+          <ul className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-3 text-[17px]">
+            {EXPECT.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex items-center gap-2.5">
+                <Icon
+                  aria-hidden="true"
+                  className="h-4.5 w-4.5 shrink-0 text-accent"
+                  strokeWidth={1.5}
+                />
                 {t(`chaiKhana.expect.${key}`)}
-              </span>
+              </li>
             ))}
-          </p>
+          </ul>
 
-          {gathering ? (
+          {full ? (
+            <div className="mt-10">
+              <p className="text-[17px] italic opacity-75">{t('chaiKhana.fullNote')}</p>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className={`mt-5 ${BUTTON_OUTLINED}`}
+              >
+                <Instagram className="h-5 w-5" />
+                {t('chaiKhana.followNext', { handle: INSTAGRAM_HANDLE })}
+              </a>
+            </div>
+          ) : gathering ? (
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
               {gathering.registrationOpen ? (
-                <button
-                  type="button"
-                  onClick={() => setRsvpOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-sm bg-ember px-7 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
-                >
-                  <Armchair className="h-4 w-4" />
+                <button type="button" onClick={() => setRsvpOpen(true)} className={BUTTON_FILLED}>
+                  <Armchair className="h-5 w-5" />
                   {t('chaiKhana.saveSeat')}
                 </button>
               ) : (
                 <p className="text-sm italic opacity-75">
-                  {gathering.seatsLeft === 0 ? t('chaiKhana.fullNote') : t('chaiKhana.closedNote')}
+                  {/* A full evening takes the "full" branch above, so this is closed only. */}
+                  {t('chaiKhana.closedNote')}
                 </p>
               )}
               <a
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-label opacity-70 transition hover:text-ember hover:opacity-100"
+                className="inline-flex items-center gap-2 text-[17px] opacity-75 transition hover:text-ember hover:opacity-100"
               >
-                <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
+                <Instagram className="h-4.5 w-4.5" />@{INSTAGRAM_HANDLE}
               </a>
             </div>
           ) : (
@@ -96,9 +147,9 @@ export default function ChaiKhanaSection() {
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noreferrer"
-              className="mt-10 inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-7 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+              className={`mt-10 ${BUTTON_OUTLINED}`}
             >
-              <Instagram className="h-4 w-4" />
+              <Instagram className="h-5 w-5" />
               {t('chaiKhana.follow', { handle: INSTAGRAM_HANDLE })}
             </a>
           )}

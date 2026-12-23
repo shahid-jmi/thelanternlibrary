@@ -1,14 +1,13 @@
-import Divider from '@/app/components/Divider';
 import HeroSection from './home/HeroSection';
 import FeaturedSection from './home/FeaturedSection';
 import OfferSection from './home/OfferSection';
-import LibraryCabinetBanner from './home/LibraryCabinetBanner';
+import GiftCardBanner from './home/GiftCardBanner';
 import FeelingSection from './home/FeelingSection';
 import TestimonialsSection from './home/TestimonialsSection';
 import ChaiKhanaSection from './home/ChaiKhanaSection';
-import HowToOrderSection from './home/HowToOrderSection';
+import DeliverySection from './home/DeliverySection';
 import InstagramSection from './home/InstagramSection';
-import ContactSection from './home/ContactSection';
+import Divider from '@/app/components/Divider';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { homeJsonLd } from '@/app/lib/seoShared';
 
@@ -22,19 +21,15 @@ export default function HomePage() {
       <HeroSection />
       <Divider />
       <OfferSection />
-      <Divider />
+      <GiftCardBanner />
       <FeaturedSection />
       <FeelingSection />
       <TestimonialsSection />
-      <LibraryCabinetBanner />
-      <Divider />
       <ChaiKhanaSection />
+      {/* Both sit on the plain paper, so the ornament marks where one ends. */}
       <Divider />
-      <HowToOrderSection />
-      <Divider />
+      <DeliverySection />
       <InstagramSection />
-      <Divider />
-      <ContactSection />
     </main>
   );
 }

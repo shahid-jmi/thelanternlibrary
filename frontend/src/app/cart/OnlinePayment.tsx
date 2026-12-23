@@ -93,6 +93,7 @@ export default function OnlinePayment({
         </p>
       )}
       <Button
+        variant="ember"
         className={compact ? undefined : 'h-12 w-full'}
         size={compact ? 'sm' : undefined}
         loading={busy}

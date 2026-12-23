@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, Eye, Images, Tags, Truck } from 'lucide-react';
 import { SHIPPING_CLASSES, type CategoryPayload, type ShippingClass } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCategories, useSaveCategory } from '@/app/queries/categories';
@@ -51,8 +50,6 @@ export default function AdminCategoryFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={Tags}
-        tone="lake"
         title={category ? t('admin.form.editCategoryHeading') : t('admin.form.addCategoryHeading')}
       />
       <CategoryForm
@@ -176,7 +173,6 @@ function CategoryForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={Tags}
         title={t('admin.form.section.details')}
         description={t('admin.form.section.categoryDetailsHint')}
       >
@@ -225,7 +221,6 @@ function CategoryForm({
         />
       </FormSection>
       <FormSection
-        icon={AlignLeft}
         title={t('admin.form.section.description')}
         description={t('admin.form.section.categoryDescriptionHint')}
       >
@@ -245,7 +240,6 @@ function CategoryForm({
         />
       </FormSection>
       <FormSection
-        icon={Images}
         title={t('admin.form.section.coverPhoto')}
         description={t('admin.form.section.categoryCoverHint')}
         single
@@ -260,7 +254,6 @@ function CategoryForm({
         />
       </FormSection>
       <FormSection
-        icon={Truck}
         title={t('admin.form.section.shipping')}
         description={t('admin.form.section.shippingHint')}
       >
@@ -279,11 +272,10 @@ function CategoryForm({
         </FieldSelect>
       </FormSection>
       <FormSection
-        icon={Eye}
         title={t('admin.form.section.visibility')}
         description={t('admin.form.section.categoryVisibilityHint')}
       >
-        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
           <Toggle
             id="category-active"
             checked={isActive}
@@ -293,7 +285,7 @@ function CategoryForm({
         </div>
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving} disabled={imagePreparing}>
+        <Button variant="ember" loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.saveCategory')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

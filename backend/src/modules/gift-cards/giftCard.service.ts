@@ -1,10 +1,10 @@
 import { randomInt } from 'node:crypto';
 import type { Types } from 'mongoose';
-import env from '../../config/env.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
+import { giftCardEmail } from './giftCard.email.js';
 import GiftCard, { type GiftCardLean, type GiftCardSale } from './giftCard.model.js';
 
 export interface AdminGiftCardDto {
@@ -57,10 +57,6 @@ export const normalizeCode = (input: string): string => {
   }
   return input.trim().toUpperCase();
 };
-
-const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ── Checkout ────────────────────────────────────────────────────────────────
 
@@ -140,24 +136,7 @@ export interface IssueGiftCardInput {
 const sendGiftCardEmail = async (card: GiftCardLean): Promise<void> => {
   if (!card.recipientEmail) return;
   const { store } = await getSettings();
-  const from = card.senderName ? ` from ${card.senderName}` : '';
-  const lines = [
-    card.recipientName ? `Hi ${card.recipientName},` : 'Hello,',
-    '',
-    `You've been given a ${rupees(card.initialValue)} ${store.name} gift card${from}.`,
-    ...(card.message ? ['', `“${card.message}”`] : []),
-    '',
-    `Your code: ${card.code}`,
-    `Use it at checkout on ${env.frontendUrl} before ${card.expiresAt.toDateString()}. Any balance left stays on the card for next time.`,
-    '',
-    `Happy reading, ${store.name}`,
-  ];
-  await sendMail({
-    to: card.recipientEmail,
-    subject: `A ${rupees(card.initialValue)} gift card for you${from}`,
-    text: lines.join('\n'),
-    html: lines.map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '')).join(''),
-  });
+  await sendMail({ to: card.recipientEmail, ...giftCardEmail(card, store.name) });
 };
 
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;

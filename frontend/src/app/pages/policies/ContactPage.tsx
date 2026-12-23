@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Instagram, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import {
@@ -12,13 +12,20 @@ import {
 } from '@/app/lib/site';
 import { telHref } from '@/app/lib/contact';
 import PageFrame from '@/app/components/PageFrame';
-import { Eyebrow } from '@/app/components/ui';
+import Postmark from '@/app/components/Postmark';
+import Reveal from '@/app/components/Reveal';
 import PolicyNav from './PolicyNav';
 import { policyFacts } from './policyContent';
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
-/** Who runs the shop and how to reach them; payment partners check for this page. */
+/**
+ * How to reach the shop. The shop sells letters, so its own note is written
+ * like one: a cream sheet of writing paper with a greeting, a sign-off and a
+ * Srinagar postmark, the quickest way to reach us under it, and the other ways
+ * beside it. The details payment partners look for (the business, its
+ * address, the grievance officer) follow, kept quiet at the end.
+ */
 export default function ContactPage() {
   const { t } = useTranslation();
   const facts = policyFacts(usePublicSettings().data, {
@@ -32,83 +39,145 @@ export default function ContactPage() {
     path: '/contact',
   });
 
+  // Quickest way first: WhatsApp when the shop has a number, otherwise email.
+  const primary = WHATSAPP_NUMBER
+    ? { href: WHATSAPP_URL, label: t('contact.whatsappCta'), external: true }
+    : { href: `mailto:${facts.email}`, label: t('policies.contact.emailCta'), external: false };
+
   return (
     <PageFrame>
-      <div className="mx-auto max-w-3xl">
-        <Eyebrow className="mb-2">{t('policies.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl tracking-snug sm:text-5xl">{t('policies.title.contact')}</h1>
-        <p className="mt-3 max-w-xl italic leading-7 opacity-80">{t('policies.contactIntro')}</p>
+      {/* The same column as the policy pages (title, then the policy tabs,
+          then the content), so moving between them doesn't jump. */}
+      <article className="mx-auto max-w-3xl">
+        <h1 className="text-3xl tracking-snug sm:text-5xl">{t('contact.title')}</h1>
         <div className="mt-6">
           <PolicyNav />
         </div>
 
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <ContactItem icon={MapPin} label={t('policies.contact.business')}>
-            <span className="block">{facts.businessName}</span>
-            <span className="block whitespace-pre-line opacity-80">{facts.address}</span>
-          </ContactItem>
-          <ContactItem icon={Mail} label={t('policies.contact.email')}>
-            <a href={`mailto:${facts.email}`} className="break-all text-ember hover:opacity-80">
-              {facts.email}
-            </a>
-          </ContactItem>
-          {facts.phone && (
-            <ContactItem icon={Phone} label={t('policies.contact.phone')}>
-              <a href={telHref(facts.phone)} className="text-ember hover:opacity-80">
-                <span dir="ltr">{facts.phone}</span>
-              </a>
-            </ContactItem>
-          )}
-          {WHATSAPP_NUMBER && (
-            <ContactItem icon={MessageCircle} label={t('contact.whatsapp')}>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-ember hover:opacity-80"
-              >
-                {t('policies.contact.whatsappCta')}
-              </a>
-            </ContactItem>
-          )}
-          <ContactItem icon={Instagram} label="Instagram">
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ember hover:opacity-80"
-            >
-              @{INSTAGRAM_HANDLE}
-            </a>
-          </ContactItem>
-          <ContactItem icon={ShieldCheck} label={t('policies.contact.grievance')}>
-            <span className="block">{facts.grievanceOfficer || facts.businessName}</span>
-            <span className="block text-sm opacity-75">{t('policies.contact.grievanceHint')}</span>
-          </ContactItem>
-        </dl>
+        <Reveal>
+          {/* The letter: cream paper with a dashed inner rule, resting at a
+              slight angle (straight on hover), inked in brown in both themes. */}
+          <div className="mt-2 max-w-xl -rotate-1 rounded-[2px] bg-[#f6eedd] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgba(46,26,8,0.12),0_18px_40px_rgba(46,26,8,0.2)] transition duration-300 hover:rotate-0 motion-reduce:transition-none dark:shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] sm:p-3">
+            <div className="relative rounded-[2px] border border-dashed border-[#b8955a]/60 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
+              <Postmark
+                place={t('contact.postmarkCity')}
+                className="absolute end-4 top-4 h-16 w-16 text-[#8b3a2a]/75 sm:end-5 sm:top-5 sm:h-[4.5rem] sm:w-[4.5rem]"
+              />
+              <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
+              <p className="mt-4 text-pretty text-lg leading-8">{t('contact.subtitle')}</p>
+              <p className="mt-6 italic opacity-75">{t('contact.signoff')}</p>
+              <p className="mt-0.5 text-xl">{t('contact.signature')}</p>
+            </div>
+          </div>
 
-        <p className="mt-8 text-sm opacity-70">{t('policies.contact.replyTime')}</p>
-      </div>
+          <a
+            href={primary.href}
+            {...(primary.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+            className="mt-9 inline-flex items-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110"
+          >
+            {WHATSAPP_NUMBER ? (
+              <MessageCircle aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <Mail aria-hidden="true" className="h-5 w-5" />
+            )}
+            {primary.label}
+          </a>
+        </Reveal>
+
+        <section className="mt-14" aria-labelledby="contact-other-ways">
+          <h2 id="contact-other-ways" className="text-2xl">
+            {t('policies.contact.otherWays')}
+          </h2>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
+            <ContactRow
+              href={`mailto:${facts.email}`}
+              icon={<Mail className="h-5 w-5" />}
+              label={t('contact.email')}
+              detail={facts.email}
+            />
+            {facts.phone && (
+              <ContactRow
+                href={telHref(facts.phone)}
+                icon={<Phone className="h-5 w-5" />}
+                label={t('policies.contact.phone')}
+                detail={<span dir="ltr">{facts.phone}</span>}
+              />
+            )}
+            <ContactRow
+              href={INSTAGRAM_URL}
+              icon={<Instagram className="h-5 w-5" />}
+              label={t('contact.instagram')}
+              detail={`@${INSTAGRAM_HANDLE}`}
+            />
+            <ContactRow
+              icon={<MapPin className="h-5 w-5" />}
+              label={t('contact.location')}
+              detail={t('site.location')}
+            />
+          </ul>
+        </section>
+
+        {/* Required details (payment partners and the e-commerce rules look
+            for them), kept quiet at the end. */}
+        <section className="mt-12 text-sm opacity-80" aria-labelledby="contact-shop">
+          <h2 id="contact-shop" className="text-lg opacity-100">
+            {t('policies.contact.business')}
+          </h2>
+          <p className="mt-2">{facts.businessName}</p>
+          <p className="whitespace-pre-line">{facts.address}</p>
+          <p className="mt-4">
+            {t('policies.contact.grievance')}: {facts.grievanceOfficer || facts.businessName}
+          </p>
+          <p className="opacity-80">{t('policies.contact.grievanceHint')}</p>
+        </section>
+      </article>
     </PageFrame>
   );
 }
 
-function ContactItem({
-  icon: Icon,
+function ContactRow({
+  href,
+  icon,
   label,
-  children,
+  detail,
 }: {
-  icon: typeof Mail;
+  href?: string;
+  icon: ReactNode;
   label: string;
-  children: ReactNode;
+  detail: ReactNode;
 }) {
+  const content = (
+    <>
+      <span className="shrink-0 text-accent">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm opacity-60">{label}</span>
+        <span className="mt-0.5 block break-words text-base transition group-hover:text-ember sm:truncate sm:text-lg">
+          {detail}
+        </span>
+      </span>
+      {href && (
+        <ArrowUpRight
+          aria-hidden="true"
+          className="h-5 w-5 shrink-0 opacity-40 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ember group-hover:opacity-100 rtl:-scale-x-100"
+        />
+      )}
+    </>
+  );
+
   return (
-    <div className="flex gap-3 rounded-sm border border-border bg-card p-4">
-      <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" strokeWidth={1.5} />
-      <div className="min-w-0">
-        <dt className="text-xs uppercase tracking-label opacity-60">{label}</dt>
-        <dd className="mt-1">{children}</dd>
-      </div>
-    </div>
+    <li>
+      {href ? (
+        <a
+          href={href}
+          // Email and phone open their own apps, not an empty new tab.
+          {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+          className="group flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">{content}</div>
+      )}
+    </li>
   );
 }

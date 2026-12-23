@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
+import Postmark from '@/app/components/Postmark';
 import { TESTIMONIALS_MIN_TO_SHOW } from '@/app/api/types';
 import { useTestimonials } from '@/app/queries/testimonials';
-import { POSTCARD_TILTS, ROMAN_NUMERALS } from './data';
+
+/** Resting angles for the cards on wider screens; they straighten on hover. */
+const POSTCARD_TILTS = [
+  'md:-rotate-[1.25deg]',
+  'md:rotate-[0.75deg] md:translate-y-3',
+  'md:-rotate-[0.5deg]',
+];
+const ROMAN_NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
 
 /**
  * Reader notes as postcards — the shop sells letters, stamps and postcards,
  * so the reviews borrow that look: a dashed inner frame, a round postmark
- * with the reader's city, the quote, and a signature line. Cards rest at
+ * with the reader's city (or Kashmir when none is given), the quote, and a
+ * signature line. Cards rest at
  * slight angles and straighten on hover. On phones they become a swipeable
  * row: one card centred at a time with the next peeking in, the centred card
  * straight and its neighbours askew, and dots to show (and jump to) a card.
@@ -29,20 +37,22 @@ export default function TestimonialsSection() {
 
   return (
     <div className="border-b border-border/60 bg-tint-rose">
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
         <Reveal>
-          <div className="mb-12 text-center">
-            <Eyebrow className="mb-3">iv.</Eyebrow>
-            <h2 className="text-3xl tracking-tight">{t('testimonials.title')}</h2>
-            <p className="mt-2 italic opacity-70">{t('testimonials.subtitle')}</p>
+          <div className="mb-8 text-center sm:mb-12">
+            <h2 className="text-3xl tracking-tight sm:text-4xl">{t('testimonials.title')}</h2>
+            <p className="mt-2 text-lg italic opacity-70">{t('testimonials.subtitle')}</p>
           </div>
         </Reveal>
 
         {/* Phones: a swipe row that bleeds to the screen edges (the padding
-            keeps room for the tilted corners and shadows). md+: the grid. */}
+            keeps room for the tilted corners and shadows). md+: centred rows
+            that wrap, two to a row on tablets and three (four when the count
+            divides by four) on desktops, so a last card never sits alone at
+            the left. */}
         <div
           ref={rowRef}
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9%] py-5 sm:-mx-6 md:mx-0 md:grid md:snap-none md:grid-cols-3 md:gap-8 md:overflow-visible md:p-0"
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9%] py-5 sm:-mx-6 md:mx-0 md:snap-none md:flex-wrap md:justify-center md:gap-8 md:overflow-visible md:p-0"
         >
           {testimonials.map((testimonial, index) => {
             const { name, city, quote } = testimonial;
@@ -56,7 +66,11 @@ export default function TestimonialsSection() {
             return (
               <div
                 key={testimonial._id}
-                className="w-full shrink-0 snap-center md:w-auto"
+                className={`w-full shrink-0 snap-center md:w-[calc((100%-2rem)/2)] ${
+                  testimonials.length % 4 === 0
+                    ? 'lg:w-[calc((100%-6rem)/4)]'
+                    : 'lg:w-[calc((100%-4rem)/3)]'
+                }`}
                 role="group"
                 aria-roledescription={t('testimonials.slide')}
                 aria-label={t('testimonials.slideOf', {
@@ -73,22 +87,7 @@ export default function TestimonialsSection() {
                         <span className="pt-1 text-xs uppercase tracking-[0.2em] text-accent">
                           {ROMAN_NUMERALS[index] ?? index + 1}.
                         </span>
-                        {/* Postmark: city around a double ring, slightly askew like a real stamp. */}
-                        <span
-                          aria-hidden="true"
-                          className="flex h-16 w-16 shrink-0 rotate-[-12deg] items-center justify-center rounded-full border-2 border-ember/35 p-1 text-ember/60"
-                        >
-                          <span className="flex h-full w-full flex-col items-center justify-center rounded-full border border-ember/30 text-center leading-none">
-                            {city && (
-                              <span className="mb-1 max-w-full truncate px-1 text-[8px] uppercase tracking-[0.12em]">
-                                {city}
-                              </span>
-                            )}
-                            <span className="text-[7px] uppercase tracking-[0.2em] opacity-80">
-                              {t('testimonials.postmark')}
-                            </span>
-                          </span>
-                        </span>
+                        <Postmark place={city || t('testimonials.postmark')} />
                       </div>
 
                       <blockquote className="mt-4 flex-1 text-lg italic leading-relaxed sm:text-xl">

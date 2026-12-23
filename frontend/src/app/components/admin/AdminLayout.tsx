@@ -59,6 +59,7 @@ export default function AdminLayout() {
       count: (dashboard?.stock.lowStock ?? 0) + (dashboard?.stock.outOfStock ?? 0),
       urgent: (dashboard?.stock.outOfStock ?? 0) > 0,
     },
+    reviews: { count: dashboard?.reviews?.toApprove ?? 0, urgent: false },
   };
   // A dot on the rail's menu button when any section has something waiting.
   const needsAction = Object.values(badges).some((badge) => badge && badge.count > 0);

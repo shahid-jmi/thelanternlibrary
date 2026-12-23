@@ -1,3 +1,4 @@
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -217,11 +218,15 @@ function IssueForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
 
   return (
     <form onSubmit={submit} className="mb-6 rounded-sm border border-border bg-card p-5">
-      <h3 className="mb-1 text-lg">{t('admin.giftCards.issueTitle')}</h3>
+      <h3 className="mb-1 flex items-center gap-2.5 text-lg">
+        <AutumnLeaf className="h-6 w-6 -rotate-[18deg]" />
+        {t('admin.giftCards.issueTitle')}
+      </h3>
       <p className="mb-4 text-sm opacity-70">{t('admin.giftCards.issueHint')}</p>
       <div className="grid gap-4 md:grid-cols-2">
         <FieldInput
           id="gift-value"
+          adornment="₹"
           type="number"
           min="100"
           step="1"

@@ -26,6 +26,17 @@ export function useCategories(lang: string) {
   });
 }
 
+/**
+ * What to call a product's category on a card: its tagline, which says what
+ * the thing is ("Phone covers"), else its name ("Kashmir in Your Palm").
+ * Products carry only the category's name, so the tagline comes from the
+ * category list the nav menu already loads.
+ */
+export function useCategoryLabel(category: { slug: string; name: string }, lang: string) {
+  const { data } = useCategories(lang);
+  return data?.find((item) => item.slug === category.slug)?.tagline || category.name;
+}
+
 export function useCategory(slug: string | undefined, lang: string) {
   return useQuery({
     queryKey: categoryKeys.detail(slug ?? '', lang),

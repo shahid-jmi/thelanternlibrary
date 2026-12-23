@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 
-export type ButtonVariant = 'primary' | 'outline' | 'destructive-outline' | 'ghost';
+export type ButtonVariant = 'primary' | 'ember' | 'outline' | 'destructive-outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 const base =
@@ -11,6 +11,9 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-foreground hover:opacity-90',
+  /** The main action of a form or page: save, pay, place order. */
+  ember:
+    'bg-ember text-ember-foreground shadow-[0_8px_18px_-10px_var(--ember)] hover:brightness-110',
   outline: 'border border-border hover:border-ember/60 hover:bg-ember/5 hover:text-ember',
   'destructive-outline':
     'border border-destructive/35 text-destructive hover:border-destructive/70 hover:bg-destructive/10',

@@ -64,7 +64,12 @@ export const STATIC_PAGES: Record<string, StaticPage> = {
   '/catalog': {
     title: 'Books',
     description:
-      'Browse handpicked Urdu, English and Persian books from Kashmir: fiction, poetry, history and more, delivered across India.',
+      'Urdu, English and Persian books (fiction, poetry, history and more) from a small bookshop in Srinagar, Kashmir, delivered across India.',
+  },
+  '/keepsakes': {
+    title: 'Keepsakes',
+    description:
+      'Kashmiri keepsakes from a small shop in Srinagar: postcards, stamps, handwritten letters and more, packed by hand and delivered across India.',
   },
   '/terms': {
     title: 'Terms & Conditions',
@@ -83,13 +88,13 @@ export const STATIC_PAGES: Record<string, StaticPage> = {
     description: 'Where and how The Lantern Library delivers, and how long it takes.',
   },
   '/contact': {
-    title: 'Contact Us',
+    title: 'Contact us',
     description: 'How to reach The Lantern Library in Srinagar, Kashmir.',
   },
   '/about': {
     title: 'About',
     description:
-      'The Lantern Library is a small bookshop and gathering place from Srinagar, Kashmir. Our story, our principles and our Chai Khana evenings.',
+      'The Lantern Library: a small bookshop and keepsake studio in Srinagar, Kashmir. Urdu and English books and Kashmiri keepsakes, delivered across India.',
   },
   '/gift-cards': {
     title: 'Give a gift card',

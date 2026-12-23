@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Heart, Package, ShoppingBag, Trash2 } from 'lucide-react';
-import { formatPrice } from '@/app/lib/format';
+import { BookOpen, Heart, Package, ShoppingBag } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { toast } from '@/app/lib/toast';
 import PageFrame from '@/app/components/PageFrame';
@@ -13,9 +12,17 @@ import { useOptionalCustomer } from '@/app/auth/CustomerContext';
 import { useWishlist, type WishlistItem } from '@/app/wishlist/WishlistContext';
 import WishlistButton, { removeFromWishlistWithUndo } from '@/app/wishlist/WishlistButton';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import PriceTag from '@/app/components/PriceTag';
+import { useCurrentWishlist, type CurrentWishlistItem } from '@/app/wishlist/useCurrentWishlist';
 
-// The cart keeps its own snapshot; it has no use for addedAt.
-const toCartable = ({ addedAt: _addedAt, ...cartable }: WishlistItem) => cartable;
+// The cart keeps its own snapshot; it has no use for addedAt or the sale price.
+const toCartable = ({
+  addedAt: _addedAt,
+  compareAtPrice: _compareAtPrice,
+  ...cartable
+}: CurrentWishlistItem) => cartable;
+// Undo puts back the saved entry, not the page's view of it.
+const toSaved = ({ compareAtPrice: _compareAtPrice, ...saved }: CurrentWishlistItem) => saved;
 const hrefOf = (item: WishlistItem) => `/${item.itemType}/${item.itemId}`;
 
 /**
@@ -30,10 +37,12 @@ export default function WishlistPage() {
   const cart = useCart();
   const { openDrawer } = useCartDrawer();
   const signedIn = Boolean(useOptionalCustomer()?.customer);
+  // Today's prices, stock and sale prices (a guest's saved copy is never refreshed).
+  const items = useCurrentWishlist(wishlist.items);
 
   // Everything that can be bought and isn't in the cart yet, up to the room
   // the cart has left.
-  const addable = wishlist.items
+  const addable = items
     // Personalized items need a message first, so they're bought from their own page.
     .filter(
       (item) => canBuy(item) && !item.needsPersonalization && !cart.has(item.itemType, item.itemId)
@@ -60,7 +69,7 @@ export default function WishlistPage() {
       <PageFrame compact>
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
           <Heart className="h-10 w-10 opacity-50" strokeWidth={1.5} />
-          <h1 className="text-3xl tracking-[0.05em]">{t('wishlist.emptyTitle')}</h1>
+          <h1 className="text-3xl">{t('wishlist.emptyTitle')}</h1>
           <p className="opacity-70">{t('wishlist.emptyText')}</p>
           <EmptyCartLinks />
         </div>
@@ -74,13 +83,13 @@ export default function WishlistPage() {
     <PageFrame>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
         <div>
-          <h1 className="text-3xl tracking-[0.05em] sm:text-4xl">{t('wishlist.title')}</h1>
-          <p className="mt-2 text-sm italic opacity-60">
+          <h1 className="text-3xl sm:text-4xl">{t('wishlist.title')}</h1>
+          <p className="mt-2 text-sm opacity-60">
             {t('wishlist.itemCount', { count: wishlist.count })}
           </p>
         </div>
         {addable.length > 0 && (
-          <Button className="hidden md:inline-flex" onClick={addAll}>
+          <Button variant="ember" className="hidden md:inline-flex" onClick={addAll}>
             <ShoppingBag aria-hidden="true" className="h-4 w-4" />
             {addAllLabel}
           </Button>
@@ -98,7 +107,7 @@ export default function WishlistPage() {
 
       {/* Phones: cards, like the catalogue. */}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:hidden">
-        {wishlist.items.map((item) => (
+        {items.map((item) => (
           <li key={`${item.itemType}-${item.itemId}`}>
             <WishlistCard item={item} />
           </li>
@@ -107,7 +116,7 @@ export default function WishlistPage() {
 
       {/* Tablet and up: a list. */}
       <ul className="hidden divide-y divide-border rounded-sm border border-border bg-card md:block">
-        {wishlist.items.map((item) => {
+        {items.map((item) => {
           const href = hrefOf(item);
           return (
             <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
@@ -125,10 +134,10 @@ export default function WishlistPage() {
                   <Link to={href} className="leading-snug hover:text-ember">
                     {item.title}
                   </Link>
-                  {item.subtitle && (
-                    <p className="truncate text-sm italic opacity-70">{item.subtitle}</p>
-                  )}
-                  <p className="mt-1 text-sm opacity-80">{formatPrice(item.price)}</p>
+                  {item.subtitle && <p className="truncate text-sm opacity-70">{item.subtitle}</p>}
+                  <p className="mt-1 text-sm">
+                    <PriceTag price={item.price} compareAtPrice={item.compareAtPrice} />
+                  </p>
                   <StockLabel
                     stockStatus={item.stockStatus}
                     stockRemaining={null}
@@ -137,13 +146,12 @@ export default function WishlistPage() {
                 </div>
 
                 <div className="flex flex-col items-end gap-4">
-                  <AddToCartButton size="sm" className="min-w-36" item={toCartable(item)} />
+                  <AddToCartButton size="sm" quiet className="min-w-36" item={toCartable(item)} />
                   <button
                     type="button"
-                    onClick={() => removeFromWishlistWithUndo(wishlist, item, t)}
-                    className="inline-flex items-center gap-1 text-xs text-destructive opacity-80 transition hover:opacity-100"
+                    onClick={() => removeFromWishlistWithUndo(wishlist, toSaved(item), t)}
+                    className="text-sm underline decoration-border underline-offset-4 opacity-60 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
                     {t('cart.remove')}
                   </button>
                 </div>
@@ -160,8 +168,8 @@ export default function WishlistPage() {
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so
           it lets go above the footer. */}
       {addable.length > 0 && (
-        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
-          <Button className="h-12 w-full text-base" onClick={addAll}>
+        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] sm:-mx-6 sm:px-6 md:hidden">
+          <Button variant="ember" className="h-12 w-full text-base" onClick={addAll}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             {addAllLabel}
           </Button>
@@ -189,7 +197,7 @@ function Cover({ item }: { item: WishlistItem }) {
 }
 
 /** Phones: a catalogue-style card; the heart on the cover removes it. */
-function WishlistCard({ item }: { item: WishlistItem }) {
+function WishlistCard({ item }: { item: CurrentWishlistItem }) {
   const href = hrefOf(item);
   const cartable = toCartable(item);
   const muted = !canBuy(item);
@@ -211,12 +219,12 @@ function WishlistCard({ item }: { item: WishlistItem }) {
         <Link to={href} className="line-clamp-2 text-sm leading-snug hover:text-ember">
           {item.title}
         </Link>
-        {item.subtitle && (
-          <p className="mt-0.5 truncate text-xs italic opacity-70">{item.subtitle}</p>
-        )}
-        <p className="mt-auto pt-1.5 text-sm">{formatPrice(item.price)}</p>
+        {item.subtitle && <p className="mt-0.5 truncate text-xs opacity-70">{item.subtitle}</p>}
+        <p className="mt-auto pt-1.5 text-sm">
+          <PriceTag price={item.price} compareAtPrice={item.compareAtPrice} />
+        </p>
         <StockLabel stockStatus={item.stockStatus} stockRemaining={null} className="text-xs" />
-        <AddToCartButton size="sm" className="mt-2 w-full" item={cartable} />
+        <AddToCartButton size="sm" quiet className="mt-2 w-full" item={cartable} />
       </div>
     </div>
   );

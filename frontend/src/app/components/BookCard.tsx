@@ -41,7 +41,7 @@ export default function BookCard({
   // (after:inset-0) so clicking anywhere else still opens the book page.
   return (
     <div
-      className={`group relative flex h-full flex-col focus-within:ring-2 focus-within:ring-ember/50 overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] backdrop-blur-md sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] ${
+      className={`group relative flex h-full flex-col focus-within:ring-2 focus-within:ring-ember/50 overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] ${
         isMuted ? 'opacity-60 grayscale hover:opacity-80' : ''
       }`}
     >
@@ -75,19 +75,9 @@ export default function BookCard({
       <div
         className={`flex flex-1 flex-col px-0.5 pb-0.5 sm:px-1 sm:pb-1 ${compact ? 'pt-2.5 sm:pt-3' : 'pt-3 sm:pt-4'}`}
       >
-        {!compact && (
-          <div className="flex flex-wrap gap-1 sm:gap-1.5">
-            <span className="rounded-full bg-ember px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground sm:px-2.5">
-              {t(`genre.${book.genre}`)}
-            </span>
-            {/* Phones: genre only, so the narrow card isn't crowded with pills. */}
-            <span className="hidden rounded-full bg-accent/15 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-accent sm:inline sm:px-2.5">
-              {t(`bookLanguage.${book.language}`)}
-            </span>
-          </div>
-        )}
+        {!compact && <p className="text-xs text-accent">{t(`genre.${book.genre}`)}</p>}
         <h2
-          className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-2 sm:text-lg'}`}
+          className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-1 sm:text-lg'}`}
         >
           <Link
             to={`/book/${book.slug}`}
@@ -96,7 +86,7 @@ export default function BookCard({
             {book.title}
           </Link>
         </h2>
-        <p className="mt-1 truncate text-xs italic opacity-75 sm:text-sm">{book.author}</p>
+        <p className="mt-1 truncate text-xs opacity-75 sm:text-sm">{book.author}</p>
         <p className="mt-auto pt-1.5 sm:pt-2">
           <PriceTag
             price={book.price}
@@ -104,7 +94,7 @@ export default function BookCard({
             className="text-[15px] text-ember sm:text-base sm:text-foreground"
           />
         </p>
-        <AddToCartButton size="sm" className="relative z-10 mt-2 w-full" item={item} />
+        <AddToCartButton size="sm" quiet className="relative z-10 mt-2 w-full" item={item} />
       </div>
     </div>
   );

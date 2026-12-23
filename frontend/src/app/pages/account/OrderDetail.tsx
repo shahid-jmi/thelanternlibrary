@@ -88,7 +88,7 @@ export default function OrderDetail({
 
       <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl tracking-[0.05em] sm:text-3xl">
+          <h1 className="text-2xl sm:text-3xl">
             {t('account.orderTitle', { number: order.orderNumber })}
           </h1>
           <p className="mt-1 text-sm opacity-70">
@@ -217,7 +217,7 @@ export default function OrderDetail({
               <div className="flex min-w-0 flex-1 justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
                   <p className="line-clamp-2 leading-snug">{item.title}</p>
-                  {item.subtitle && <p className="text-sm italic opacity-70">{item.subtitle}</p>}
+                  {item.subtitle && <p className="text-sm opacity-70">{item.subtitle}</p>}
                   <p className="text-sm opacity-70">
                     {item.quantity} × {formatPrice(item.unitPrice)}
                   </p>
@@ -290,9 +290,7 @@ export default function OrderDetail({
             </div>
           </div>
           <div className="rounded-sm border border-border bg-card p-5 text-sm">
-            <h2 className="mb-2 text-xs uppercase tracking-label opacity-60">
-              {t('admin.orders.deliverTo')}
-            </h2>
+            <h2 className="mb-2 text-sm opacity-60">{t('admin.orders.deliverTo')}</h2>
             <p>{order.customerName}</p>
             <p className="opacity-80">{order.customerPhone}</p>
             <p className="opacity-80">

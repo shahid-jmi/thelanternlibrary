@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarRange, Eye, Gauge, TicketPercent } from 'lucide-react';
 import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
@@ -66,8 +65,6 @@ export default function AdminCouponFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={TicketPercent}
-        tone="ember"
         title={coupon ? t('admin.coupons.editHeading') : t('admin.coupons.addHeading')}
         intro={t('admin.coupons.formIntro')}
       />
@@ -175,7 +172,6 @@ function CouponForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={TicketPercent}
         title={t('admin.coupons.section.discount')}
         description={t('admin.coupons.section.discountHint')}
       >
@@ -212,6 +208,7 @@ function CouponForm({
         </FieldSelect>
         <FieldInput
           id="coupon-value"
+          adornment={isPercent ? '%' : '₹'}
           type="number"
           min="1"
           step="1"
@@ -223,6 +220,7 @@ function CouponForm({
         {isPercent && (
           <FieldInput
             id="coupon-max"
+            adornment="₹"
             type="number"
             min="0"
             step="1"
@@ -235,6 +233,7 @@ function CouponForm({
         )}
         <FieldInput
           id="coupon-min"
+          adornment="₹"
           type="number"
           min="0"
           step="1"
@@ -247,7 +246,6 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={CalendarRange}
         title={t('admin.coupons.section.dates')}
         description={t('admin.coupons.section.datesHint')}
       >
@@ -269,7 +267,6 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={Gauge}
         title={t('admin.coupons.section.limits')}
         description={t('admin.coupons.section.limitsHint', { count: usedCount })}
       >
@@ -295,11 +292,10 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={Eye}
         title={t('admin.form.section.visibility')}
         description={t('admin.coupons.section.activeHint')}
       >
-        <div className="md:col-span-2">
+        <div className="mb-4 md:col-span-2">
           <Toggle
             id="coupon-active"
             checked={values.isActive}
@@ -310,7 +306,7 @@ function CouponForm({
       </FormSection>
 
       <FormActions error={error}>
-        <Button loading={saving}>
+        <Button variant="ember" loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.coupons.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

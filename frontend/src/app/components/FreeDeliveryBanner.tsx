@@ -6,11 +6,14 @@ import { formatPrice } from '@/app/lib/format';
 // Site-wide strip above the nav with the shop's standing delivery offer. It
 // says the same thing on every page — the cart and checkout show how close a
 // particular order is to free delivery. The threshold comes from the admin
-// Settings; with no threshold set only the delivery line shows.
+// Settings; with no threshold set only the delivery line shows, which says
+// "all over the world" only while delivery abroad is switched on.
 export default function FreeDeliveryBanner() {
   const { t } = useTranslation();
   const { data: settings } = usePublicSettings();
   const threshold = settings?.freeDeliveryThreshold ?? null;
+  // Only promise delivery abroad while the admin has it switched on.
+  const reach = settings?.international.enabled ? t('banner.worldwide') : t('banner.india');
 
   return (
     <div className="bg-ember text-ember-foreground">
@@ -25,11 +28,11 @@ export default function FreeDeliveryBanner() {
                 <span aria-hidden="true" className="mx-2 opacity-60">
                   ·
                 </span>
-                {t('banner.worldwide')}
+                {reach}
               </span>
             </span>
           ) : (
-            <span>{t('banner.worldwide')}</span>
+            <span>{reach}</span>
           )}
         </p>
       </div>

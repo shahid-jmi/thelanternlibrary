@@ -15,6 +15,7 @@ import {
   Ticket,
   Truck,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { scrollToStart } from '@/app/lib/scroll';
 import Toggle from '@/app/components/ui/Toggle';
 import { countryName, ZONE_COUNTRIES } from '@/app/lib/countries';
 
@@ -60,6 +62,49 @@ export default function SettingsPanel() {
   }
   // Re-mount the form whenever fresh settings arrive.
   return <SettingsForm key={JSON.stringify(settingsQuery.data)} initial={settingsQuery.data} />;
+}
+
+// In page order, for the jump bar. Each id is its section's id after "settings-".
+const SECTIONS: [id: string, icon: LucideIcon, titleKey: string][] = [
+  ['store', Store, 'admin.settings.storeDetails'],
+  ['delivery', Truck, 'admin.settings.delivery'],
+  ['local', MapPin, 'admin.settings.region.local'],
+  ['domestic', MapIcon, 'admin.settings.region.domestic'],
+  ['international', Globe, 'admin.settings.international.title'],
+  ['express', Zap, 'admin.settings.express.title'],
+  ['stock', Boxes, 'admin.dashboard.tab.stock'],
+  ['cod', Banknote, 'admin.settings.cod.title'],
+  ['returns', RotateCcw, 'admin.settings.returns.title'],
+  ['gift-wrap', Gift, 'admin.settings.giftWrap.title'],
+  ['gift-cards', Ticket, 'admin.settings.giftCards.title'],
+  ['cart-reminders', ShoppingCart, 'admin.settings.cartReminders.title'],
+  ['reviews', Star, 'admin.settings.reviews.title'],
+];
+
+/**
+ * The settings page is long, so its sections are listed in a bar that stays
+ * under the header; a tap scrolls to one.
+ */
+function JumpBar() {
+  const { t } = useTranslation();
+  return (
+    <nav
+      aria-label={t('admin.settings.jump')}
+      className="no-scrollbar sticky top-[calc(var(--header-h,4rem)+0.5rem)] z-20 mb-5 flex gap-1 overflow-x-auto lg:flex-wrap rounded-lg border border-border bg-popover p-1.5 shadow-[0_10px_24px_-12px_rgba(46,26,8,0.35)]"
+    >
+      {SECTIONS.map(([id, Icon, titleKey]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => scrollToStart(document.getElementById(`settings-${id}`))}
+          className="flex shrink-0 items-center gap-2 rounded-sm px-3 py-2 text-[13px] transition hover:bg-ember/10 hover:text-ember"
+        >
+          <Icon className="h-4 w-4 text-ember" aria-hidden="true" />
+          {t(titleKey)}
+        </button>
+      ))}
+    </nav>
+  );
 }
 
 // Number inputs are edited as strings so a half-typed value doesn't jump.
@@ -365,7 +410,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const region = (key: 'local' | 'domestic') => (
     <FormSection
       single
-      icon={key === 'local' ? MapPin : MapIcon}
+      id={`settings-${key}`}
       title={t(`admin.settings.region.${key}`)}
       description={t(`admin.settings.regionHint.${key}`)}
     >
@@ -374,6 +419,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FieldInput
             key={shippingClass}
             id={`${key}-${shippingClass}`}
+            adornment="₹"
             type="number"
             min="0"
             step="1"
@@ -397,6 +443,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         />
         <FieldInput
           id={`${key}-extra`}
+          adornment="₹"
           type="number"
           min="0"
           step="1"
@@ -455,6 +502,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                   <FieldInput
                     key={shippingClass}
                     id={`zone-${key}-${shippingClass}`}
+                    adornment="₹"
                     type="number"
                     min="0"
                     step="1"
@@ -478,6 +526,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 />
                 <FieldInput
                   id={`zone-${key}-extra`}
+                  adornment="₹"
                   type="number"
                   min="0"
                   step="1"
@@ -495,6 +544,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 />
                 <FieldInput
                   id={`zone-${key}-free`}
+                  adornment="₹"
                   type="number"
                   min="0"
                   step="1"
@@ -560,15 +610,16 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <StatusMessage>{t('admin.settings.readOnly')}</StatusMessage>
         </div>
       )}
+      <JumpBar />
       <FormCard onSubmit={submit}>
         {/* One fieldset so read-only admins (and a save in flight) can't edit;
-            it keeps the card's hairlines between sections. */}
+            it keeps the form's gap between sections. */}
         <fieldset
           disabled={!isSuperAdmin || save.isPending}
-          className="min-w-0 divide-y divide-border/70"
+          className="flex min-w-0 flex-col gap-4 sm:gap-5"
         >
           <FormSection
-            icon={Store}
+            id="settings-store"
             title={t('admin.settings.storeDetails')}
             description={t('admin.settings.storeDetailsHint')}
           >
@@ -626,12 +677,13 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={Truck}
+            id="settings-delivery"
             title={t('admin.settings.delivery')}
             description={t('admin.settings.deliveryHint')}
           >
             <FieldInput
               id="free-delivery"
+              adornment="₹"
               type="number"
               min="0"
               step="1"
@@ -694,7 +746,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             single
-            icon={Globe}
+            id="settings-international"
             title={t('admin.settings.international.title')}
             description={t('admin.settings.international.hint')}
           >
@@ -711,7 +763,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             single
-            icon={Zap}
+            id="settings-express"
             title={t('admin.settings.express.title')}
             description={t('admin.settings.express.hint')}
           >
@@ -729,6 +781,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                     <div className="mt-3 grid gap-x-4 sm:grid-cols-2">
                       <FieldInput
                         id={`express-${key}-surcharge`}
+                        adornment="₹"
                         type="number"
                         min="0"
                         step="1"
@@ -758,7 +811,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             single
-            icon={Boxes}
+            id="settings-stock"
             title={t('admin.dashboard.tab.stock')}
             description={t('admin.settings.stockHint')}
           >
@@ -782,11 +835,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={Banknote}
+            id="settings-cod"
             title={t('admin.settings.cod.title')}
             description={t('admin.settings.cod.hint')}
           >
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="cod-enabled"
                 checked={draft.codEnabled}
@@ -796,6 +849,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             </div>
             <FieldInput
               id="cod-fee"
+              adornment="₹"
               type="number"
               min="0"
               step="1"
@@ -807,6 +861,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             />
             <FieldInput
               id="cod-max"
+              adornment="₹"
               type="number"
               min="0"
               step="1"
@@ -822,7 +877,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                   : undefined
               }
             />
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="cod-local-only"
                 checked={draft.codLocalOnly}
@@ -833,11 +888,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={RotateCcw}
+            id="settings-returns"
             title={t('admin.settings.returns.title')}
             description={t('admin.settings.returns.hint')}
           >
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="returns-enabled"
                 checked={draft.returnsEnabled}
@@ -847,7 +902,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             </div>
             {draft.returnsEnabled && (
               <>
-                <div className="md:col-span-2">
+                <div className="mb-4 md:col-span-2">
                   <Toggle
                     id="returns-change-of-mind"
                     checked={draft.returnsChangeOfMind}
@@ -874,11 +929,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={Gift}
+            id="settings-gift-wrap"
             title={t('admin.settings.giftWrap.title')}
             description={t('admin.settings.giftWrap.hint')}
           >
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="gift-wrap-enabled"
                 checked={draft.giftWrapEnabled}
@@ -888,6 +943,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             </div>
             <FieldInput
               id="gift-wrap-fee"
+              adornment="₹"
               type="number"
               min="0"
               step="1"
@@ -901,11 +957,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={Ticket}
+            id="settings-gift-cards"
             title={t('admin.settings.giftCards.title')}
             description={t('admin.settings.giftCards.hint')}
           >
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="gift-cards-sell-online"
                 checked={draft.giftCardsSellOnline}
@@ -917,6 +973,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               <>
                 <FieldInput
                   id="gift-card-min"
+                  adornment="₹"
                   type="number"
                   min="100"
                   step="1"
@@ -931,6 +988,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 />
                 <FieldInput
                   id="gift-card-max"
+                  adornment="₹"
                   type="number"
                   min="100"
                   step="1"
@@ -948,11 +1006,11 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormSection>
 
           <FormSection
-            icon={ShoppingCart}
+            id="settings-cart-reminders"
             title={t('admin.settings.cartReminders.title')}
             description={t('admin.settings.cartReminders.hint')}
           >
-            <div className="md:col-span-2">
+            <div className="mb-4 md:col-span-2">
               <Toggle
                 id="cart-reminders-enabled"
                 checked={draft.cartRemindersEnabled}
@@ -979,7 +1037,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             single
-            icon={Star}
+            id="settings-reviews"
             title={t('admin.settings.reviews.title')}
             description={t('admin.settings.reviews.hint')}
           >
@@ -996,7 +1054,9 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormActions
             error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
           >
-            <Button loading={save.isPending}>{t('admin.settings.save')}</Button>
+            <Button variant="ember" loading={save.isPending}>
+              {t('admin.settings.save')}
+            </Button>
           </FormActions>
         )}
       </FormCard>

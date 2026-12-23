@@ -45,7 +45,7 @@ export function SiteSearchButton({
       aria-expanded={open}
       aria-controls={panelId}
       className={cn(
-        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9',
+        'tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9',
         open ? 'border-ember' : 'border-border'
       )}
     >
@@ -117,7 +117,7 @@ export function SiteSearchPanel({ id, onClose }: { id: string; onClose: () => vo
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('search.placeholder')}
-            className="h-11 w-full rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </label>
         <div className="flex gap-2 max-sm:w-full">

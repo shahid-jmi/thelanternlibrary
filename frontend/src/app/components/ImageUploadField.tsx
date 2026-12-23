@@ -86,7 +86,7 @@ export default function ImageUploadField({
         <div className="relative h-24 w-16 shrink-0">
           {preparing ? (
             <div className="flex h-24 w-16 items-center justify-center rounded-sm border border-border bg-input-background">
-              <Loader2 className="h-5 w-5 animate-spin opacity-60" />
+              <Loader2 className="h-5 w-5 animate-spin opacity-65" />
             </div>
           ) : displayUrl ? (
             <>
@@ -101,7 +101,7 @@ export default function ImageUploadField({
               />
               {imageLoading && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-sm border border-border bg-input-background">
-                  <Loader2 className="h-5 w-5 animate-spin opacity-60" />
+                  <Loader2 className="h-5 w-5 animate-spin opacity-65" />
                 </div>
               )}
               {file && (

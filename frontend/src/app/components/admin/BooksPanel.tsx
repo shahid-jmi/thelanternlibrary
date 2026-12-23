@@ -86,7 +86,7 @@ export default function BooksPanel() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('admin.dashboard.searchBooks')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
+            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
           />
         </div>
         <div className="flex gap-2">

@@ -196,7 +196,7 @@ export default function CartDrawer() {
                       ? t('cart.free')
                       : formatPrice(quote.deliveryCharge)}
                     {quote.deliveryEstimate && (
-                      <span className="ms-2 text-xs opacity-60">
+                      <span className="ms-2 text-xs opacity-65">
                         {t('cart.deliveryEstimate', { estimate: quote.deliveryEstimate })}
                       </span>
                     )}

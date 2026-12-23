@@ -98,7 +98,7 @@ export default function TestimonialsPanel() {
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="truncate">
                 {item.name.en}
-                {item.city && <span className="italic opacity-60"> · {item.city.en}</span>}
+                {item.city && <span className="italic opacity-65"> · {item.city.en}</span>}
               </p>
               <span
                 className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em] ${

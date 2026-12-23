@@ -201,7 +201,7 @@ export default function MultiImageField({
             key={`preparing-${index}`}
             className="flex aspect-[3/4] w-full items-center justify-center rounded-sm border border-border bg-input-background sm:w-24"
           >
-            <Loader2 className="h-5 w-5 animate-spin opacity-60" />
+            <Loader2 className="h-5 w-5 animate-spin opacity-65" />
           </li>
         ))}
 

@@ -228,7 +228,7 @@ function OrdersTab() {
                 </span>
                 <span className="flex items-center gap-1.5 text-ember tabular-nums">
                   {formatPrice(order.total)}
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-60 rtl:rotate-180" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-65 rtl:rotate-180" />
                 </span>
               </div>
             </Link>

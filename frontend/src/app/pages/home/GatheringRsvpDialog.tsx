@@ -216,7 +216,7 @@ export default function GatheringRsvpDialog({
               {register.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('chaiKhana.rsvp.submit')}
             </button>
-            <p className="mt-3 text-center text-xs italic opacity-60">
+            <p className="mt-3 text-center text-xs italic opacity-65">
               {t('chaiKhana.rsvp.privacy')}
             </p>
           </form>

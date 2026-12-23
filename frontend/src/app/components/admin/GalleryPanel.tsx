@@ -78,7 +78,7 @@ export default function GalleryPanel() {
             />
             <div className="p-4">
               <p className="truncate">{photo.caption.en}</p>
-              <p className="mt-0.5 text-sm italic opacity-60">
+              <p className="mt-0.5 text-sm italic opacity-65">
                 {photo.eventYear ?? t('admin.gallery.noYear')}
               </p>
               <div className="mt-4 flex gap-2">

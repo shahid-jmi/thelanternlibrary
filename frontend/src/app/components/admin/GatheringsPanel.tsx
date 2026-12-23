@@ -116,14 +116,14 @@ export default function GatheringsPanel() {
                     {formatEventDate(item.startsAt, i18n.language)} · {item.venue.en}
                   </p>
                   <p className="mt-2 text-sm">
-                    <Users className="me-1.5 inline h-4 w-4 align-[-3px] opacity-60" />
+                    <Users className="me-1.5 inline h-4 w-4 align-[-3px] opacity-65" />
                     {item.capacity
                       ? t('admin.gatherings.seatsOf', {
                           taken: item.seatsTaken,
                           capacity: item.capacity,
                         })
                       : t('admin.gatherings.seatsNoLimit', { taken: item.seatsTaken })}
-                    <span className="opacity-60">
+                    <span className="opacity-65">
                       {' '}
                       · {t('admin.gatherings.registrations', { count: item.registrationCount })}
                     </span>

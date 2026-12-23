@@ -130,7 +130,7 @@ export default function ReviewsPanel() {
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs opacity-60">
+            <p className="mt-1 text-xs opacity-65">
               {review.displayName} · {dateFormat.format(new Date(review.createdAt))}
             </p>
             {review.body && (
@@ -175,7 +175,7 @@ export default function ReviewsPanel() {
           >
             {t('reviews.newer')}
           </Button>
-          <span className="text-xs opacity-60">
+          <span className="text-xs opacity-65">
             {t('reviews.pageOf', { page, total: pageCount })}
           </span>
           <Button

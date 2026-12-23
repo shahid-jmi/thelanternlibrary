@@ -141,7 +141,7 @@ function SidebarContent({
         <LanternMark className="h-9 w-auto shrink-0 text-ember" />
         <div className="min-w-0">
           <p className="truncate text-sm leading-tight">{t('admin.nav.brand')}</p>
-          <p className="text-[12px] uppercase tracking-[0.18em] opacity-55">
+          <p className="text-[12px] uppercase tracking-[0.18em] opacity-65">
             {t('admin.nav.adminPanel')}
           </p>
         </div>
@@ -151,7 +151,7 @@ function SidebarContent({
           <div key={group.labelKey}>
             <p className="mb-1 flex items-center gap-2 px-3 text-[12px] font-medium uppercase tracking-[0.12em]">
               <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${group.tone.dot}`} />
-              <span className="opacity-50">{t(group.labelKey)}</span>
+              <span className="opacity-65">{t(group.labelKey)}</span>
             </p>
             <ul className="flex flex-col gap-0.5">
               {group.tabs.map((id) => (

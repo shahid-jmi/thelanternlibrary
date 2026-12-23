@@ -25,7 +25,7 @@ export default function FreeDeliveryBanner() {
               {t('banner.freeDeliveryAbove', { amount: formatPrice(threshold) })}
               {/* Phones keep just the offer, so the strip stays one line. */}
               <span className="hidden sm:inline">
-                <span aria-hidden="true" className="mx-2 opacity-60">
+                <span aria-hidden="true" className="mx-2 opacity-65">
                   ·
                 </span>
                 {reach}

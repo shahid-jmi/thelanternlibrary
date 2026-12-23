@@ -159,7 +159,7 @@ export default function ReportsPanel() {
                 <ol className="space-y-2 text-sm">
                   {report.bestSellers.map((seller, index) => (
                     <li key={`${seller.itemType}-${seller.title}-${index}`} className="flex gap-3">
-                      <span className="w-5 shrink-0 text-end opacity-50">{index + 1}</span>
+                      <span className="w-5 shrink-0 text-end opacity-65">{index + 1}</span>
                       <span className="min-w-0 flex-1 truncate">{seller.title}</span>
                       <span className="shrink-0 opacity-70">
                         {t('admin.reports.sold', { count: seller.quantity })}
@@ -193,7 +193,7 @@ export default function ReportsPanel() {
                   {t('admin.reports.stockCsv')}
                 </Button>
               </div>
-              <p className="mt-3 text-xs opacity-60">
+              <p className="mt-3 text-xs opacity-65">
                 {t('admin.reports.discountsDelivery', {
                   discounts: formatPrice(report.totals.discounts),
                   delivery: formatPrice(report.totals.delivery),
@@ -314,7 +314,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
         <div className="max-h-80 overflow-y-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-start text-xs opacity-60">
+              <tr className="text-start text-xs opacity-65">
                 <th className="py-1 text-start font-normal">{t('admin.reports.period')}</th>
                 <th className="py-1 text-end font-normal">{t('admin.reports.orders')}</th>
                 <th className="py-1 text-end font-normal">{t('admin.reports.revenue')}</th>
@@ -355,7 +355,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                   y={y(tick)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="fill-current text-[12px] opacity-60"
+                  className="fill-current text-[12px] opacity-65"
                 >
                   {compactRupees(tick)}
                 </text>
@@ -375,7 +375,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                       x={x + barW / 2}
                       y={PAD.top + plotH + 18}
                       textAnchor="middle"
-                      className="fill-current text-[12px] opacity-60"
+                      className="fill-current text-[12px] opacity-65"
                     >
                       {label(point.period)}
                     </text>

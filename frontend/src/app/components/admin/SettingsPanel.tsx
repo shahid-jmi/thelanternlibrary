@@ -474,7 +474,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm transition hover:bg-secondary [&::-webkit-details-marker]:hidden">
           <span>
             {t(`admin.settings.international.zone.${key}`)}
-            <span className="ms-2 text-xs opacity-60">
+            <span className="ms-2 text-xs opacity-65">
               {zone.enabled
                 ? t('admin.settings.international.zoneSummary', {
                     delivered,
@@ -485,7 +485,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </span>
           <ChevronDown
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+            className="h-4 w-4 shrink-0 opacity-65 transition group-open:rotate-180"
           />
         </summary>
         <div className="space-y-3 border-t border-border p-3">
@@ -711,7 +711,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 {t('admin.settings.localStates', { count: draft.localStates.length })}
                 <ChevronDown
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+                  className="h-4 w-4 shrink-0 opacity-65 transition group-open:rotate-180"
                 />
               </summary>
               <div className="flex flex-wrap gap-2 border-t border-border p-3">

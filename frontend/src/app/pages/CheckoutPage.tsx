@@ -402,7 +402,7 @@ function MobileOrderSummary({
         <span className="text-base text-ember">{total !== null ? formatPrice(total) : '—'}</span>
         <ChevronDown
           aria-hidden="true"
-          className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+          className="h-4 w-4 shrink-0 opacity-65 transition group-open:rotate-180"
         />
       </summary>
 

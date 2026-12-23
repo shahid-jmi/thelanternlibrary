@@ -43,7 +43,7 @@ export function SearchBox({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className={cn(
-          'w-full min-w-0 border border-border px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 md:min-w-48',
+          'w-full min-w-0 border border-border px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 md:min-w-48',
           pill
             ? 'h-10 rounded-full bg-card hover:border-ember/50'
             : 'h-11 rounded-sm bg-input-background'

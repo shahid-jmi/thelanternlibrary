@@ -113,7 +113,7 @@ export default function GiftCardsPanel() {
                     title={t('admin.giftCards.copy')}
                   >
                     {card.code}
-                    <Copy className="h-3.5 w-3.5 opacity-60" />
+                    <Copy className="h-3.5 w-3.5 opacity-65" />
                   </button>
                   <span
                     className={cn(
@@ -128,7 +128,7 @@ export default function GiftCardsPanel() {
                 </div>
                 <p className="text-lg tabular-nums">
                   {formatPrice(card.balance)}
-                  <span className="text-sm opacity-60"> / {formatPrice(card.initialValue)}</span>
+                  <span className="text-sm opacity-65"> / {formatPrice(card.initialValue)}</span>
                 </p>
                 <dl className="mt-2 flex-1 space-y-1 text-xs opacity-75">
                   {(card.recipientName || card.recipientEmail) && (

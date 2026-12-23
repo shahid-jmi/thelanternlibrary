@@ -345,7 +345,7 @@ export default function CheckoutForm({
               disabled={!email.trim()}
               className="mt-1 accent-ember"
             />
-            <span className={email.trim() ? '' : 'opacity-60'}>
+            <span className={email.trim() ? '' : 'opacity-65'}>
               {t('newsletter.checkoutOptIn')}
             </span>
           </label>

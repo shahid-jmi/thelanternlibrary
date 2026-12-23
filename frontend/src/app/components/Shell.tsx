@@ -180,7 +180,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
-                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
+                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} tap-44 h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
                   aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                 >
                   {theme === 'dark' ? (
@@ -204,7 +204,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   <Link
                     to="/wishlist"
                     onClick={closeMenu}
-                    className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
+                    className={`relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
                       isWishlist ? 'border-ember' : 'border-border'
                     }`}
                     aria-label={t('wishlist.open', { count: wishlistCount })}
@@ -229,7 +229,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                       closeMenu();
                       openDrawer();
                     }}
-                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
+                    className="relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
                     aria-label={t('cart.openCart', { count: itemCount })}
                     aria-haspopup="dialog"
                   >
@@ -254,7 +254,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                       siteSearch.setOpen(false);
                       setIsMenuOpen((open) => !open);
                     }}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
+                    className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
                     aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
                   >

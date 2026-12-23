@@ -1,6 +1,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Tells the browser which theme is showing, so its own controls (select
+     lists, date pickers, checkboxes, scrollbars) match the page. */
+  color-scheme: light;
   --font-size: 18px;
 
   /* Lantern Library Light Mode - Fresh Parchment: a light cream base so
@@ -68,6 +71,7 @@
 
 .dark {
   /* Lantern Library Dark Mode - Candlelit Library */
+  color-scheme: dark;
   --background: #2a2018;
   --foreground: #e8d5a8;
   --card: rgba(255, 220, 140, 0.06);
@@ -82,8 +86,11 @@
   --muted-foreground: rgba(232, 213, 168, 0.65);
   --accent: #c9913a;
   --accent-foreground: #e8d5a8;
-  --ember: #b5522f;
-  --ember-foreground: #f9ead2;
+  /* Lighter than the light theme's rust so rust text reads on the dark
+     page (5.3:1; 4.6:1 on cards). Light text can't reach 4.5:1 on any rust
+     that bright, so rust buttons take dark text, as --leaf does. */
+  --ember: #da7c52;
+  --ember-foreground: #2a2018;
   /* The Chinar leaf's rust: form fields and switches. */
   --leaf: #dd8a4c;
   --leaf-foreground: #2a2018;
@@ -92,8 +99,8 @@
   --gold: #d9a441;
   --tint-lake: rgba(127, 179, 173, 0.07);
   --tint-rose: rgba(181, 82, 47, 0.08);
-  --destructive: #d45f3f;
-  --destructive-foreground: #e8d5a8;
+  --destructive: #e2754e;
+  --destructive-foreground: #2a2018;
   --border: rgba(200, 160, 80, 0.38);
   --input: transparent;
   --input-background: rgba(255, 220, 140, 0.08);

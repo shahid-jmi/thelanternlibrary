@@ -8,7 +8,7 @@ export default function EmptyTableRow({ colSpan, message }: { colSpan: number; m
   return (
     <tr>
       <td colSpan={colSpan} className="px-4 py-16 text-center">
-        <div className="flex flex-col items-center gap-3 opacity-60">
+        <div className="flex flex-col items-center gap-3 opacity-65">
           <SearchX className="h-8 w-8" strokeWidth={1.5} />
           <p className="text-base">{message}</p>
         </div>

@@ -39,7 +39,7 @@ export default function ActivityPanel() {
             setAdmin(event.target.value);
             setPage(1);
           }}
-          className={`h-10 cursor-pointer !text-sm ${fieldClass(false)}`}
+          className={`h-10 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.activity.allAdmins')}</option>
           {data?.admins.map((email) => (
@@ -55,7 +55,7 @@ export default function ActivityPanel() {
             setEntityType(event.target.value);
             setPage(1);
           }}
-          className={`h-10 cursor-pointer !text-sm ${fieldClass(false)}`}
+          className={`h-10 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.activity.allTypes')}</option>
           {data?.entityTypes.map((type) => (
@@ -82,7 +82,7 @@ export default function ActivityPanel() {
               key={entry._id}
               className="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:gap-4"
             >
-              <span className="w-32 shrink-0 text-xs opacity-60 sm:pt-0.5">
+              <span className="w-32 shrink-0 text-xs opacity-65 sm:pt-0.5">
                 {when.format(new Date(entry.createdAt))}
               </span>
               <span className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export default function ActivityPanel() {
                 </span>
                 {entry.detail && <span className="block text-xs opacity-70">{entry.detail}</span>}
               </span>
-              <span className="shrink-0 truncate text-xs opacity-60 sm:max-w-[14rem]">
+              <span className="shrink-0 truncate text-xs opacity-65 sm:max-w-[14rem]">
                 {entry.adminEmail}
               </span>
             </li>
@@ -110,7 +110,7 @@ export default function ActivityPanel() {
           >
             {t('reviews.newer')}
           </Button>
-          <span className="text-xs opacity-60">
+          <span className="text-xs opacity-65">
             {t('reviews.pageOf', { page, total: pageCount })}
           </span>
           <Button

@@ -42,7 +42,7 @@ export default function ComingSoonPage() {
             <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
           </a>
         </div>
-        <p className="mt-12 text-[12px] uppercase tracking-wide-lg opacity-55">
+        <p className="mt-12 text-[12px] uppercase tracking-wide-lg opacity-65">
           {t('site.established')}
         </p>
       </Reveal>

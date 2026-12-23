@@ -89,6 +89,21 @@
   display: none;
 }
 
+/* Small icon buttons (the 36px header icons on phones): an invisible edge
+   grows the tappable area to the 44px phones need, without changing how
+   the buttons look or how much room the bar takes. */
+@media (max-width: 639.98px) {
+  .tap-44 {
+    position: relative;
+  }
+
+  .tap-44::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+}
+
 /* Number fields (price, delivery charge, pincode, etc.) are plain numeric
    inputs, not steppers — suppress the native up/down spinner UI. */
 input[type='number'] {

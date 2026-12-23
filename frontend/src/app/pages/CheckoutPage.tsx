@@ -354,6 +354,7 @@ export default function CheckoutPage() {
           giftWrap={giftWrap}
           onGiftWrapChange={setGiftWrap}
           onlinePayments={settingsQuery.data?.onlinePayments ?? false}
+          priceCheckFailed={quoteQuery.isError && !quoteQuery.isFetching}
           onPlaced={setPlaced}
         />
         <div className="hidden lg:sticky lg:top-24 lg:block">

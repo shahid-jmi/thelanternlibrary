@@ -1529,6 +1529,8 @@
   "search.in.books": "کتابوں میں تلاش",
   "search.in.keepsakes": "یادگاروں میں تلاش",
   "cart.checkingPrices": "قیمتیں جانچی جا رہی ہیں…",
+  "checkout.priceCheckFailed": "ہم قیمتیں چیک نہیں کر سکے۔ صفحے کے اوپر دوبارہ کوشش کریں۔",
+  "cart.undoCartFull": "واپس نہیں رکھ سکے: آپ کی کارٹ بھری ہوئی ہے۔ پہلے کچھ ہٹائیں۔",
   "personalization.showAll": "پورا دیکھیں",
   "personalization.showLess": "کم دیکھیں",
   "personalization.edit": "ترمیم",

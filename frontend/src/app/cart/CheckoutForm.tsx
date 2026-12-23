@@ -47,6 +47,7 @@ export default function CheckoutForm({
   giftWrap,
   onGiftWrapChange,
   onlinePayments,
+  priceCheckFailed = false,
   onPlaced,
 }: {
   /** Priced with the applied coupon, if any; only a code that worked is sent. */
@@ -70,6 +71,8 @@ export default function CheckoutForm({
   /** Paying on the site (Razorpay) is set up. Without it only cash on
    *  delivery, or an order a gift card fully covers, can be placed. */
   onlinePayments: boolean;
+  /** The price check failed with nothing to show (the page offers Retry). */
+  priceCheckFailed?: boolean;
   onPlaced: (order: PublicOrder) => void;
 }) {
   const { t } = useTranslation();
@@ -248,7 +251,9 @@ export default function CheckoutForm({
   // Why the order can't go yet, said where the customer is looking: beside
   // the (sticky) button, not only up by the address or atop the page.
   const blockReason = !quote
-    ? t('cart.checkingPrices')
+    ? priceCheckFailed
+      ? t('checkout.priceCheckFailed')
+      : t('cart.checkingPrices')
     : quote.deliveryError
       ? quote.deliveryError
       : !quote.canOrder
@@ -688,7 +693,7 @@ export default function CheckoutForm({
               role="alert"
               className={cn(
                 'text-center text-xs sm:text-start',
-                quote ? 'text-destructive' : 'opacity-70'
+                quote || priceCheckFailed ? 'text-destructive' : 'opacity-70'
               )}
             >
               {blockReason}

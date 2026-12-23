@@ -1529,6 +1529,8 @@
   "search.in.books": "Search books",
   "search.in.keepsakes": "Search keepsakes",
   "cart.checkingPrices": "Checking prices…",
+  "checkout.priceCheckFailed": "We couldn't check the prices. Use Retry at the top of the page.",
+  "cart.undoCartFull": "Couldn't put it back: your cart is full. Remove something first.",
   "personalization.showAll": "Show all",
   "personalization.showLess": "Show less",
   "personalization.edit": "Edit",

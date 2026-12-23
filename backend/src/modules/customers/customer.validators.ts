@@ -3,7 +3,7 @@ import { passwordSchema } from '../../common/validation/password.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
-import { checkPhoneField } from '../../common/validation/phone.js';
+import { checkPhoneField, isDialableProfilePhone } from '../../common/validation/phone.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '../orders/order.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -78,7 +78,9 @@ export const changePasswordBodySchema = z
 
 export const updateProfileBodySchema = z.object({
   name,
-  phone,
+  phone: phone.refine(isDialableProfilePhone, {
+    message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
+  }),
   // Left out = unchanged (older app builds don't send it).
   cartReminders: z.boolean().optional(),
 });

@@ -64,6 +64,7 @@
   "validation.pincodeInvalid": "Pincode must be a 6-digit number",
   "validation.phoneInvalid": "Enter a 10-digit mobile number",
   "validation.phoneAbroadInvalid": "Enter the number with its country code, e.g. +971 50 123 4567",
+  "validation.phoneProfileInvalid": "Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)",
   "validation.passwordMismatch": "Passwords do not match",
   "admin.nav.manageAdmins": "Manage admins",
   "admin.nav.brand": "The Lantern Library",

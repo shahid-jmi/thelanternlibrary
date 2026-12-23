@@ -64,6 +64,7 @@
   "validation.pincodeInvalid": "پن کوڈ 6 ہندسوں کا نمبر ہونا چاہیے",
   "validation.phoneInvalid": "10 ہندسوں کا موبائل نمبر درج کریں",
   "validation.phoneAbroadInvalid": "نمبر ملک کے کوڈ کے ساتھ درج کریں، جیسے +971 50 123 4567",
+  "validation.phoneProfileInvalid": "10 ہندسوں کا موبائل نمبر درج کریں، یا ملک کا کوڈ شامل کریں (جیسے +971 50 123 4567)",
   "validation.passwordMismatch": "پاس ورڈ مماثل نہیں ہیں",
   "admin.nav.manageAdmins": "ایڈمنز کا انتظام کریں",
   "admin.nav.brand": "دی لینٹرن لائبریری",

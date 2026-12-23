@@ -16,6 +16,17 @@ export function isDialablePhone(phone: string, country: string): boolean {
   return /^\+?\d{7,15}$/.test(compact);
 }
 
+/**
+ * The account's own phone (no country beside it): India's rule, unless it
+ * starts with another country's code (+971…). Blank is fine.
+ */
+export function isDialableProfilePhone(phone: string): boolean {
+  const compact = phone.trim().replace(/[\s().-]/g, '');
+  if (!compact) return true;
+  const abroad = compact.startsWith('+') && !compact.startsWith('+91');
+  return isDialablePhone(phone, abroad ? '' : HOME_COUNTRY);
+}
+
 /** Flags `path` when `phone` is filled in but can't be dialed for `country`. */
 export const checkPhoneField = (
   phone: string,

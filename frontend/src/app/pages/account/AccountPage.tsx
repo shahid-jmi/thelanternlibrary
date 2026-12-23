@@ -40,6 +40,7 @@ import {
   validatePassword,
   validateOptionalPhone,
   validatePhone,
+  validateProfilePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
@@ -653,7 +654,8 @@ function ProfileTab() {
   const { t } = useTranslation();
   const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
-  const [phone, setPhone] = useState(customer?.phone ?? '');
+  // Optional; India's 10 digits, or another country's code (+971…).
+  const phone = useValidatedField(validateProfilePhone, customer?.phone ?? '');
   const [cartReminders, setCartReminders] = useState(customer?.cartReminders ?? true);
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
@@ -669,9 +671,10 @@ function ProfileTab() {
         noValidate
         onSubmit={revealErrorsOnSubmit((event) => {
           event.preventDefault();
-          if (name.validateNow()) return;
+          const errors = [name.validateNow(), phone.validateNow()];
+          if (errors.some(Boolean)) return;
           setProfileMessage('');
-          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
+          saveProfile.mutate({ name: name.value.trim(), phone: phone.value.trim(), cartReminders });
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
@@ -690,8 +693,10 @@ function ProfileTab() {
           type="tel"
           autoComplete="tel"
           label={t('order.phone')}
-          value={phone}
-          onChange={setPhone}
+          value={phone.value}
+          onChange={phone.onChange}
+          onBlur={phone.onBlur}
+          error={phone.error ? t(phone.error) : undefined}
         />
         <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
           <p className="text-sm opacity-70">{t('account.email')}</p>

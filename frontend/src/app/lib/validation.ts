@@ -99,7 +99,10 @@ export function validatePostalCode(country: string) {
 }
 
 export type PhoneErrorKey =
-  'validation.required' | 'validation.phoneInvalid' | 'validation.phoneAbroadInvalid';
+  | 'validation.required'
+  | 'validation.phoneInvalid'
+  | 'validation.phoneAbroadInvalid'
+  | 'validation.phoneProfileInvalid';
 
 /**
  * A number the courier can dial. Spaces, dashes, dots and brackets are fine.
@@ -122,6 +125,20 @@ export function validatePhone(country: string) {
 export function validateOptionalPhone(country: string) {
   const check = validatePhone(country);
   return (value: string): PhoneErrorKey | undefined => (value.trim() ? check(value) : undefined);
+}
+
+/**
+ * The account's own phone, which has no country beside it: optional, and
+ * India's rule (10 digits) — unless it starts with another country's code
+ * (+971…), so a customer abroad can still keep their number.
+ */
+export function validateProfilePhone(value: string): PhoneErrorKey | undefined {
+  const compact = value.trim().replace(/[\s().-]/g, '');
+  if (!compact) return undefined;
+  if (compact.startsWith('+') && !compact.startsWith('+91')) {
+    return validatePhone('')(value) && 'validation.phoneProfileInvalid';
+  }
+  return validatePhone('IN')(value) && 'validation.phoneProfileInvalid';
 }
 
 export type OptionalEmailErrorKey = 'validation.emailInvalid';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDialablePhone } from './phone.js';
+import { isDialablePhone, isDialableProfilePhone } from './phone.js';
 import { addressBodySchema } from '../../modules/customers/customer.validators.js';
 
 describe('isDialablePhone', () => {
@@ -51,5 +51,15 @@ describe('saved address phone rule', () => {
     expect(short.error?.issues[0]?.path).toEqual(['phone']);
     const alt = addressBodySchema.safeParse({ ...address, altPhone: '123' });
     expect(alt.error?.issues[0]?.path).toEqual(['altPhone']);
+  });
+});
+
+describe('isDialableProfilePhone', () => {
+  it("is optional, uses India's 10 digits, and lets another country's code through", () => {
+    expect(isDialableProfilePhone('')).toBe(true);
+    expect(isDialableProfilePhone('9876543210')).toBe(true);
+    expect(isDialableProfilePhone('+971 50 123 4567')).toBe(true);
+    expect(isDialableProfilePhone('98765')).toBe(false);
+    expect(isDialableProfilePhone('+91 98765')).toBe(false);
   });
 });

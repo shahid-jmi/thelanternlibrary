@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateOptionalEmail, validatePhone } from '@/app/lib/validation';
+import { validateOptionalEmail, validatePhone, validateProfilePhone } from '@/app/lib/validation';
 
 describe('validatePhone', () => {
   const india = validatePhone('IN');
@@ -34,5 +34,16 @@ describe('validateOptionalEmail', () => {
     expect(validateOptionalEmail('')).toBeUndefined();
     expect(validateOptionalEmail('name@example.com')).toBeUndefined();
     expect(validateOptionalEmail('name@gmail')).toBe('validation.emailInvalid');
+  });
+});
+
+describe('validateProfilePhone', () => {
+  it("is optional, uses India's 10 digits, and lets another country's code through", () => {
+    expect(validateProfilePhone('')).toBeUndefined();
+    expect(validateProfilePhone('+91 98765 43210')).toBeUndefined();
+    expect(validateProfilePhone('+971 50 123 4567')).toBeUndefined();
+    expect(validateProfilePhone('98765')).toBe('validation.phoneProfileInvalid');
+    expect(validateProfilePhone('+91 98765')).toBe('validation.phoneProfileInvalid');
+    expect(validateProfilePhone('+12')).toBe('validation.phoneProfileInvalid');
   });
 });

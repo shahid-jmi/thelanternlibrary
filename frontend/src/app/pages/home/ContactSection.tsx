@@ -2,13 +2,15 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
+import Postmark from '@/app/components/Postmark';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
 import { useContactEmail } from '@/app/lib/contact';
 
 /**
  * Contact as a dark band that closes the page: a short letter from the shop
- * (greeting, the reply time, a sign-off) and one WhatsApp button, beside the
- * ways to reach us.
+ * on a cream sheet of writing paper (greeting, a note, a sign-off, a Srinagar
+ * postmark), the WhatsApp button under it, and the ways to reach us beside.
+ * The shop sells letters, so its own note is written like one.
  */
 export default function ContactSection() {
   const { t } = useTranslation();
@@ -22,17 +24,27 @@ export default function ContactSection() {
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8">
         <Reveal>
           <h2 className="text-3xl tracking-snug sm:text-5xl">{t('contact.title')}</h2>
-          {/* Written as a short letter from the shop, which sells letters. */}
-          <p className="mt-6 text-xl italic opacity-90">{t('contact.greeting')}</p>
-          <p className="mt-3 max-w-md text-lg leading-8 opacity-85">{t('contact.subtitle')}</p>
-          <p className="mt-3 max-w-md leading-8 opacity-75">{t('contact.letterBody')}</p>
-          <p className="mt-6 italic opacity-70">{t('contact.signoff')}</p>
-          <p className="mt-1 text-lg">{t('contact.signature')}</p>
+
+          {/* The letter: cream paper with a dashed inner rule, resting at a
+              slight angle (straight on hover), inked in brown in both themes. */}
+          <div className="mt-8 max-w-lg -rotate-1 rounded-[2px] bg-[#f6eedd] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] transition duration-300 hover:rotate-0 motion-reduce:transition-none sm:p-3">
+            <div className="relative rounded-[2px] border border-dashed border-[#b8955a]/60 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
+              <Postmark
+                place={t('contact.postmarkCity')}
+                className="absolute end-4 top-4 h-16 w-16 text-[#8b3a2a]/75 sm:end-5 sm:top-5 sm:h-[4.5rem] sm:w-[4.5rem]"
+              />
+              <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
+              <p className="mt-4 text-pretty text-lg leading-8">{t('contact.subtitle')}</p>
+              <p className="mt-6 italic opacity-75">{t('contact.signoff')}</p>
+              <p className="mt-0.5 text-xl">{t('contact.signature')}</p>
+            </div>
+          </div>
+
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="mt-8 inline-flex items-center gap-2 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground transition hover:brightness-110"
+            className="mt-9 inline-flex items-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110"
           >
             <MessageCircle className="h-5 w-5" />
             {t('contact.whatsappCta')}

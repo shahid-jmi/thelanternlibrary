@@ -18,10 +18,13 @@ const PRINT_POSES = [
 ];
 
 // TODO(client photos): these are stock photos from Pexels standing in for the
-// shop. Get four real photos from the client (the lamp, a reading corner, the
-// shelves, kahwa beside a book) and either upload them in admin → Gallery
-// (the newest four replace these automatically) or put them in
-// src/assets/images/ and point `image` at them. Then delete this list.
+// shop. This band shows the four newest photos from admin → Gallery, and only
+// falls back to these for slots the Gallery can't fill. Once the client has
+// uploaded four or more real photos there (with captions, which show under
+// each print), these never appear. Keep the list anyway as the fallback in
+// case the Gallery is emptied or fails to load.
+// Note: the Gallery also feeds "From the road" on the About page, so the same
+// photos show in both places.
 const STOCK_PHOTOS = [
   {
     labelKey: 'feeling.mosaic.lamplight',

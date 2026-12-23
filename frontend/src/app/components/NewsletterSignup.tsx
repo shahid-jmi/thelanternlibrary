@@ -9,7 +9,10 @@ import { fieldClass } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { cn } from '@/app/lib/cn';
 
-/** "New arrivals and gatherings, now and then" — the footer sign-up. */
+/**
+ * "New arrivals and gatherings, now and then": the sign-up strip that opens
+ * the footer, centred, with the heading in the site's display face.
+ */
 export default function NewsletterSignup({ className }: { className?: string }) {
   const { t } = useTranslation();
   const { customer } = useCustomer();
@@ -23,17 +26,17 @@ export default function NewsletterSignup({ className }: { className?: string }) 
 
   return (
     <div className={className}>
-      <h3 className="mb-2 text-[10px] uppercase tracking-[0.3em] text-accent">
-        {t('newsletter.title')}
-      </h3>
-      <p className="mb-3 text-sm leading-6 opacity-70">{t('newsletter.pitch')}</p>
+      <h2 className="text-2xl sm:text-3xl">{t('newsletter.title')}</h2>
+      <p className="mx-auto mb-5 mt-2 max-w-md text-[16px] italic leading-7 opacity-75">
+        {t('newsletter.pitch')}
+      </p>
       {signUp.isSuccess ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-ember">
+        <p role="status" className="flex items-center justify-center gap-2 text-ember">
           <Check className="h-4 w-4 shrink-0" />
           {t('newsletter.done')}
         </p>
       ) : (
-        <form onSubmit={submit} className="flex max-w-sm gap-2">
+        <form onSubmit={submit} className="mx-auto flex max-w-md gap-2">
           <label htmlFor="newsletter-email" className="sr-only">
             {t('newsletter.email')}
           </label>
@@ -47,7 +50,7 @@ export default function NewsletterSignup({ className }: { className?: string }) 
             placeholder={t('newsletter.email')}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className={cn('h-10 min-w-0 flex-1 text-sm', fieldClass(signUp.isError))}
+            className={cn('h-11 min-w-0 flex-1', fieldClass(signUp.isError))}
           />
           <Button variant="ember" type="submit" loading={signUp.isPending}>
             {t('newsletter.submit')}
@@ -55,7 +58,7 @@ export default function NewsletterSignup({ className }: { className?: string }) 
         </form>
       )}
       {signUp.isError && (
-        <p role="alert" className="mt-2 text-xs text-destructive">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {getErrorMessage(signUp.error)}
         </p>
       )}

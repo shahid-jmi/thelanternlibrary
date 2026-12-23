@@ -484,3 +484,10 @@ section:nth-of-type(3n) .form-section-leaf {
     animation: none;
   }
 }
+
+/* The homepage ends on its dark "Write to us" band: the footer starts right
+   under it, with no strip of empty paper (and no rule) in between. */
+main:has(> #contact:last-child) + .site-footer {
+  margin-top: 0;
+  border-top-width: 0;
+}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Reveal from '@/app/components/Reveal';
+import Postmark from '@/app/components/Postmark';
 import { TESTIMONIALS_MIN_TO_SHOW } from '@/app/api/types';
 import { useTestimonials } from '@/app/queries/testimonials';
 
@@ -191,57 +192,4 @@ function useSnapRow(count: number) {
   }, []);
 
   return { rowRef, active, goTo };
-}
-
-/**
- * A round postmark: the reader's town set along the top of a double ring
- * (so longer names fit instead of being cut off), a small star in the middle,
- * tilted like a real stamp.
- */
-function Postmark({ place }: { place: string }) {
-  const arcId = useId();
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      className="h-16 w-16 shrink-0 rotate-[-12deg] text-ember/60"
-    >
-      <defs>
-        <path id={arcId} d="M 12,32 A 20,20 0 1 1 52,32" />
-      </defs>
-      <circle
-        cx="32"
-        cy="32"
-        r="30"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.6"
-        strokeWidth="2"
-      />
-      <circle
-        cx="32"
-        cy="32"
-        r="25"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.5"
-        strokeWidth="1"
-      />
-      <text
-        fill="currentColor"
-        fontSize={place.length > 10 ? 6 : 7}
-        letterSpacing="1"
-        style={{ textTransform: 'uppercase' }}
-      >
-        <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
-          {place}
-        </textPath>
-      </text>
-      <path
-        d="M32 33.5l1.5 3.2 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z"
-        fill="currentColor"
-        fillOpacity="0.7"
-      />
-    </svg>
-  );
 }

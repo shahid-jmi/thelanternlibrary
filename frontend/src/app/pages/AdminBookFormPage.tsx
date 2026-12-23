@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, BookOpen, Boxes, Eye, Images } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminBooks, useSaveBook } from '@/app/queries/books';
@@ -14,7 +13,7 @@ import {
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import PageFrame from '@/app/components/PageFrame';
-import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { FormActions, FormCard, FormSection, AdminFormHeader } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
@@ -76,8 +75,6 @@ export default function AdminBookFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={BookOpen}
-        tone="lake"
         title={book ? t('admin.form.editBookHeading') : t('admin.form.addBookHeading')}
       />
       <BookForm
@@ -224,7 +221,6 @@ function BookForm({
       <FormCard onSubmit={submit}>
         <FormSection
           stacked
-          icon={BookOpen}
           title={t('admin.form.section.details')}
           description={t('admin.form.section.detailsHint')}
         >
@@ -317,7 +313,6 @@ function BookForm({
         </FormSection>
         <FormSection
           stacked
-          icon={AlignLeft}
           title={t('admin.form.section.description')}
           description={t('admin.form.section.descriptionHint')}
         >
@@ -340,7 +335,6 @@ function BookForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Images}
           title={t('admin.form.section.photos')}
           description={t('admin.form.section.photosHint')}
           single
@@ -356,7 +350,6 @@ function BookForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Boxes}
           title={t('admin.form.section.stock')}
           description={t('admin.form.section.stockHint')}
         >
@@ -370,7 +363,6 @@ function BookForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Eye}
           title={t('admin.form.section.visibility')}
           description={t('admin.form.section.visibilityHint')}
         >
@@ -399,7 +391,6 @@ function BookForm({
         </FormActions>
       </FormCard>
       <ShopCardPreview
-        icon={BookOpen}
         title={titleEn.value}
         subtitle={author.value}
         tags={[t(`genre.${genre}`), t(`bookLanguage.${language}`)]}

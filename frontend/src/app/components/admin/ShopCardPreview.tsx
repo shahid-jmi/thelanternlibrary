@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import PriceTag, { SaleBadge } from '@/app/components/PriceTag';
 import type { ImageSlot } from '@/app/components/admin/MultiImageField';
 import { cn } from '@/app/lib/cn';
@@ -11,7 +11,6 @@ import { isOnSale } from '@/app/lib/pricing';
  * Decorative: it only repeats the form, so screen readers skip it.
  */
 export default function ShopCardPreview({
-  icon: Icon,
   title,
   subtitle,
   tags,
@@ -22,7 +21,6 @@ export default function ShopCardPreview({
   isFeatured,
   aspect,
 }: {
-  icon: LucideIcon;
   title: string;
   subtitle?: string;
   tags: string[];
@@ -55,8 +53,8 @@ export default function ShopCardPreview({
             {src ? (
               <img src={src} alt="" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full items-center justify-center bg-gradient-to-br from-gold/20 to-lake/15">
-                <Icon strokeWidth={1} className="h-14 w-14 text-accent opacity-60" />
+              <div className="flex h-full items-center justify-center bg-gold/10">
+                <AutumnLeaf tint={0.15} className="leaf-shadow h-24 w-24 rotate-[14deg]" />
               </div>
             )}
             {hasPrice && isAvailable && isOnSale(pricing) && <SaleBadge />}

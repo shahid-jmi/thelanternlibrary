@@ -1,61 +1,27 @@
 import type { FormEvent, ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
-import ChinarLeaf from '@/app/components/ChinarLeaf';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 
 /**
  * Shared frame for the add/edit forms (admin pages, checkout, account), so
- * every form reads the same way: a coloured title banner, one sheet of paper
- * per section with a tinted heading, and a save bar that stays in reach.
- *
- * Sections take turns through the brand colours (`--tone`, set by position in
- * index.css under .form-sheet); headings, focused fields and switches inside
- * them pick that colour up, so places in a long form are easy to tell apart.
+ * every form reads the same way: a title with a fallen Chinar leaf, one sheet
+ * of paper per section, and a save bar that stays in reach. Fields, switches
+ * and markers take their colour from the leaf too (--leaf in theme.css).
  */
-
-export type FormTone = 'ember' | 'lake' | 'gold' | 'ink';
-
-// Always deep, in both themes, so the banner's cream text stays readable.
-const BANNERS: Record<FormTone, string> = {
-  ember: 'from-[#7a2418] to-[#4f150d]',
-  lake: 'from-[#2f5d62] to-[#1b3b40]',
-  gold: 'from-[#7d5c12] to-[#503a0a]',
-  ink: 'from-[#4a3018] to-[#2b1909]',
-};
 
 const SHEET =
   'rounded-lg border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_26px_-8px_rgba(46,26,8,0.14)]';
 
-export function AdminFormHeader({
-  icon: Icon,
-  tone,
-  title,
-  intro,
-}: {
-  icon: LucideIcon;
-  /** Matches the dashboard sidebar group the section lives in. */
-  tone: FormTone;
-  title: string;
-  intro?: ReactNode;
-}) {
+export function AdminFormHeader({ title, intro }: { title: string; intro?: ReactNode }) {
   return (
-    <header
-      className={cn(
-        'relative isolate mb-5 overflow-hidden rounded-lg bg-gradient-to-br px-5 py-5 text-[#fbf3e4] shadow-[0_14px_30px_-16px_rgba(46,26,8,0.6)] sm:px-8 sm:py-7',
-        BANNERS[tone]
-      )}
-    >
-      <ChinarLeaf className="pointer-events-none absolute -end-10 -top-16 -z-10 w-72 -rotate-[16deg] opacity-25 rtl:rotate-[16deg]" />
-      <div className="flex items-center gap-4 sm:gap-5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#fbf3e4]/35 bg-[#fbf3e4]/10 sm:h-14 sm:w-14">
-          <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight tracking-[0.02em] sm:text-3xl">{title}</h1>
-          {intro && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed opacity-85">{intro}</p>}
-        </div>
+    <header className="mb-6">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <AutumnLeaf className="leaf-shadow h-12 w-12 -rotate-[24deg] sm:h-14 sm:w-14 rtl:rotate-[24deg]" />
+        <h1 className="text-3xl leading-tight tracking-[0.02em] sm:text-4xl">{title}</h1>
       </div>
+      {intro && <p className="mt-2 max-w-2xl text-sm leading-relaxed opacity-75">{intro}</p>}
+      <div aria-hidden="true" className="leaf-rule mt-4" />
     </header>
   );
 }
@@ -86,12 +52,11 @@ export function FormPanel({ children }: { children: ReactNode }) {
 }
 
 /**
- * One titled group of fields. Wide screens put the title in a tinted margin
- * beside the fields; small screens (and `stacked`) put it in a band on top.
+ * One titled group of fields. Wide screens put the title in a margin
+ * beside the fields; small screens (and `stacked`) put it on top.
  */
 export function FormSection({
   id,
-  icon: Icon,
   title,
   description,
   children,
@@ -101,7 +66,6 @@ export function FormSection({
 }: {
   /** Lets a jump link scroll here (Settings). */
   id?: string;
-  icon: LucideIcon;
   title: string;
   description?: string;
   children: ReactNode;
@@ -120,24 +84,9 @@ export function FormSection({
         !stacked && 'lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]'
       )}
     >
-      <div
-        className={cn(
-          'form-section-head relative isolate overflow-hidden border-b px-4 py-3.5 sm:px-6 sm:py-4',
-          !stacked && 'lg:border-b-0 lg:border-e lg:py-6'
-        )}
-      >
-        <Icon
-          aria-hidden="true"
-          strokeWidth={0.75}
-          className={cn(
-            'pointer-events-none absolute end-3 top-1/2 -z-10 h-24 w-24 -translate-y-1/2 text-[var(--tone)] opacity-15',
-            !stacked && 'lg:-bottom-6 lg:-end-5 lg:top-auto lg:h-32 lg:w-32 lg:translate-y-0'
-          )}
-        />
+      <div className={cn('px-4 pt-3.5 sm:px-6 sm:pt-4', !stacked && 'lg:pe-0 lg:pt-6')}>
         <div className="flex items-center gap-3.5 lg:items-start">
-          <span className="form-section-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
+          <AutumnLeaf className="form-section-leaf mt-0.5 h-6 w-6 self-start" />
           <div className="min-w-0">
             <h2 className="text-lg leading-snug">{title}</h2>
             {description && (

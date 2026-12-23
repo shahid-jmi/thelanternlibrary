@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Eye, MessageSquareQuote, UserRound } from 'lucide-react';
 import { TESTIMONIAL_QUOTE_MAX_LENGTH, type TestimonialPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminTestimonials, useSaveTestimonial } from '@/app/queries/testimonials';
@@ -58,8 +57,6 @@ export default function AdminTestimonialFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={MessageSquareQuote}
-        tone="gold"
         title={
           testimonial ? t('admin.testimonials.editHeading') : t('admin.testimonials.addHeading')
         }
@@ -141,7 +138,6 @@ function TestimonialForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={MessageSquareQuote}
         title={t('admin.form.section.quote')}
         description={t('admin.form.section.quoteHint')}
       >
@@ -169,7 +165,6 @@ function TestimonialForm({
         />
       </FormSection>
       <FormSection
-        icon={UserRound}
         title={t('admin.form.section.author')}
         description={t('admin.form.section.authorHint')}
       >
@@ -209,7 +204,6 @@ function TestimonialForm({
         />
       </FormSection>
       <FormSection
-        icon={Eye}
         title={t('admin.form.section.visibility')}
         description={t('admin.form.section.testimonialVisibilityHint')}
       >

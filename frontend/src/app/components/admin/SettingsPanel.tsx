@@ -411,7 +411,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     <FormSection
       single
       id={`settings-${key}`}
-      icon={key === 'local' ? MapPin : MapIcon}
       title={t(`admin.settings.region.${key}`)}
       description={t(`admin.settings.regionHint.${key}`)}
     >
@@ -621,7 +620,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         >
           <FormSection
             id="settings-store"
-            icon={Store}
             title={t('admin.settings.storeDetails')}
             description={t('admin.settings.storeDetailsHint')}
           >
@@ -680,7 +678,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-delivery"
-            icon={Truck}
             title={t('admin.settings.delivery')}
             description={t('admin.settings.deliveryHint')}
           >
@@ -750,7 +747,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormSection
             single
             id="settings-international"
-            icon={Globe}
             title={t('admin.settings.international.title')}
             description={t('admin.settings.international.hint')}
           >
@@ -768,7 +764,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormSection
             single
             id="settings-express"
-            icon={Zap}
             title={t('admin.settings.express.title')}
             description={t('admin.settings.express.hint')}
           >
@@ -817,7 +812,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormSection
             single
             id="settings-stock"
-            icon={Boxes}
             title={t('admin.dashboard.tab.stock')}
             description={t('admin.settings.stockHint')}
           >
@@ -842,7 +836,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-cod"
-            icon={Banknote}
             title={t('admin.settings.cod.title')}
             description={t('admin.settings.cod.hint')}
           >
@@ -896,7 +889,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-returns"
-            icon={RotateCcw}
             title={t('admin.settings.returns.title')}
             description={t('admin.settings.returns.hint')}
           >
@@ -938,7 +930,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-gift-wrap"
-            icon={Gift}
             title={t('admin.settings.giftWrap.title')}
             description={t('admin.settings.giftWrap.hint')}
           >
@@ -967,7 +958,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-gift-cards"
-            icon={Ticket}
             title={t('admin.settings.giftCards.title')}
             description={t('admin.settings.giftCards.hint')}
           >
@@ -1017,7 +1007,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
           <FormSection
             id="settings-cart-reminders"
-            icon={ShoppingCart}
             title={t('admin.settings.cartReminders.title')}
             description={t('admin.settings.cartReminders.hint')}
           >
@@ -1049,7 +1038,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           <FormSection
             single
             id="settings-reviews"
-            icon={Star}
             title={t('admin.settings.reviews.title')}
             description={t('admin.settings.reviews.hint')}
           >

@@ -212,12 +212,12 @@ export default function MultiImageField({
               onClick={() => inputRef.current?.click()}
               className={cn(
                 'photo-drop flex w-full flex-col items-center justify-center rounded-lg border border-dashed transition',
-                isEmpty ? 'min-h-40 gap-2.5 text-sm' : 'aspect-[3/4] gap-1.5 text-xs sm:w-24'
+                isEmpty ? 'min-h-28 gap-2.5 text-sm' : 'aspect-[3/4] gap-1.5 text-xs sm:w-24'
               )}
             >
               <ImagePlus
                 strokeWidth={isEmpty ? 1.25 : 2}
-                className={cn('text-[var(--tone,var(--ember))]', isEmpty ? 'h-9 w-9' : 'h-5 w-5')}
+                className={cn('text-[var(--leaf)]', isEmpty ? 'h-9 w-9' : 'h-5 w-5')}
               />
               {isEmpty ? t('admin.images.drop') : t('admin.images.add')}
               <span className="opacity-70">

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarRange, Eye, Gauge, TicketPercent } from 'lucide-react';
 import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
@@ -66,8 +65,6 @@ export default function AdminCouponFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={TicketPercent}
-        tone="ember"
         title={coupon ? t('admin.coupons.editHeading') : t('admin.coupons.addHeading')}
         intro={t('admin.coupons.formIntro')}
       />
@@ -175,7 +172,6 @@ function CouponForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={TicketPercent}
         title={t('admin.coupons.section.discount')}
         description={t('admin.coupons.section.discountHint')}
       >
@@ -250,7 +246,6 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={CalendarRange}
         title={t('admin.coupons.section.dates')}
         description={t('admin.coupons.section.datesHint')}
       >
@@ -272,7 +267,6 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={Gauge}
         title={t('admin.coupons.section.limits')}
         description={t('admin.coupons.section.limitsHint', { count: usedCount })}
       >
@@ -298,7 +292,6 @@ function CouponForm({
       </FormSection>
 
       <FormSection
-        icon={Eye}
         title={t('admin.form.section.visibility')}
         description={t('admin.coupons.section.activeHint')}
       >

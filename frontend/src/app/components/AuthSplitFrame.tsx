@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import PageFrame from '@/app/components/PageFrame';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
@@ -68,7 +69,7 @@ export default function AuthSplitFrame({
         {/* Form panel, framed like a letterpress invitation (the Chai Khana
             card): an inner hairline rule with botanical sprigs in the corners.
             Small screens, where the welcome panel is hidden, also get a
-            diamond rule under the heading. */}
+            rule with a Chinar leaf under the heading. */}
         <div className="flex flex-col bg-card p-2.5 lg:p-3">
           <div className="relative flex flex-1 flex-col border border-accent/50 px-5 pb-9 pt-8 sm:px-10 lg:px-12 lg:py-10">
             <BotanicalCorner className="pointer-events-none absolute -left-2 -top-2 h-20 w-20 rotate-90 text-accent opacity-35" />
@@ -84,7 +85,10 @@ export default function AuthSplitFrame({
 
             <div className="relative flex flex-1 flex-col">
               <Logo variant="mark" className="mx-auto mb-6 h-20! lg:hidden" />
-              <h1 className="text-center text-3xl tracking-[0.03em] lg:text-start">{title}</h1>
+              <div className="flex items-center justify-center gap-3 lg:justify-start">
+                <AutumnLeaf className="leaf-shadow hidden h-11 w-11 -rotate-[24deg] lg:block" />
+                <h1 className="text-center text-3xl tracking-[0.03em] lg:text-start">{title}</h1>
+              </div>
               {subtitle && (
                 <p className="mt-2 text-center text-sm italic opacity-70 lg:text-start">
                   {subtitle}
@@ -95,7 +99,7 @@ export default function AuthSplitFrame({
                 aria-hidden="true"
               >
                 <span className="h-px w-12 bg-accent/50" />
-                <span className="h-1.5 w-1.5 rotate-45 bg-accent/70" />
+                <AutumnLeaf className="leaf-shadow h-7 w-7 -rotate-[18deg]" />
                 <span className="h-px w-12 bg-accent/50" />
               </div>
               <div className="mt-7">{children}</div>

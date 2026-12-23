@@ -5,15 +5,15 @@ import { cn } from '@/app/lib/cn';
 
 /**
  * Shared look for every text field, select and textarea: a soft inset well
- * that warms on hover and, on focus, takes the colour of the form section it
- * sits in (--tone; ember elsewhere). Exported so one-off inputs can match.
+ * that warms on hover and, on focus, takes the Chinar leaf's rust
+ * (--leaf). Exported so one-off inputs can match.
  */
 export const fieldClass = (hasError: boolean) =>
   cn(
     'w-full rounded-lg border bg-input-background px-3 text-[15px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-50 focus:bg-card',
     hasError
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
-      : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--tone,var(--ember))] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--tone,var(--ember))_20%,transparent)]'
+      : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--leaf)] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--leaf)_20%,transparent)]'
   );
 
 type InputMode = HTMLAttributes<HTMLInputElement>['inputMode'];

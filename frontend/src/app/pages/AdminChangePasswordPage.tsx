@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, LockKeyhole } from 'lucide-react';
 import { changePassword } from '@/app/api/auth';
 import { getErrorMessage } from '@/app/api/client';
 import { useAuth } from '@/app/auth/AuthContext';
@@ -49,7 +48,7 @@ export default function AdminChangePasswordPage() {
   return (
     <PageFrame compact>
       <div className="max-w-3xl">
-        <AdminFormHeader icon={KeyRound} tone="ink" title={t('admin.changePassword.title')} />
+        <AdminFormHeader title={t('admin.changePassword.title')} />
         {mustChangePassword && (
           <div className="mb-6">
             <StatusMessage>{t('admin.changePassword.forcedNotice')}</StatusMessage>
@@ -59,7 +58,6 @@ export default function AdminChangePasswordPage() {
         <FormCard onSubmit={submit}>
           <FormSection
             single
-            icon={LockKeyhole}
             title={t('admin.changePassword.sectionCurrent')}
             description={t('admin.changePassword.sectionCurrentHint')}
           >
@@ -76,7 +74,6 @@ export default function AdminChangePasswordPage() {
           </FormSection>
           <FormSection
             single
-            icon={KeyRound}
             title={t('admin.changePassword.sectionNew')}
             description={t('admin.changePassword.sectionNewHint')}
           >

@@ -1,3 +1,4 @@
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -240,7 +241,10 @@ function MyReview({
 
   return (
     <form onSubmit={submit} className="rounded-sm border border-border bg-card/60 p-4">
-      <p className="mb-2 text-sm">{existing ? t('reviews.editTitle') : t('reviews.writeTitle')}</p>
+      <p className="mb-2 flex items-center gap-2 text-sm">
+        <AutumnLeaf className="h-5 w-5 -rotate-[18deg]" />
+        {existing ? t('reviews.editTitle') : t('reviews.writeTitle')}
+      </p>
       <StarInput name={`rating-${itemId}`} value={rating} onChange={setRating} />
       <div className="mt-3">
         <FieldTextArea

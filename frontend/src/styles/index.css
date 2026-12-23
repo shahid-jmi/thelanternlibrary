@@ -104,71 +104,60 @@ input:-webkit-autofill:active {
   transition: background-color 9999s ease-in-out 0s;
 }
 
-/* Forms — sections take turns through the brand colours. --tone colours a
-   section's heading, focused field and switches; --on-tone is what sits on it.
-   Without a section around them, those parts fall back to ember. */
-.form-sheet section {
-  --tone: var(--ember);
-  --on-tone: var(--ember-foreground);
+/* Forms (FormLayout, FormField): plain paper, with one autumn colour taken
+   from the Chinar leaf (--leaf) for focused fields, markers and switches. */
+
+/* Each section's leaf lies at its own angle, as if it had just landed. */
+.form-section-leaf {
+  rotate: -18deg;
 }
 
-.form-sheet section:nth-of-type(4n + 2) {
-  --tone: var(--lake);
-  --on-tone: var(--lake-foreground);
+section:nth-of-type(3n + 2) .form-section-leaf {
+  rotate: 26deg;
 }
 
-.form-sheet section:nth-of-type(4n + 3) {
-  --tone: var(--accent);
-  --on-tone: var(--background);
-}
-
-.form-sheet section:nth-of-type(4n) {
-  --tone: var(--icon-color);
-  --on-tone: var(--background);
-}
-
-.form-section-head {
-  border-color: color-mix(in srgb, var(--tone) 28%, transparent);
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--tone) 17%, transparent),
-    color-mix(in srgb, var(--tone) 6%, transparent)
-  );
-}
-
-.form-section-icon {
-  background: var(--tone);
-  color: var(--on-tone);
-  box-shadow: 0 8px 16px -8px var(--tone);
+section:nth-of-type(3n) .form-section-leaf {
+  rotate: -52deg;
 }
 
 .field-adornment {
-  background: color-mix(in srgb, var(--tone, var(--ember)) 11%, transparent);
-  color: var(--tone, var(--ember));
+  color: var(--leaf);
   transition:
     background-color 0.15s,
     color 0.15s;
 }
 
 .group\/field:focus-within .field-adornment {
-  border-color: var(--tone, var(--ember));
-  background: var(--tone, var(--ember));
-  color: var(--on-tone, var(--ember-foreground));
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--leaf-foreground);
 }
 
 .photo-drop {
-  border-color: color-mix(in srgb, var(--tone, var(--ember)) 50%, transparent);
-  background: color-mix(in srgb, var(--tone, var(--ember)) 5%, transparent);
+  border-color: var(--border);
+  background: var(--input-background);
 }
 
 .photo-drop:hover {
-  border-color: var(--tone, var(--ember));
-  background: color-mix(in srgb, var(--tone, var(--ember)) 12%, transparent);
+  border-color: var(--leaf);
 }
 
 .toggle-tile:has(:checked) {
-  border-color: color-mix(in srgb, var(--tone, var(--ember)) 55%, transparent);
-  background: color-mix(in srgb, var(--tone, var(--ember)) 9%, transparent);
+  border-color: color-mix(in srgb, var(--leaf) 55%, transparent);
+  background: color-mix(in srgb, var(--leaf) 9%, transparent);
+}
+
+.leaf-shadow {
+  filter: drop-shadow(0 3px 3px rgba(46, 26, 8, 0.28));
+}
+
+.leaf-rule {
+  height: 1px;
+  background: linear-gradient(90deg, #9c3420, #c4602a 25%, #d99a35 55%, transparent);
+}
+
+[dir='rtl'] .leaf-rule {
+  scale: -1 1;
 }
 
 /* Lantern loader — a hanging lantern swaying gently while content loads. */

@@ -6,17 +6,12 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
-  KeyRound,
-  Mail,
   MailWarning,
   MapPin,
   Package,
   Pencil,
   Trash2,
   Plus,
-  ShieldCheck,
-  UserRound,
-  type LucideIcon,
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -52,6 +47,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
@@ -478,7 +474,7 @@ function AddressForm({
     <div className="max-w-2xl">
       <FormCard onSubmit={submit}>
         <FormPanel>
-          <CardHeading icon={MapPin} tone="addresses">
+          <CardHeading>
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
           <FieldInput
@@ -588,26 +584,11 @@ function AddressForm({
 const PROFILE_CARD =
   'rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]';
 
-/** Title row for a card on the account page: tinted icon, then the heading. */
-function CardHeading({
-  icon: Icon,
-  tone,
-  children,
-}: {
-  icon: LucideIcon;
-  tone: AccountTab;
-  children: ReactNode;
-}) {
+/** Title row for a card on the account page, with a leaf like the form sections. */
+function CardHeading({ children }: { children: ReactNode }) {
   return (
     <div className="mb-5 flex items-center gap-3 border-b border-border/60 pb-4">
-      <span
-        className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          TAB_TONES[tone].tile
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </span>
+      <AutumnLeaf className="h-7 w-7 -rotate-[18deg]" />
       <h2 className="text-lg tracking-[0.03em]">{children}</h2>
     </div>
   );
@@ -640,9 +621,7 @@ function ProfileTab() {
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
-        <CardHeading icon={UserRound} tone="profile">
-          {t('account.details')}
-        </CardHeading>
+        <CardHeading>{t('account.details')}</CardHeading>
         <FieldInput
           id="profile-name"
           autoComplete="name"
@@ -696,9 +675,7 @@ function NewsletterCard() {
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
-      <CardHeading icon={Mail} tone="profile">
-        {t('newsletter.title')}
-      </CardHeading>
+      <CardHeading>{t('newsletter.title')}</CardHeading>
       {subscription.isPending ? (
         <Loader />
       ) : (
@@ -785,7 +762,7 @@ function SecurityTab() {
         })}
         className={PROFILE_CARD}
       >
-        <CardHeading icon={KeyRound} tone="security">
+        <CardHeading>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </CardHeading>
         {!hasPassword && (
@@ -831,9 +808,7 @@ function SecurityTab() {
       </form>
 
       <section className={PROFILE_CARD}>
-        <CardHeading icon={ShieldCheck} tone="security">
-          {t('account.signInMethods')}
-        </CardHeading>
+        <CardHeading>{t('account.signInMethods')}</CardHeading>
         <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.signInMethodsHint')}</p>
         <ul className="divide-y divide-border/70 rounded-sm border border-border/70">
           {methods.map((method) => (

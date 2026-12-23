@@ -1,6 +1,6 @@
 /**
  * Switch-style checkbox for forms (Active / Available / Featured, etc), on a
- * tile that fills with the form section's colour (--tone) while it is on.
+ * tile that fills with the leaf's colour (--leaf) while it is on.
  * A real checkbox under the hood (keyboard + form semantics), styled as a
  * track + thumb via the `peer` siblings below it.
  */
@@ -30,11 +30,11 @@ export default function Toggle({
         />
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full border border-border bg-input-background transition-colors peer-checked:border-[color:var(--tone,var(--ember))] peer-checked:bg-[var(--tone,var(--ember))] peer-focus-visible:ring-3 peer-focus-visible:ring-ember/30"
+          className="absolute inset-0 rounded-full border border-border bg-input-background transition-colors peer-checked:border-[color:var(--leaf)] peer-checked:bg-[var(--leaf)] peer-focus-visible:ring-3 peer-focus-visible:ring-ember/30"
         />
         <span
           aria-hidden
-          className="absolute left-0.5 h-5 w-5 rounded-full bg-card-foreground transition-transform peer-checked:translate-x-5 peer-checked:bg-[var(--on-tone,var(--ember-foreground))]"
+          className="absolute left-0.5 h-5 w-5 rounded-full bg-card-foreground transition-transform peer-checked:translate-x-5 peer-checked:bg-[var(--leaf-foreground)]"
         />
       </span>
       {label}

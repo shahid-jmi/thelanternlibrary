@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Gift, Mail, UserRound } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import type {
   CompletedGiftCardPurchase,
   GiftCardPurchasePayload,
@@ -201,7 +201,6 @@ export default function GiftCardsPage() {
                     <FormSection
                       stacked
                       single
-                      icon={Gift}
                       title={t('giftCardShop.section.amount')}
                       description={t('giftCardShop.section.amountHint', {
                         min: formatPrice(sale.minAmount),
@@ -259,7 +258,6 @@ export default function GiftCardsPage() {
 
                     <FormSection
                       stacked
-                      icon={Mail}
                       title={t('giftCardShop.section.recipient')}
                       description={t('giftCardShop.section.recipientHint')}
                     >
@@ -325,7 +323,6 @@ export default function GiftCardsPage() {
 
                     <FormSection
                       stacked
-                      icon={UserRound}
                       title={t('giftCardShop.section.buyer')}
                       description={t('giftCardShop.section.buyerHint')}
                     >

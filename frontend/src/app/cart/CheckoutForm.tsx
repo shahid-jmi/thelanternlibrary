@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Gift, MapPin, MessageSquareText, Plus, Truck, UserRound, Wallet } from 'lucide-react';
+import { MapPin, Plus } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
   type CustomerAddress,
@@ -20,6 +20,7 @@ import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { FormActions, FormCard, FormPanel, FormSection } from '@/app/components/FormLayout';
 import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
@@ -223,7 +224,10 @@ export default function CheckoutForm({
   return (
     <FormCard onSubmit={submit}>
       <FormPanel>
-        <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
+        <div className="flex items-center gap-3">
+          <AutumnLeaf className="leaf-shadow h-9 w-9 -rotate-[24deg]" />
+          <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
+        </div>
         {!isSignedIn && (
           <p className="mt-3 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
             {t('checkout.signInPrompt')}{' '}
@@ -236,7 +240,6 @@ export default function CheckoutForm({
 
       <FormSection
         stacked
-        icon={UserRound}
         title={t('checkout.section.contact')}
         description={t('checkout.section.contactHint')}
       >
@@ -298,7 +301,6 @@ export default function CheckoutForm({
 
       <FormSection
         stacked
-        icon={MapPin}
         title={t('checkout.section.address')}
         description={t('checkout.section.addressHint')}
       >
@@ -430,7 +432,6 @@ export default function CheckoutForm({
         <FormSection
           stacked
           single
-          icon={Truck}
           title={t('checkout.section.delivery')}
           description={t('checkout.section.deliveryHint')}
         >
@@ -476,7 +477,6 @@ export default function CheckoutForm({
         <FormSection
           stacked
           single
-          icon={Wallet}
           title={t('checkout.section.payment')}
           description={t('checkout.section.paymentHint')}
         >
@@ -525,13 +525,7 @@ export default function CheckoutForm({
         </FormSection>
       )}
 
-      <FormSection
-        stacked
-        single
-        icon={Gift}
-        title={t('gift.section')}
-        description={t('gift.sectionHint')}
-      >
+      <FormSection stacked single title={t('gift.section')} description={t('gift.sectionHint')}>
         {quote?.giftWrap.available && (
           <div className="mb-4">
             <Toggle
@@ -554,7 +548,6 @@ export default function CheckoutForm({
       <FormSection
         stacked
         single
-        icon={MessageSquareText}
         title={t('checkout.section.note')}
         description={t('checkout.section.noteHint')}
       >

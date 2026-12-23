@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, Boxes, Eye, Images, Package, PenLine } from 'lucide-react';
 import type { AdminCategory, ProductPayload } from '@/app/api/types';
 import {
   DEFAULT_PERSONALIZATION_MAX_LENGTH,
@@ -75,8 +74,6 @@ export default function AdminProductFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={Package}
-        tone="lake"
         title={product ? t('admin.form.editProductHeading') : t('admin.form.addProductHeading')}
       />
       <ProductForm
@@ -237,7 +234,6 @@ function ProductForm({
       <FormCard onSubmit={submit}>
         <FormSection
           stacked
-          icon={Package}
           title={t('admin.form.section.details')}
           description={t('admin.form.section.detailsHint')}
         >
@@ -313,7 +309,6 @@ function ProductForm({
         </FormSection>
         <FormSection
           stacked
-          icon={AlignLeft}
           title={t('admin.form.section.description')}
           description={t('admin.form.section.descriptionHint')}
         >
@@ -336,7 +331,6 @@ function ProductForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Images}
           title={t('admin.form.section.photos')}
           description={t('admin.form.section.photosHint')}
           single
@@ -352,7 +346,6 @@ function ProductForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Boxes}
           title={t('admin.form.section.stock')}
           description={t('admin.form.section.stockHint')}
         >
@@ -366,7 +359,6 @@ function ProductForm({
         </FormSection>
         <FormSection
           stacked
-          icon={PenLine}
           title={t('admin.personalization.section')}
           description={t('admin.personalization.hint')}
         >
@@ -425,7 +417,6 @@ function ProductForm({
         </FormSection>
         <FormSection
           stacked
-          icon={Eye}
           title={t('admin.form.section.visibility')}
           description={t('admin.form.section.visibilityHint')}
         >
@@ -454,7 +445,6 @@ function ProductForm({
         </FormActions>
       </FormCard>
       <ShopCardPreview
-        icon={Package}
         title={nameEn.value}
         tags={[categories.find((item) => item._id === category)?.name.en ?? '']}
         aspect="aspect-[4/5]"

@@ -2,6 +2,7 @@ import Divider from '@/app/components/Divider';
 import HeroSection from './home/HeroSection';
 import FeaturedSection from './home/FeaturedSection';
 import OfferSection from './home/OfferSection';
+import GiftCardBanner from './home/GiftCardBanner';
 import LibraryCabinetBanner from './home/LibraryCabinetBanner';
 import FeelingSection from './home/FeelingSection';
 import TestimonialsSection from './home/TestimonialsSection';
@@ -22,6 +23,7 @@ export default function HomePage() {
       <HeroSection />
       <Divider />
       <OfferSection />
+      <GiftCardBanner />
       <Divider />
       <FeaturedSection />
       <FeelingSection />

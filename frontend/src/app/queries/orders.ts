@@ -74,6 +74,11 @@ export function usePublicSettings() {
   });
 }
 
+/** Whether gift cards can be bought on the site now; links to them show only then. */
+export function useGiftCardsOnSale(): boolean {
+  return usePublicSettings().data?.giftCards?.sellOnline ?? false;
+}
+
 export function useAdminOrders(filters: OrderFilters) {
   return useQuery({
     queryKey: orderKeys.admin(filters),

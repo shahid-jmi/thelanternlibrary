@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { MessageCircle } from 'lucide-react';
+import ChinarLeaf from '@/app/components/ChinarLeaf';
 import ImageTile from '@/app/components/ImageTile';
 import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
@@ -47,83 +48,87 @@ function Opening() {
   const keepsake = categories?.find((category) => category.coverImage.key);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-20 sm:pt-10 lg:px-8 lg:pb-28 lg:pt-14">
-      {/* Running head, as at the top of a printed page. */}
-      <Reveal>
-        <div className={`mb-8 flex items-center gap-4 text-sm opacity-70 sm:mb-12 ${SMALL_CAPS}`}>
-          <span>{t('aboutPage.runningHead')}</span>
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          <span>{t('site.location')}</span>
-        </div>
-      </Reveal>
+    <section className="relative isolate">
+      <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[46%] -z-10 w-[480px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-20 lg:-end-[220px] lg:top-[340px] lg:w-[720px] lg:opacity-30 rtl:rotate-[16deg]" />
 
-      <Reveal>
-        <Eyebrow className="mb-4 sm:mb-5">{t('aboutPage.hero.eyebrow')}</Eyebrow>
-        <h1 className="max-w-4xl text-[2.25rem] leading-[1.1] tracking-tight sm:text-6xl lg:text-[5rem] lg:leading-[1.04]">
-          {t('aboutPage.hero.titleStart')}
-          <span className="italic text-ember">{t('aboutPage.hero.titleAccent')}</span>
-          {t('aboutPage.hero.titleEnd')}
-        </h1>
-      </Reveal>
-
-      <div className="mt-8 grid gap-12 sm:mt-14 sm:gap-16 lg:mt-20 lg:grid-cols-[5fr_6fr] lg:gap-20">
-        <Reveal delay={80}>
-          <div className="max-w-xl">
-            {/* Drop cap only in LTR: ::first-letter would break Urdu letter joining. */}
-            <p className="text-lg leading-8 ltr:first-letter:float-left ltr:first-letter:me-2.5 ltr:first-letter:mt-1 ltr:first-letter:text-[3.6rem] ltr:first-letter:leading-[0.8] ltr:first-letter:text-ember sm:text-xl sm:leading-9 sm:ltr:first-letter:me-3 sm:ltr:first-letter:mt-1.5 sm:ltr:first-letter:text-[4.6rem]">
-              {t('aboutPage.hero.lead')}
-            </p>
-            <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
-              {t('aboutPage.hero.body')}
-            </p>
-            <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
-              {t('aboutPage.hero.body2')}
-            </p>
-            <p className="mt-7 flex items-center gap-3 italic text-ember sm:mt-10">
-              <span className="h-px w-10 bg-ember/60" aria-hidden="true" />
-              {t('aboutPage.hero.signature')}
-            </p>
+      <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-20 sm:pt-10 lg:px-8 lg:pb-28 lg:pt-14">
+        {/* Running head, as at the top of a printed page. */}
+        <Reveal>
+          <div className={`mb-8 flex items-center gap-4 text-sm opacity-70 sm:mb-12 ${SMALL_CAPS}`}>
+            <span>{t('aboutPage.runningHead')}</span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span>{t('site.location')}</span>
           </div>
         </Reveal>
 
-        <Reveal delay={160}>
-          <div className="relative mx-auto max-w-sm pb-14 sm:max-w-md sm:pb-16 lg:max-w-none lg:pb-24">
-            <figure className="ms-auto w-[86%]">
-              <div className="rounded-sm bg-[var(--print-paper)] p-2 shadow-[var(--print-shadow)] sm:p-2.5">
-                <ImageTile
-                  className="aspect-[4/5]"
-                  src={HERO_MAIN_IMAGE}
-                  alt={t('aboutPage.hero.mainAlt')}
-                  placeholder={<LanternMark className="h-24 w-auto text-tile-accent" />}
-                />
-              </div>
-              <figcaption className="mt-3 text-end text-sm italic opacity-65">
-                <span className={`me-2 not-italic text-accent ${SMALL_CAPS}`}>
-                  {t('aboutPage.hero.figure', { number: 1 })}
-                </span>
-                {t('aboutPage.hero.mainCaption')}
-              </figcaption>
-            </figure>
+        <Reveal>
+          <Eyebrow className="mb-4 sm:mb-5">{t('aboutPage.hero.eyebrow')}</Eyebrow>
+          <h1 className="max-w-4xl text-[2.25rem] leading-[1.1] tracking-tight sm:text-6xl lg:text-[5rem] lg:leading-[1.04]">
+            {t('aboutPage.hero.titleStart')}
+            <span className="italic text-ember">{t('aboutPage.hero.titleAccent')}</span>
+            {t('aboutPage.hero.titleEnd')}
+          </h1>
+        </Reveal>
 
-            <figure className="absolute bottom-0 start-0 w-[48%] -rotate-3">
-              <span
-                aria-hidden="true"
-                className="absolute -top-3 left-1/2 z-10 h-6 w-20 -translate-x-1/2 rotate-2 bg-accent/30"
-              />
-              <div className="rounded-sm bg-[var(--print-paper)] p-2 shadow-[var(--print-shadow-hover)]">
-                <ImageTile
-                  className="aspect-square"
-                  src={keepsake?.coverImage.url ?? HERO_INSET_IMAGE}
-                  alt={keepsake?.name ?? t('aboutPage.hero.insetAlt')}
-                  placeholder={<LanternMark className="h-16 w-auto text-tile-accent" />}
-                />
-                <figcaption className="px-1 pb-1 pt-2.5 text-center text-sm italic opacity-75">
-                  {keepsake?.name ?? t('aboutPage.hero.insetCaption')}
+        <div className="mt-8 grid gap-12 sm:mt-14 sm:gap-16 lg:mt-20 lg:grid-cols-[5fr_6fr] lg:gap-20">
+          <Reveal delay={80}>
+            <div className="max-w-xl">
+              {/* Drop cap only in LTR: ::first-letter would break Urdu letter joining. */}
+              <p className="text-lg leading-8 ltr:first-letter:float-left ltr:first-letter:me-2.5 ltr:first-letter:mt-1 ltr:first-letter:text-[3.6rem] ltr:first-letter:leading-[0.8] ltr:first-letter:text-ember sm:text-xl sm:leading-9 sm:ltr:first-letter:me-3 sm:ltr:first-letter:mt-1.5 sm:ltr:first-letter:text-[4.6rem]">
+                {t('aboutPage.hero.lead')}
+              </p>
+              <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
+                {t('aboutPage.hero.body')}
+              </p>
+              <p className="mt-5 text-base leading-7 opacity-80 sm:mt-6 sm:text-[17px] sm:leading-8">
+                {t('aboutPage.hero.body2')}
+              </p>
+              <p className="mt-7 flex items-center gap-3 italic text-ember sm:mt-10">
+                <span className="h-px w-10 bg-ember/60" aria-hidden="true" />
+                {t('aboutPage.hero.signature')}
+              </p>
+            </div>
+          </Reveal>
+
+          <Reveal delay={160}>
+            <div className="relative mx-auto max-w-sm pb-14 sm:max-w-md sm:pb-16 lg:max-w-none lg:pb-24">
+              <figure className="ms-auto w-[86%]">
+                <div className="rounded-sm bg-[var(--print-paper)] p-2 shadow-[var(--print-shadow)] sm:p-2.5">
+                  <ImageTile
+                    className="aspect-[4/5]"
+                    src={HERO_MAIN_IMAGE}
+                    alt={t('aboutPage.hero.mainAlt')}
+                    placeholder={<LanternMark className="h-24 w-auto text-tile-accent" />}
+                  />
+                </div>
+                <figcaption className="mt-3 text-end text-sm italic opacity-65">
+                  <span className={`me-2 not-italic text-accent ${SMALL_CAPS}`}>
+                    {t('aboutPage.hero.figure', { number: 1 })}
+                  </span>
+                  {t('aboutPage.hero.mainCaption')}
                 </figcaption>
-              </div>
-            </figure>
-          </div>
-        </Reveal>
+              </figure>
+
+              <figure className="absolute bottom-0 start-0 w-[48%] -rotate-3">
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3 left-1/2 z-10 h-6 w-20 -translate-x-1/2 rotate-2 bg-accent/30"
+                />
+                <div className="rounded-sm bg-[var(--print-paper)] p-2 shadow-[var(--print-shadow-hover)]">
+                  <ImageTile
+                    className="aspect-square"
+                    src={keepsake?.coverImage.url ?? HERO_INSET_IMAGE}
+                    alt={keepsake?.name ?? t('aboutPage.hero.insetAlt')}
+                    placeholder={<LanternMark className="h-16 w-auto text-tile-accent" />}
+                  />
+                  <figcaption className="px-1 pb-1 pt-2.5 text-center text-sm italic opacity-75">
+                    {keepsake?.name ?? t('aboutPage.hero.insetCaption')}
+                  </figcaption>
+                </div>
+              </figure>
+            </div>
+          </Reveal>
+        </div>
       </div>
     </section>
   );

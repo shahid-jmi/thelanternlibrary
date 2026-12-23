@@ -7,7 +7,7 @@ import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
 import { useContactEmail } from '@/app/lib/contact';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
-import { usePublicSettings } from '@/app/queries/orders';
+import { useGiftCardsOnSale } from '@/app/queries/orders';
 
 const QUICK_LINKS: { labelKey: string; href: string }[] = [
   { labelKey: 'nav.home', href: '/#home' },
@@ -21,7 +21,7 @@ export default function Footer() {
   const { t } = useTranslation();
   const contactEmail = useContactEmail();
   // The gift card link shows only while they're sold on the site.
-  const giftCardsOnSale = usePublicSettings().data?.giftCards?.sellOnline ?? false;
+  const giftCardsOnSale = useGiftCardsOnSale();
 
   return (
     <footer className="relative mt-12 overflow-hidden border-t border-border sm:mt-20">

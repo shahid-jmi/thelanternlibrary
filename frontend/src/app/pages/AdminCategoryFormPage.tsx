@@ -283,7 +283,7 @@ function CategoryForm({
         title={t('admin.form.section.visibility')}
         description={t('admin.form.section.categoryVisibilityHint')}
       >
-        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
           <Toggle
             id="category-active"
             checked={isActive}
@@ -293,7 +293,7 @@ function CategoryForm({
         </div>
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving} disabled={imagePreparing}>
+        <Button variant="ember" loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.form.saveCategory')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

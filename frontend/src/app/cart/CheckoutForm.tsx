@@ -20,7 +20,7 @@ import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
-import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/app/components/FormLayout';
 import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
 import { useCart } from '@/app/cart/CartContext';
@@ -222,7 +222,7 @@ export default function CheckoutForm({
 
   return (
     <FormCard onSubmit={submit}>
-      <div className="p-4 sm:p-6">
+      <FormPanel>
         <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
         {!isSignedIn && (
           <p className="mt-3 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
@@ -232,7 +232,7 @@ export default function CheckoutForm({
             </Link>
           </p>
         )}
-      </div>
+      </FormPanel>
 
       <FormSection
         stacked
@@ -533,12 +533,14 @@ export default function CheckoutForm({
         description={t('gift.sectionHint')}
       >
         {quote?.giftWrap.available && (
-          <Toggle
-            id="order-gift-wrap"
-            checked={giftWrap}
-            onChange={onGiftWrapChange}
-            label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
-          />
+          <div className="mb-4">
+            <Toggle
+              id="order-gift-wrap"
+              checked={giftWrap}
+              onChange={onGiftWrapChange}
+              label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+            />
+          </div>
         )}
         <FieldTextArea
           id="order-gift-note"
@@ -562,6 +564,7 @@ export default function CheckoutForm({
       <FormActions error={error}>
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
           <Button
+            variant="ember"
             loading={createOrder.isPending}
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"

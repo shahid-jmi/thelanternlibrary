@@ -1,19 +1,19 @@
 import { useState, type HTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ChevronDown, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 
 /**
  * Shared look for every text field, select and textarea: a soft inset well
- * that warms on hover and lifts to the card colour with an ember ring on
- * focus. Exported so one-off inputs (search boxes) can match.
+ * that warms on hover and, on focus, takes the colour of the form section it
+ * sits in (--tone; ember elsewhere). Exported so one-off inputs can match.
  */
 export const fieldClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-sm border bg-input-background px-3 text-[15px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-50 focus:bg-card',
+    'w-full rounded-lg border bg-input-background px-3 text-[15px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-50 focus:bg-card',
     hasError
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
-      : 'border-border hover:border-[var(--button-border)] focus:border-ember focus:ring-2 focus:ring-ember/20'
+      : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--tone,var(--ember))] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--tone,var(--ember))_20%,transparent)]'
   );
 
 type InputMode = HTMLAttributes<HTMLInputElement>['inputMode'];
@@ -32,6 +32,13 @@ const defaultInputMode = (type: string, step?: string): InputMode | undefined =>
   return undefined;
 };
 
+/** Fields that say what they take with an icon, without each form asking. */
+const TYPE_ICONS: Partial<Record<string, ReactNode>> = {
+  email: <Mail className="h-4 w-4" />,
+  tel: <Phone className="h-4 w-4" />,
+  password: <Lock className="h-4 w-4" />,
+};
+
 function FieldShell({
   id,
   label,
@@ -47,11 +54,11 @@ function FieldShell({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm tracking-[0.01em] opacity-85">
+      <label htmlFor={id} className="mb-1.5 block text-sm tracking-[0.01em]">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1.5 text-xs italic opacity-60">{hint}</p>}
+      {hint && !error && <p className="mt-1.5 text-xs leading-relaxed opacity-70">{hint}</p>}
       {/* Always rendered (and announced by aria-describedby) so the layout
           doesn't jump when an error appears. */}
       <p
@@ -86,6 +93,7 @@ export function FieldInput({
   enterKeyHint,
   maxLength,
   autoCapitalize,
+  adornment = TYPE_ICONS[type],
 }: {
   id: string;
   label: string;
@@ -106,6 +114,8 @@ export function FieldInput({
   enterKeyHint?: EnterKeyHint;
   maxLength?: number;
   autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** Small tinted block before the field: a unit ("₹", "%") or an icon. */
+  adornment?: ReactNode;
 }) {
   const { t } = useTranslation();
   const isPassword = type === 'password';
@@ -113,7 +123,15 @@ export function FieldInput({
 
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
-      <div className="relative">
+      <div className="group/field relative flex">
+        {adornment && (
+          <span
+            id={`${id}-unit`}
+            className="field-adornment flex w-11 shrink-0 items-center justify-center rounded-s-lg border border-e-0 border-border"
+          >
+            {adornment}
+          </span>
+        )}
         <input
           id={id}
           type={isPassword && revealed ? 'text' : type}
@@ -133,8 +151,16 @@ export function FieldInput({
           onBlur={onBlur}
           onWheel={type === 'number' ? (event) => event.currentTarget.blur() : undefined}
           aria-invalid={Boolean(error)}
-          aria-describedby={`${id}-error`}
-          className={cn('h-11', fieldClass(Boolean(error)), isPassword && 'pe-11')}
+          // A unit is read out with the field; icons have no text to read.
+          aria-describedby={
+            typeof adornment === 'string' ? `${id}-unit ${id}-error` : `${id}-error`
+          }
+          className={cn(
+            'h-11 min-w-0',
+            fieldClass(Boolean(error)),
+            Boolean(adornment) && 'rounded-s-none!',
+            isPassword && 'pe-11'
+          )}
         />
         {isPassword && (
           <button

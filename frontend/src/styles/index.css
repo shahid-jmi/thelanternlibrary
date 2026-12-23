@@ -104,6 +104,73 @@ input:-webkit-autofill:active {
   transition: background-color 9999s ease-in-out 0s;
 }
 
+/* Forms — sections take turns through the brand colours. --tone colours a
+   section's heading, focused field and switches; --on-tone is what sits on it.
+   Without a section around them, those parts fall back to ember. */
+.form-sheet section {
+  --tone: var(--ember);
+  --on-tone: var(--ember-foreground);
+}
+
+.form-sheet section:nth-of-type(4n + 2) {
+  --tone: var(--lake);
+  --on-tone: var(--lake-foreground);
+}
+
+.form-sheet section:nth-of-type(4n + 3) {
+  --tone: var(--accent);
+  --on-tone: var(--background);
+}
+
+.form-sheet section:nth-of-type(4n) {
+  --tone: var(--icon-color);
+  --on-tone: var(--background);
+}
+
+.form-section-head {
+  border-color: color-mix(in srgb, var(--tone) 28%, transparent);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--tone) 17%, transparent),
+    color-mix(in srgb, var(--tone) 6%, transparent)
+  );
+}
+
+.form-section-icon {
+  background: var(--tone);
+  color: var(--on-tone);
+  box-shadow: 0 8px 16px -8px var(--tone);
+}
+
+.field-adornment {
+  background: color-mix(in srgb, var(--tone, var(--ember)) 11%, transparent);
+  color: var(--tone, var(--ember));
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.group\/field:focus-within .field-adornment {
+  border-color: var(--tone, var(--ember));
+  background: var(--tone, var(--ember));
+  color: var(--on-tone, var(--ember-foreground));
+}
+
+.photo-drop {
+  border-color: color-mix(in srgb, var(--tone, var(--ember)) 50%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--ember)) 5%, transparent);
+}
+
+.photo-drop:hover {
+  border-color: var(--tone, var(--ember));
+  background: color-mix(in srgb, var(--tone, var(--ember)) 12%, transparent);
+}
+
+.toggle-tile:has(:checked) {
+  border-color: color-mix(in srgb, var(--tone, var(--ember)) 55%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--ember)) 9%, transparent);
+}
+
 /* Lantern loader — a hanging lantern swaying gently while content loads. */
 @keyframes lantern-swing {
   0%,

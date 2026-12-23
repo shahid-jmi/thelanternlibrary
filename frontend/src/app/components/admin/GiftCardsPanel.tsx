@@ -222,6 +222,7 @@ function IssueForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
       <div className="grid gap-4 md:grid-cols-2">
         <FieldInput
           id="gift-value"
+          adornment="₹"
           type="number"
           min="100"
           step="1"

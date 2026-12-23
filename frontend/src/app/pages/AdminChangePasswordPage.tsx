@@ -102,7 +102,9 @@ export default function AdminChangePasswordPage() {
             />
           </FormSection>
           <FormActions error={error}>
-            <Button loading={submitting}>{t('admin.changePassword.submit')}</Button>
+            <Button variant="ember" loading={submitting}>
+              {t('admin.changePassword.submit')}
+            </Button>
             {!mustChangePassword && (
               <Button type="button" variant="outline" onClick={() => navigate('/admin/dashboard')}>
                 {t('admin.form.cancel')}

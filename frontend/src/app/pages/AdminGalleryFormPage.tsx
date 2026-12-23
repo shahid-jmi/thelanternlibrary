@@ -176,7 +176,7 @@ function GalleryPhotoForm({
         />
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving} disabled={imagePreparing}>
+        <Button variant="ember" loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.gallery.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

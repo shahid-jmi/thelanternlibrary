@@ -212,6 +212,7 @@ function CouponForm({
         </FieldSelect>
         <FieldInput
           id="coupon-value"
+          adornment={isPercent ? '%' : '₹'}
           type="number"
           min="1"
           step="1"
@@ -223,6 +224,7 @@ function CouponForm({
         {isPercent && (
           <FieldInput
             id="coupon-max"
+            adornment="₹"
             type="number"
             min="0"
             step="1"
@@ -235,6 +237,7 @@ function CouponForm({
         )}
         <FieldInput
           id="coupon-min"
+          adornment="₹"
           type="number"
           min="0"
           step="1"
@@ -299,7 +302,7 @@ function CouponForm({
         title={t('admin.form.section.visibility')}
         description={t('admin.coupons.section.activeHint')}
       >
-        <div className="md:col-span-2">
+        <div className="mb-4 md:col-span-2">
           <Toggle
             id="coupon-active"
             checked={values.isActive}
@@ -310,7 +313,7 @@ function CouponForm({
       </FormSection>
 
       <FormActions error={error}>
-        <Button loading={saving}>
+        <Button variant="ember" loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.coupons.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

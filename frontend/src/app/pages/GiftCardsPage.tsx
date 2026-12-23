@@ -241,6 +241,7 @@ export default function GiftCardsPage() {
                         <div className="mt-5 max-w-60">
                           <FieldInput
                             id="gift-amount"
+                            adornment="₹"
                             type="number"
                             min={String(sale.minAmount)}
                             step="1"
@@ -351,7 +352,8 @@ export default function GiftCardsPage() {
                       <Button
                         loading={phase !== 'form'}
                         disabled={phase !== 'form'}
-                        className="h-12! bg-ember! px-10! text-base! text-ember-foreground!"
+                        variant="ember"
+                        className="h-12! px-10! text-base!"
                       >
                         {phase === 'confirming'
                           ? t('giftCardShop.confirming')

@@ -213,7 +213,7 @@ function TestimonialForm({
         title={t('admin.form.section.visibility')}
         description={t('admin.form.section.testimonialVisibilityHint')}
       >
-        <div className="md:col-span-2">
+        <div className="mb-4 md:col-span-2">
           <Toggle
             id="testimonial-published"
             checked={isPublished}
@@ -223,7 +223,7 @@ function TestimonialForm({
         </div>
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving}>
+        <Button variant="ember" loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.testimonials.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

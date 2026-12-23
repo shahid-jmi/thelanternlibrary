@@ -102,7 +102,9 @@ export default function AdminCreateAdminPage() {
             />
           </FormSection>
           <FormActions error={error}>
-            <Button loading={createAdmin.isPending}>{t('admin.admins.save')}</Button>
+            <Button variant="ember" loading={createAdmin.isPending}>
+              {t('admin.admins.save')}
+            </Button>
             <Button type="button" variant="outline" onClick={goBack}>
               {t('admin.admins.cancel')}
             </Button>

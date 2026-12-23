@@ -23,6 +23,7 @@ import MultiImageField, {
   toImageUpload,
   type ImageSlot,
 } from '@/app/components/admin/MultiImageField';
+import ShopCardPreview from '@/app/components/admin/ShopCardPreview';
 import type { ImageUpload, ItemImage } from '@/app/api/types';
 import { Button, Toggle } from '@/app/components/ui';
 import StockFormFields, {
@@ -219,173 +220,196 @@ function BookForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-8">
+      <FormCard onSubmit={submit}>
+        <FormSection
+          stacked
+          icon={BookOpen}
+          title={t('admin.form.section.details')}
+          description={t('admin.form.section.detailsHint')}
+        >
+          <FieldInput
+            id="book-title-en"
+            label={t('admin.form.titleEn')}
+            dir="ltr"
+            value={titleEn.value}
+            onChange={titleEn.onChange}
+            onBlur={titleEn.onBlur}
+            error={titleEn.error ? t(titleEn.error) : undefined}
+          />
+          <FieldInput
+            id="book-title-ur"
+            label={t('admin.form.titleUr')}
+            dir="rtl"
+            value={titleUr}
+            onChange={setTitleUr}
+          />
+          <FieldInput
+            id="book-author"
+            label={t('admin.form.author')}
+            value={author.value}
+            onChange={author.onChange}
+            onBlur={author.onBlur}
+            error={author.error ? t(author.error) : undefined}
+          />
+          <FieldInput
+            id="book-price"
+            adornment="₹"
+            type="number"
+            min="0"
+            step="1"
+            label={t('admin.form.price')}
+            value={price.value}
+            onChange={price.onChange}
+            onBlur={price.onBlur}
+            error={price.error ? t(price.error) : undefined}
+          />
+          <FieldInput
+            id="book-compare-at-price"
+            adornment="₹"
+            type="number"
+            min="0"
+            step="1"
+            label={t('admin.form.compareAtPrice')}
+            hint={t('admin.form.compareAtPriceHint')}
+            value={compareAtPrice}
+            onChange={setCompareAtPrice}
+            onBlur={() => setShowCompareAtError(true)}
+            error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
+          />
+          <FieldInput
+            id="book-slug"
+            label={t('admin.form.slug')}
+            hint={t('admin.form.itemSlugHint', {
+              path: `/book/${slug.trim().toLowerCase() || '…'}`,
+            })}
+            dir="ltr"
+            autoCapitalize="none"
+            value={slug}
+            onChange={setSlug}
+            onBlur={() => setShowCompareAtError(true)}
+            error={showCompareAtError && slugError ? t(slugError) : undefined}
+          />
+          <FieldSelect
+            id="book-genre"
+            label={t('admin.form.genre')}
+            value={genre}
+            onChange={(value) => setGenre(value as BookGenre)}
+          >
+            {BOOK_GENRES.map((item) => (
+              <option key={item} value={item}>
+                {t(`genre.${item}`)}
+              </option>
+            ))}
+          </FieldSelect>
+          <FieldSelect
+            id="book-language"
+            label={t('admin.form.language')}
+            value={language}
+            onChange={(value) => setLanguage(value as BookLanguage)}
+          >
+            {BOOK_LANGUAGES.map((item) => (
+              <option key={item} value={item}>
+                {t(`bookLanguage.${item}`)}
+              </option>
+            ))}
+          </FieldSelect>
+        </FormSection>
+        <FormSection
+          stacked
+          icon={AlignLeft}
+          title={t('admin.form.section.description')}
+          description={t('admin.form.section.descriptionHint')}
+        >
+          <FieldTextArea
+            id="book-desc-en"
+            label={t('admin.form.descEn')}
+            dir="ltr"
+            value={descEn.value}
+            onChange={descEn.onChange}
+            onBlur={descEn.onBlur}
+            error={descEn.error ? t(descEn.error) : undefined}
+          />
+          <FieldTextArea
+            id="book-desc-ur"
+            label={t('admin.form.descUr')}
+            dir="rtl"
+            value={descUr}
+            onChange={setDescUr}
+          />
+        </FormSection>
+        <FormSection
+          stacked
+          icon={Images}
+          title={t('admin.form.section.photos')}
+          description={t('admin.form.section.photosHint')}
+          single
+        >
+          <div>
+            <MultiImageField
+              label={t('admin.images.label')}
+              slots={imageSlots}
+              onChange={setImageSlots}
+              onPreparingChange={setImagePreparing}
+            />
+          </div>
+        </FormSection>
+        <FormSection
+          stacked
+          icon={Boxes}
+          title={t('admin.form.section.stock')}
+          description={t('admin.form.section.stockHint')}
+        >
+          <StockFormFields
+            idPrefix="book"
+            values={stock}
+            onChange={setStock}
+            showErrors={showStockErrors}
+            inheritLabel={t('admin.stock.classDefault')}
+          />
+        </FormSection>
+        <FormSection
+          stacked
+          icon={Eye}
+          title={t('admin.form.section.visibility')}
+          description={t('admin.form.section.visibilityHint')}
+        >
+          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+            <Toggle
+              id="book-available"
+              checked={isAvailable}
+              onChange={setIsAvailable}
+              label={t('admin.dashboard.available')}
+            />
+            <Toggle
+              id="book-featured"
+              checked={isFeatured}
+              onChange={setIsFeatured}
+              label={t('admin.dashboard.featured')}
+            />
+          </div>
+        </FormSection>
+        <FormActions error={error}>
+          <Button variant="ember" loading={saving} disabled={imagePreparing}>
+            {saving ? t('admin.form.saving') : t('admin.form.save')}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      <ShopCardPreview
         icon={BookOpen}
-        title={t('admin.form.section.details')}
-        description={t('admin.form.section.detailsHint')}
-      >
-        <FieldInput
-          id="book-title-en"
-          label={t('admin.form.titleEn')}
-          dir="ltr"
-          value={titleEn.value}
-          onChange={titleEn.onChange}
-          onBlur={titleEn.onBlur}
-          error={titleEn.error ? t(titleEn.error) : undefined}
-        />
-        <FieldInput
-          id="book-title-ur"
-          label={t('admin.form.titleUr')}
-          dir="rtl"
-          value={titleUr}
-          onChange={setTitleUr}
-        />
-        <FieldInput
-          id="book-author"
-          label={t('admin.form.author')}
-          value={author.value}
-          onChange={author.onChange}
-          onBlur={author.onBlur}
-          error={author.error ? t(author.error) : undefined}
-        />
-        <FieldInput
-          id="book-price"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.form.price')}
-          value={price.value}
-          onChange={price.onChange}
-          onBlur={price.onBlur}
-          error={price.error ? t(price.error) : undefined}
-        />
-        <FieldInput
-          id="book-compare-at-price"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.form.compareAtPrice')}
-          hint={t('admin.form.compareAtPriceHint')}
-          value={compareAtPrice}
-          onChange={setCompareAtPrice}
-          onBlur={() => setShowCompareAtError(true)}
-          error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
-        />
-        <FieldInput
-          id="book-slug"
-          label={t('admin.form.slug')}
-          hint={t('admin.form.itemSlugHint', { path: `/book/${slug.trim().toLowerCase() || '…'}` })}
-          dir="ltr"
-          autoCapitalize="none"
-          value={slug}
-          onChange={setSlug}
-          onBlur={() => setShowCompareAtError(true)}
-          error={showCompareAtError && slugError ? t(slugError) : undefined}
-        />
-        <FieldSelect
-          id="book-genre"
-          label={t('admin.form.genre')}
-          value={genre}
-          onChange={(value) => setGenre(value as BookGenre)}
-        >
-          {BOOK_GENRES.map((item) => (
-            <option key={item} value={item}>
-              {t(`genre.${item}`)}
-            </option>
-          ))}
-        </FieldSelect>
-        <FieldSelect
-          id="book-language"
-          label={t('admin.form.language')}
-          value={language}
-          onChange={(value) => setLanguage(value as BookLanguage)}
-        >
-          {BOOK_LANGUAGES.map((item) => (
-            <option key={item} value={item}>
-              {t(`bookLanguage.${item}`)}
-            </option>
-          ))}
-        </FieldSelect>
-      </FormSection>
-      <FormSection
-        icon={AlignLeft}
-        title={t('admin.form.section.description')}
-        description={t('admin.form.section.descriptionHint')}
-      >
-        <FieldTextArea
-          id="book-desc-en"
-          label={t('admin.form.descEn')}
-          dir="ltr"
-          value={descEn.value}
-          onChange={descEn.onChange}
-          onBlur={descEn.onBlur}
-          error={descEn.error ? t(descEn.error) : undefined}
-        />
-        <FieldTextArea
-          id="book-desc-ur"
-          label={t('admin.form.descUr')}
-          dir="rtl"
-          value={descUr}
-          onChange={setDescUr}
-        />
-      </FormSection>
-      <FormSection
-        icon={Images}
-        title={t('admin.form.section.photos')}
-        description={t('admin.form.section.photosHint')}
-        single
-      >
-        <div>
-          <MultiImageField
-            label={t('admin.images.label')}
-            slots={imageSlots}
-            onChange={setImageSlots}
-            onPreparingChange={setImagePreparing}
-          />
-        </div>
-      </FormSection>
-      <FormSection
-        icon={Boxes}
-        title={t('admin.form.section.stock')}
-        description={t('admin.form.section.stockHint')}
-      >
-        <StockFormFields
-          idPrefix="book"
-          values={stock}
-          onChange={setStock}
-          showErrors={showStockErrors}
-          inheritLabel={t('admin.stock.classDefault')}
-        />
-      </FormSection>
-      <FormSection
-        icon={Eye}
-        title={t('admin.form.section.visibility')}
-        description={t('admin.form.section.visibilityHint')}
-      >
-        <div className="flex flex-wrap items-center gap-6 md:col-span-2">
-          <Toggle
-            id="book-available"
-            checked={isAvailable}
-            onChange={setIsAvailable}
-            label={t('admin.dashboard.available')}
-          />
-          <Toggle
-            id="book-featured"
-            checked={isFeatured}
-            onChange={setIsFeatured}
-            label={t('admin.dashboard.featured')}
-          />
-        </div>
-      </FormSection>
-      <FormActions error={error}>
-        <Button loading={saving} disabled={imagePreparing}>
-          {saving ? t('admin.form.saving') : t('admin.form.save')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+        title={titleEn.value}
+        subtitle={author.value}
+        tags={[t(`genre.${genre}`), t(`bookLanguage.${language}`)]}
+        aspect="aspect-[2/3]"
+        price={price.value}
+        compareAtPrice={compareAtPrice}
+        cover={imageSlots[0]}
+        isAvailable={isAvailable}
+        isFeatured={isFeatured}
+      />
+    </div>
   );
 }

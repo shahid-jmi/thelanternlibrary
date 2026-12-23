@@ -35,6 +35,6 @@ it('fills in the card preview as the buyer types', () => {
 
   // An amount outside the shop's range never shows on the card.
   fireEvent.click(screen.getByRole('radio', { name: 'Other amount' }));
-  fireEvent.change(screen.getByLabelText('Amount (₹)'), { target: { value: '99' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '99' } });
   expect(screen.getByText('₹ —')).toBeInTheDocument();
 });

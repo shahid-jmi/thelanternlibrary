@@ -52,7 +52,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
-import { FormActions, FormCard } from '@/app/components/FormLayout';
+import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 import {
@@ -477,7 +477,7 @@ function AddressForm({
   return (
     <div className="max-w-2xl">
       <FormCard onSubmit={submit}>
-        <div className="p-4 sm:p-6">
+        <FormPanel>
           <CardHeading icon={MapPin} tone="addresses">
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
@@ -571,9 +571,11 @@ function AddressForm({
             onChange={setIsDefault}
             label={t('account.useAsDefault')}
           />
-        </div>
+        </FormPanel>
         <FormActions error={error}>
-          <Button loading={save.isPending}>{t('account.save')}</Button>
+          <Button variant="ember" loading={save.isPending}>
+            {t('account.save')}
+          </Button>
           <Button type="button" variant="outline" onClick={onDone}>
             {t('admin.form.cancel')}
           </Button>
@@ -672,7 +674,9 @@ function ProfileTab() {
           <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
         </div>
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
+        <Button variant="ember" loading={saveProfile.isPending}>
+          {t('account.save')}
+        </Button>
       </form>
       <NewsletterCard />
     </div>
@@ -821,7 +825,7 @@ function SecurityTab() {
           error={confirmPassword.error ? t(confirmPassword.error) : undefined}
         />
         {passwordMessage && <p className="mb-3 text-sm">{passwordMessage}</p>}
-        <Button loading={changePassword.isPending}>
+        <Button variant="ember" loading={changePassword.isPending}>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>
       </form>

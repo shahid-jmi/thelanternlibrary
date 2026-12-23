@@ -197,7 +197,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                       }`}
                     />
                     {wishlistCount > 0 && (
-                      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground">
+                      <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground">
                         {wishlistCount > 99 ? '99+' : wishlistCount}
                       </span>
                     )}
@@ -222,7 +222,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     {itemCount > 0 && (
                       <span
                         key={`badge-${cartBumps}`}
-                        className={`absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ember px-1 text-[10px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
+                        className={`absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
                       >
                         {itemCount > 99 ? '99+' : itemCount}
                       </span>

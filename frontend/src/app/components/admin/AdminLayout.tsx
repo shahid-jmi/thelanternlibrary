@@ -301,7 +301,7 @@ function NavItem({
       <span className="flex-1 truncate">{label}</span>
       {badge && badge.count > 0 && (
         <span
-          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] leading-none ${
+          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[12px] leading-none ${
             badge.urgent
               ? 'bg-destructive text-white'
               : active

@@ -168,7 +168,7 @@ function AccountSidebarContent({
           <Heart className="h-4 w-4 shrink-0 text-ember" />
           <span className="flex-1">{t('account.tab.wishlist')}</span>
           {wishlistCount > 0 && (
-            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-xs leading-none">
+            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
               {wishlistCount > 99 ? '99+' : wishlistCount}
             </span>
           )}

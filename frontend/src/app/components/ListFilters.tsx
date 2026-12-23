@@ -88,7 +88,7 @@ export function MobileFilterBar({
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
           {t('catalog.filters')}
           {activeFilters.length > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[11px] leading-none text-ember-foreground">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground">
               {activeFilters.length}
             </span>
           )}

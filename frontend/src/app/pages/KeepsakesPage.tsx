@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -19,7 +19,7 @@ import {
   SearchBox,
   type ActiveFilter,
 } from '@/app/components/ListFilters';
-import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import { cn } from '@/app/lib/cn';
 import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -39,60 +39,22 @@ const SERVER_SORT: Record<Sort, CatalogSort> = {
   priceDesc: 'price_desc',
 };
 
-const isSort = (value: string | null): value is Sort =>
-  value !== null && (SORTS as readonly string[]).includes(value);
-
 /**
  * Every keepsake in one place (/keepsakes): the books have /catalog, and this
- * is its twin for everything else. The categories are chips above the grid,
- * so a shopper can narrow down without leaving the page.
- *
- * The filters live in the address (?category=&q=&stock=1&sort=), so Back from
- * a product returns to the same list, and a filtered list can be shared.
- * Filter changes replace the history entry instead of adding one, so Back
- * still leaves the page in one press.
+ * is its twin for everything else. The categories are tabs above the grid,
+ * so a shopper can narrow down without leaving the page. The filters live in
+ * the address (?category=&q=&stock=1&sort=): see useUrlFilters.
  */
 export default function KeepsakesPage() {
   const { t, i18n } = useTranslation();
-  const [params, setParams] = useSearchParams();
+  const { params, update, search, setSearch, urlSearch, clearAll } = useUrlFilters();
 
   const category = params.get('category') ?? '';
-  const urlSearch = params.get('q') ?? '';
   const inStock = params.get('stock') === '1';
-  const sortParam = params.get('sort');
-  const sort: Sort = isSort(sortParam) ? sortParam : 'newest';
-
-  const update = (changes: Record<string, string>) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true, preventScrollReset: true }
-    );
+  const sort = pickParam<Sort>(params.get('sort'), SORTS, 'newest');
   const setCategory = (value: string) => update({ category: value });
   const setInStock = (value: boolean) => update({ stock: value ? '1' : '' });
   const setSort = (value: Sort) => update({ sort: value === 'newest' ? '' : value });
-
-  // The box updates as you type; the address (and so the query) follows once
-  // typing pauses. If the address changes some other way (a link to plain
-  // /keepsakes), the box follows it.
-  const [search, setSearch] = useState(urlSearch);
-  const debouncedSearch = useDebouncedValue(search);
-  const [seenUrlSearch, setSeenUrlSearch] = useState(urlSearch);
-  if (urlSearch !== seenUrlSearch) {
-    setSeenUrlSearch(urlSearch);
-    if (urlSearch !== debouncedSearch.trim()) setSearch(urlSearch);
-  }
-  useEffect(() => {
-    if (debouncedSearch.trim() !== urlSearch) update({ q: debouncedSearch.trim() });
-    // Only the typed text should write the address; `update` is new each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -139,10 +101,6 @@ export default function KeepsakesPage() {
     },
   ].filter(Boolean) as ActiveFilter[];
   const filtering = activeFilters.length > 0 || Boolean(category) || urlSearch !== '';
-  const clearAll = () => {
-    setSearch('');
-    setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
-  };
 
   const searchBox = (pill = false) => (
     <SearchBox

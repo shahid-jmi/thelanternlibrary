@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Package } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import LoadErrorPage from '@/app/pages/LoadErrorPage';
 import { useProduct, useRelatedProducts } from '@/app/queries/products';
 import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
@@ -13,7 +14,6 @@ import RecentlyViewedShelf from '@/app/components/RecentlyViewedShelf';
 import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
 import ProductCard from '@/app/components/ProductCard';
 import PageFrame from '@/app/components/PageFrame';
-import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
@@ -89,11 +89,7 @@ export default function ProductDetailPage() {
   if (isNotFoundError(productQuery.error)) return <NotFoundPage heading={t('product.notFound')} />;
 
   if (error || !product) {
-    return (
-      <PageFrame>
-        <StatusMessage tone="error">{error || t('product.notFound')}</StatusMessage>
-      </PageFrame>
-    );
+    return <LoadErrorPage message={error} onRetry={() => void productQuery.refetch()} />;
   }
 
   const item = {

@@ -204,23 +204,6 @@ section:nth-of-type(3n) .form-section-leaf {
   animation: lantern-glow 1.8s ease-in-out infinite;
 }
 
-/* WhatsApp button — a slow, subtle pulse ring (Tailwind's animate-ping is
-   too fast/large for a persistent floating button that's always on screen). */
-@keyframes whatsapp-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.45;
-  }
-  100% {
-    transform: scale(1.25);
-    opacity: 0;
-  }
-}
-
-.whatsapp-pulse-ring {
-  animation: whatsapp-pulse 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
 /* Shimmer — a soft warm sweep across skeleton placeholders on card grids. */
 @keyframes shimmer-sweep {
   100% {
@@ -393,10 +376,6 @@ section:nth-of-type(3n) .form-section-leaf {
 
   .lantern-loader-icon,
   .lantern-loader-glow {
-    animation: none;
-  }
-
-  .whatsapp-pulse-ring {
     animation: none;
   }
 

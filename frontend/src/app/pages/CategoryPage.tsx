@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import LoadErrorPage from '@/app/pages/LoadErrorPage';
 import { breadcrumbJsonLd } from '@/app/lib/seoShared';
 import { useCategory } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
@@ -114,11 +115,7 @@ export default function CategoryPage() {
     return <NotFoundPage heading={t('common.categoryNotFound')} />;
 
   if (categoryError || !category) {
-    return (
-      <PageFrame>
-        <StatusMessage tone="error">{categoryError || t('common.categoryNotFound')}</StatusMessage>
-      </PageFrame>
-    );
+    return <LoadErrorPage message={categoryError} onRetry={() => void categoryQuery.refetch()} />;
   }
 
   const searchBox = (

@@ -7,7 +7,6 @@ import TestimonialsSection from './home/TestimonialsSection';
 import ChaiKhanaSection from './home/ChaiKhanaSection';
 import DeliverySection from './home/DeliverySection';
 import InstagramSection from './home/InstagramSection';
-import ContactSection from './home/ContactSection';
 import Divider from '@/app/components/Divider';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { homeJsonLd } from '@/app/lib/seoShared';
@@ -31,7 +30,6 @@ export default function HomePage() {
       <Divider />
       <DeliverySection />
       <InstagramSection />
-      <ContactSection />
     </main>
   );
 }

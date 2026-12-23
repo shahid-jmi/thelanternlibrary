@@ -70,6 +70,7 @@ export default function CheckoutForm({
   const cart = useCart();
   const name = useValidatedField(validateRequired);
   const phone = useValidatedField(validateRequired);
+  // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState('');
   const [email, setEmail] = useState('');
   const [newsletter, setNewsletter] = useState(false);
@@ -82,6 +83,9 @@ export default function CheckoutForm({
   const pincode = useValidatedField(validatePostalCode(country));
   const abroad = country !== HOME_COUNTRY;
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  // Open already if gift wrap was switched on earlier (it lives in the parent).
+  const [isGift, setIsGift] = useState(giftWrap);
   const [error, setError] = useState('');
   const createOrder = useCreateOrder();
   const { customer, isSignedIn, setCustomer } = useCustomer();
@@ -259,24 +263,21 @@ export default function CheckoutForm({
             error={name.error ? t(name.error) : undefined}
           />
         </div>
-        <FieldInput
-          id="order-phone"
-          type="tel"
-          autoComplete="tel"
-          label={t('order.phone')}
-          hint={abroad ? t('order.phoneAbroadHint') : undefined}
-          value={phone.value}
-          onChange={phone.onChange}
-          onBlur={phone.onBlur}
-          error={phone.error ? t(phone.error) : undefined}
-        />
-        <FieldInput
-          id="order-alt-phone"
-          type="tel"
-          label={t('order.altPhone')}
-          value={altPhone}
-          onChange={setAltPhone}
-        />
+        {/* No alternate phone box: one number is enough to reach someone. A
+            saved address that has one still sends it (see fillAddress). */}
+        <div className="md:col-span-2">
+          <FieldInput
+            id="order-phone"
+            type="tel"
+            autoComplete="tel"
+            label={t('order.phone')}
+            hint={abroad ? t('order.phoneAbroadHint') : undefined}
+            value={phone.value}
+            onChange={phone.onChange}
+            onBlur={phone.onBlur}
+            error={phone.error ? t(phone.error) : undefined}
+          />
+        </div>
         <div className="md:col-span-2">
           <FieldInput
             id="order-email"
@@ -515,33 +516,67 @@ export default function CheckoutForm({
         </FormSection>
       )}
 
-      <FormSection stacked single title={t('gift.section')} description={t('gift.sectionHint')}>
-        {quote?.giftWrap.available && (
-          <div className="mb-4">
-            <Toggle
-              id="order-gift-wrap"
-              checked={giftWrap}
-              onChange={onGiftWrapChange}
-              label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+      {/* Gift and note share one section with nothing open by default: most
+          orders need neither, so they cost a glance, not two boxes to skip. */}
+      <FormSection stacked single title={t('checkout.section.note')}>
+        <Toggle
+          id="order-is-gift"
+          checked={isGift}
+          onChange={(checked) => {
+            setIsGift(checked);
+            // Off again: drop the wrap (and its fee) and the note with it.
+            if (!checked) {
+              onGiftWrapChange(false);
+              setGiftNote('');
+            }
+          }}
+          label={t('gift.isGift')}
+        />
+        {isGift && (
+          <div className="mt-4 space-y-4 border-s-2 border-border/70 ps-4">
+            <p className="text-sm opacity-70">{t('gift.sectionHint')}</p>
+            {quote?.giftWrap.available && (
+              <Toggle
+                id="order-gift-wrap"
+                checked={giftWrap}
+                onChange={onGiftWrapChange}
+                label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+              />
+            )}
+            <FieldTextArea
+              id="order-gift-note"
+              label={t('gift.noteLabel')}
+              hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
+              value={giftNote}
+              onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
             />
           </div>
         )}
-        <FieldTextArea
-          id="order-gift-note"
-          label={t('gift.noteLabel')}
-          hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
-          value={giftNote}
-          onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
-        />
-      </FormSection>
 
-      <FormSection
-        stacked
-        single
-        title={t('checkout.section.note')}
-        description={t('checkout.section.noteHint')}
-      >
-        <FieldInput id="order-note" label={t('order.note')} value={note} onChange={setNote} />
+        <div className="mt-5">
+          {noteOpen ? (
+            <FieldInput
+              id="order-note"
+              label={t('order.note')}
+              hint={t('checkout.section.noteHint')}
+              value={note}
+              onChange={setNote}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setNoteOpen(true);
+                // Straight into the box that just opened.
+                requestAnimationFrame(() => document.getElementById('order-note')?.focus());
+              }}
+              className="inline-flex items-center gap-1.5 text-sm text-ember underline-offset-4 hover:underline"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              {t('checkout.addNote')}
+            </button>
+          )}
+        </div>
       </FormSection>
 
       <FormActions error={error}>

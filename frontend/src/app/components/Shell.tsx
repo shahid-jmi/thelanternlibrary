@@ -30,12 +30,6 @@ const ACCOUNT_FORM_PAGES = [
 ];
 const ACCOUNT_FORM_TABS = ['addresses', 'profile', 'security'];
 
-type HomeSection = 'home' | 'contact';
-// "home" has no section of its own to observe — id="home" sits on the
-// <main> wrapping the whole page, not just the hero — so it's the default
-// state whenever the contact section isn't in view. About is its own page.
-const OBSERVED_SECTIONS: Exclude<HomeSection, 'home'>[] = ['contact'];
-
 const navLinkClass = (active: boolean) =>
   `relative text-sm transition after:absolute after:-bottom-2.5 after:left-1/2 after:h-1.5 after:w-1.5 after:-translate-x-1/2 after:rounded-full after:bg-ember after:transition-opacity after:content-[''] hover:text-ember hover:opacity-100 ${
     active ? 'text-ember opacity-100 after:opacity-100' : 'opacity-70 after:opacity-0'
@@ -81,11 +75,10 @@ export default function Shell({ children }: { children: ReactNode }) {
       root.style.removeProperty('--header-h');
     };
   }, []);
-  const [activeSection, setActiveSection] = useState<HomeSection>('home');
   const isAdmin = pathname.startsWith('/admin');
-  const isHome = pathname === '/';
   const isCatalog = pathname === '/catalog';
   const isAbout = pathname === '/about';
+  const isContact = pathname === '/contact';
   // Pages that are mostly a form: the floating WhatsApp/back-to-top buttons
   // would sit on top of their Save or submit buttons on phones.
   const isFormPage =
@@ -104,25 +97,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   // account actions in the dashboard sidebar, and the cart drawer isn't
   // mounted on admin pages.
   const showShopIcons = !isComingSoon && !isAdmin;
-
-  useEffect(() => {
-    if (!isHome) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((entry) => entry.isIntersecting);
-        setActiveSection((visible?.target.id as HomeSection) ?? 'home');
-      },
-      { rootMargin: '-45% 0px -50% 0px' }
-    );
-
-    const elements = OBSERVED_SECTIONS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
-    elements.forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, [isHome]);
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -151,13 +125,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                 {!isComingSoon && (
                   <>
                     <Link
-                      className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'home')}`}
-                      to="/#home"
-                      aria-current={isHome && activeSection === 'home' ? 'page' : undefined}
-                    >
-                      {t('nav.home')}
-                    </Link>
-                    <Link
                       className={`hidden lg:inline ${navLinkClass(isCatalog)}`}
                       to="/catalog"
                       aria-current={isCatalog ? 'page' : undefined}
@@ -173,9 +140,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                       {t('nav.about')}
                     </Link>
                     <Link
-                      className={`hidden lg:inline ${navLinkClass(isHome && activeSection === 'contact')}`}
-                      to="/#contact"
-                      aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
+                      className={`hidden lg:inline ${navLinkClass(isContact)}`}
+                      to="/contact"
+                      aria-current={isContact ? 'page' : undefined}
                     >
                       {t('nav.contact')}
                     </Link>
@@ -278,14 +245,6 @@ export default function Shell({ children }: { children: ReactNode }) {
               <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
                 <div className="flex flex-col gap-1">
                   <Link
-                    className={mobileNavLinkClass(isHome && activeSection === 'home')}
-                    to="/#home"
-                    onClick={closeMenu}
-                    aria-current={isHome && activeSection === 'home' ? 'page' : undefined}
-                  >
-                    {t('nav.home')}
-                  </Link>
-                  <Link
                     className={mobileNavLinkClass(isCatalog)}
                     to="/catalog"
                     onClick={closeMenu}
@@ -303,10 +262,10 @@ export default function Shell({ children }: { children: ReactNode }) {
                     {t('nav.about')}
                   </Link>
                   <Link
-                    className={mobileNavLinkClass(isHome && activeSection === 'contact')}
-                    to="/#contact"
+                    className={mobileNavLinkClass(isContact)}
+                    to="/contact"
                     onClick={closeMenu}
-                    aria-current={isHome && activeSection === 'contact' ? 'page' : undefined}
+                    aria-current={isContact ? 'page' : undefined}
                   >
                     {t('nav.contact')}
                   </Link>
@@ -375,12 +334,8 @@ export default function Shell({ children }: { children: ReactNode }) {
             aria-label={t('common.chatOnWhatsApp')}
             className="pointer-events-auto relative flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-3.5 text-sm text-white shadow-lg transition hover:brightness-105"
           >
-            <span
-              aria-hidden="true"
-              className="whatsapp-pulse-ring absolute inset-0 rounded-full bg-[#25D366]"
-            />
-            <MessageCircle className="relative h-5 w-5 shrink-0" />
-            <span className="relative hidden sm:inline">{t('common.chatWithUs')}</span>
+            <MessageCircle className="h-5 w-5 shrink-0" />
+            <span className="hidden sm:inline">{t('common.chatWithUs')}</span>
           </a>
         </div>
       )}

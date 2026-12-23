@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BOOK_GENRES, BOOK_LANGUAGES, CATALOG_SORTS, type CatalogSort } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useBookCatalog } from '@/app/queries/books';
-import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
 import BookCard from '@/app/components/BookCard';
 import CardSkeleton from '@/app/components/CardSkeleton';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -30,13 +30,18 @@ import { WHATSAPP_URL } from '@/app/lib/site';
  */
 export default function CatalogPage() {
   const { t, i18n } = useTranslation();
-  const [search, setSearch] = useState('');
-  const [genre, setGenre] = useState('');
-  const [language, setLanguage] = useState('');
-  const [inStock, setInStock] = useState(false);
-  const [sort, setSort] = useState<CatalogSort>('newest');
+  // The filters live in the address (?q=&genre=&language=&stock=1&sort=), so
+  // Back from a book returns to the same list: see useUrlFilters.
+  const { params, update, search, setSearch, urlSearch, clearAll } = useUrlFilters();
+  const genre = pickParam(params.get('genre'), BOOK_GENRES, '');
+  const language = pickParam(params.get('language'), BOOK_LANGUAGES, '');
+  const inStock = params.get('stock') === '1';
+  const sort = pickParam<CatalogSort>(params.get('sort'), CATALOG_SORTS, 'newest');
+  const setGenre = (value: string) => update({ genre: value });
+  const setLanguage = (value: string) => update({ language: value });
+  const setInStock = (value: boolean) => update({ stock: value ? '1' : '' });
+  const setSort = (value: CatalogSort) => update({ sort: value === 'newest' ? '' : value });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const debouncedSearch = useDebouncedValue(search);
   usePageMeta({
     title: t('nav.catalog'),
     description: t('catalog.metaDescription'),
@@ -45,7 +50,7 @@ export default function CatalogPage() {
 
   const booksQuery = useBookCatalog({
     lang: i18n.language,
-    search: debouncedSearch,
+    search: urlSearch,
     genre,
     language,
     inStock: inStock ? 'true' : '',
@@ -80,14 +85,6 @@ export default function CatalogPage() {
       clear: () => setSort('newest'),
     },
   ].filter(Boolean) as ActiveFilter[];
-
-  const clearAll = () => {
-    setGenre('');
-    setLanguage('');
-    setInStock(false);
-    setSort('newest');
-    setSearch('');
-  };
 
   const searchBox = (
     <SearchBox value={search} onChange={setSearch} placeholder={t('catalog.search')} />
@@ -174,7 +171,7 @@ export default function CatalogPage() {
                 {t('catalog.askUsLink')}
               </a>
             </p>
-            {(activeFilters.length > 0 || search) && (
+            {(activeFilters.length > 0 || urlSearch) && (
               <Button variant="outline" className="mt-6" onClick={clearAll}>
                 {t('catalog.clearFilters')}
               </Button>
@@ -208,12 +205,7 @@ export default function CatalogPage() {
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         canClear={activeFilters.length > 0}
-        onClearAll={() => {
-          setGenre('');
-          setLanguage('');
-          setInStock(false);
-          setSort('newest');
-        }}
+        onClearAll={() => update({ genre: '', language: '', stock: '', sort: '' })}
         resultLabel={
           loading ? t('catalog.showBooksLoading') : t('catalog.showBooks', { count: total })
         }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Banknote, CreditCard, Package, Truck, type LucideIcon } from 'lucide-react';
+import { Banknote, CreditCard, Package, type LucideIcon } from 'lucide-react';
 import ArchedPhoto from '@/app/components/ArchedPhoto';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import Reveal from '@/app/components/Reveal';
@@ -11,26 +11,18 @@ type ShopFact = { key: string; icon: LucideIcon; label: string };
 
 /**
  * Shop facts for the line under the buttons, each with a small gold icon.
- * Packed by hand is always true of the shop; the rest are read from the admin
- * Settings so the hero never promises what checkout won't do. Free delivery
- * is left out: the banner right above the header already says it. Nothing
- * shows until the settings load: better no line than a wrong one.
+ * Packed by hand is always true of the shop; the payment facts are read from
+ * the admin Settings so the hero never promises what checkout won't do.
+ * Delivery (where, and free over a threshold) is left out: the banner right
+ * above the header already says it. Nothing shows until the settings load:
+ * better no line than a wrong one.
  */
 function useShopFacts(): ShopFact[] {
   const { t } = useTranslation();
   const { data: settings } = usePublicSettings();
   if (!settings) return [];
 
-  const facts: ShopFact[] = [
-    { key: 'packed', icon: Package, label: t('hero.facts.packedByHand') },
-    {
-      key: 'delivery',
-      icon: Truck,
-      label: settings.international.enabled
-        ? t('hero.facts.deliveryAbroad')
-        : t('hero.facts.deliveryIndia'),
-    },
-  ];
+  const facts: ShopFact[] = [{ key: 'packed', icon: Package, label: t('hero.facts.packedByHand') }];
   if (settings.onlinePayments) {
     facts.push({ key: 'online', icon: CreditCard, label: t('hero.facts.onlinePayments') });
   }

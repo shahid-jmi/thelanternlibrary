@@ -12,12 +12,12 @@ import { useGiftCardsOnSale } from '@/app/queries/orders';
 
 // Keepsakes first after Home: they're the shop's own, and its main trade.
 const EXPLORE_LINKS: { labelKey: string; href: string }[] = [
-  { labelKey: 'nav.home', href: '/#home' },
+  { labelKey: 'nav.home', href: '/' },
   { labelKey: 'footer.keepsakes', href: '/keepsakes' },
   { labelKey: 'nav.catalog', href: '/catalog' },
   { labelKey: 'nav.giftCards', href: '/gift-cards' },
   { labelKey: 'nav.about', href: '/about' },
-  { labelKey: 'nav.contact', href: '/#contact' },
+  { labelKey: 'nav.contact', href: '/contact' },
 ];
 
 const HEADING = 'mb-4 text-sm uppercase tracking-[0.2em] text-accent';

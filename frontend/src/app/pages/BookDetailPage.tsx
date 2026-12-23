@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import LoadErrorPage from '@/app/pages/LoadErrorPage';
 import { useBook, useRelatedBooks } from '@/app/queries/books';
 import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
@@ -13,7 +14,6 @@ import RecentlyViewedShelf from '@/app/components/RecentlyViewedShelf';
 import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
 import BookCard from '@/app/components/BookCard';
 import PageFrame from '@/app/components/PageFrame';
-import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
@@ -86,11 +86,7 @@ export default function BookDetailPage() {
   if (isNotFoundError(bookQuery.error)) return <NotFoundPage heading={t('common.bookNotFound')} />;
 
   if (error || !book) {
-    return (
-      <PageFrame>
-        <StatusMessage tone="error">{error || t('common.bookNotFound')}</StatusMessage>
-      </PageFrame>
-    );
+    return <LoadErrorPage message={error} onRetry={() => void bookQuery.refetch()} />;
   }
 
   const item = {

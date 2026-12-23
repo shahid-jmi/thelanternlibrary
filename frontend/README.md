@@ -36,19 +36,20 @@ If `VITE_API_URL` is unset the app calls `/api/v1` relative to its own origin (t
 
 ## Hosting
 
-Runs on **Cloudflare Pages**, connected to GitHub. `main` deploys the production site and
-`develop` the dev site; see [ENVIRONMENTS.md](../ENVIRONMENTS.md).
+Runs on **Cloudflare Pages**, connected to GitHub, as two projects: `thelanternlibrary`
+deploys `main` (production) and `lantern-web-dev` deploys `develop` (the dev site); see [ENVIRONMENTS.md](../ENVIRONMENTS.md).
 
 - Root directory `frontend`, build command `npm run build`, output directory `dist`. The Node
   version comes from `.node-version`.
-- Environment variables, for Production and Preview separately: `VITE_API_URL`,
+- Environment variables, set in each project: `VITE_API_URL`,
   `VITE_ALLOW_INDEXING`, `VITE_COMING_SOON`, `VITE_GOOGLE_CLIENT_ID`, `VITE_FACEBOOK_APP_ID`,
   `VITE_WHATSAPP_NUMBER`. The build puts them in the app, and the middleware reads the first
   three at runtime, so redeploy after changing any.
 
 `functions/_middleware.ts` runs before each page. It serves `/sitemap.xml` and `/robots.txt`,
 gives link-preview bots (WhatsApp, Facebook) a share card, fills in each page's title,
-description and text, and answers 404 for pages that don't exist. The code it uses is in
+description and text, and answers 404 for pages that don't exist. Private pages, and the whole
+site on its `*.pages.dev` address, are marked `noindex`. The code it uses is in
 `api/seo.ts` and `src/app/lib/seoPage.ts`.
 
 - Every file under `functions/` becomes a route on Pages, so keep tests elsewhere (they are in

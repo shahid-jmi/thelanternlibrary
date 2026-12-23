@@ -44,6 +44,20 @@ describe('Cloudflare Pages middleware', () => {
     expect(html).toContain('<meta property="og:title" content="Books — The Lantern Library">');
   });
 
+  it('keeps private pages and the pages.dev copy out of search', async () => {
+    const robotsTag = async (url: string) => {
+      const next = async () => new Response('static site');
+      const response = await onRequest({ request: new Request(url), env: { ...env }, next });
+      expect(response.status).toBe(200);
+      return response.headers.get('x-robots-tag');
+    };
+    expect(await robotsTag(`${SITE}/order/123?token=abc`)).toBe('noindex');
+    expect(await robotsTag(`${SITE}/reset-password`)).toBe('noindex');
+    expect(await robotsTag('https://shop.pages.dev/about')).toBe('noindex');
+    expect(await robotsTag(`${SITE}/about`)).toBeNull();
+    expect(await robotsTag(`${SITE}/gift-cards`)).toBeNull();
+  });
+
   it('lets bots fetch real files, and everyone else gets the site', async () => {
     const bot = call('/share-card.jpg', 'facebookexternalhit/1.1');
     expect(await (await bot.response).text()).toBe('static site');

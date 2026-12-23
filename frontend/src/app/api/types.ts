@@ -1081,7 +1081,7 @@ export interface GatheringPayload {
   venue: LocalizedText;
   description?: LocalizedText;
   startsAt: string;
-  capacity: number | null;
+  capacity: number;
   isLive: boolean;
 }
 

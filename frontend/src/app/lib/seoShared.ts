@@ -117,8 +117,20 @@ export function breadcrumbJsonLd(origin: string, crumbs: Crumb[]): Record<string
   };
 }
 
-/** The shop itself, for the home page. */
-export function storeJsonLd(origin: string, sameAs: string[]): Record<string, unknown> {
+/** For the home page: the site's name, as search results show it, and the shop itself. */
+export function homeJsonLd(origin: string): Record<string, unknown>[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: `${origin}/`,
+    },
+    storeJsonLd(origin, [INSTAGRAM_URL]),
+  ];
+}
+
+function storeJsonLd(origin: string, sameAs: string[]): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BookStore',

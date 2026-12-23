@@ -1,7 +1,7 @@
 // Bundles the API and jobs Lambdas with esbuild into one directory:
 //
 //   lambda.mjs, jobs.mjs        the bundled code (handlers lambda.handler, jobs.handler)
-//   assets/fonts/               EB Garamond for PDF receipts
+//   assets/                     fonts and logo for PDF receipts
 //   node_modules/               only the packages that read their own files
 //                               from disk or ship native code, installed for
 //                               Linux arm64 (the Lambda architecture)
@@ -60,7 +60,7 @@ await build({
   logLevel: 'warning',
 });
 
-cpSync(path.join(root, 'assets/fonts'), path.join(outDir, 'assets/fonts'), { recursive: true });
+cpSync(path.join(root, 'assets'), path.join(outDir, 'assets'), { recursive: true });
 
 if (!hostOnly) {
   const pkg = {

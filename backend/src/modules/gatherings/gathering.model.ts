@@ -6,7 +6,8 @@ export interface GatheringAttrs {
   description?: LocalizedText;
   venue: LocalizedText;
   startsAt: Date;
-  // Total seats; unset means no limit.
+  // Total seats. Required for new and edited gatherings; unset (no limit) only
+  // on ones saved before that.
   capacity?: number;
   // Live = shown on the homepage and taking registrations. At most one
   // gathering is live at a time (enforced in the service).

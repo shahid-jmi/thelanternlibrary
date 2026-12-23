@@ -114,6 +114,35 @@ describe('page details before the app runs', () => {
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
 
+  it('links the items on the catalog and category pages', async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      Response.json(
+        url.includes('/categories/')
+          ? { slug: 'postcards', name: 'Postcards', coverImage: { url: '', key: null } }
+          : url.includes('/products?')
+            ? { products: [postcard] }
+            : { books: [{ slug: 'the-alchemist', title: 'The Alchemist' }] }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const links = async (path: string) =>
+      [...parse(await (await open(path)).text()).querySelectorAll('#root li a')].map((a) =>
+        a.getAttribute('href')
+      );
+    expect(await links('/catalog')).toEqual(['/book/the-alchemist']);
+    expect(await links('/category/postcards')).toEqual(['/product/dal-lake-postcard']);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://api.test/api/v1/products?lang=en&pageSize=60&category=postcards'
+    );
+  });
+
+  it('still describes the catalog when the backend is down', async () => {
+    api(500, {});
+    const doc = parse(await (await open('/catalog')).text());
+    expect(doc.title).toBe('Books — The Lantern Library');
+    expect(doc.querySelector('#root ul')).toBeNull();
+  });
+
   it('knows every route in the app', () => {
     const routes = [...file('src/app/App.tsx').matchAll(/path="(\/[^"]*)"/g)].map(([, path]) =>
       path.replace(/:\w+/g, 'x')

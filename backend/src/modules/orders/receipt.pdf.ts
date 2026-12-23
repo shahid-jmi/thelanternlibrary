@@ -9,16 +9,21 @@ import { countryName, HOME_COUNTRY } from './countries.js';
 // EB Garamond, the site's typeface (OFL, see assets/fonts/OFL.txt). PDF's
 // built-in fonts have no ₹ sign or minus sign. Resolved from this file so it
 // works from both src/ (tests) and dist/ (npm start). On Lambda the code is one
-// bundle, so the fonts are shipped next to it in <task root>/assets/fonts.
-const fontFile = (name: string): string =>
+// bundle, so the assets are shipped next to it in <task root>/assets.
+const assetFile = (name: string): string =>
   process.env.LAMBDA_TASK_ROOT
-    ? path.join(process.env.LAMBDA_TASK_ROOT, 'assets', 'fonts', name)
-    : fileURLToPath(new URL(`../../../assets/fonts/${name}`, import.meta.url));
+    ? path.join(process.env.LAMBDA_TASK_ROOT, 'assets', name)
+    : fileURLToPath(new URL(`../../../assets/${name}`, import.meta.url));
 const FONTS = {
-  regular: fontFile('EBGaramond-Regular.ttf'),
-  semibold: fontFile('EBGaramond-SemiBold.ttf'),
-  italic: fontFile('EBGaramond-Italic.ttf'),
+  regular: assetFile('fonts/EBGaramond-Regular.ttf'),
+  semibold: assetFile('fonts/EBGaramond-SemiBold.ttf'),
+  italic: assetFile('fonts/EBGaramond-Italic.ttf'),
 };
+
+// The site's full logo (frontend/src/assets/logo-full.webp) as a PNG on white,
+// since PDFs can't hold WebP. It already spells out the shop's name.
+const LOGO = { file: assetFile('logo.png'), width: 125, height: (125 * 360) / 559 };
+const LOGO_NAME = 'The Lantern Library';
 
 // The site's light theme (frontend/src/styles/theme.css), with the muted
 // brown darkened a little so small print stays readable when printed.
@@ -72,23 +77,6 @@ const siteHost = (): string => {
 };
 
 type Doc = PDFKit.PDFDocument;
-
-// The lantern mark from the site's favicon (viewBox -3 1 70 70), drawn as
-// vectors so it stays sharp at any zoom.
-const drawLantern = (doc: Doc, x: number, y: number, size: number) => {
-  doc.save();
-  doc
-    .translate(x, y)
-    .scale(size / 70)
-    .translate(3, -1);
-  doc.lineWidth(3.5).lineCap('round').lineJoin('round').strokeColor(INK);
-  doc.circle(32, 7.5, 3.5).stroke();
-  doc.path('M32 11 L32 16 M20 27 L32 16 L44 27 M20 27 L44 27 M19 61 L45 61').stroke();
-  doc.path('M24.5 61 L22 68.5 L42 68.5 L39.5 61').stroke();
-  doc.roundedRect(22.5, 27, 19, 34, 2).stroke();
-  doc.path('M32 33 C36.5 38 36.5 43 32 47 C27.5 43 27.5 38 32 33 Z').fill(GOLD);
-  doc.restore();
-};
 
 // A gold hairline with a small diamond in the middle.
 const drawDivider = (doc: Doc, y: number, from = LEFT, to = RIGHT) => {
@@ -144,18 +132,19 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
     drawBand(doc);
     doc.on('pageAdded', () => drawBand(doc));
 
-    // Shop: lantern, name, address and contact.
-    drawLantern(doc, LEFT - 4, 38, 58);
-    doc
-      .font('semibold')
-      .fontSize(22)
-      .fillColor(INK)
-      .text(store.name, LEFT + 60, 44, { width: 240 });
+    // Shop: logo, address and contact.
+    doc.image(LOGO.file, LEFT, 30, { width: LOGO.width });
+    doc.x = LEFT;
+    doc.y = 30 + LOGO.height + 8;
+    // Only when settings name the shop differently from the logo.
+    if (store.name.trim().toLowerCase() !== LOGO_NAME.toLowerCase()) {
+      doc.font('semibold').fontSize(12).fillColor(INK).text(store.name, { width: 260 });
+    }
     doc.font('regular').fontSize(9.5).fillColor(MUTED);
-    if (store.address) doc.text(store.address, { width: 240 });
+    if (store.address) doc.text(store.address, { width: 260 });
     const contact = [store.phone, store.email].filter(Boolean).join('  ·  ');
-    if (contact) doc.text(contact, { width: 240 });
-    const shopBottom = Math.max(doc.y, 100);
+    if (contact) doc.text(contact, { width: 260 });
+    const shopBottom = doc.y;
 
     // Receipt details, top right.
     doc

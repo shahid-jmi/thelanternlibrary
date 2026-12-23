@@ -185,6 +185,10 @@ export const updateOrderStatusBodySchema = z
   .refine((data) => data.status !== 'shipped' || Boolean(data.courier), {
     message: 'Courier name is required when marking an order shipped',
     path: ['courier'],
+  })
+  .refine((data) => data.status !== 'shipped' || Boolean(data.trackingNumber), {
+    message: 'Tracking number is required when marking an order shipped',
+    path: ['trackingNumber'],
   });
 
 export const updatePaymentBodySchema = z

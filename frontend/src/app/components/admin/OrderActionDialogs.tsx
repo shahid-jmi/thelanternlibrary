@@ -176,6 +176,7 @@ export function ShipDialog({
   const [trackingUrl, setTrackingUrl] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const courierMissing = !courier.trim();
+  const trackingMissing = !trackingNumber.trim();
 
   return (
     <Dialog
@@ -186,7 +187,7 @@ export function ShipDialog({
       onCancel={onCancel}
       onConfirm={() => {
         setShowErrors(true);
-        if (courierMissing) return;
+        if (courierMissing || trackingMissing) return;
         onConfirm({
           courier: courier.trim(),
           trackingNumber: trackingNumber.trim(),
@@ -207,6 +208,7 @@ export function ShipDialog({
         label={t('admin.orders.trackingNumber')}
         value={trackingNumber}
         onChange={setTrackingNumber}
+        error={showErrors && trackingMissing ? t('validation.required') : undefined}
       />
       <FieldInput
         id="ship-tracking-url"

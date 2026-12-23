@@ -45,11 +45,10 @@ export const upsertGatheringBodySchema = z.object({
   description: boundedLocalizedText('description', GATHERING_DESCRIPTION_MAX_LENGTH).optional(),
   startsAt: z.coerce.date({ message: 'Date and time are required' }),
   capacity: z
-    .number({ message: 'Capacity must be a number' })
+    .number({ message: 'Total seats are required' })
     .int('Capacity must be a whole number')
     .min(1, 'Capacity must be at least 1')
-    .max(GATHERING_MAX_CAPACITY, `Capacity must be at most ${GATHERING_MAX_CAPACITY}`)
-    .nullable(),
+    .max(GATHERING_MAX_CAPACITY, `Capacity must be at most ${GATHERING_MAX_CAPACITY}`),
   isLive: z.boolean({ message: 'isLive must be true or false' }),
 });
 

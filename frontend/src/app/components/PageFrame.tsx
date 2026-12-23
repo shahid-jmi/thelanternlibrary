@@ -10,15 +10,20 @@ export const InsideLayoutFrame = createContext(false);
 export default function PageFrame({
   children,
   compact = false,
+  loading = false,
 }: {
   children: ReactNode;
   compact?: boolean;
+  /** Fills the screen, so the footer isn't in view to jump when the content arrives. */
+  loading?: boolean;
 }) {
   const insideLayout = useContext(InsideLayoutFrame);
   if (insideLayout) return <div className="min-w-0">{children}</div>;
 
   return (
-    <main className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${compact ? 'py-16' : 'py-10'}`}>
+    <main
+      className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${compact ? 'py-16' : 'py-10'} ${loading ? 'min-h-screen' : ''}`}
+    >
       {children}
     </main>
   );

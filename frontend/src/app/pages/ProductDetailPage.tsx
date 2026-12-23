@@ -45,6 +45,7 @@ export default function ProductDetailPage() {
 
   const path = product ? `/product/${product.slug}` : undefined;
   usePageMeta({
+    pending: !product,
     title: product ? product.name : null,
     description: product?.description,
     image: product?.images[0]?.url ?? null,
@@ -78,7 +79,7 @@ export default function ProductDetailPage() {
 
   if (productQuery.isPending) {
     return (
-      <PageFrame>
+      <PageFrame loading>
         <Loader label={t('common.loadingProduct')} />
       </PageFrame>
     );

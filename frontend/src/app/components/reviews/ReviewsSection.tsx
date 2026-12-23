@@ -1,3 +1,4 @@
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +49,36 @@ export default function ReviewsSection({
     year: 'numeric',
   });
   const next = encodeURIComponent(`${location.pathname}#${REVIEWS_ANCHOR}`);
+
+  // No reviews yet and nothing this visitor can write: one quiet line, not a
+  // whole empty section on every page. A buyer who can review gets the full
+  // section with its form.
+  const mine = mineQuery.data;
+  const canWrite = isSignedIn && !!mine && (mine.canReview || !!mine.review);
+  if (reviewsQuery.isPending || (isSignedIn && mineQuery.isPending)) return null;
+  if (total === 0 && !reviewsQuery.isError && !canWrite) {
+    return (
+      <section
+        id={REVIEWS_ANCHOR}
+        aria-label={t('reviews.title')}
+        className="mt-10 scroll-mt-24 border-t border-border pt-6"
+      >
+        <p className="text-sm opacity-75">
+          {t('reviews.none')}{' '}
+          {isSignedIn ? (
+            t('reviews.afterDelivery')
+          ) : (
+            <>
+              <Link to={`/account/login?next=${next}`} className="text-ember hover:opacity-80">
+                {t('reviews.signIn')}
+              </Link>{' '}
+              {t('reviews.signInHint')}
+            </>
+          )}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section id={REVIEWS_ANCHOR} aria-labelledby="reviews-heading" className="mt-10 scroll-mt-24">
@@ -240,7 +271,10 @@ function MyReview({
 
   return (
     <form onSubmit={submit} className="rounded-sm border border-border bg-card/60 p-4">
-      <p className="mb-2 text-sm">{existing ? t('reviews.editTitle') : t('reviews.writeTitle')}</p>
+      <p className="mb-2 flex items-center gap-2 text-sm">
+        <AutumnLeaf className="h-5 w-5 -rotate-[18deg]" />
+        {existing ? t('reviews.editTitle') : t('reviews.writeTitle')}
+      </p>
       <StarInput name={`rating-${itemId}`} value={rating} onChange={setRating} />
       <div className="mt-3">
         <FieldTextArea
@@ -257,7 +291,7 @@ function MyReview({
         </p>
       )}
       <div className="mt-3 flex gap-2">
-        <Button type="submit" size="sm" loading={save.isPending}>
+        <Button variant="ember" type="submit" size="sm" loading={save.isPending}>
           {t('reviews.submit')}
         </Button>
         {existing && (

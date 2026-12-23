@@ -45,6 +45,7 @@ export interface PageDetails {
 
 const HOME: Crumb = { name: 'Home', path: '/' };
 const BOOKS: Crumb = { name: 'Books', path: '/catalog' };
+const KEEPSAKES: Crumb = { name: 'Keepsakes', path: '/keepsakes' };
 
 // Addresses the app has besides STATIC_PAGES and items: private, or for one
 // person. They need no details here, only to not be answered with a 404, and
@@ -126,8 +127,13 @@ export async function pageDetails(
       },
       heading: known.title ?? pageTitle(),
       text: [known.description],
-      crumbs: isHome ? [BOOKS, { name: 'About', path: '/about' }] : crumbs,
-      items: path.toLowerCase() === BOOKS.path ? await listItems('book', '', env, timeoutMs) : [],
+      crumbs: isHome ? [BOOKS, KEEPSAKES, { name: 'About', path: '/about' }] : crumbs,
+      items:
+        path.toLowerCase() === BOOKS.path
+          ? await listItems('book', '', env, timeoutMs)
+          : path.toLowerCase() === KEEPSAKES.path
+            ? await listItems('product', '', env, timeoutMs)
+            : [],
       jsonLd: isHome ? homeJsonLd(origin) : [],
     };
   }
@@ -142,7 +148,7 @@ export async function pageDetails(
     ]);
     if (status === 404) return missing(origin, 'Category not found');
     if (!data) return null;
-    const crumbs = [HOME, { name: data.name, path: `/category/${data.slug}` }];
+    const crumbs = [HOME, KEEPSAKES, { name: data.name, path: `/category/${data.slug}` }];
     return {
       status: 200,
       meta: categoryMeta(data, origin),

@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, FileUp, Upload } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { BOOK_GENRES, BOOK_LANGUAGES } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { importBooksCsv, saveBlob, type ImportResult } from '@/app/api/adminTools';
@@ -65,12 +65,7 @@ export default function AdminBookImportPage() {
 
   return (
     <PageFrame compact>
-      <AdminFormHeader
-        icon={FileUp}
-        tone="lake"
-        title={t('admin.import.title')}
-        intro={t('admin.import.intro')}
-      />
+      <AdminFormHeader title={t('admin.import.title')} intro={t('admin.import.intro')} />
 
       <div className="space-y-6 rounded-sm border border-border bg-card p-5 sm:p-6">
         <div>

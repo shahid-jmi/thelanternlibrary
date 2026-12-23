@@ -29,7 +29,7 @@ export function StockLabel({
   const { t } = useTranslation();
   if (stockStatus === 'low_stock' && stockRemaining !== null) {
     return (
-      <span className={cn('text-amber-600 dark:text-amber-400', className)}>
+      <span className={cn('text-ember', className)}>
         {t('cart.onlyLeft', { count: stockRemaining })}
       </span>
     );
@@ -43,10 +43,17 @@ export function StockLabel({
 export default function AddToCartButton({
   item,
   size = 'lg',
+  quiet = false,
+  plain = false,
   className,
 }: {
   item: CartableItem;
   size?: 'sm' | 'lg';
+  /** Outlined until hovered: for cards in a grid, so ember stays the page's one strong action. */
+  quiet?: boolean;
+  /** No box at all: an icon and words that turn ember on hover, for cards
+      where the photo is the frame (the keepsake grids). */
+  plain?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -54,7 +61,16 @@ export default function AddToCartButton({
   const { openDrawer } = useCartDrawer();
   const inCart = cart.has(item.itemType as ItemType, item.itemId);
   // The small size is a thumb-friendly 40px on phones, 36px from sm up.
-  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-10 px-3 text-xs sm:h-9';
+  const sizing = plain
+    ? 'h-10 text-sm sm:h-9'
+    : size === 'lg'
+      ? 'h-12 px-6 text-base'
+      : 'h-10 px-3 text-xs sm:h-9';
+  const tone = plain
+    ? 'transition hover:text-ember'
+    : quiet
+      ? 'rounded-sm border border-[var(--button-border)] transition hover:border-ember hover:bg-ember hover:text-ember-foreground'
+      : 'rounded-sm bg-ember text-ember-foreground transition hover:brightness-110';
 
   if (!canBuy(item)) {
     return (
@@ -62,7 +78,8 @@ export default function AddToCartButton({
         type="button"
         disabled
         className={cn(
-          'inline-flex items-center rounded-sm border border-border opacity-55',
+          'inline-flex items-center opacity-55',
+          !plain && 'rounded-sm border border-border',
           sizing,
           className
         )}
@@ -77,11 +94,7 @@ export default function AddToCartButton({
     return (
       <Link
         to={`/${item.itemType}/${item.itemId}#personalize`}
-        className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
-          sizing,
-          className
-        )}
+        className={cn('inline-flex items-center justify-center gap-2', tone, sizing, className)}
       >
         <PenLine className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
         {t('personalization.personalize')}
@@ -95,7 +108,10 @@ export default function AddToCartButton({
         type="button"
         onClick={() => openDrawer()}
         className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-sm border border-ember text-ember transition hover:bg-ember/10',
+          'inline-flex items-center justify-center gap-2 text-ember transition',
+          plain
+            ? 'hover:underline hover:underline-offset-4'
+            : 'rounded-sm border border-ember hover:bg-ember/10',
           sizing,
           className
         )}
@@ -124,11 +140,7 @@ export default function AddToCartButton({
           action: { label: t('cart.viewCart'), onClick: () => openDrawer() },
         });
       }}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-sm bg-primary text-primary-foreground transition hover:opacity-90',
-        sizing,
-        className
-      )}
+      className={cn('inline-flex items-center justify-center gap-2', tone, sizing, className)}
     >
       <ShoppingBag className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
       {t('cart.add')}

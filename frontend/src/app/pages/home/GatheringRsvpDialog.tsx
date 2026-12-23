@@ -144,7 +144,7 @@ export default function GatheringRsvpDialog({
             <button
               type="button"
               onClick={onClose}
-              className="mt-6 inline-flex h-11 items-center rounded-sm bg-primary px-6 text-sm text-primary-foreground transition hover:opacity-90"
+              className="mt-6 inline-flex h-11 items-center rounded-sm bg-ember px-6 text-sm text-ember-foreground transition hover:brightness-110"
             >
               {t('chaiKhana.rsvp.done')}
             </button>

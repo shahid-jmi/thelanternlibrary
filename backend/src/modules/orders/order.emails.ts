@@ -1,13 +1,11 @@
 import env from '../../config/env.js';
 import { sendMail } from '../../common/services/mail.service.js';
+import { escapeHtml, rupees } from '../../common/utils/emailLayout.js';
 import { getSettings } from '../settings/settings.service.js';
 import type { AdminOrderDto, ReturnPolicy } from './order.mapper.js';
 import { countryName, HOME_COUNTRY } from './countries.js';
-
-const rupees = (amount: number): string => `₹${amount.toLocaleString('en-IN')}`;
-
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { messagePaper, orderUpdateHtml, parcelPaper } from './orderUpdates.email.js';
+import { orderConfirmationHtml, receiptPaper, totalsRows } from './orderConfirmation.email.js';
 
 // The message itself is read in the admin, not sent around by email.
 const personalizedNote = (item: AdminOrderDto['items'][number]): string =>
@@ -90,33 +88,23 @@ export const sendOrderShippedEmail = async (order: AdminOrderDto): Promise<void>
     to: order.customerEmail,
     subject: `Your order ${order.orderNumber} has shipped`,
     text: lines.join('\n'),
-    html: lines
-      .map((line) => {
-        if (!line) return '';
-        if (trackingUrl && line.endsWith(trackingUrl)) {
-          return `<p>Track your parcel: <a href="${escapeHtml(trackingUrl)}">${escapeHtml(trackingUrl)}</a></p>`;
-        }
-        return `<p>${escapeHtml(line)}</p>`;
-      })
-      .join(''),
+    html: orderUpdateHtml(order, {
+      storeName: store.name,
+      title: `Your order ${order.orderNumber} has shipped`,
+      headline: 'On its way',
+      intro: `Your order ${order.orderNumber} from ${store.name} is on its way.`,
+      paper: parcelPaper(order),
+      showAddress: true,
+      button: trackingUrl ? { label: 'Track your parcel', url: trackingUrl } : null,
+      signOff: 'Thank you for shopping with us.',
+    }),
   });
 };
 
 // ── Customer emails ─────────────────────────────────────────────────────────
 
-const totalsLines = (order: AdminOrderDto): string[] => [
-  `Subtotal: ${rupees(order.subtotal)}`,
-  ...(order.discount > 0
-    ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ''}: −${rupees(order.discount)}`]
-    : []),
-  `Delivery${order.deliverySpeed === 'express' ? ' (Express)' : ''}: ${order.deliveryCharge === 0 ? 'Free' : rupees(order.deliveryCharge)}`,
-  ...(order.codFee > 0 ? [`Cash on delivery fee: ${rupees(order.codFee)}`] : []),
-  ...(order.giftWrapFee > 0 ? [`Gift wrap: ${rupees(order.giftWrapFee)}`] : []),
-  ...(order.giftCardAmount > 0
-    ? [`Gift card (${order.giftCardCode ?? ''}): −${rupees(order.giftCardAmount)}`]
-    : []),
-  `Total: ${rupees(order.total)}`,
-];
+const totalsLines = (order: AdminOrderDto): string[] =>
+  totalsRows(order).map(([label, value]) => `${label}: ${value}`);
 
 // Signed-in customers can follow the order in their account; guests have no
 // page to link to yet.
@@ -132,15 +120,24 @@ const orderLink = (order: AdminOrderDto, guestToken?: string): string | null =>
 export const guestOrderUrl = (id: string, token: string): string =>
   `${env.frontendUrl}/order/${id}?token=${encodeURIComponent(token)}`;
 
-const URL_LINE = /^(.*?)(https?:\/\/\S+)$/;
-
-// One plain, friendly email: greeting, paragraphs, optional order summary,
-// and a link to the order when there is one.
+// Greeting, paragraphs, optional order summary, and a link to the order when
+// there is one. The HTML puts `headline` on the card; `design` replaces it for
+// emails laid out differently.
 const sendCustomerEmail = async (
   order: AdminOrderDto,
   subject: string,
   paragraphs: string[],
-  { withItems = true, guestToken }: { withItems?: boolean; guestToken?: string } = {}
+  {
+    withItems = true,
+    guestToken,
+    headline = '',
+    design,
+  }: {
+    withItems?: boolean;
+    guestToken?: string;
+    headline?: string;
+    design?: (context: { storeName: string; link: string | null }) => string;
+  }
 ): Promise<void> => {
   if (!order.customerEmail) return;
   const { store } = await getSettings();
@@ -158,17 +155,17 @@ const sendCustomerEmail = async (
     to: order.customerEmail,
     subject,
     text: lines.join('\n'),
-    html: lines
-      .map((line) => {
-        if (!line) return '';
-        const match = URL_LINE.exec(line);
-        if (match) {
-          const [, label, url] = match as unknown as [string, string, string];
-          return `<p>${escapeHtml(label)}<a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`;
-        }
-        return `<p>${escapeHtml(line)}</p>`;
-      })
-      .join(''),
+    html: design
+      ? design({ storeName: store.name, link })
+      : orderUpdateHtml(order, {
+          storeName: store.name,
+          title: subject,
+          headline,
+          intro: paragraphs[0] ?? '',
+          paper: withItems ? receiptPaper(order) : messagePaper(paragraphs.slice(1)),
+          button: link ? { label: 'View your order', url: link } : null,
+          signOff: `Thank you, ${store.name}`,
+        }),
   });
 };
 
@@ -182,23 +179,26 @@ const payingHow = (order: AdminOrderDto): string =>
 export const sendOrderConfirmationEmail = (
   order: AdminOrderDto,
   guestToken?: string
-): Promise<void> =>
-  sendCustomerEmail(
-    order,
-    `Order ${order.orderNumber} confirmed`,
-    [
-      `Thank you for your order ${order.orderNumber}. ${payingHow(order)}`,
-      order.deliveryEstimate
-        ? `Expected delivery: ${order.deliveryEstimate} after dispatch.`
-        : "We'll let you know as soon as it ships.",
-    ],
-    { guestToken }
-  );
+): Promise<void> => {
+  const intro = `Thank you for your order ${order.orderNumber}. ${payingHow(order)}`;
+  const delivery = order.deliveryEstimate
+    ? `Expected delivery: ${order.deliveryEstimate} after dispatch.`
+    : "We'll let you know as soon as it ships.";
+  return sendCustomerEmail(order, `Order ${order.orderNumber} confirmed`, [intro, delivery], {
+    guestToken,
+    design: (context) => orderConfirmationHtml(order, { ...context, intro, delivery }),
+  });
+};
 
 export const sendPaymentReceivedEmail = (order: AdminOrderDto): Promise<void> =>
-  sendCustomerEmail(order, `Payment received for order ${order.orderNumber}`, [
-    `We've received your payment of ${rupees(order.total)} for order ${order.orderNumber}. We'll pack it and let you know when it ships.`,
-  ]);
+  sendCustomerEmail(
+    order,
+    `Payment received for order ${order.orderNumber}`,
+    [
+      `We've received your payment of ${rupees(order.total)} for order ${order.orderNumber}. We'll pack it and let you know when it ships.`,
+    ],
+    { headline: 'Payment received' }
+  );
 
 export const sendOrderDeliveredEmail = (
   order: AdminOrderDto,
@@ -214,7 +214,7 @@ export const sendOrderDeliveredEmail = (
         : 'If something is not right, please message us and we will make it right.',
       'Enjoyed it? A short review on the book or product page helps other readers.',
     ],
-    { withItems: false }
+    { withItems: false, headline: 'Delivered' }
   );
 
 export const sendOrderCancelledEmail = (
@@ -232,7 +232,7 @@ export const sendOrderCancelledEmail = (
         ? `Your payment of ${rupees(order.total)} will be refunded to you.`
         : 'Nothing has been charged.',
     ],
-    { withItems: false }
+    { withItems: false, headline: 'Order cancelled' }
   );
 
 export const sendReturnDecisionEmail = (order: AdminOrderDto): Promise<void> => {
@@ -248,7 +248,7 @@ export const sendReturnDecisionEmail = (order: AdminOrderDto): Promise<void> => 
         : `We're sorry, we couldn't approve the return for order ${order.orderNumber}.`,
       ...(request.resolutionNote ? [`Note from the shop: ${request.resolutionNote}`] : []),
     ],
-    { withItems: false }
+    { withItems: false, headline: approved ? 'Return approved' : 'Return not approved' }
   );
 };
 

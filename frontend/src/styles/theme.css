@@ -21,6 +21,9 @@
   --accent-foreground: #2e1a08;
   --ember: #7a2418;
   --ember-foreground: #fbf3e4;
+  /* The Chinar leaf's rust: form fields and switches. */
+  --leaf: #9c3420;
+  --leaf-foreground: #fbf3e4;
   /* Second accent: a deep "Dal Lake" teal that complements the rust ember.
      Used sparingly (about 10% of accents) so the page stays warm. */
   --lake: #2f5d62;
@@ -81,6 +84,9 @@
   --accent-foreground: #e8d5a8;
   --ember: #b5522f;
   --ember-foreground: #f9ead2;
+  /* The Chinar leaf's rust: form fields and switches. */
+  --leaf: #dd8a4c;
+  --leaf-foreground: #2a2018;
   --lake: #7fb3ad;
   --lake-foreground: #2a2018;
   --gold: #d9a441;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Gift, Mail, UserRound } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import type {
   CompletedGiftCardPurchase,
   GiftCardPurchasePayload,
@@ -16,12 +16,14 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import { validateEmail } from '@/app/lib/validation';
+import ChinarLeaf from '@/app/components/ChinarLeaf';
+import GiftCardPreview from '@/app/components/GiftCardPreview';
 import PageFrame from '@/app/components/PageFrame';
 import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
-import { Button, Eyebrow } from '@/app/components/ui';
+import { Button } from '@/app/components/ui';
 
 // Suggested amounts; only those within the shop's range are offered.
 const PRESETS = [500, 1000, 2000, 5000];
@@ -140,183 +142,244 @@ export default function GiftCardsPage() {
     }
   };
 
+  const selling = Boolean(sale?.sellOnline) && !done;
+
   return (
-    <PageFrame>
-      <div className="mx-auto max-w-3xl">
-        <Eyebrow className="mb-2">{t('giftCardShop.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl tracking-snug sm:text-5xl">{t('giftCardShop.title')}</h1>
-        <p className="mt-3 max-w-xl italic leading-7 opacity-80">{t('giftCardShop.intro')}</p>
+    <div className="relative isolate overflow-x-clip">
+      <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[60px] -z-10 w-[480px] -rotate-[16deg] text-gold opacity-20 lg:-end-[220px] lg:top-[20px] lg:w-[720px] lg:opacity-30 rtl:rotate-[16deg]" />
+      <PageFrame>
+        <div className={cn('mx-auto', selling ? 'max-w-6xl' : 'max-w-3xl')}>
+          <h1 className="text-3xl tracking-snug sm:text-5xl">{t('giftCardShop.title')}</h1>
+          <p className="mt-3 max-w-xl leading-7 opacity-80">{t('giftCardShop.intro')}</p>
 
-        <div className="mt-8">
-          {done ? (
-            <GiftCardBought purchase={done} />
-          ) : !sale?.sellOnline ? (
-            <StatusMessage>
-              {t('giftCardShop.notOnline')}{' '}
-              <Link to="/contact" className="underline">
-                {t('giftCardShop.contactUs')}
-              </Link>
-            </StatusMessage>
-          ) : (
-            <FormCard onSubmit={submit}>
-              <FormSection
-                stacked
-                single
-                icon={Gift}
-                title={t('giftCardShop.section.amount')}
-                description={t('giftCardShop.section.amountHint', {
-                  min: formatPrice(sale.minAmount),
-                  max: formatPrice(sale.maxAmount),
-                })}
-              >
-                <div className="flex flex-wrap gap-2" role="radiogroup">
-                  {[...presets, 'other' as const].map((choice) => {
-                    const selected = amountChoice === choice;
-                    return (
-                      <button
-                        key={choice}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => setAmountChoice(choice)}
-                        className={cn(
-                          'rounded-full border px-4 py-2 text-sm tabular-nums transition',
-                          selected
-                            ? 'border-ember bg-ember text-ember-foreground'
-                            : 'border-border hover:bg-secondary'
-                        )}
-                      >
-                        {choice === 'other' ? t('giftCardShop.otherAmount') : formatPrice(choice)}
-                      </button>
-                    );
-                  })}
-                </div>
-                {amountChoice === 'other' && (
-                  <FieldInput
-                    id="gift-amount"
-                    type="number"
-                    min={String(sale.minAmount)}
-                    step="1"
-                    label={t('giftCardShop.amountLabel')}
-                    value={otherAmount}
-                    onChange={setOtherAmount}
-                    error={shown('amount')}
+          <div className="mt-8">
+            {done ? (
+              <GiftCardBought purchase={done} recipientName={recipientName} />
+            ) : !sale?.sellOnline ? (
+              <StatusMessage>
+                {t('giftCardShop.notOnline')}{' '}
+                <Link to="/contact" className="underline">
+                  {t('giftCardShop.contactUs')}
+                </Link>
+              </StatusMessage>
+            ) : (
+              <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">
+                {/* The card itself: above the form on phones, beside it (and
+                  following the scroll) on wide screens. */}
+                <aside className="mx-auto w-full max-w-md lg:sticky lg:top-32 lg:order-last">
+                  <GiftCardPreview
+                    amount={amountValid ? amount : null}
+                    recipientName={recipientName}
                   />
-                )}
-                {amountChoice !== 'other' && shown('amount') && (
-                  <p className="text-sm text-destructive">{shown('amount')}</p>
-                )}
-              </FormSection>
-
-              <FormSection
-                icon={Mail}
-                title={t('giftCardShop.section.recipient')}
-                description={t('giftCardShop.section.recipientHint')}
-              >
-                <fieldset className="space-y-2 md:col-span-2">
-                  <legend className="sr-only">{t('giftCardShop.section.recipient')}</legend>
-                  {(['recipient', 'buyer'] as const).map((option) => (
-                    <label
-                      key={option}
+                  {/* Wide screens only: on phones it would grow out of sight
+                    above the message box and push the form down mid-typing. */}
+                  <div
+                    aria-hidden="true"
+                    className="mx-5 hidden rounded-b-sm border border-t-0 border-border bg-[#fbf5e9] px-6 pb-5 pt-6 lg:block dark:bg-[#3a2c1e]"
+                  >
+                    <p
                       className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition',
-                        deliverTo === option ? 'border-ember bg-ember/5' : 'border-border'
+                        'whitespace-pre-line italic leading-7 [overflow-wrap:anywhere]',
+                        !message.trim() && 'opacity-55'
                       )}
                     >
-                      <input
-                        type="radio"
-                        name="gift-deliver-to"
-                        value={option}
-                        checked={deliverTo === option}
-                        onChange={() => setDeliverTo(option)}
-                        className="mt-1 accent-ember"
-                      />
-                      <span>
-                        <span className="block">{t(`giftCardShop.deliverTo.${option}`)}</span>
-                        <span className="block text-xs opacity-70">
-                          {t(`giftCardShop.deliverTo.${option}Hint`)}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <FieldInput
-                  id="gift-recipient-name"
-                  autoComplete="off"
-                  label={t('giftCardShop.recipientName')}
-                  value={recipientName}
-                  onChange={setRecipientName}
-                />
-                {deliverTo === 'recipient' && (
-                  <FieldInput
-                    id="gift-recipient-email"
-                    type="email"
-                    autoComplete="off"
-                    label={t('giftCardShop.recipientEmail')}
-                    value={recipientEmail}
-                    onChange={setRecipientEmail}
-                    error={shown('recipientEmail')}
-                  />
-                )}
-                <div className="md:col-span-2">
-                  <FieldTextArea
-                    id="gift-message"
-                    label={t('giftCardShop.message')}
-                    hint={t('giftCardShop.messageHint', {
-                      count: MESSAGE_MAX - message.length,
-                    })}
-                    value={message}
-                    onChange={(value) => setMessage(value.slice(0, MESSAGE_MAX))}
-                  />
-                </div>
-              </FormSection>
-
-              <FormSection
-                icon={UserRound}
-                title={t('giftCardShop.section.buyer')}
-                description={t('giftCardShop.section.buyerHint')}
-              >
-                <FieldInput
-                  id="gift-buyer-name"
-                  autoComplete="name"
-                  label={t('order.name')}
-                  value={buyerName}
-                  onChange={setBuyerName}
-                  error={shown('buyerName')}
-                />
-                <FieldInput
-                  id="gift-buyer-email"
-                  type="email"
-                  autoComplete="email"
-                  label={t('giftCardShop.buyerEmail')}
-                  value={buyerEmail}
-                  onChange={setBuyerEmail}
-                  error={shown('buyerEmail')}
-                />
-              </FormSection>
-
-              <FormActions error={error || undefined}>
-                <Button loading={phase !== 'form'} disabled={phase !== 'form'}>
-                  {phase === 'confirming'
-                    ? t('giftCardShop.confirming')
-                    : t('giftCardShop.pay', {
-                        amount: amountValid ? formatPrice(amount) : '',
+                      {message.trim() || t('giftCardShop.preview.messagePlaceholder')}
+                    </p>
+                    {buyerName.trim() && (
+                      <p className="-mx-3 mt-1 truncate px-3 text-end text-sm leading-[2.6] text-ember">
+                        {t('giftCardShop.preview.from', { name: buyerName.trim() })}
+                      </p>
+                    )}
+                  </div>
+                  <p className="mt-4 text-center text-xs leading-5 opacity-65">
+                    {t('giftCardShop.preview.note')}
+                  </p>
+                </aside>
+                <div>
+                  <FormCard onSubmit={submit}>
+                    <FormSection
+                      stacked
+                      single
+                      title={t('giftCardShop.section.amount')}
+                      description={t('giftCardShop.section.amountHint', {
+                        min: formatPrice(sale.minAmount),
+                        max: formatPrice(sale.maxAmount),
                       })}
-                </Button>
-                {notice && <p className="text-sm opacity-75">{notice}</p>}
-              </FormActions>
-            </FormCard>
-          )}
+                    >
+                      <div
+                        className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3"
+                        role="radiogroup"
+                        aria-label={t('giftCardShop.section.amount')}
+                      >
+                        {[...presets, 'other' as const].map((choice) => {
+                          const selected = amountChoice === choice;
+                          return (
+                            <button
+                              key={choice}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => setAmountChoice(choice)}
+                              className={cn(
+                                'flex min-h-14 items-center max-sm:last:col-span-2 justify-center rounded-sm border px-2 py-2 text-center leading-tight tabular-nums transition',
+                                choice === 'other' ? 'text-sm' : 'text-lg',
+                                // Picked like the delivery choice below: border and tint,
+                                // so Pay stays the one filled button.
+                                selected
+                                  ? 'border-ember bg-ember/5 text-ember ring-1 ring-ember'
+                                  : 'border-border bg-input-background hover:border-ember hover:text-ember'
+                              )}
+                            >
+                              {choice === 'other'
+                                ? t('giftCardShop.otherAmount')
+                                : formatPrice(choice)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {amountChoice === 'other' && (
+                        <div className="mt-5 max-w-60">
+                          <FieldInput
+                            id="gift-amount"
+                            adornment="₹"
+                            type="number"
+                            min={String(sale.minAmount)}
+                            step="1"
+                            label={t('giftCardShop.amountLabel')}
+                            value={otherAmount}
+                            onChange={setOtherAmount}
+                            error={shown('amount')}
+                          />
+                        </div>
+                      )}
+                      {amountChoice !== 'other' && shown('amount') && (
+                        <p className="mt-3 text-sm text-destructive">{shown('amount')}</p>
+                      )}
+                    </FormSection>
+
+                    <FormSection
+                      stacked
+                      title={t('giftCardShop.section.recipient')}
+                      description={t('giftCardShop.section.recipientHint')}
+                    >
+                      <fieldset className="mb-6 grid gap-3 sm:grid-cols-2 md:col-span-2">
+                        <legend className="sr-only">{t('giftCardShop.section.recipient')}</legend>
+                        {(['recipient', 'buyer'] as const).map((option) => (
+                          <label
+                            key={option}
+                            className={cn(
+                              'flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition',
+                              deliverTo === option
+                                ? 'border-ember bg-ember/5'
+                                : 'border-border hover:border-[var(--button-border)]'
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name="gift-deliver-to"
+                              value={option}
+                              checked={deliverTo === option}
+                              onChange={() => setDeliverTo(option)}
+                              className="mt-1 accent-ember"
+                            />
+                            <span>
+                              <span className="block">{t(`giftCardShop.deliverTo.${option}`)}</span>
+                              <span className="block text-xs opacity-70">
+                                {t(`giftCardShop.deliverTo.${option}Hint`)}
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                      <FieldInput
+                        id="gift-recipient-name"
+                        autoComplete="off"
+                        label={t('giftCardShop.recipientName')}
+                        value={recipientName}
+                        onChange={setRecipientName}
+                      />
+                      {deliverTo === 'recipient' && (
+                        <FieldInput
+                          id="gift-recipient-email"
+                          type="email"
+                          autoComplete="off"
+                          label={t('giftCardShop.recipientEmail')}
+                          value={recipientEmail}
+                          onChange={setRecipientEmail}
+                          error={shown('recipientEmail')}
+                        />
+                      )}
+                      <div className="md:col-span-2">
+                        <FieldTextArea
+                          id="gift-message"
+                          label={t('giftCardShop.message')}
+                          hint={t('giftCardShop.messageHint', {
+                            count: MESSAGE_MAX - message.length,
+                          })}
+                          value={message}
+                          onChange={(value) => setMessage(value.slice(0, MESSAGE_MAX))}
+                        />
+                      </div>
+                    </FormSection>
+
+                    <FormSection
+                      stacked
+                      title={t('giftCardShop.section.buyer')}
+                      description={t('giftCardShop.section.buyerHint')}
+                    >
+                      <FieldInput
+                        id="gift-buyer-name"
+                        autoComplete="name"
+                        label={t('order.name')}
+                        value={buyerName}
+                        onChange={setBuyerName}
+                        error={shown('buyerName')}
+                      />
+                      <FieldInput
+                        id="gift-buyer-email"
+                        type="email"
+                        autoComplete="email"
+                        label={t('giftCardShop.buyerEmail')}
+                        value={buyerEmail}
+                        onChange={setBuyerEmail}
+                        error={shown('buyerEmail')}
+                      />
+                    </FormSection>
+
+                    <FormActions error={error || undefined}>
+                      <Button
+                        loading={phase !== 'form'}
+                        disabled={phase !== 'form'}
+                        variant="ember"
+                        className="h-12! px-10! text-base!"
+                      >
+                        {phase === 'confirming'
+                          ? t('giftCardShop.confirming')
+                          : t('giftCardShop.pay', {
+                              amount: amountValid ? formatPrice(amount) : '',
+                            })}
+                      </Button>
+                      {notice && <p className="text-sm opacity-75">{notice}</p>}
+                    </FormActions>
+                  </FormCard>
+                  <p className="mt-4 text-xs leading-6 opacity-65">{t('giftCardShop.terms')}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-        {sale?.sellOnline && !done && (
-          <p className="mt-4 text-xs leading-6 opacity-65">{t('giftCardShop.terms')}</p>
-        )}
-      </div>
-    </PageFrame>
+      </PageFrame>
+    </div>
   );
 }
 
-function GiftCardBought({ purchase }: { purchase: CompletedGiftCardPurchase }) {
+function GiftCardBought({
+  purchase,
+  recipientName,
+}: {
+  purchase: CompletedGiftCardPurchase;
+  recipientName: string;
+}) {
   const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -327,8 +390,10 @@ function GiftCardBought({ purchase }: { purchase: CompletedGiftCardPurchase }) {
 
   return (
     <div className="rounded-sm border border-border bg-card p-6 text-center sm:p-10">
-      <Gift aria-hidden="true" className="mx-auto h-10 w-10 text-ember" />
-      <h2 className="mt-4 text-2xl tracking-snug">{t('giftCardShop.doneTitle')}</h2>
+      <div className="mx-auto max-w-sm">
+        <GiftCardPreview amount={purchase.amount} recipientName={recipientName} />
+      </div>
+      <h2 className="mt-8 text-2xl tracking-snug">{t('giftCardShop.doneTitle')}</h2>
       <p className="mx-auto mt-2 max-w-md leading-7 opacity-80">
         {t('giftCardShop.doneBody', {
           amount: formatPrice(purchase.amount),

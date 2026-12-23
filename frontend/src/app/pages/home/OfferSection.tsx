@@ -6,7 +6,6 @@ import { useCategories } from '@/app/queries/categories';
 import ImageTile from '@/app/components/ImageTile';
 import StatusMessage from '@/app/components/StatusMessage';
 import Reveal from '@/app/components/Reveal';
-import { Eyebrow } from '@/app/components/ui';
 
 // Widths account for the gaps below: 1 gap at 2 columns (1rem), 2 at 3
 // columns (2 × 2rem), 4 at 5 columns (4 × 2.5rem).
@@ -26,11 +25,7 @@ export default function OfferSection() {
       className="mx-auto max-w-7xl scroll-mt-32 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
     >
       <Reveal>
-        <Eyebrow className="mb-3 text-center">i.</Eyebrow>
-        <h2 className="mb-4 text-center text-3xl tracking-tight">{t('offer.title')}</h2>
-        <p className="mx-auto mb-8 max-w-xl text-center italic leading-7 opacity-70 sm:mb-12">
-          {t('offer.subtitle')}
-        </p>
+        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12">{t('offer.title')}</h2>
       </Reveal>
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {!loading && !error && categories.length === 0 && (

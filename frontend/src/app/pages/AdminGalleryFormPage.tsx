@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, Images } from 'lucide-react';
 import type { GalleryPhotoPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminGalleryPhotos, useSaveGalleryPhoto } from '@/app/queries/gallery';
@@ -46,8 +45,6 @@ export default function AdminGalleryFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={Images}
-        tone="gold"
         title={photo ? t('admin.gallery.editHeading') : t('admin.gallery.addHeading')}
       />
       <GalleryPhotoForm
@@ -120,7 +117,6 @@ function GalleryPhotoForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={Images}
         title={t('admin.form.section.photo')}
         description={t('admin.form.section.galleryPhotoHint')}
         single
@@ -141,7 +137,6 @@ function GalleryPhotoForm({
         </div>
       </FormSection>
       <FormSection
-        icon={AlignLeft}
         title={t('admin.form.section.caption')}
         description={t('admin.form.section.captionHint')}
       >
@@ -176,7 +171,7 @@ function GalleryPhotoForm({
         />
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving} disabled={imagePreparing}>
+        <Button variant="ember" loading={saving} disabled={imagePreparing}>
           {saving ? t('admin.form.saving') : t('admin.gallery.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

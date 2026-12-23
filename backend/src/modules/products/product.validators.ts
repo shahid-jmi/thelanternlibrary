@@ -35,6 +35,8 @@ export const listPublicProductsQuerySchema = z.object({
     .max(CATEGORY_SLUG_MAX_LENGTH, 'category must be a category slug')
     .optional(),
   available: booleanFromString('available must be true or false').optional(),
+  // Shoppers' "In stock only": on sale and not sold out (untracked stock counts as in stock).
+  inStock: booleanFromString('inStock must be true or false').optional(),
   featured: booleanFromString('featured must be true or false').optional(),
   sort: z.enum(CATALOG_SORTS, { message: 'Invalid sort' }).default('newest'),
   page: z.coerce.number().int().min(1, 'page must be at least 1').default(1),

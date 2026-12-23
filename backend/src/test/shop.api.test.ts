@@ -172,6 +172,24 @@ describe('related items', () => {
     const response = await request(app).get(`/api/v1/products/${main._id.toString()}/related`);
     expect(response.body.map((item: { name: string }) => item.name)).toEqual(['Sibling']);
   });
+
+  it('lists only products that can be bought with inStock', async () => {
+    const cards = await Category.create({ name: { en: 'Cards' }, slug: 'cards' });
+    const base = { description: { en: 'Nice.' }, price: 100, category: cards._id };
+    await Product.create(
+      { ...base, name: { en: 'Tracked' }, stock: 3 },
+      { ...base, name: { en: 'Untracked' } },
+      { ...base, name: { en: 'Sold Out' }, stock: 0 },
+      { ...base, name: { en: 'Switched Off' }, isAvailable: false }
+    );
+
+    const response = await request(app)
+      .get('/api/v1/products')
+      .query({ category: 'cards', inStock: 'true' });
+    expect(response.status).toBe(200);
+    const names = response.body.products.map((item: { name: string }) => item.name).sort();
+    expect(names).toEqual(['Tracked', 'Untracked']);
+  });
 });
 
 describe('coupons', () => {
@@ -412,6 +430,20 @@ describe('readable URLs and the sitemap', () => {
     expect(first.slug).toBe('chinar-leaves');
     expect(second.slug).toBe('chinar-leaves-2');
     expect(urduOnly.slug).toBe('book');
+  });
+
+  it('lists only books that can be bought with inStock', async () => {
+    await Book.create(
+      book({ title: { en: 'Tracked' }, stock: 3 }),
+      book({ title: { en: 'Untracked' } }),
+      book({ title: { en: 'Sold Out' }, stock: 0 }),
+      book({ title: { en: 'Switched Off' }, isAvailable: false })
+    );
+
+    const response = await request(app).get('/api/v1/books').query({ inStock: 'true' });
+    expect(response.status).toBe(200);
+    const titles = response.body.books.map((entry: { title: string }) => entry.title).sort();
+    expect(titles).toEqual(['Tracked', 'Untracked']);
   });
 
   it('lists available books, products and active categories', async () => {

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Shield, UserRound } from 'lucide-react';
 import { ADMIN_ROLES, type AdminRole } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useCreateAdmin } from '@/app/queries/admins';
@@ -42,12 +41,11 @@ export default function AdminCreateAdminPage() {
   return (
     <PageFrame compact>
       <div className="max-w-3xl">
-        <AdminFormHeader icon={Shield} tone="ink" title={t('admin.admins.addAdmin')} />
+        <AdminFormHeader title={t('admin.admins.addAdmin')} />
 
         <FormCard onSubmit={submit}>
           <FormSection
             single
-            icon={UserRound}
             title={t('admin.admins.sectionAccount')}
             description={t('admin.admins.sectionAccountHint')}
           >
@@ -76,7 +74,6 @@ export default function AdminCreateAdminPage() {
           </FormSection>
           <FormSection
             single
-            icon={KeyRound}
             title={t('admin.admins.sectionPassword')}
             description={t('admin.admins.sectionPasswordHint')}
           >
@@ -102,7 +99,9 @@ export default function AdminCreateAdminPage() {
             />
           </FormSection>
           <FormActions error={error}>
-            <Button loading={createAdmin.isPending}>{t('admin.admins.save')}</Button>
+            <Button variant="ember" loading={createAdmin.isPending}>
+              {t('admin.admins.save')}
+            </Button>
             <Button type="button" variant="outline" onClick={goBack}>
               {t('admin.admins.cancel')}
             </Button>

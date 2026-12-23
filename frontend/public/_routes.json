@@ -4,6 +4,7 @@
   "exclude": [
     "/assets/*",
     "/apple-touch-icon.png",
+    "/email/*",
     "/favicon-32.png",
     "/favicon.svg",
     "/og-image.png",

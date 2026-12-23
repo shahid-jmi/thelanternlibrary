@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { OrderQuote } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
+import DeliveryStatePicker from '@/app/cart/DeliveryStatePicker';
+import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
 
 /**
  * Subtotal / delivery / total box. Without a delivery state the charge
@@ -13,6 +15,7 @@ export default function OrderSummary({
   showItems = false,
   processingTime,
   bare = false,
+  deliveryPicker = false,
 }: {
   quote: OrderQuote | undefined;
   loading: boolean;
@@ -20,6 +23,8 @@ export default function OrderSummary({
   processingTime?: string;
   /** Just the figures, no box or heading (inside another panel). */
   bare?: boolean;
+  /** The cart: a "Deliver to" state picker and the free-delivery bar. */
+  deliveryPicker?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -31,7 +36,9 @@ export default function OrderSummary({
         loading && 'opacity-70'
       )}
     >
-      {!bare && <h2 className="mb-4 text-lg tracking-[0.05em]">{t('cart.summary')}</h2>}
+      {!bare && <h2 className="mb-4 text-lg">{t('cart.summary')}</h2>}
+
+      {deliveryPicker && <DeliveryStatePicker className="mb-4 border-b border-border pb-4" />}
 
       {showItems && quote && (
         <ul className="mb-4 space-y-2 border-b border-border pb-4">
@@ -67,7 +74,7 @@ export default function OrderSummary({
           </span>
           <span className="text-right">
             {quote?.deliveryCharge === null || quote?.deliveryCharge === undefined
-              ? t('cart.deliveryAtCheckout')
+              ? t(deliveryPicker ? 'cart.deliveryChooseState' : 'cart.deliveryAtCheckout')
               : quote.deliveryCharge === 0
                 ? t('cart.free')
                 : formatPrice(quote.deliveryCharge)}
@@ -91,7 +98,13 @@ export default function OrderSummary({
             <span>{formatPrice(quote.codFee)}</span>
           </div>
         )}
-        {quote?.freeDeliveryRemaining ? (
+        {deliveryPicker && quote ? (
+          <FreeDeliveryProgress
+            subtotal={quote.subtotal}
+            remaining={quote.freeDeliveryRemaining}
+            className="pt-1"
+          />
+        ) : quote?.freeDeliveryRemaining ? (
           <p className="text-xs text-ember">
             {t('cart.freeDeliveryHint', { amount: formatPrice(quote.freeDeliveryRemaining) })}
           </p>

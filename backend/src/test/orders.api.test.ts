@@ -9,6 +9,7 @@ import Book, { type BookLean } from '../modules/books/book.model.js';
 import Category from '../modules/categories/category.model.js';
 import Product, { type ProductLean } from '../modules/products/product.model.js';
 import Order from '../modules/orders/order.model.js';
+import Review from '../modules/reviews/review.model.js';
 import StockMovement from '../modules/inventory/stockMovement.model.js';
 import Counter from '../common/models/counter.js';
 import StoreSettings from '../modules/settings/settings.model.js';
@@ -98,6 +99,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await Promise.all([
     Order.deleteMany({}),
+    Review.deleteMany({}),
     Book.deleteMany({}),
     Product.deleteMany({}),
     Category.deleteMany({}),
@@ -789,10 +791,25 @@ describe('settings and dashboard', () => {
     await placeOrder([bookLine(hawking)]);
     await markPaid(order.body._id);
     await Book.updateOne({ _id: hawking._id }, { stock: 0 });
+    // One review per customer and item, so each needs its own customer.
+    const review = (fields: Record<string, boolean> = {}) => ({
+      itemType: 'book',
+      item: alchemist._id,
+      customer: new Types.ObjectId(),
+      displayName: 'Reader',
+      rating: 5,
+      ...fields,
+    });
+    await Review.create(
+      review({ isApproved: false }),
+      review({ isApproved: false, isHidden: true }),
+      review()
+    );
 
     const response = await request(app).get('/api/v1/admin/dashboard').set(auth());
     expect(response.body.orders).toMatchObject({ toShip: 2, unpaid: 1, placedToday: 2 });
     expect(response.body.revenue.today).toBe(order.body.total);
     expect(response.body.stock.outOfStock).toBe(1);
+    expect(response.body.reviews.toApprove).toBe(1);
   });
 });

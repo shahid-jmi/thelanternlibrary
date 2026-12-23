@@ -86,6 +86,11 @@ export const listPublicProducts = async (
     query.isFeatured = filters.featured;
   }
 
+  if (filters.inStock) {
+    query.isAvailable = true;
+    query.stock = { $ne: 0 };
+  }
+
   if (filters.search) {
     const pattern = { $regex: escapeRegex(filters.search), $options: 'i' };
     query.$or = [{ 'name.en': pattern }, { 'name.ur': pattern }];

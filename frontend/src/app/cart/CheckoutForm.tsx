@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Gift, MapPin, MessageSquareText, Plus, Truck, UserRound, Wallet } from 'lucide-react';
+import { MapPin, Plus } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
   type CustomerAddress,
@@ -20,7 +20,8 @@ import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { HOME_COUNTRY, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
-import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
+import { FormActions, FormCard, FormPanel, FormSection } from '@/app/components/FormLayout';
 import { Button, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
 import { useCart } from '@/app/cart/CartContext';
@@ -35,6 +36,7 @@ export default function CheckoutForm({
   quote,
   country,
   onCountryChange,
+  initialState = '',
   onStateChange,
   paymentPlan,
   onPaymentPlanChange,
@@ -50,6 +52,8 @@ export default function CheckoutForm({
   /** ISO code; the page re-quotes delivery when it changes. */
   country: string;
   onCountryChange: (country: string) => void;
+  /** The state picked in the cart; fills the field until an address does. */
+  initialState?: string;
   onStateChange: (state: string) => void;
   paymentPlan: PaymentPlan;
   onPaymentPlanChange: (plan: PaymentPlan) => void;
@@ -66,6 +70,7 @@ export default function CheckoutForm({
   const cart = useCart();
   const name = useValidatedField(validateRequired);
   const phone = useValidatedField(validateRequired);
+  // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState('');
   const [email, setEmail] = useState('');
   const [newsletter, setNewsletter] = useState(false);
@@ -73,10 +78,14 @@ export default function CheckoutForm({
   const addressLine = useValidatedField(validateRequired);
   const locality = useValidatedField(validateRequired);
   const city = useValidatedField(validateRequired);
-  const state = useValidatedField(validateRegion(country));
+  // Starts with the state picked in the cart; a saved address replaces it.
+  const state = useValidatedField(validateRegion(country), initialState);
   const pincode = useValidatedField(validatePostalCode(country));
   const abroad = country !== HOME_COUNTRY;
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  // Open already if gift wrap was switched on earlier (it lives in the parent).
+  const [isGift, setIsGift] = useState(giftWrap);
   const [error, setError] = useState('');
   const createOrder = useCreateOrder();
   const { customer, isSignedIn, setCustomer } = useCustomer();
@@ -222,8 +231,11 @@ export default function CheckoutForm({
 
   return (
     <FormCard onSubmit={submit}>
-      <div className="p-4 sm:p-6">
-        <h2 className="text-xl tracking-[0.04em]">{t('order.title')}</h2>
+      <FormPanel>
+        <div className="flex items-center gap-3">
+          <AutumnLeaf className="leaf-shadow h-9 w-9 -rotate-[24deg]" />
+          <h2 className="text-xl">{t('order.title')}</h2>
+        </div>
         {!isSignedIn && (
           <p className="mt-3 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
             {t('checkout.signInPrompt')}{' '}
@@ -232,11 +244,10 @@ export default function CheckoutForm({
             </Link>
           </p>
         )}
-      </div>
+      </FormPanel>
 
       <FormSection
         stacked
-        icon={UserRound}
         title={t('checkout.section.contact')}
         description={t('checkout.section.contactHint')}
       >
@@ -252,24 +263,21 @@ export default function CheckoutForm({
             error={name.error ? t(name.error) : undefined}
           />
         </div>
-        <FieldInput
-          id="order-phone"
-          type="tel"
-          autoComplete="tel"
-          label={t('order.phone')}
-          hint={abroad ? t('order.phoneAbroadHint') : undefined}
-          value={phone.value}
-          onChange={phone.onChange}
-          onBlur={phone.onBlur}
-          error={phone.error ? t(phone.error) : undefined}
-        />
-        <FieldInput
-          id="order-alt-phone"
-          type="tel"
-          label={t('order.altPhone')}
-          value={altPhone}
-          onChange={setAltPhone}
-        />
+        {/* No alternate phone box: one number is enough to reach someone. A
+            saved address that has one still sends it (see fillAddress). */}
+        <div className="md:col-span-2">
+          <FieldInput
+            id="order-phone"
+            type="tel"
+            autoComplete="tel"
+            label={t('order.phone')}
+            hint={abroad ? t('order.phoneAbroadHint') : undefined}
+            value={phone.value}
+            onChange={phone.onChange}
+            onBlur={phone.onBlur}
+            error={phone.error ? t(phone.error) : undefined}
+          />
+        </div>
         <div className="md:col-span-2">
           <FieldInput
             id="order-email"
@@ -296,12 +304,7 @@ export default function CheckoutForm({
         </div>
       </FormSection>
 
-      <FormSection
-        stacked
-        icon={MapPin}
-        title={t('checkout.section.address')}
-        description={t('checkout.section.addressHint')}
-      >
+      <FormSection stacked title={t('checkout.section.address')}>
         {customer && customer.addresses.length > 0 && (
           <div className="mb-5 md:col-span-2">
             <p className="mb-2 text-sm opacity-85">{t('checkout.savedAddresses')}</p>
@@ -427,13 +430,7 @@ export default function CheckoutForm({
       </FormSection>
 
       {quote?.express && (
-        <FormSection
-          stacked
-          single
-          icon={Truck}
-          title={t('checkout.section.delivery')}
-          description={t('checkout.section.deliveryHint')}
-        >
+        <FormSection stacked single title={t('checkout.section.delivery')}>
           <fieldset className="space-y-2">
             <legend className="sr-only">{t('checkout.section.delivery')}</legend>
             {(['standard', 'express'] as const).map((speed) => (
@@ -473,13 +470,7 @@ export default function CheckoutForm({
       )}
 
       {showPaymentChoice && quote && (
-        <FormSection
-          stacked
-          single
-          icon={Wallet}
-          title={t('checkout.section.payment')}
-          description={t('checkout.section.paymentHint')}
-        >
+        <FormSection stacked single title={t('checkout.section.payment')}>
           <fieldset className="space-y-2">
             <legend className="sr-only">{t('checkout.section.payment')}</legend>
             {(['prepaid', 'cod'] as const).map((plan) => {
@@ -525,43 +516,73 @@ export default function CheckoutForm({
         </FormSection>
       )}
 
-      <FormSection
-        stacked
-        single
-        icon={Gift}
-        title={t('gift.section')}
-        description={t('gift.sectionHint')}
-      >
-        {quote?.giftWrap.available && (
-          <Toggle
-            id="order-gift-wrap"
-            checked={giftWrap}
-            onChange={onGiftWrapChange}
-            label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
-          />
-        )}
-        <FieldTextArea
-          id="order-gift-note"
-          label={t('gift.noteLabel')}
-          hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
-          value={giftNote}
-          onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
+      {/* Gift and note share one section with nothing open by default: most
+          orders need neither, so they cost a glance, not two boxes to skip. */}
+      <FormSection stacked single title={t('checkout.section.note')}>
+        <Toggle
+          id="order-is-gift"
+          checked={isGift}
+          onChange={(checked) => {
+            setIsGift(checked);
+            // Off again: drop the wrap (and its fee) and the note with it.
+            if (!checked) {
+              onGiftWrapChange(false);
+              setGiftNote('');
+            }
+          }}
+          label={t('gift.isGift')}
         />
-      </FormSection>
+        {isGift && (
+          <div className="mt-4 space-y-4 border-s-2 border-border/70 ps-4">
+            <p className="text-sm opacity-70">{t('gift.sectionHint')}</p>
+            {quote?.giftWrap.available && (
+              <Toggle
+                id="order-gift-wrap"
+                checked={giftWrap}
+                onChange={onGiftWrapChange}
+                label={t('gift.wrapToggle', { fee: formatPrice(quote.giftWrap.fee) })}
+              />
+            )}
+            <FieldTextArea
+              id="order-gift-note"
+              label={t('gift.noteLabel')}
+              hint={t('gift.noteHint', { count: giftNote.length, max: GIFT_NOTE_MAX_LENGTH })}
+              value={giftNote}
+              onChange={(value) => setGiftNote(value.slice(0, GIFT_NOTE_MAX_LENGTH))}
+            />
+          </div>
+        )}
 
-      <FormSection
-        stacked
-        single
-        icon={MessageSquareText}
-        title={t('checkout.section.note')}
-        description={t('checkout.section.noteHint')}
-      >
-        <FieldInput id="order-note" label={t('order.note')} value={note} onChange={setNote} />
+        <div className="mt-5">
+          {noteOpen ? (
+            <FieldInput
+              id="order-note"
+              label={t('order.note')}
+              hint={t('checkout.section.noteHint')}
+              value={note}
+              onChange={setNote}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setNoteOpen(true);
+                // Straight into the box that just opened.
+                requestAnimationFrame(() => document.getElementById('order-note')?.focus());
+              }}
+              className="inline-flex items-center gap-1.5 text-sm text-ember underline-offset-4 hover:underline"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              {t('checkout.addNote')}
+            </button>
+          )}
+        </div>
       </FormSection>
 
       <FormActions error={error}>
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
           <Button
+            variant="ember"
             loading={createOrder.isPending}
             disabled={blocked}
             className="h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:text-sm"
@@ -569,7 +590,7 @@ export default function CheckoutForm({
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          <p className="text-center text-xs italic opacity-60 sm:text-start">
+          <p className="text-center text-xs opacity-60 sm:text-start">
             {cod
               ? t('checkout.codExplain')
               : nothingDue

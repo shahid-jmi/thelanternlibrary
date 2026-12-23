@@ -395,7 +395,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'When it ships',
           paragraphs: [
-            `${f.processingTime}, once your order is confirmed (and paid, unless you chose cash on delivery). Gathering weeks and festivals can add a day.`,
+            `${f.processingTime}, once your order is confirmed (and paid, unless you chose cash on delivery). Festivals and public holidays can add a day.`,
           ],
         },
         {

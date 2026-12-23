@@ -3,7 +3,9 @@ import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { CONTACT_EMAIL, WHATSAPP_NUMBER } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
-import { Eyebrow } from '@/app/components/ui';
+import Loader from '@/app/components/Loader';
+import StatusMessage from '@/app/components/StatusMessage';
+import DeliveryFactsCard from '@/app/components/DeliveryFactsCard';
 import ContactText from './ContactText';
 import PolicyNav from './PolicyNav';
 import {
@@ -38,10 +40,32 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
     <ContactText text={text} email={facts.email} phone={facts.phone} />
   );
 
+  // The text quotes the shop's own times, charges and rules; until they load
+  // (or if they can't) show nothing rather than built-in guesses.
+  if (settingsQuery.isPending) {
+    return (
+      <PageFrame loading>
+        <Loader />
+      </PageFrame>
+    );
+  }
+  if (settingsQuery.isError) {
+    return (
+      <PageFrame>
+        <StatusMessage tone="error">
+          {t('policies.loadError')}{' '}
+          <button type="button" className="underline" onClick={() => void settingsQuery.refetch()}>
+            {t('policies.tryAgain')}
+          </button>
+        </StatusMessage>
+      </PageFrame>
+    );
+  }
+  const settings = settingsQuery.data;
+
   return (
     <PageFrame>
       <article className="mx-auto max-w-3xl">
-        <Eyebrow className="mb-2">{t('policies.eyebrow')}</Eyebrow>
         <h1 className="text-3xl tracking-snug sm:text-5xl">{title}</h1>
         <p className="mt-2 text-sm opacity-60">
           {t('policies.updated', { date: POLICIES_UPDATED })}
@@ -55,12 +79,19 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           </p>
         )}
 
+        {/* Shipping: the key facts at a glance, before the full text. */}
+        {policy === 'shipping' && settings && (
+          <div className="mb-10">
+            <DeliveryFactsCard settings={settings} />
+          </div>
+        )}
+
         {/* The binding text is English, so it reads left to right even in Urdu. */}
         <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
-          <p className="text-lg italic opacity-85">{linked(content.intro)}</p>
+          {policy !== 'shipping' && <p className="text-lg opacity-85">{linked(content.intro)}</p>}
           {content.sections.map((section) => (
             <section key={section.heading} id={section.id} className="scroll-mt-24">
-              <h2 className="mb-2 text-xl tracking-[0.02em]">{section.heading}</h2>
+              <h2 className="mb-2 text-xl">{section.heading}</h2>
               {section.paragraphs?.map((paragraph) => (
                 <p key={paragraph} className="mb-3 opacity-85">
                   {linked(paragraph)}

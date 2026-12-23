@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import LoadErrorPage from '@/app/pages/LoadErrorPage';
 import { breadcrumbJsonLd } from '@/app/lib/seoShared';
 import { useCategory } from '@/app/queries/categories';
 import { useProductCatalog } from '@/app/queries/products';
@@ -14,8 +15,8 @@ import PageFrame from '@/app/components/PageFrame';
 import Loader from '@/app/components/Loader';
 import ImageTile from '@/app/components/ImageTile';
 import Reveal from '@/app/components/Reveal';
-import { Button, Eyebrow } from '@/app/components/ui';
-import { FilterSelect } from '@/app/components/FormControls';
+import { Button } from '@/app/components/ui';
+import { SelectControl, fieldClass } from '@/app/components/FormField';
 import {
   ChoiceGroup,
   FilterSheet,
@@ -26,13 +27,13 @@ import {
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import type { CatalogSort } from '@/app/api/types';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import { WHATSAPP_URL } from '@/app/lib/site';
 
-const AVAILABILITY = ['true', 'false'] as const;
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
 
-// The menu's choices, and the server ordering each one asks for. Blank =
-// the default (newest first).
+// The menu's choices, and the server ordering each one asks for. Newest
+// first is the default.
 const SERVER_SORT: Record<Sort, CatalogSort> = {
   newest: 'newest',
   priceAsc: 'price_asc',
@@ -55,14 +56,15 @@ export default function CategoryPage() {
     jsonLd: category
       ? breadcrumbJsonLd(window.location.origin, [
           { name: t('nav.home'), path: '/' },
+          { name: t('keepsakes.title'), path: '/keepsakes' },
           { name: category.name, path: `/category/${category.slug}` },
         ])
       : null,
   });
 
   const [search, setSearch] = useState('');
-  const [available, setAvailable] = useState('');
-  const [sort, setSort] = useState('');
+  const [inStock, setInStock] = useState(false);
+  const [sort, setSort] = useState<Sort>('newest');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search);
 
@@ -70,8 +72,8 @@ export default function CategoryPage() {
     lang: i18n.language,
     category: slug,
     search: debouncedSearch,
-    available,
-    sort: SERVER_SORT[sort as Sort] ?? 'newest',
+    inStock: inStock ? 'true' : '',
+    sort: SERVER_SORT[sort],
   });
   const pages = productsQuery.data?.pages ?? [];
   const products = pages.flatMap((page) => page.products);
@@ -80,22 +82,24 @@ export default function CategoryPage() {
   const productsLoading = productsQuery.isPending;
   const productsError = productsQuery.isError ? getErrorMessage(productsQuery.error) : '';
 
-  const availabilityLabel = (value: string) =>
-    value === 'true' ? t('admin.dashboard.available') : t('admin.dashboard.unavailable');
   const sortLabel = (value: string) => t(`category.sort.${value}`);
 
   const activeFilters = [
-    available && {
-      key: 'available',
-      label: availabilityLabel(available),
-      clear: () => setAvailable(''),
+    inStock && {
+      key: 'inStock',
+      label: t('catalog.filter.inStock'),
+      clear: () => setInStock(false),
     },
-    sort && { key: 'sort', label: sortLabel(sort), clear: () => setSort('') },
+    sort !== 'newest' && {
+      key: 'sort',
+      label: sortLabel(sort),
+      clear: () => setSort('newest'),
+    },
   ].filter(Boolean) as ActiveFilter[];
   const filtering = activeFilters.length > 0 || search.trim() !== '';
   const clearAll = () => {
-    setAvailable('');
-    setSort('');
+    setInStock(false);
+    setSort('newest');
     setSearch('');
   };
 
@@ -111,11 +115,7 @@ export default function CategoryPage() {
     return <NotFoundPage heading={t('common.categoryNotFound')} />;
 
   if (categoryError || !category) {
-    return (
-      <PageFrame>
-        <StatusMessage tone="error">{categoryError || t('common.categoryNotFound')}</StatusMessage>
-      </PageFrame>
-    );
+    return <LoadErrorPage message={categoryError} onRetry={() => void categoryQuery.refetch()} />;
   }
 
   const searchBox = (
@@ -133,6 +133,12 @@ export default function CategoryPage() {
           <li>
             <Link to="/" className="transition hover:text-ember hover:opacity-100">
               {t('nav.home')}
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link to="/keepsakes" className="transition hover:text-ember hover:opacity-100">
+              {t('keepsakes.title')}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -156,12 +162,12 @@ export default function CategoryPage() {
             />
           </div>
           <div className="min-w-0">
-            <Eyebrow uppercase tracking="widest" className="mb-2 sm:mb-3">
-              {category.tagline || t('category.fallbackEyebrow')}
-            </Eyebrow>
-            <h1 className="mb-2 text-2xl tracking-snug sm:mb-3 sm:text-4xl">{category.name}</h1>
+            <h1 className="text-2xl tracking-snug sm:text-4xl">{category.name}</h1>
+            {category.tagline && (
+              <p className="mt-1 text-base text-accent sm:mt-2 sm:text-lg">{category.tagline}</p>
+            )}
             {category.description && (
-              <p className="max-w-3xl text-sm italic leading-6 opacity-75 sm:text-base sm:leading-7">
+              <p className="mt-2 max-w-3xl text-sm leading-6 opacity-75 sm:mt-3 sm:text-base sm:leading-7">
                 {category.description}
               </p>
             )}
@@ -178,22 +184,29 @@ export default function CategoryPage() {
       <div className="mb-6 hidden items-center justify-between gap-3 md:flex">
         <div className="w-full max-w-xs">{searchBox}</div>
         <div className="flex gap-3">
-          <FilterSelect
-            label={t('catalog.filter.availability')}
-            allLabel={t('catalog.filter.allAvailability')}
-            value={available}
-            onChange={setAvailable}
-            values={AVAILABILITY}
-            formatLabel={availabilityLabel}
-          />
-          <FilterSelect
-            label={t('category.sort.label')}
-            allLabel={t('category.sort.default')}
+          <label
+            className={`flex h-11 cursor-pointer select-none items-center gap-2.5 whitespace-nowrap !text-sm ${fieldClass(false)}`}
+          >
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(event) => setInStock(event.target.checked)}
+              className="h-4 w-4 shrink-0 accent-[var(--ember)]"
+            />
+            {t('catalog.filter.inStock')}
+          </label>
+          <SelectControl
             value={sort}
-            onChange={setSort}
-            values={SORTS}
-            formatLabel={sortLabel}
-          />
+            aria-label={t('category.sort.label')}
+            onChange={(event) => setSort(event.target.value as Sort)}
+            className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+          >
+            {SORTS.map((value) => (
+              <option key={value} value={value}>
+                {sortLabel(value)}
+              </option>
+            ))}
+          </SelectControl>
         </div>
       </div>
 
@@ -207,19 +220,35 @@ export default function CategoryPage() {
 
       {productsError && <StatusMessage tone="error">{productsError}</StatusMessage>}
       {!productsLoading && !productsError && products.length === 0 && (
-        <div className="py-12 text-center">
-          <p className="italic opacity-70">
-            {filtering ? t('category.noMatches') : t('category.empty')}
-          </p>
-          {filtering && (
+        <div className="mx-auto max-w-md py-12 text-center">
+          <p className="text-xl">{filtering ? t('category.noMatches') : t('category.empty')}</p>
+          {filtering ? (
             <Button variant="outline" className="mt-6" onClick={clearAll}>
               {t('catalog.clearFilters')}
             </Button>
+          ) : (
+            <p className="mt-3 leading-7 opacity-75">
+              <Link
+                to="/keepsakes"
+                className="text-ember underline decoration-ember/40 underline-offset-4 hover:decoration-ember"
+              >
+                {t('category.seeAll')}
+              </Link>{' '}
+              {t('category.orAsk')}{' '}
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-ember underline decoration-ember/40 underline-offset-4 hover:decoration-ember"
+              >
+                {t('catalog.askUsLink')}
+              </a>
+            </p>
           )}
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
         {productsLoading
           ? Array.from({ length: 8 }).map((_, index) => (
               <CardSkeleton key={index} aspect="aspect-[4/5]" />
@@ -229,7 +258,7 @@ export default function CategoryPage() {
 
       {!productsLoading && !productsError && productsQuery.hasNextPage && (
         <div className="mt-10 flex flex-col items-center gap-3">
-          <p className="text-sm italic opacity-60">
+          <p className="text-sm opacity-60">
             {t('catalog.showingOf', { shown: products.length, total })}
           </p>
           <Button
@@ -247,8 +276,8 @@ export default function CategoryPage() {
         onClose={() => setFiltersOpen(false)}
         canClear={activeFilters.length > 0}
         onClearAll={() => {
-          setAvailable('');
-          setSort('');
+          setInStock(false);
+          setSort('newest');
         }}
         resultLabel={
           productsLoading
@@ -259,19 +288,16 @@ export default function CategoryPage() {
         <ChoiceGroup
           title={t('category.sort.label')}
           value={sort}
-          onChange={setSort}
-          options={[
-            { value: '', label: t('category.sort.default') },
-            ...SORTS.map((item) => ({ value: item, label: sortLabel(item) })),
-          ]}
+          onChange={(value) => setSort(value as Sort)}
+          options={SORTS.map((item) => ({ value: item, label: sortLabel(item) }))}
         />
         <ChoiceGroup
           title={t('catalog.filter.availability')}
-          value={available}
-          onChange={setAvailable}
+          value={inStock ? 'true' : ''}
+          onChange={(value) => setInStock(value === 'true')}
           options={[
-            { value: '', label: t('catalog.filter.allAvailability') },
-            ...AVAILABILITY.map((item) => ({ value: item, label: availabilityLabel(item) })),
+            { value: '', label: t('category.filter.allItems') },
+            { value: 'true', label: t('catalog.filter.inStock') },
           ]}
         />
       </FilterSheet>

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlignLeft, CalendarHeart, Eye, MapPin } from 'lucide-react';
 import type { GatheringPayload } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminGatherings, useSaveGathering } from '@/app/queries/gatherings';
@@ -60,8 +59,6 @@ export default function AdminGatheringFormPage() {
   return (
     <PageFrame compact>
       <AdminFormHeader
-        icon={CalendarHeart}
-        tone="gold"
         title={gathering ? t('admin.gatherings.editHeading') : t('admin.gatherings.addHeading')}
       />
       <GatheringForm
@@ -154,7 +151,6 @@ function GatheringForm({
   return (
     <FormCard onSubmit={submit}>
       <FormSection
-        icon={CalendarHeart}
         title={t('admin.form.section.details')}
         description={t('admin.form.section.gatheringDetailsHint')}
       >
@@ -200,7 +196,6 @@ function GatheringForm({
         />
       </FormSection>
       <FormSection
-        icon={MapPin}
         title={t('admin.form.section.venue')}
         description={t('admin.form.section.venueHint')}
       >
@@ -223,7 +218,6 @@ function GatheringForm({
         />
       </FormSection>
       <FormSection
-        icon={AlignLeft}
         title={t('admin.form.section.description')}
         description={t('admin.form.section.gatheringDescriptionHint')}
       >
@@ -244,11 +238,10 @@ function GatheringForm({
         />
       </FormSection>
       <FormSection
-        icon={Eye}
         title={t('admin.form.section.visibility')}
         description={t('admin.form.section.gatheringVisibilityHint')}
       >
-        <div className="md:col-span-2">
+        <div className="mb-4 md:col-span-2">
           <Toggle
             id="gathering-live"
             checked={isLive}
@@ -259,7 +252,7 @@ function GatheringForm({
         </div>
       </FormSection>
       <FormActions error={error}>
-        <Button loading={saving}>
+        <Button variant="ember" loading={saving}>
           {saving ? t('admin.form.saving') : t('admin.gatherings.save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

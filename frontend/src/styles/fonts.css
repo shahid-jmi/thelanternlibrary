@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap');
 
 * {
   font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
@@ -20,4 +21,16 @@ input,
 p,
 div {
   font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+/* Headline face for the public site: IM Fell English, a revival of the type
+   Bishop Fell gave Oxford in the 1670s, with the uneven ink of old printing.
+   Only on h1/h2 (and anything inside them), only outside admin (Shell sets
+   .display-headings), so body text and small headings stay EB Garamond.
+   Fell has no Urdu letters; those fall back exactly as before. It has one
+   weight, so headings using it are set at 400 instead of a faked bold. */
+.display-headings :is(h1, h2),
+.display-headings :is(h1, h2) * {
+  font-family: 'IM Fell English', 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-weight: 400;
 }

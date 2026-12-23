@@ -34,6 +34,7 @@ const buildPublicBookQuery = ({
   genre,
   language,
   available,
+  inStock,
   featured,
   search,
 }: ListPublicBooksQuery): FilterQuery<BookAttrs> => {
@@ -53,6 +54,11 @@ const buildPublicBookQuery = ({
 
   if (featured !== undefined) {
     query.isFeatured = featured;
+  }
+
+  if (inStock) {
+    query.isAvailable = true;
+    query.stock = { $ne: 0 };
   }
 
   if (search) {

@@ -6,17 +6,12 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
-  KeyRound,
-  Mail,
   MailWarning,
   MapPin,
   Package,
   Pencil,
   Trash2,
   Plus,
-  ShieldCheck,
-  UserRound,
-  type LucideIcon,
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -52,7 +47,8 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
-import { FormActions, FormCard } from '@/app/components/FormLayout';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
+import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 import {
@@ -81,7 +77,7 @@ export default function AccountPage() {
       <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight tracking-[0.03em]">{t('account.title')}</h1>
+          <h1 className="text-2xl leading-tight">{t('account.title')}</h1>
           <p className="truncate text-sm opacity-70">
             {customer.name} · {customer.email}
           </p>
@@ -113,7 +109,7 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
       >
         <Icon className="h-6 w-6" />
       </div>
-      <h2 className="text-3xl leading-none tracking-[0.03em]">{t(`account.tab.${tab}`)}</h2>
+      <h2 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h2>
     </div>
   );
 }
@@ -122,9 +118,9 @@ function VerifyBanner() {
   const { t } = useTranslation();
   const resend = useMutation({ mutationFn: resendVerification });
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-ember/35 bg-ember/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <span className="flex items-center gap-2">
-        <MailWarning className="h-4 w-4 shrink-0" />
+        <MailWarning className="h-4 w-4 shrink-0 text-ember" />
         {t('account.verifyBanner')}
       </span>
       {resend.isSuccess ? (
@@ -165,10 +161,9 @@ function OrdersTab() {
         {t('account.noOrders')}{' '}
         <Link to="/catalog" className="text-ember">
           {t('cart.browse')}
-        </Link>
-        {' · '}
-        <Link to="/#offer" className="text-ember">
-          {t('cart.browseKeepsakes')}
+        </Link>{' '}
+        <Link to="/keepsakes" className="opacity-75 hover:text-ember hover:opacity-100">
+          {t('cart.seeKeepsakes')}
         </Link>
       </StatusMessage>
     );
@@ -477,8 +472,8 @@ function AddressForm({
   return (
     <div className="max-w-2xl">
       <FormCard onSubmit={submit}>
-        <div className="p-4 sm:p-6">
-          <CardHeading icon={MapPin} tone="addresses">
+        <FormPanel>
+          <CardHeading>
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
           <FieldInput
@@ -571,9 +566,11 @@ function AddressForm({
             onChange={setIsDefault}
             label={t('account.useAsDefault')}
           />
-        </div>
+        </FormPanel>
         <FormActions error={error}>
-          <Button loading={save.isPending}>{t('account.save')}</Button>
+          <Button variant="ember" loading={save.isPending}>
+            {t('account.save')}
+          </Button>
           <Button type="button" variant="outline" onClick={onDone}>
             {t('admin.form.cancel')}
           </Button>
@@ -586,27 +583,12 @@ function AddressForm({
 const PROFILE_CARD =
   'rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]';
 
-/** Title row for a card on the account page: tinted icon, then the heading. */
-function CardHeading({
-  icon: Icon,
-  tone,
-  children,
-}: {
-  icon: LucideIcon;
-  tone: AccountTab;
-  children: ReactNode;
-}) {
+/** Title row for a card on the account page, with a leaf like the form sections. */
+function CardHeading({ children }: { children: ReactNode }) {
   return (
     <div className="mb-5 flex items-center gap-3 border-b border-border/60 pb-4">
-      <span
-        className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-          TAB_TONES[tone].tile
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </span>
-      <h2 className="text-lg tracking-[0.03em]">{children}</h2>
+      <AutumnLeaf className="h-7 w-7 -rotate-[18deg]" />
+      <h2 className="text-lg">{children}</h2>
     </div>
   );
 }
@@ -638,9 +620,7 @@ function ProfileTab() {
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
-        <CardHeading icon={UserRound} tone="profile">
-          {t('account.details')}
-        </CardHeading>
+        <CardHeading>{t('account.details')}</CardHeading>
         <FieldInput
           id="profile-name"
           autoComplete="name"
@@ -659,7 +639,7 @@ function ProfileTab() {
           onChange={setPhone}
         />
         <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-          <p className="text-xs uppercase tracking-[0.14em] opacity-55">{t('account.email')}</p>
+          <p className="text-sm opacity-60">{t('account.email')}</p>
           <p className="mt-1 truncate">{customer?.email}</p>
         </div>
         <div className="mb-5">
@@ -672,7 +652,9 @@ function ProfileTab() {
           <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
         </div>
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
-        <Button loading={saveProfile.isPending}>{t('account.save')}</Button>
+        <Button variant="ember" loading={saveProfile.isPending}>
+          {t('account.save')}
+        </Button>
       </form>
       <NewsletterCard />
     </div>
@@ -692,9 +674,7 @@ function NewsletterCard() {
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
-      <CardHeading icon={Mail} tone="profile">
-        {t('newsletter.title')}
-      </CardHeading>
+      <CardHeading>{t('newsletter.title')}</CardHeading>
       {subscription.isPending ? (
         <Loader />
       ) : (
@@ -781,7 +761,7 @@ function SecurityTab() {
         })}
         className={PROFILE_CARD}
       >
-        <CardHeading icon={KeyRound} tone="security">
+        <CardHeading>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </CardHeading>
         {!hasPassword && (
@@ -821,15 +801,13 @@ function SecurityTab() {
           error={confirmPassword.error ? t(confirmPassword.error) : undefined}
         />
         {passwordMessage && <p className="mb-3 text-sm">{passwordMessage}</p>}
-        <Button loading={changePassword.isPending}>
+        <Button variant="ember" loading={changePassword.isPending}>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>
       </form>
 
       <section className={PROFILE_CARD}>
-        <CardHeading icon={ShieldCheck} tone="security">
-          {t('account.signInMethods')}
-        </CardHeading>
+        <CardHeading>{t('account.signInMethods')}</CardHeading>
         <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.signInMethodsHint')}</p>
         <ul className="divide-y divide-border/70 rounded-sm border border-border/70">
           {methods.map((method) => (

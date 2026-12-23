@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, Trash2 } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -9,6 +9,8 @@ import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
+import PaymentNote from '@/app/cart/PaymentNote';
+import { useDeliveryState } from '@/app/cart/deliveryState';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
   CartLineThumb,
@@ -22,7 +24,8 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 export default function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
-  const { quoteQuery, quote, quoteLine } = useCartQuote();
+  const [deliveryState] = useDeliveryState();
+  const { quoteQuery, quote, quoteLine } = useCartQuote({ state: deliveryState || undefined });
   usePageMeta({ title: t('cart.title'), noindex: true });
   const settingsQuery = usePublicSettings();
 
@@ -31,7 +34,7 @@ export default function CartPage() {
       <PageFrame compact>
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
           <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
-          <h1 className="text-3xl tracking-[0.05em]">{t('cart.emptyTitle')}</h1>
+          <h1 className="text-3xl">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
           <EmptyCartLinks />
         </div>
@@ -45,10 +48,8 @@ export default function CartPage() {
   return (
     <PageFrame>
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-3xl tracking-[0.05em] sm:text-4xl">{t('cart.title')}</h1>
-        <p className="mt-2 text-sm italic opacity-60">
-          {t('cart.itemCount', { count: cart.itemCount })}
-        </p>
+        <h1 className="text-3xl sm:text-4xl">{t('cart.title')}</h1>
+        <p className="mt-2 text-sm opacity-60">{t('cart.itemCount', { count: cart.itemCount })}</p>
       </div>
 
       {quoteQuery.isError && (
@@ -81,7 +82,7 @@ export default function CartPage() {
                         {title}
                       </Link>
                       {line.subtitle && (
-                        <p className="truncate text-sm italic opacity-70">{line.subtitle}</p>
+                        <p className="truncate text-sm opacity-70">{line.subtitle}</p>
                       )}
                       <p className="mt-0.5 text-sm opacity-75">{formatPrice(unitPrice)}</p>
                       <PersonalizationSnippet line={line} className="mt-1.5 text-sm" />
@@ -91,10 +92,9 @@ export default function CartPage() {
                       onClick={() => removeWithUndo(cart, line, title, t)}
                       aria-label={t('cart.removeItem', { title })}
                       title={t('cart.remove')}
-                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-sm px-2 text-xs text-destructive opacity-70 transition hover:bg-destructive/10 hover:opacity-100"
+                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-2 text-sm underline decoration-border underline-offset-4 opacity-60 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
                     >
-                      <Trash2 aria-hidden="true" className="h-4 w-4" />
-                      <span className="hidden sm:inline">{t('cart.remove')}</span>
+                      {t('cart.remove')}
                     </button>
                   </div>
 
@@ -117,6 +117,7 @@ export default function CartPage() {
             quote={quote}
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
+            deliveryPicker
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}
           <div className="hidden space-y-4 lg:block">
@@ -124,6 +125,7 @@ export default function CartPage() {
               <p className="text-sm text-destructive">{t('cart.fixProblems')}</p>
             )}
             <CheckoutButton canOrder={canOrder} className="h-12" />
+            <PaymentNote />
           </div>
           <Link to="/catalog" className="block text-center text-sm opacity-75 hover:opacity-100">
             {t('cart.continueShopping')}
@@ -133,22 +135,23 @@ export default function CartPage() {
 
       {/* Phones and tablets: total and Checkout pinned to the bottom of the
           screen. Sticky, so it lets go above the footer. */}
-      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] sm:-mx-6 sm:px-6 lg:hidden">
         {quote && !quote.canOrder && (
           <p className="mb-2 text-xs text-destructive">{t('cart.fixProblems')}</p>
         )}
         <div className="flex items-center gap-4">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.14em] opacity-60">{t('cart.total')}</p>
+            <p className="text-xs opacity-60">{t('cart.total')}</p>
             <p className="text-xl leading-tight text-ember">
               {total !== null ? formatPrice(total) : '—'}
             </p>
             {quote && quote.total === null && (
-              <p className="truncate text-[11px] italic opacity-60">{t('cart.plusDelivery')}</p>
+              <p className="truncate text-[11px] opacity-60">{t('cart.plusDelivery')}</p>
             )}
           </div>
           <CheckoutButton canOrder={canOrder} className="h-12 flex-1" />
         </div>
+        <PaymentNote className="mt-2" />
       </div>
     </PageFrame>
   );

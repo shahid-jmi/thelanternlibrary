@@ -27,3 +27,9 @@ export function toDateTimeLocal(iso: string): string {
     date.getHours()
   )}:${pad(date.getMinutes())}`;
 }
+
+/** "A", "A and B", "A, B and C" — Intl.ListFormat is newer than our ES2020 target. */
+export function joinWithAnd(items: readonly string[], and: string): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`;
+}

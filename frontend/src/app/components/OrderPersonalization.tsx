@@ -195,7 +195,7 @@ function MessageDialog({
               <button
                 type="button"
                 onClick={onCopy}
-                className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3 text-sm text-primary-foreground transition hover:opacity-90"
+                className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-ember px-3 text-sm text-ember-foreground transition hover:brightness-110"
               >
                 <Copy aria-hidden="true" className="h-4 w-4" />
                 {t('personalization.copy')}

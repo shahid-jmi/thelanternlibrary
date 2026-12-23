@@ -111,7 +111,7 @@ export function PersonalizationSnippet({
 export function CheckoutButton({ canOrder, className }: { canOrder: boolean; className: string }) {
   const { t } = useTranslation();
   const base = cn(
-    'flex w-full items-center justify-center rounded-sm bg-primary px-6 text-primary-foreground',
+    'flex w-full items-center justify-center rounded-sm bg-ember px-6 text-ember-foreground',
     className
   );
   return canOrder ? (
@@ -125,24 +125,24 @@ export function CheckoutButton({ canOrder, className }: { canOrder: boolean; cla
   );
 }
 
-/** Where to go from an empty cart: books or keepsakes. */
+/** Where to go from an empty cart: the books, or quietly, the keepsakes. */
 export function EmptyCartLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap justify-center gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
       <Link
         to="/catalog"
         onClick={onNavigate}
-        className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-primary-foreground transition hover:opacity-90"
+        className="inline-flex h-11 items-center rounded-sm bg-ember px-6 text-ember-foreground transition hover:brightness-110"
       >
         {t('cart.browse')}
       </Link>
       <Link
-        to="/#offer"
+        to="/keepsakes"
         onClick={onNavigate}
-        className="inline-flex h-11 items-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+        className="inline-flex h-11 items-center underline decoration-border underline-offset-[6px] opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
       >
-        {t('cart.browseKeepsakes')}
+        {t('cart.seeKeepsakes')}
       </Link>
     </div>
   );

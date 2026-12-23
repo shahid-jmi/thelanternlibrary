@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Loader2, MapPin, Package, ShoppingBag } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
   requestCustomerPasswordReset,
@@ -44,14 +44,12 @@ function AuthCard({
       subtitle={subtitle}
       footer={footer}
       panel={{
-        eyebrow: t('account.panel.eyebrow'),
         title: t('account.panel.title'),
         points: [
-          { icon: Package, text: t('account.panel.perkOrders') },
-          { icon: MapPin, text: t('account.panel.perkAddresses') },
-          { icon: ShoppingBag, text: t('account.panel.perkCart') },
+          t('account.panel.perkOrders'),
+          t('account.panel.perkAddresses'),
+          t('account.panel.perkCart'),
         ],
-        note: t('account.panel.quote'),
       }}
     >
       {children}
@@ -63,7 +61,7 @@ function SubmitButton({ submitting, children }: { submitting: boolean; children:
   return (
     <button
       disabled={submitting}
-      className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-primary text-sm text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+      className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-sm text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
     >
       {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
@@ -444,7 +442,7 @@ export function VerifyEmailPage() {
           </p>
           <Link
             to={customer ? '/account' : '/account/login'}
-            className="inline-flex h-11 items-center rounded-sm bg-primary px-6 text-sm text-primary-foreground hover:opacity-90"
+            className="inline-flex h-11 items-center rounded-sm bg-ember px-6 text-sm text-ember-foreground hover:brightness-110"
           >
             {customer ? t('account.goToAccount') : t('account.signIn')}
           </Link>

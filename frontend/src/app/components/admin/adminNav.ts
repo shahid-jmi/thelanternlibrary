@@ -77,21 +77,24 @@ export const GROUP_TONES = {
 } as const;
 export type GroupTone = (typeof GROUP_TONES)[keyof typeof GROUP_TONES];
 
+// Within each group, the sections staff open most come first: daily work
+// (orders, stock, reviews) above setup that changes rarely (categories,
+// newsletter export, the change log).
 export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab[] }[] = [
   {
     labelKey: 'admin.nav.group.sales',
     tone: GROUP_TONES.sales,
-    tabs: ['orders', 'customers', 'coupons', 'giftCards', 'newsletter', 'reports'],
+    tabs: ['orders', 'customers', 'giftCards', 'coupons', 'reports', 'newsletter'],
   },
   {
     labelKey: 'admin.nav.group.catalog',
     tone: GROUP_TONES.catalog,
-    tabs: ['books', 'products', 'categories', 'stock'],
+    tabs: ['books', 'products', 'stock', 'categories'],
   },
   {
     labelKey: 'admin.nav.group.content',
     tone: GROUP_TONES.content,
-    tabs: ['gatherings', 'reviews', 'testimonials', 'gallery'],
+    tabs: ['reviews', 'gatherings', 'testimonials', 'gallery'],
   },
   { labelKey: 'admin.nav.group.store', tone: GROUP_TONES.store, tabs: ['settings', 'activity'] },
 ];

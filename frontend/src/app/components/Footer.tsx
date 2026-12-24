@@ -146,7 +146,11 @@ export default function Footer() {
           <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
           <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
         </div>
-        <p lang="ur" dir="rtl" className="text-4xl leading-[1.6] text-accent sm:text-5xl">
+        <p
+          lang="ur"
+          dir="rtl"
+          className="urdu-display text-4xl leading-[1.6] text-accent sm:text-5xl"
+        >
           مکتوب
         </p>
         <figcaption lang="en" dir="ltr" className="mt-1 text-lg italic opacity-75 sm:text-xl">

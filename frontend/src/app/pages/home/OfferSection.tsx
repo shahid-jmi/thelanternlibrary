@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
-import { getErrorMessage } from '@/app/api/client';
 import { useCategories } from '@/app/queries/categories';
 import ImageTile from '@/app/components/ImageTile';
 import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import Reveal from '@/app/components/Reveal';
 
 // Widths account for the gaps below: 1 gap at 2 columns (1rem), 2 at 3
@@ -17,7 +17,7 @@ export default function OfferSection() {
 
   const categories = categoriesQuery.data ?? [];
   const loading = categoriesQuery.isPending;
-  const error = categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '';
+  const error = categoriesQuery.isError;
 
   return (
     <section
@@ -31,7 +31,13 @@ export default function OfferSection() {
           {t('offer.title')}
         </h2>
       </Reveal>
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {error && (
+        <RetryMessage
+          message={t('home.shelvesError')}
+          retrying={categoriesQuery.isFetching}
+          onRetry={() => void categoriesQuery.refetch()}
+        />
+      )}
       {!loading && !error && categories.length === 0 && (
         <StatusMessage>{t('offer.empty')}</StatusMessage>
       )}

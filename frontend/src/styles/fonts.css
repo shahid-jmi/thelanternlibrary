@@ -56,6 +56,20 @@
   src: url('/fonts/im-fell-english-italic-v1.woff2') format('woff2');
 }
 
+/* Gulzar, a calligraphic Nastaliq, for Urdu display text only: public
+   h1/h2 and the footer's مکتوب (see .urdu-display). Noto Nastaliq stays for
+   reading and interface text. Self-hosted from Fontsource's Arabic file,
+   declared here with an Arabic-script unicode-range (Fontsource's own CSS
+   has none), so pages without Urdu never fetch it. It has one weight. */
+@font-face {
+  font-family: 'Gulzar';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/gulzar-v1.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* What shows until EB Garamond arrives: Times, resized to Garamond's
    proportions so the text keeps its line breaks and height when the real
    font swaps in, instead of the page jumping. Garamond is narrower than
@@ -87,12 +101,19 @@ body {
    Bishop Fell gave Oxford in the 1670s, with the uneven ink of old printing.
    Only on h1/h2 (and anything inside them), only outside admin (Shell sets
    .display-headings), so body text and small headings stay EB Garamond.
-   Fell has no Urdu letters; those fall back to Nastaliq. It has one weight,
-   so headings using it are set at 400 instead of a faked bold. */
+   Fell has no Urdu letters; those come from Gulzar, the display Nastaliq
+   (Noto Nastaliq behind it until Gulzar loads). Both have one weight,
+   so headings using them are set at 400 instead of a faked bold. */
 .display-headings :is(h1, h2),
 .display-headings :is(h1, h2) * {
   font-family:
-    'IM Fell English', 'EB Garamond', 'Noto Nastaliq Urdu Variable', 'EB Garamond Fallback',
-    Georgia, serif;
+    'IM Fell English', 'EB Garamond', 'Gulzar', 'Noto Nastaliq Urdu Variable',
+    'EB Garamond Fallback', Georgia, serif;
+  font-weight: 400;
+}
+
+/* Urdu set as display text outside a heading, like the footer's مکتوب. */
+.urdu-display {
+  font-family: 'Gulzar', 'Noto Nastaliq Urdu Variable', serif;
   font-weight: 400;
 }

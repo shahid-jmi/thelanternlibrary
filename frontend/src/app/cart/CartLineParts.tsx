@@ -6,6 +6,7 @@ import { cn } from '@/app/lib/cn';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, type CartLine } from '@/app/cart/CartContext';
 import type { ItemType } from '@/app/api/types';
 import { EDIT_PARAM, PERSONALIZE_ANCHOR } from '@/app/cart/personalizationEdit';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 // Pieces shared by the cart drawer (compact) and the cart page (roomier).
 
@@ -194,41 +195,34 @@ export function CheckoutButton({
 }: {
   canOrder: boolean;
   checking?: boolean;
-  className: string;
+  className?: string;
 }) {
   const { t } = useTranslation();
-  const base = cn(
-    'flex w-full items-center justify-center rounded-sm bg-ember px-6 text-ember-foreground',
-    className
-  );
+  const base = buttonClasses({ className: cn('w-full', className) });
   return canOrder ? (
-    <Link to="/checkout" className={cn(base, 'transition hover:opacity-90')}>
+    <Link to="/checkout" className={base}>
       {t('cart.checkout')}
     </Link>
   ) : (
-    <button type="button" disabled className={cn(base, 'gap-2 opacity-50')}>
+    <button type="button" disabled className={base}>
       {checking && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
       {checking ? t('cart.checkingPrices') : t('cart.checkout')}
     </button>
   );
 }
 
-/** Where to go from an empty cart: the books, or quietly, the keepsakes. */
+/** Where to go from an empty cart: the books, or the keepsakes beside them. */
 export function EmptyCartLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-      <Link
-        to="/catalog"
-        onClick={onNavigate}
-        className="inline-flex h-11 items-center rounded-sm bg-ember px-6 text-ember-foreground transition hover:brightness-110"
-      >
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <Link to="/catalog" onClick={onNavigate} className={buttonClasses()}>
         {t('cart.browse')}
       </Link>
       <Link
         to="/keepsakes"
         onClick={onNavigate}
-        className="inline-flex h-11 items-center underline decoration-border underline-offset-[6px] opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+        className={buttonClasses({ variant: 'ember-outline' })}
       >
         {t('cart.seeKeepsakes')}
       </Link>

@@ -130,11 +130,7 @@ export default function CartPage() {
             {quote && !quote.canOrder && (
               <p className="text-sm text-destructive">{t('cart.fixProblems')}</p>
             )}
-            <CheckoutButton
-              canOrder={canOrder}
-              checking={!quote && quoteQuery.isFetching}
-              className="h-12"
-            />
+            <CheckoutButton canOrder={canOrder} checking={!quote && quoteQuery.isFetching} />
             <PaymentNote />
           </div>
           <ContinueShopping className="block text-center text-sm opacity-75 hover:opacity-100" />
@@ -160,7 +156,7 @@ export default function CartPage() {
           <CheckoutButton
             canOrder={canOrder}
             checking={!quote && quoteQuery.isFetching}
-            className="h-12 flex-1"
+            className="flex-1"
           />
         </div>
         <PaymentNote className="mt-2" />

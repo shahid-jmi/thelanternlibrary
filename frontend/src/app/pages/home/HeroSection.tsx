@@ -6,6 +6,7 @@ import ChinarLeaf from '@/app/components/ChinarLeaf';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { usePublicSettings } from '@/app/queries/orders';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 type ShopFact = { key: string; icon: LucideIcon; label: string };
 
@@ -154,13 +155,17 @@ export default function HeroSection() {
             >
               <Link
                 to="/catalog"
-                className="w-full rounded-sm bg-ember px-10 py-4 text-center text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:w-auto"
+                className={buttonClasses({ size: 'hero', className: 'w-full sm:w-auto' })}
               >
                 {t('hero.cta')}
               </Link>
               <Link
                 to="/keepsakes"
-                className="w-full rounded-sm border border-ember/70 px-10 py-[17px] text-center text-lg text-ember transition hover:-translate-y-px hover:border-ember hover:bg-ember/[0.06] sm:w-auto"
+                className={buttonClasses({
+                  variant: 'ember-outline',
+                  size: 'hero',
+                  className: 'w-full sm:w-auto',
+                })}
               >
                 {t('hero.secondaryCta')}
               </Link>

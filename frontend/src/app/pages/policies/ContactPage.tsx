@@ -29,6 +29,7 @@ import Postmark from '@/app/components/Postmark';
 import Reveal from '@/app/components/Reveal';
 import PolicyLayout, { PaperSheet } from './PolicyLayout';
 import { policyFacts } from './policyContent';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
@@ -99,7 +100,7 @@ export default function ContactPage() {
           <a
             href={primary.href}
             {...(primary.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className="mt-9 inline-flex items-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110"
+            className={buttonClasses({ className: 'mt-9' })}
           >
             {WHATSAPP_NUMBER ? (
               <MessageCircle aria-hidden="true" className="h-5 w-5" />

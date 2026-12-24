@@ -229,7 +229,6 @@ export default function CartDrawer() {
               <CheckoutButton
                 canOrder={Boolean(quote?.canOrder)}
                 checking={!quote && quoteQuery.isFetching}
-                className="h-12 sm:h-11"
               />
               <div className="flex items-center justify-between text-sm">
                 <Link

@@ -4,6 +4,7 @@ import LanternMark from '@/app/components/LanternMark';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import Reveal from '@/app/components/Reveal';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 export default function ComingSoonPage() {
   const { t } = useTranslation();
@@ -24,12 +25,7 @@ export default function ComingSoonPage() {
           {t('comingSoon.body')}
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm bg-ember px-8 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
-          >
+          <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className={buttonClasses()}>
             <MessageCircle className="h-4 w-4" />
             {t('comingSoon.messageUs')}
           </a>
@@ -37,7 +33,7 @@ export default function ComingSoonPage() {
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-base transition hover:border-ember hover:text-ember"
+            className={buttonClasses({ variant: 'ember-outline' })}
           >
             <Instagram className="h-4 w-4" />@{INSTAGRAM_HANDLE}
           </a>

@@ -12,6 +12,7 @@ import { useCategories } from '@/app/queries/categories';
 import GallerySection from './about/GallerySection';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import shopPhoto from '@/assets/images/hero/lantern-corner.webp';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
 /** A gold line icon beside each principle, in the site's icon style. */
@@ -276,14 +277,18 @@ function Closing() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:w-auto"
+            className={buttonClasses({ size: 'hero', className: 'w-full sm:w-auto' })}
           >
             <MessageCircle className="h-5 w-5" />
             {t('contact.whatsappCta')}
           </a>
           <Link
             to="/keepsakes"
-            className="w-full rounded-sm border border-ember/70 px-8 py-[17px] text-center text-lg text-ember transition hover:-translate-y-px hover:border-ember hover:bg-ember/[0.06] sm:w-auto"
+            className={buttonClasses({
+              variant: 'ember-outline',
+              size: 'hero',
+              className: 'w-full sm:w-auto',
+            })}
           >
             {t('hero.secondaryCta')}
           </Link>

@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<
             <AlertTriangle className="h-10 w-10 text-destructive" strokeWidth={1.5} />
             <h1 className="text-xl tracking-[0.05em]">{i18n.t('error.boundaryHeading')}</h1>
             <p className="max-w-sm text-sm opacity-70">{i18n.t('error.boundarySubtext')}</p>
-            <Button variant="ember" onClick={() => window.location.reload()}>
+            <Button variant="ember" size="page" onClick={() => window.location.reload()}>
               {i18n.t('error.reload')}
             </Button>
           </div>

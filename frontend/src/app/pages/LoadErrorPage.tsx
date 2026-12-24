@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import SwingingLantern from '@/app/components/SwingingLantern';
 import PageFrame from '@/app/components/PageFrame';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 /**
  * A book, product or category that exists but didn't load (offline, the
@@ -28,17 +29,10 @@ export default function LoadErrorPage({
         <p className="mt-4 leading-7 opacity-75">{t('loadError.text')}</p>
         {message && <p className="mt-2 text-sm opacity-65">{message}</p>}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-sm bg-ember px-6 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
-          >
+          <button type="button" onClick={onRetry} className={buttonClasses()}>
             {t('loadError.retry')}
           </button>
-          <Link
-            to="/"
-            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-base transition hover:border-ember hover:text-ember"
-          >
+          <Link to="/" className={buttonClasses({ variant: 'ember-outline' })}>
             {t('notFound.home')}
           </Link>
         </div>

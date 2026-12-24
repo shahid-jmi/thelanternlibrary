@@ -9,6 +9,7 @@ import { canBuy, type CartableItem } from '@/app/cart/AddToCartButton';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { messageLength, newLineId } from '@/app/lib/personalization';
 import { PERSONALIZE_ANCHOR, usePersonalizationEdit } from '@/app/cart/personalizationEdit';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 /** The in-page anchor product cards link to ("Personalize"). */
 export { PERSONALIZE_ANCHOR };
@@ -77,10 +78,7 @@ export function PersonalizeSubmitButton({
       type="submit"
       form={PERSONALIZE_FORM_ID}
       disabled={!buyable && !editing}
-      className={cn(
-        'press inline-flex h-12 items-center justify-center gap-2 rounded-sm bg-ember px-6 text-base text-ember-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
-        className
-      )}
+      className={buttonClasses({ className })}
     >
       {justAdded && <Check aria-hidden="true" className="h-5 w-5" />}
       <span aria-live="polite">

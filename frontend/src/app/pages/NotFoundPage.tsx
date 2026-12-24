@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import SwingingLantern from '@/app/components/SwingingLantern';
 import PageFrame from '@/app/components/PageFrame';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 /** Any address the site doesn't have, and books, products or categories that are gone. */
 export default function NotFoundPage({ heading }: { heading?: string }) {
@@ -18,16 +19,10 @@ export default function NotFoundPage({ heading }: { heading?: string }) {
         <h1 className="mt-3 text-3xl leading-tight sm:text-4xl">{title}</h1>
         <p className="mt-4 leading-7 opacity-75">{t('notFound.text')}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link
-            to="/"
-            className="rounded-sm bg-ember px-6 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
-          >
+          <Link to="/" className={buttonClasses()}>
             {t('notFound.home')}
           </Link>
-          <Link
-            to="/catalog"
-            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-base transition hover:border-ember hover:text-ember"
-          >
+          <Link to="/catalog" className={buttonClasses({ variant: 'ember-outline' })}>
             {t('notFound.books')}
           </Link>
         </div>

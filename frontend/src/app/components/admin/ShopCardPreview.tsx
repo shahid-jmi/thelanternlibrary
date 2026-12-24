@@ -4,6 +4,14 @@ import PriceTag, { SaleBadge } from '@/app/components/PriceTag';
 import type { ImageSlot } from '@/app/components/admin/MultiImageField';
 import { cn } from '@/app/lib/cn';
 import { isOnSale } from '@/app/lib/pricing';
+import {
+  CardFooter,
+  MUTED_IMAGE,
+  MUTED_TEXT,
+  SoldOutStamp,
+  UnavailableNote,
+} from '@/app/components/ShopCard';
+import { ShoppingBag } from 'lucide-react';
 
 /**
  * The shop card for a book or product, filling in beside the form as the
@@ -47,19 +55,24 @@ export default function ShopCardPreview({
         {t('admin.form.preview.heading')}
         <span className="h-px flex-1 bg-gold/40" />
       </p>
-      <div className="rounded-lg border border-border bg-card p-3 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_22px_40px_-18px_rgba(46,26,8,0.4)]">
-        <div className={cn(!isAvailable && 'opacity-60 grayscale')}>
-          <div className={cn('relative overflow-hidden rounded-sm bg-background', aspect)}>
+      <div className="rounded-sm border border-border bg-card p-2.5 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_22px_40px_-18px_rgba(46,26,8,0.4)]">
+        <div>
+          <div className={cn('relative overflow-hidden rounded-[2px] bg-background', aspect)}>
             {src ? (
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <img
+                src={src}
+                alt=""
+                className={cn('h-full w-full object-cover', !isAvailable && MUTED_IMAGE)}
+              />
             ) : (
               <div className="flex h-full items-center justify-center bg-gold/10">
                 <AutumnLeaf tint={0.15} className="leaf-shadow h-24 w-24 rotate-[14deg]" />
               </div>
             )}
             {hasPrice && isAvailable && isOnSale(pricing) && <SaleBadge />}
+            {!isAvailable && <SoldOutStamp label={t('card.unavailable')} />}
           </div>
-          <div className="px-1 pb-1 pt-4">
+          <div className={cn('px-1 pt-3.5', !isAvailable && MUTED_TEXT)}>
             <div className="flex flex-wrap gap-1.5">
               {tags.filter(Boolean).map((tag, index) => (
                 <span
@@ -86,10 +99,20 @@ export default function ShopCardPreview({
                 {subtitle.trim() || t('admin.form.preview.author')}
               </p>
             )}
-            <p className="mt-2">{hasPrice ? <PriceTag {...pricing} /> : '₹ —'}</p>
-            <span className="mt-3 flex h-9 items-center justify-center rounded-sm bg-ember text-xs text-ember-foreground">
-              {t('cart.add')}
-            </span>
+            {/* The shop card's footer: price, then the action, under a hairline. */}
+            <CardFooter
+              price={hasPrice ? <PriceTag {...pricing} /> : '₹ —'}
+              action={
+                isAvailable ? (
+                  <span className="inline-flex h-9 items-center gap-2 text-sm">
+                    <ShoppingBag className="h-4 w-4" />
+                    {t('cart.add')}
+                  </span>
+                ) : (
+                  <UnavailableNote>{t('book.unavailable')}</UnavailableNote>
+                )
+              }
+            />
           </div>
         </div>
       </div>

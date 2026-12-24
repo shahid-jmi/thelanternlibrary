@@ -346,6 +346,8 @@
   "cart.add": "کارٹ میں شامل کریں",
   "cart.inCart": "کارٹ میں ہے — دیکھیں",
   "cart.added": "شامل ہو گیا",
+  "card.soldOut": "فروخت ہو گیا",
+  "card.unavailable": "دستیاب نہیں",
   "cart.outOfStock": "اسٹاک ختم",
   "cart.onlyLeft": "صرف {{count}} باقی",
   "cart.openCart": "کارٹ ({{count}} آئٹمز)",

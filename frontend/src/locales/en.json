@@ -346,6 +346,8 @@
   "cart.add": "Add to cart",
   "cart.inCart": "In cart — view",
   "cart.added": "Added",
+  "card.soldOut": "Sold out",
+  "card.unavailable": "Unavailable",
   "cart.outOfStock": "Out of stock",
   "cart.onlyLeft": "Only {{count}} left",
   "cart.openCart": "Cart ({{count}} items)",

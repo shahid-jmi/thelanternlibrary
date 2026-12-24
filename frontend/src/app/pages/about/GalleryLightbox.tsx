@@ -121,7 +121,7 @@ export default function GalleryLightbox({
           <figcaption className="mt-5 text-center">
             <span className="text-lg italic sm:text-xl">{photo.caption}</span>
             {photo.eventYear && (
-              <span className="ms-3 text-sm text-[#c9913a] [font-variant-caps:all-small-caps] tracking-wider">
+              <span className="ms-3 text-sm text-[#c9913a] [font-variant-caps:all-small-caps] tracking-caps">
                 {photo.eventYear}
               </span>
             )}

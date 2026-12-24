@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import DatePicker from '@/app/components/DatePicker';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -93,31 +94,33 @@ export default function ReportsPanel() {
         </div>
         {preset === 'custom' && (
           <div className="flex items-end gap-2 text-sm">
-            <label className="flex flex-col gap-1">
-              <span className="text-xs opacity-70">{t('admin.reports.from')}</span>
-              <input
-                type="date"
+            <div className="flex flex-col gap-1">
+              <label htmlFor="report-from" className="text-xs opacity-70">
+                {t('admin.reports.from')}
+              </label>
+              <DatePicker
+                id="report-from"
                 value={range.from}
                 max={range.to}
-                onChange={(event) =>
-                  event.target.value && setRange({ ...range, from: event.target.value })
-                }
-                className="h-9 rounded-sm border border-border bg-input-background px-2"
+                clearable={false}
+                onChange={(from) => from && setRange({ ...range, from })}
+                className="h-9! w-40 rounded-sm border border-border bg-input-background px-2 text-sm"
               />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs opacity-70">{t('admin.reports.to')}</span>
-              <input
-                type="date"
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="report-to" className="text-xs opacity-70">
+                {t('admin.reports.to')}
+              </label>
+              <DatePicker
+                id="report-to"
                 value={range.to}
                 min={range.from}
                 max={today}
-                onChange={(event) =>
-                  event.target.value && setRange({ ...range, to: event.target.value })
-                }
-                className="h-9 rounded-sm border border-border bg-input-background px-2"
+                clearable={false}
+                onChange={(to) => to && setRange({ ...range, to })}
+                className="h-9! w-40 rounded-sm border border-border bg-input-background px-2 text-sm"
               />
-            </label>
+            </div>
           </div>
         )}
       </div>
@@ -159,7 +162,7 @@ export default function ReportsPanel() {
                 <ol className="space-y-2 text-sm">
                   {report.bestSellers.map((seller, index) => (
                     <li key={`${seller.itemType}-${seller.title}-${index}`} className="flex gap-3">
-                      <span className="w-5 shrink-0 text-end opacity-50">{index + 1}</span>
+                      <span className="w-5 shrink-0 text-end opacity-65">{index + 1}</span>
                       <span className="min-w-0 flex-1 truncate">{seller.title}</span>
                       <span className="shrink-0 opacity-70">
                         {t('admin.reports.sold', { count: seller.quantity })}
@@ -193,7 +196,7 @@ export default function ReportsPanel() {
                   {t('admin.reports.stockCsv')}
                 </Button>
               </div>
-              <p className="mt-3 text-xs opacity-60">
+              <p className="mt-3 text-xs opacity-65">
                 {t('admin.reports.discountsDelivery', {
                   discounts: formatPrice(report.totals.discounts),
                   delivery: formatPrice(report.totals.delivery),
@@ -314,7 +317,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
         <div className="max-h-80 overflow-y-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-start text-xs opacity-60">
+              <tr className="text-start text-xs opacity-65">
                 <th className="py-1 text-start font-normal">{t('admin.reports.period')}</th>
                 <th className="py-1 text-end font-normal">{t('admin.reports.orders')}</th>
                 <th className="py-1 text-end font-normal">{t('admin.reports.revenue')}</th>
@@ -355,7 +358,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                   y={y(tick)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="fill-current text-[11px] opacity-60"
+                  className="fill-current text-[12px] opacity-65"
                 >
                   {compactRupees(tick)}
                 </text>
@@ -375,7 +378,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                       x={x + barW / 2}
                       y={PAD.top + plotH + 18}
                       textAnchor="middle"
-                      className="fill-current text-[11px] opacity-60"
+                      className="fill-current text-[12px] opacity-65"
                     >
                       {label(point.period)}
                     </text>
@@ -405,7 +408,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
                 x={PAD.left + peak * slot + slot / 2}
                 y={y(points[peak]!.revenue) - 6}
                 textAnchor="middle"
-                className="fill-current text-[11px] font-semibold"
+                className="fill-current text-[12px] font-semibold"
               >
                 {compactRupees(points[peak]!.revenue)}
               </text>

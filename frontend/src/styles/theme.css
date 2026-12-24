@@ -1,6 +1,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Tells the browser which theme is showing, so its own controls (select
+     lists, date pickers, checkboxes, scrollbars) match the page. */
+  color-scheme: light;
   --font-size: 18px;
 
   /* Lantern Library Light Mode - Fresh Parchment: a light cream base so
@@ -17,7 +20,7 @@
   --secondary-foreground: #2e1a08;
   --muted: #9a7040;
   --muted-foreground: rgba(46, 26, 8, 0.78);
-  --accent: #8b6914;
+  --accent: #866512;
   --accent-foreground: #2e1a08;
   --ember: #7a2418;
   --ember-foreground: #fbf3e4;
@@ -31,6 +34,9 @@
   /* Brighter saffron gold for ornaments only (dividers, quote marks, frames).
      Too light for small text: small labels keep --accent. */
   --gold: #b8862b;
+  /* Rating stars: a deeper gold than the ornaments, since stars carry
+     information and need 3:1 against the page (3.5:1; 3.9:1 on cards). */
+  --star: #a0741f;
   /* Faint section washes that break up the parchment rhythm. */
   --tint-lake: rgba(47, 93, 98, 0.07);
   --tint-rose: rgba(122, 36, 24, 0.05);
@@ -68,6 +74,7 @@
 
 .dark {
   /* Lantern Library Dark Mode - Candlelit Library */
+  color-scheme: dark;
   --background: #2a2018;
   --foreground: #e8d5a8;
   --card: rgba(255, 220, 140, 0.06);
@@ -82,18 +89,22 @@
   --muted-foreground: rgba(232, 213, 168, 0.65);
   --accent: #c9913a;
   --accent-foreground: #e8d5a8;
-  --ember: #b5522f;
-  --ember-foreground: #f9ead2;
+  /* Lighter than the light theme's rust so rust text reads on the dark
+     page (5.3:1; 4.6:1 on cards). Light text can't reach 4.5:1 on any rust
+     that bright, so rust buttons take dark text, as --leaf does. */
+  --ember: #da7c52;
+  --ember-foreground: #2a2018;
   /* The Chinar leaf's rust: form fields and switches. */
   --leaf: #dd8a4c;
   --leaf-foreground: #2a2018;
   --lake: #7fb3ad;
   --lake-foreground: #2a2018;
   --gold: #d9a441;
+  --star: #d9a441;
   --tint-lake: rgba(127, 179, 173, 0.07);
   --tint-rose: rgba(181, 82, 47, 0.08);
-  --destructive: #d45f3f;
-  --destructive-foreground: #e8d5a8;
+  --destructive: #e2754e;
+  --destructive-foreground: #2a2018;
   --border: rgba(200, 160, 80, 0.38);
   --input: transparent;
   --input-background: rgba(255, 220, 140, 0.08);
@@ -140,6 +151,7 @@
   --color-lake: var(--lake);
   --color-lake-foreground: var(--lake-foreground);
   --color-gold: var(--gold);
+  --color-star: var(--star);
   --color-tint-lake: var(--tint-lake);
   --color-tint-rose: var(--tint-rose);
   --color-destructive: var(--destructive);
@@ -181,6 +193,16 @@
   --tracking-wide-lg: 0.3em;
   --tracking-widest: 0.32em;
   --tracking-loose: 0.35em;
+  /* For true small caps (font-variant-caps: all-small-caps): they are drawn
+     to sit in running text, so they want only a little air, far less than
+     the uppercase labels above. */
+  --tracking-caps: 0.07em;
+
+  /* Every `transition` utility (hovers, colour changes, lifts) eases on the
+     site's quart-out curve instead of Tailwind's stock one: a quick start
+     and a soft landing, the same family as the reveals and the hero. */
+  --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 @layer base {
@@ -190,6 +212,32 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Selected text takes a soft ember wash, the text keeping its own colour
+     so it stays readable on paper and on the dark bands alike (the variables
+     follow .dark). On the ember band itself, a paper wash instead. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--ember) 24%, transparent);
+    color: inherit;
+  }
+
+  .bg-ember ::selection {
+    background-color: color-mix(in srgb, var(--ember-foreground) 32%, transparent);
+  }
+
+  /* Keyboard focus: a solid ember ring set just off the element, following
+     its corners. Keyboard only (:focus-visible), so mouse clicks show none.
+     Fields and controls that draw their own focus ring (outline-none +
+     ring-*) keep theirs, as utilities win over this base layer. On the
+     ember band the ring turns paper-coloured so it still shows. */
+  :focus-visible {
+    outline: 2px solid var(--ember);
+    outline-offset: 3px;
+  }
+
+  .bg-ember :focus-visible {
+    outline-color: var(--ember-foreground);
   }
 
   /* overflow-x lives on html, not on a wrapper div inside the page — an
@@ -209,28 +257,58 @@
     font-size: var(--font-size);
   }
 
+  /* Headings sit tighter than body text so a two-line heading reads as one
+     block, and balance their lines so no word is left alone on the last. */
   h1 {
     font-size: var(--text-2xl);
     font-weight: var(--font-weight-medium);
-    line-height: 1.5;
+    line-height: 1.15;
   }
 
   h2 {
     font-size: var(--text-xl);
     font-weight: var(--font-weight-medium);
-    line-height: 1.5;
+    line-height: 1.2;
   }
 
   h3 {
     font-size: var(--text-lg);
     font-weight: var(--font-weight-medium);
-    line-height: 1.5;
+    line-height: 1.3;
   }
 
   h4 {
     font-size: var(--text-base);
     font-weight: var(--font-weight-medium);
-    line-height: 1.5;
+    line-height: 1.4;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Paragraphs and list items avoid ending on a single word. Browsers that
+     don't know `pretty` wrap as before. */
+  p,
+  li,
+  figcaption,
+  blockquote {
+    text-wrap: pretty;
+  }
+
+  /* Nastaliq is tall and slants down each word, so Urdu needs far more line
+     height than Latin type or its strokes run into the lines around them. */
+  :lang(ur) {
+    line-height: 2;
+  }
+
+  /* Headings get the same 2.0: Gulzar, the Urdu display face on h1/h2,
+     reaches further below the line than Noto, so two-line headings need
+     the room. */
+  :lang(ur) :is(h1, h2, h3, h4) {
+    line-height: 2;
   }
 
   label {

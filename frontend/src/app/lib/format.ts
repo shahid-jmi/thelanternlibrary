@@ -28,6 +28,21 @@ export function toDateTimeLocal(iso: string): string {
   )}:${pad(date.getMinutes())}`;
 }
 
+/** ISO timestamp → the "YYYY-MM-DD" a date input expects (local day). */
+export function toDateInput(iso: string): string {
+  return toDateTimeLocal(iso).slice(0, 10);
+}
+
+/** A date input's "YYYY-MM-DD" → the first moment of that local day, as ISO. */
+export function startOfDayIso(day: string): string {
+  return new Date(`${day}T00:00:00`).toISOString();
+}
+
+/** A date input's "YYYY-MM-DD" → the last moment of that local day, as ISO. */
+export function endOfDayIso(day: string): string {
+  return new Date(`${day}T23:59:59.999`).toISOString();
+}
+
 /** "A", "A and B", "A, B and C" — Intl.ListFormat is newer than our ES2020 target. */
 export function joinWithAnd(items: readonly string[], and: string): string {
   if (items.length <= 1) return items[0] ?? '';

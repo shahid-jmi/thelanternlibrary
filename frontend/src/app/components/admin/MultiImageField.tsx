@@ -160,7 +160,7 @@ export default function MultiImageField({
                 }`}
               />
               {index === 0 && (
-                <span className="absolute start-1 top-1 rounded-sm bg-ember px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-ember-foreground">
+                <span className="absolute start-1 top-1 rounded-sm bg-ember px-1.5 py-0.5 text-[12px] uppercase tracking-[0.14em] text-ember-foreground">
                   {t('admin.images.cover')}
                 </span>
               )}
@@ -201,7 +201,7 @@ export default function MultiImageField({
             key={`preparing-${index}`}
             className="flex aspect-[3/4] w-full items-center justify-center rounded-sm border border-border bg-input-background sm:w-24"
           >
-            <Loader2 className="h-5 w-5 animate-spin opacity-60" />
+            <Loader2 className="h-5 w-5 animate-spin opacity-65" />
           </li>
         ))}
 

@@ -1,6 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Instagram,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  Truck,
+  Undo2,
+} from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import {
@@ -11,10 +24,10 @@ import {
   WHATSAPP_URL,
 } from '@/app/lib/site';
 import { telHref } from '@/app/lib/contact';
-import PageFrame from '@/app/components/PageFrame';
+import { cn } from '@/app/lib/cn';
 import Postmark from '@/app/components/Postmark';
 import Reveal from '@/app/components/Reveal';
-import PolicyNav from './PolicyNav';
+import PolicyLayout, { PaperSheet } from './PolicyLayout';
 import { policyFacts } from './policyContent';
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
@@ -27,8 +40,9 @@ const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : 
  * address, the grievance officer) follow, kept quiet at the end.
  */
 export default function ContactPage() {
-  const { t } = useTranslation();
-  const facts = policyFacts(usePublicSettings().data, {
+  const { t, i18n } = useTranslation();
+  const settings = usePublicSettings().data;
+  const facts = policyFacts(settings, {
     email: CONTACT_EMAIL,
     phone: phoneOf(WHATSAPP_NUMBER),
     location: t('site.location'),
@@ -39,99 +53,155 @@ export default function ContactPage() {
     path: '/contact',
   });
 
+  // Away for a while: the letter says when replies resume instead of
+  // promising one within a day.
+  const backOn = settings?.awayUntil
+    ? new Date(settings.awayUntil).toLocaleDateString(i18n.language === 'ur' ? 'ur-IN' : 'en-IN', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'Asia/Kolkata',
+      })
+    : null;
+
   // Quickest way first: WhatsApp when the shop has a number, otherwise email.
   const primary = WHATSAPP_NUMBER
     ? { href: WHATSAPP_URL, label: t('contact.whatsappCta'), external: true }
     : { href: `mailto:${facts.email}`, label: t('policies.contact.emailCta'), external: false };
 
   return (
-    <PageFrame>
-      {/* The same column as the policy pages (title, then the policy tabs,
-          then the content), so moving between them doesn't jump. */}
-      <article className="mx-auto max-w-3xl">
-        <h1 className="text-3xl tracking-snug sm:text-5xl">{t('contact.title')}</h1>
-        <div className="mt-6">
-          <PolicyNav />
-        </div>
+    // The same handbook frame as the policy pages, so moving between them doesn't jump.
+    <PolicyLayout title={t('contact.title')}>
+      <article>
+        <PaperSheet>
+          <QuickAnswers />
 
-        <Reveal>
-          {/* The letter: cream paper with a dashed inner rule, resting at a
-              slight angle (straight on hover), inked in brown in both themes. */}
-          <div className="mt-2 max-w-xl -rotate-1 rounded-[2px] bg-[#f6eedd] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgba(46,26,8,0.12),0_18px_40px_rgba(46,26,8,0.2)] transition duration-300 hover:rotate-0 motion-reduce:transition-none dark:shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] sm:p-3">
-            <div className="relative rounded-[2px] border border-dashed border-[#b8955a]/60 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
-              <Postmark
-                place={t('contact.postmarkCity')}
-                className="absolute end-4 top-4 h-16 w-16 text-[#8b3a2a]/75 sm:end-5 sm:top-5 sm:h-[4.5rem] sm:w-[4.5rem]"
-              />
-              <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
-              <p className="mt-4 text-pretty text-lg leading-8">{t('contact.subtitle')}</p>
-              <p className="mt-6 italic opacity-75">{t('contact.signoff')}</p>
-              <p className="mt-0.5 text-xl">{t('contact.signature')}</p>
+          <Reveal>
+            {/* The letter: aged cream paper, deeper than the sheet it rests
+                on, with a dashed inner rule, resting at a slight angle
+                (straight on hover), inked in brown in both themes. */}
+            <div className="mt-2 max-w-xl -rotate-1 rounded-[2px] bg-[#ede0c4] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgba(46,26,8,0.12),0_18px_40px_rgba(46,26,8,0.2)] transition duration-300 hover:rotate-0 motion-reduce:transition-none dark:shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] sm:p-3">
+              <div className="relative rounded-[2px] border border-dashed border-[#b8955a]/60 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
+                <Postmark
+                  place={t('contact.postmarkCity')}
+                  className="absolute end-4 top-4 h-16 w-16 text-[#8b3a2a]/75 sm:end-5 sm:top-5 sm:h-[4.5rem] sm:w-[4.5rem]"
+                />
+                <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
+                <p className="mt-4 text-pretty text-lg leading-8">
+                  {backOn ? t('contact.subtitleAway', { date: backOn }) : t('contact.subtitle')}
+                </p>
+                <p className="mt-6 italic opacity-75">{t('contact.signoff')}</p>
+                <p className="mt-0.5 text-xl">{t('contact.signature')}</p>
+              </div>
             </div>
-          </div>
 
-          <a
-            href={primary.href}
-            {...(primary.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className="mt-9 inline-flex items-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110"
-          >
-            {WHATSAPP_NUMBER ? (
-              <MessageCircle aria-hidden="true" className="h-5 w-5" />
-            ) : (
-              <Mail aria-hidden="true" className="h-5 w-5" />
-            )}
-            {primary.label}
-          </a>
-        </Reveal>
+            <a
+              href={primary.href}
+              {...(primary.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+              className="mt-9 inline-flex items-center gap-2.5 rounded-sm bg-ember px-8 py-4 text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110"
+            >
+              {WHATSAPP_NUMBER ? (
+                <MessageCircle aria-hidden="true" className="h-5 w-5" />
+              ) : (
+                <Mail aria-hidden="true" className="h-5 w-5" />
+              )}
+              {primary.label}
+            </a>
+          </Reveal>
 
-        <section className="mt-14" aria-labelledby="contact-other-ways">
-          <h2 id="contact-other-ways" className="text-2xl">
-            {t('policies.contact.otherWays')}
-          </h2>
-          <ul className="mt-4 divide-y divide-border border-y border-border">
-            <ContactRow
-              href={`mailto:${facts.email}`}
-              icon={<Mail className="h-5 w-5" />}
-              label={t('contact.email')}
-              detail={facts.email}
-            />
-            {facts.phone && (
+          <section className="mt-14" aria-labelledby="contact-other-ways">
+            <h2 id="contact-other-ways" className="text-2xl">
+              {t('policies.contact.otherWays')}
+            </h2>
+            <ul className="mt-4 divide-y divide-border border-y border-border">
               <ContactRow
-                href={telHref(facts.phone)}
-                icon={<Phone className="h-5 w-5" />}
-                label={t('policies.contact.phone')}
-                detail={<span dir="ltr">{facts.phone}</span>}
+                href={`mailto:${facts.email}`}
+                icon={<Mail className="h-5 w-5" />}
+                label={t('contact.email')}
+                detail={facts.email}
+                copy={facts.email}
               />
-            )}
-            <ContactRow
-              href={INSTAGRAM_URL}
-              icon={<Instagram className="h-5 w-5" />}
-              label={t('contact.instagram')}
-              detail={`@${INSTAGRAM_HANDLE}`}
-            />
-            <ContactRow
-              icon={<MapPin className="h-5 w-5" />}
-              label={t('contact.location')}
-              detail={t('site.location')}
-            />
-          </ul>
-        </section>
+              {facts.phone && (
+                <ContactRow
+                  href={telHref(facts.phone)}
+                  icon={<Phone className="h-5 w-5" />}
+                  label={t('policies.contact.phone')}
+                  detail={<span dir="ltr">{facts.phone}</span>}
+                  copy={facts.phone}
+                />
+              )}
+              <ContactRow
+                href={INSTAGRAM_URL}
+                icon={<Instagram className="h-5 w-5" />}
+                label={t('contact.instagram')}
+                detail={`@${INSTAGRAM_HANDLE}`}
+              />
+              <ContactRow
+                icon={<MapPin className="h-5 w-5" />}
+                label={t('contact.location')}
+                detail={t('site.location')}
+              />
+            </ul>
+          </section>
 
-        {/* Required details (payment partners and the e-commerce rules look
+          {/* Required details (payment partners and the e-commerce rules look
             for them), kept quiet at the end. */}
-        <section className="mt-12 text-sm opacity-80" aria-labelledby="contact-shop">
-          <h2 id="contact-shop" className="text-lg opacity-100">
-            {t('policies.contact.business')}
-          </h2>
-          <p className="mt-2">{facts.businessName}</p>
-          <p className="whitespace-pre-line">{facts.address}</p>
-          <p className="mt-4">
-            {t('policies.contact.grievance')}: {facts.grievanceOfficer || facts.businessName}
-          </p>
-          <p className="opacity-80">{t('policies.contact.grievanceHint')}</p>
-        </section>
+          <section className="mt-12 text-sm opacity-80" aria-labelledby="contact-shop">
+            <h2 id="contact-shop" className="text-lg opacity-100">
+              {t('policies.contact.business')}
+            </h2>
+            <p className="mt-2">{facts.businessName}</p>
+            <p className="whitespace-pre-line">{facts.address}</p>
+            <p className="mt-4">
+              {t('policies.contact.grievance')}: {facts.grievanceOfficer || facts.businessName}
+            </p>
+            <p className="opacity-80">{t('policies.contact.grievanceHint')}</p>
+          </section>
+        </PaperSheet>
       </article>
-    </PageFrame>
+    </PolicyLayout>
+  );
+}
+
+/**
+ * The answers most messages ask for, one tap away before anyone writes:
+ * where an order is, how to cancel or return, and when things arrive.
+ */
+function QuickAnswers() {
+  const { t } = useTranslation();
+  const links = [
+    { href: '/account', icon: Package, key: 'track' },
+    { href: '/refund-policy', icon: Undo2, key: 'returns' },
+    { href: '/shipping-policy', icon: Truck, key: 'delivery' },
+  ] as const;
+  return (
+    <section aria-labelledby="contact-quick" className="mb-10">
+      <h2
+        id="contact-quick"
+        className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps"
+      >
+        {t('contact.quick.title')}
+      </h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+        {links.map(({ href, icon: Icon, key }) => (
+          <li key={key}>
+            <Link
+              to={href}
+              className="group flex h-full items-start gap-3 rounded-sm border border-border bg-background p-4 transition hover:border-ember/60"
+            >
+              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <span className="min-w-0">
+                <span className="block transition group-hover:text-ember">
+                  {t(`contact.quick.${key}`)}
+                </span>
+                <span className="mt-0.5 block text-sm opacity-65">
+                  {t(`contact.quick.${key}Hint`)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -140,17 +210,21 @@ function ContactRow({
   icon,
   label,
   detail,
+  copy,
 }: {
   href?: string;
   icon: ReactNode;
   label: string;
   detail: ReactNode;
+  /** Text a Copy button puts on the clipboard: mail links do nothing on a
+   *  computer without an email app, so the address can be pasted instead. */
+  copy?: string;
 }) {
   const content = (
     <>
       <span className="shrink-0 text-accent">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm opacity-60">{label}</span>
+        <span className="block text-sm opacity-65">{label}</span>
         <span className="mt-0.5 block break-words text-base transition group-hover:text-ember sm:truncate sm:text-lg">
           {detail}
         </span>
@@ -165,19 +239,69 @@ function ContactRow({
   );
 
   return (
-    <li>
+    <li className="flex items-center gap-2">
       {href ? (
         <a
           href={href}
           // Email and phone open their own apps, not an empty new tab.
           {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-          className="group flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
+          className="group flex min-w-0 flex-1 items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
         >
           {content}
         </a>
       ) : (
-        <div className="flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">{content}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">
+          {content}
+        </div>
       )}
+      {copy && <CopyButton text={copy} label={label} />}
     </li>
+  );
+}
+
+/** Copies a detail and says so; if the browser refuses, says to select it instead. */
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const { t } = useTranslation();
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState('idle'), 2500);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={t('contact.copyLabel', { label })}
+      className={cn(
+        'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm transition',
+        state === 'failed'
+          ? 'border-destructive/40 text-destructive'
+          : 'border-border hover:border-ember/60 hover:text-ember',
+        state === 'copied' && 'border-[color:var(--leaf)]/60 text-[color:var(--leaf)]'
+      )}
+    >
+      {state === 'copied' ? (
+        <Check aria-hidden="true" className="h-4 w-4" />
+      ) : (
+        <Copy aria-hidden="true" className="h-4 w-4" />
+      )}
+      <span role="status">
+        {state === 'copied'
+          ? t('contact.copied')
+          : state === 'failed'
+            ? t('contact.copyFailed')
+            : t('contact.copy')}
+      </span>
+    </button>
   );
 }

@@ -88,7 +88,7 @@ export default function AdminGatheringRegistrationsPage() {
     <PageFrame>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] opacity-50">
+          <p className="text-xs uppercase tracking-[0.18em] opacity-65">
             {t('admin.gatherings.guestList')}
           </p>
           <h1 className="mt-1 text-3xl tracking-[0.02em]">{gathering.title.en}</h1>
@@ -99,7 +99,7 @@ export default function AdminGatheringRegistrationsPage() {
             {gathering.capacity
               ? t('admin.gatherings.seatsOf', { taken: seats, capacity: gathering.capacity })
               : t('admin.gatherings.seatsNoLimit', { taken: seats })}
-            <span className="opacity-60">
+            <span className="opacity-65">
               {' '}
               · {t('admin.gatherings.registrations', { count: registrations.length })}
             </span>

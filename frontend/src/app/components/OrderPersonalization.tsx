@@ -57,7 +57,7 @@ export default function OrderPersonalization({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <PenLine aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
         <span className="text-xs uppercase tracking-[0.12em] opacity-75">{label}</span>
-        <span className="text-xs opacity-50">
+        <span className="text-xs opacity-65">
           · {t('personalization.characters', { count: length })}
         </span>
         <span className="ms-auto flex gap-1.5">
@@ -168,18 +168,18 @@ function MessageDialog({
             type="button"
             onClick={onClose}
             aria-label={t('cart.close')}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary"
+            className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
         <div className="overflow-y-auto px-6 py-5">
-          <p className="whitespace-pre-wrap break-words text-[17px] leading-8" dir="auto">
+          <p className="whitespace-pre-wrap break-words text-base leading-8" dir="auto">
             {message}
           </p>
         </div>
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-3">
-          <span className="me-auto text-xs opacity-60">
+          <span className="me-auto text-xs opacity-65">
             {t('personalization.characters', { count: messageLength(message) })}
           </span>
           {admin && (

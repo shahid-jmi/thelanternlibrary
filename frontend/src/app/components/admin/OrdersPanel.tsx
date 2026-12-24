@@ -312,7 +312,7 @@ export default function OrdersPanel() {
             if (event.target.value) changeView(event.target.value as OrderView);
           }}
           className={cn(
-            `h-9 w-auto cursor-pointer !text-sm ${fieldClass(false)}`,
+            `h-9 w-auto cursor-pointer sm:!text-sm ${fieldClass(false)}`,
             MORE_VIEWS.includes(view) && '!border-ember text-ember'
           )}
         >
@@ -347,7 +347,7 @@ export default function OrdersPanel() {
         <SelectControl
           value={sort}
           onChange={(event) => setSort(event.target.value as 'newest' | 'oldest')}
-          className={`h-11 cursor-pointer !text-sm ${fieldClass(false)}`}
+          className={`h-11 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="newest">{t('admin.orders.sortNewest')}</option>
           <option value="oldest">{t('admin.orders.sortOldest')}</option>
@@ -399,9 +399,9 @@ export default function OrdersPanel() {
                         )}
                         {order.orderNumber}
                       </button>
-                      <div className="text-xs opacity-60">{formatDate(order.createdAt)}</div>
+                      <div className="text-xs opacity-65">{formatDate(order.createdAt)}</div>
                       {order.isLegacy && (
-                        <div className="text-xs italic opacity-60">{t('admin.orders.legacy')}</div>
+                        <div className="text-xs italic opacity-65">{t('admin.orders.legacy')}</div>
                       )}
                     </Td>
                     <Td label={t('admin.orders.items')}>
@@ -409,19 +409,19 @@ export default function OrdersPanel() {
                         {firstItem && `${firstItem.quantity} × ${firstItem.title}`}
                       </div>
                       {otherItems.length > 0 && (
-                        <div className="text-xs opacity-60">
+                        <div className="text-xs opacity-65">
                           {t('admin.orders.moreItems', { count: otherItems.length })}
                         </div>
                       )}
                     </Td>
                     <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
-                      <div className="text-xs opacity-60">
+                      <div className="text-xs opacity-65">
                         <a href={telHref(order.customerPhone)} className="hover:text-ember">
                           {order.customerPhone}
                         </a>
                       </div>
-                      <div className="text-xs opacity-60">
+                      <div className="text-xs opacity-65">
                         {[
                           order.city,
                           order.state,
@@ -433,7 +433,7 @@ export default function OrdersPanel() {
                     </Td>
                     <Td label={t('admin.orders.orderTotal')}>
                       <div>{formatPrice(order.total)}</div>
-                      <div className="text-xs opacity-60">
+                      <div className="text-xs opacity-65">
                         {order.deliveryCharge === 0
                           ? t('admin.orders.freeDelivery')
                           : `${t('admin.orders.delivery')} ${formatPrice(order.deliveryCharge)}`}
@@ -472,7 +472,7 @@ export default function OrdersPanel() {
                       {next ? (
                         actionButton(next, true)
                       ) : (
-                        <span className="text-xs opacity-50">{t('admin.orders.nothingToDo')}</span>
+                        <span className="text-xs opacity-65">{t('admin.orders.nothingToDo')}</span>
                       )}
                     </Td>
                   </TableRow>
@@ -481,7 +481,7 @@ export default function OrdersPanel() {
                       <td colSpan={6} className="px-4 py-4">
                         {others.length > 0 && (
                           <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border/60 pb-4">
-                            <span className="me-1 text-sm opacity-60">
+                            <span className="me-1 text-sm opacity-65">
                               {t('admin.orders.moreActions')}
                             </span>
                             {others.map((item) => actionButton(item))}
@@ -714,7 +714,7 @@ function OrderDetails({
   return (
     <div className="grid gap-6 text-sm md:grid-cols-3">
       <div>
-        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.items')}</h3>
+        <h3 className="mb-2 text-sm opacity-65">{t('admin.orders.items')}</h3>
         <ul className="space-y-1">
           {/* By position: two personalized lines can be for the same product. */}
           {order.items.map((item, index) => (
@@ -722,7 +722,7 @@ function OrderDetails({
               <div className="flex justify-between gap-3">
                 <span>
                   {item.quantity} × {item.title}
-                  {item.subtitle && <span className="opacity-60"> — {item.subtitle}</span>}
+                  {item.subtitle && <span className="opacity-65"> — {item.subtitle}</span>}
                 </span>
                 <span>{formatPrice(item.lineTotal)}</span>
               </div>
@@ -800,7 +800,7 @@ function OrderDetails({
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.deliverTo')}</h3>
+        <h3 className="mb-2 text-sm opacity-65">{t('admin.orders.deliverTo')}</h3>
         <p>{order.customerName}</p>
         <p className="opacity-80">
           <a href={telHref(order.customerPhone)} className="hover:text-ember">
@@ -898,7 +898,7 @@ function OrderDetails({
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm opacity-60">{t('admin.orders.timeline')}</h3>
+        <h3 className="mb-2 text-sm opacity-65">{t('admin.orders.timeline')}</h3>
         <ul className="space-y-1.5">
           {[
             ...order.statusHistory.map((entry) => ({
@@ -915,8 +915,8 @@ function OrderDetails({
             .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
             .map((entry, index) => (
               <li key={index}>
-                <span className="opacity-60">{formatDateTime(entry.at)}</span> · {entry.text}
-                {entry.by && <span className="text-xs opacity-50"> ({entry.by})</span>}
+                <span className="opacity-65">{formatDateTime(entry.at)}</span> · {entry.text}
+                {entry.by && <span className="text-xs opacity-65"> ({entry.by})</span>}
               </li>
             ))}
         </ul>

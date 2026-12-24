@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Package, Plus, Search, Trash2 } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 import type { AdminProduct } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -25,15 +25,23 @@ import {
   TableRow,
   Td,
   Th,
-  EditLink,
   ItemThumb,
+  RowActions,
+  StarToggle,
   StatusToggle,
 } from '@/app/components/ui';
+import {
+  CatalogToolbar,
+  matchesStatus,
+  type CatalogStatus,
+} from '@/app/components/admin/CatalogFilters';
 
 export default function ProductsPanel() {
   const { t } = useTranslation();
   const [actionError, setActionError] = useState('');
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState<CatalogStatus>('all');
   const debouncedSearch = useDebouncedValue(search);
   const { confirm, dialog } = useConfirm();
 
@@ -53,13 +61,14 @@ export default function ProductsPanel() {
   const activeCategories = categories.filter((category) => category.isActive);
 
   const query = debouncedSearch.trim().toLowerCase();
-  const filteredProducts = query
-    ? products.filter(
-        (product) =>
-          product.name.en.toLowerCase().includes(query) ||
-          product.name.ur?.toLowerCase().includes(query)
-      )
-    : products;
+  const filteredProducts = products.filter(
+    (product) =>
+      (!query ||
+        product.name.en.toLowerCase().includes(query) ||
+        product.name.ur?.toLowerCase().includes(query)) &&
+      (!category || product.category._id === category) &&
+      matchesStatus(product, status)
+  );
 
   const confirmedDelete = useConfirmedDelete(deleteProduct, confirm, setActionError);
   const removeProduct = (product: AdminProduct) =>
@@ -91,31 +100,42 @@ export default function ProductsPanel() {
 
   return (
     <section>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('admin.dashboard.searchProducts')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-          />
-        </div>
-        {activeCategories.length === 0 ? (
-          <Button disabled>
-            <Plus className="h-4 w-4" />
-            {t('admin.dashboard.addProduct')}
-          </Button>
-        ) : (
-          <Link
-            to="/admin/products/new"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-          >
-            <Plus className="h-4 w-4" />
-            {t('admin.dashboard.addProduct')}
-          </Link>
-        )}
-      </div>
+      <CatalogToolbar
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder={t('admin.dashboard.searchProducts')}
+        select={{
+          value: category,
+          onChange: setCategory,
+          allLabel: t('admin.filter.allCategories'),
+          label: t('admin.form.category'),
+          options: categories.map((item) => ({
+            value: item._id,
+            label: item.tagline?.en?.trim() || item.name.en,
+          })),
+        }}
+        status={status}
+        onStatus={setStatus}
+        shown={filteredProducts.length}
+        total={products.length}
+        countKey="admin.dashboard.countProducts"
+        actions={
+          activeCategories.length === 0 ? (
+            <Button disabled>
+              <Plus className="h-4 w-4" />
+              {t('admin.dashboard.addProduct')}
+            </Button>
+          ) : (
+            <Link
+              to="/admin/products/new"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
+            >
+              <Plus className="h-4 w-4" />
+              {t('admin.dashboard.addProduct')}
+            </Link>
+          )
+        }
+      />
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {productsQuery.isPending && <Loader label={t('common.loadingProducts')} />}
@@ -141,15 +161,22 @@ export default function ProductsPanel() {
           {filteredProducts.map((product) => (
             <TableRow key={product._id}>
               <Td primary>
-                <div className="flex items-center gap-3">
+                <Link
+                  to={`/admin/products/${product._id}/edit`}
+                  className="group/title flex items-center gap-3"
+                >
                   <ItemThumb src={product.coverImage?.thumbUrl} icon={Package} />
-                  <span className="font-medium leading-snug">{product.name.en}</span>
-                </div>
+                  <span className="font-medium leading-snug transition group-hover/title:text-ember">
+                    {product.name.en}
+                  </span>
+                </Link>
               </Td>
               <Td label={t('admin.form.category')}>
-                {product.category.tagline?.en?.trim() || product.category.name.en}
+                <span className="opacity-65">
+                  {product.category.tagline?.en?.trim() || product.category.name.en}
+                </span>
                 {!product.category.isActive && (
-                  <span className="ml-2 text-xs italic opacity-60 rtl:ml-0 rtl:mr-2">
+                  <span className="ml-2 text-xs italic opacity-65 rtl:ml-0 rtl:mr-2">
                     ({t('admin.admins.inactive')})
                   </span>
                 )}
@@ -165,28 +192,22 @@ export default function ProductsPanel() {
                 </StatusToggle>
               </Td>
               <Td label={t('admin.dashboard.featured')}>
-                <StatusToggle
+                <StarToggle
                   on={product.isFeatured}
-                  onTone="gold"
                   onClick={() => flipFeatured(product)}
-                >
-                  {product.isFeatured
-                    ? t('admin.dashboard.featured')
-                    : t('admin.dashboard.notFeatured')}
-                </StatusToggle>
+                  label={
+                    product.isFeatured
+                      ? t('admin.dashboard.featured')
+                      : t('admin.dashboard.notFeatured')
+                  }
+                />
               </Td>
               <Td actions>
-                <div className="flex gap-2">
-                  <EditLink to={`/admin/products/${product._id}/edit`} />
-                  <Button
-                    variant="destructive-outline"
-                    size="sm"
-                    onClick={() => removeProduct(product)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    {t('admin.dashboard.delete')}
-                  </Button>
-                </div>
+                <RowActions
+                  editTo={`/admin/products/${product._id}/edit`}
+                  onDelete={() => removeProduct(product)}
+                  itemName={product.name.en}
+                />
               </Td>
             </TableRow>
           ))}

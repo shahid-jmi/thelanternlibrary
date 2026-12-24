@@ -14,6 +14,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
+import { toast } from '@/app/lib/toast';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import {
   addAddress,
   changeCustomerPassword,
@@ -32,10 +34,14 @@ import { customerKeys, useCustomer } from '@/app/auth/CustomerContext';
 import { FacebookButton } from '@/app/auth/SocialSignIn';
 import { FACEBOOK_APP_ID, startFacebookLogin } from '@/app/auth/facebookLogin';
 import { formatPrice } from '@/app/lib/format';
+import { thumbAspect } from '@/app/cart/CartLineParts';
 import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
   validatePassword,
+  validateOptionalPhone,
+  validatePhone,
+  validateProfilePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
@@ -44,11 +50,12 @@ import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries
 import AddressRegionFields from '@/app/components/AddressRegionFields';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
-import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
+import { FormActions, FormCard, FormPanel, SHEET } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 import {
@@ -77,7 +84,8 @@ export default function AccountPage() {
       <div className="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
         <Avatar name={customer.name} />
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight">{t('account.title')}</h1>
+          {/* The section below is the page's heading; this just says whose account. */}
+          <p className="text-2xl leading-tight">{t('account.title')}</p>
           <p className="truncate text-sm opacity-70">
             {customer.name} · {customer.email}
           </p>
@@ -109,7 +117,7 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
       >
         <Icon className="h-6 w-6" />
       </div>
-      <h2 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h2>
+      <h1 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h1>
     </div>
   );
 }
@@ -141,7 +149,22 @@ function VerifyBanner() {
 
 function OrdersTab() {
   const { t } = useTranslation();
-  const [page, setPage] = useState(1);
+  // The page is kept in the address, so Back from an order returns to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isInteger(requestedPage) && requestedPage > 1 ? requestedPage : 1;
+  const setPage = (next: number) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        params.set('tab', 'orders');
+        if (next > 1) params.set('page', String(next));
+        else params.delete('page');
+        return params;
+      },
+      { preventScrollReset: true }
+    );
+  const fromList = `/account?tab=orders${page > 1 ? `&page=${page}` : ''}`;
   const ordersQuery = useQuery({
     queryKey: customerKeys.orders(page),
     queryFn: () => getMyOrders(page),
@@ -151,7 +174,12 @@ function OrdersTab() {
 
   if (ordersQuery.isPending) return <Loader />;
   if (ordersQuery.isError) {
-    return <StatusMessage tone="error">{getErrorMessage(ordersQuery.error)}</StatusMessage>;
+    return (
+      <RetryMessage
+        message={getErrorMessage(ordersQuery.error)}
+        onRetry={() => void ordersQuery.refetch()}
+      />
+    );
   }
 
   const { orders, total, pageSize } = ordersQuery.data;
@@ -178,12 +206,13 @@ function OrdersTab() {
                 then date and total. */}
             <Link
               to={`/account/orders/${order._id}`}
+              state={{ from: fromList }}
               className="group block p-4 transition hover:bg-ember/[0.035] sm:hidden"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate">{order.orderNumber}</p>
-                  <p className="text-xs opacity-60">{formatOrderDate(order.createdAt)}</p>
+                  <p className="text-xs opacity-70">{formatOrderDate(order.createdAt)}</p>
                 </div>
                 <Badge tone={orderStatusTone(order.status)} className="shrink-0">
                   {t(`account.orderStatus.${order.status}`)}
@@ -196,14 +225,14 @@ function OrdersTab() {
                 </p>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
-                <span className="text-xs opacity-60">
+                <span className="text-xs opacity-70">
                   {t('cart.itemCount', {
                     count: order.items.reduce((sum, item) => sum + item.quantity, 0),
                   })}
                 </span>
                 <span className="flex items-center gap-1.5 text-ember tabular-nums">
                   {formatPrice(order.total)}
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-60 rtl:rotate-180" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 opacity-65 rtl:rotate-180" />
                 </span>
               </div>
             </Link>
@@ -211,13 +240,14 @@ function OrdersTab() {
             {/* Tablet and up: one row. */}
             <Link
               to={`/account/orders/${order._id}`}
+              state={{ from: fromList }}
               className="group hidden items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035] sm:flex"
             >
               <OrderThumbs items={order.items} />
               <div className="min-w-0 flex-1">
                 <p>
                   {order.orderNumber}
-                  <span className="ms-2 text-sm opacity-60">
+                  <span className="ms-2 text-sm opacity-70">
                     {formatOrderDate(order.createdAt)}
                   </span>
                 </p>
@@ -240,7 +270,7 @@ function OrdersTab() {
       </ul>
       {total > pageSize && (
         <div className="mt-4 flex items-center justify-between gap-2 sm:justify-end">
-          <span className="text-xs opacity-60 sm:me-2">
+          <span className="text-xs opacity-70 sm:me-2">
             {t('account.pageOf', { page, pages: Math.ceil(total / pageSize) })}
           </span>
           <div className="flex gap-2">
@@ -274,17 +304,20 @@ const formatOrderDate = (value: string) =>
     year: 'numeric',
   });
 
-/** Up to three item covers, overlapped like a small stack of books. */
+/**
+ * Up to three item covers, overlapped like a small stack of books, each in its
+ * own shape (2:3 for a book, 4:5 for a keepsake) and standing on one line.
+ */
 function OrderThumbs({ items }: { items: CustomerOrder['items'] }) {
   const shown = items.slice(0, 3);
   return (
-    <div className="flex shrink-0" aria-hidden="true">
+    <div className="flex shrink-0 items-end" aria-hidden="true">
       {shown.map((item, index) => (
         <ItemThumb
           key={`${item.itemType}-${item.itemId}`}
           src={item.coverImageUrl}
           icon={item.itemType === 'book' ? BookOpen : Package}
-          className={cn('h-14 w-10 bg-card shadow-sm', index > 0 && '-ms-4')}
+          className={cn('w-10 bg-card shadow-sm', thumbAspect(item.itemType), index > 0 && '-ms-4')}
         />
       ))}
     </div>
@@ -310,10 +343,26 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
   const { setCustomer } = useCustomer();
   const [editing, setEditing] = useState<CustomerAddress | 'new' | null>(null);
   const [error, setError] = useState('');
-  const remove = useMutation({
-    meta: { toast: 'toast.addressRemoved' },
-    mutationFn: deleteAddress,
+  // Removing is instant, with Undo in the toast (as for the cart and
+  // wishlist): it saves the address again, default flag and all.
+  const restore = useMutation({
+    meta: { toast: 'toast.addressRestored' },
+    mutationFn: (address: CustomerAddress) => {
+      const { _id: _removedId, ...input } = address;
+      return addAddress(input);
+    },
     onSuccess: setCustomer,
+    onError: (requestError) => setError(getErrorMessage(requestError)),
+  });
+  const remove = useMutation({
+    mutationFn: (address: CustomerAddress) => deleteAddress(address._id),
+    onSuccess: (updated, address) => {
+      setCustomer(updated);
+      toast(t('toast.addressRemoved'), {
+        description: address.label || address.addressLine,
+        action: { label: t('toast.undo'), onClick: () => restore.mutate(address) },
+      });
+    },
     onError: (requestError) => setError(getErrorMessage(requestError)),
   });
   const makeDefault = useMutation({
@@ -383,8 +432,8 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
               <Button
                 variant="destructive-outline"
                 size="sm"
-                loading={remove.isPending && remove.variables === address._id}
-                onClick={() => remove.mutate(address._id)}
+                loading={remove.isPending && remove.variables?._id === address._id}
+                onClick={() => remove.mutate(address)}
               >
                 <Trash2 className="h-4 w-4" />
                 {t('cart.remove')}
@@ -422,12 +471,14 @@ function AddressForm({
   const { setCustomer } = useCustomer();
   const [label, setLabel] = useState(initial.label);
   const name = useValidatedField(validateRequired, initial.name);
-  const phone = useValidatedField(validateRequired, initial.phone);
-  const [altPhone, setAltPhone] = useState(initial.altPhone);
   const addressLine = useValidatedField(validateRequired, initial.addressLine);
   const locality = useValidatedField(validateRequired, initial.locality);
   const city = useValidatedField(validateRequired, initial.city);
   const [country, setCountry] = useState(initial.country || HOME_COUNTRY);
+  // A number the courier can dial (10 digits in India), as at checkout.
+  const phone = useValidatedField(validatePhone(country), initial.phone);
+  const altPhone = useValidatedField(validateOptionalPhone(country), initial.altPhone);
+  const abroad = country !== HOME_COUNTRY;
   const countries = useCountryOptions(country);
   const state = useValidatedField(validateRegion(country), initial.state);
   const pincode = useValidatedField(validatePostalCode(country), initial.pincode);
@@ -436,9 +487,41 @@ function AddressForm({
     setCountry(next);
     state.set('');
     pincode.set('');
+    // An error for the old country's rule would be stale: check again on save.
+    phone.set(phone.value);
+    altPhone.set(altPhone.value);
   };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
+  // Same order on both sides; a blank country starts as the home country.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([
+      label,
+      name.value,
+      phone.value,
+      altPhone.value,
+      addressLine.value,
+      locality.value,
+      city.value,
+      state.value,
+      pincode.value,
+      country,
+      isDefault,
+    ]) !==
+      formSnapshot([
+        initial.label,
+        initial.name,
+        initial.phone,
+        initial.altPhone,
+        initial.addressLine,
+        initial.locality,
+        initial.city,
+        initial.state,
+        initial.pincode,
+        initial.country || HOME_COUNTRY,
+        initial.isDefault,
+      ])
+  );
   const save = useMutation({
     meta: { toast: addressId ? 'toast.addressUpdated' : 'toast.addressAdded' },
     mutationFn: (payload: CustomerAddressInput) =>
@@ -452,13 +535,13 @@ function AddressForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const fields = [name, phone, addressLine, locality, city, state, pincode];
+    const fields = [name, phone, altPhone, addressLine, locality, city, state, pincode];
     if (fields.map((field) => field.validateNow()).some(Boolean)) return;
     save.mutate({
       label: label.trim(),
       name: name.value.trim(),
       phone: phone.value.trim(),
-      altPhone: altPhone.trim(),
+      altPhone: altPhone.value.trim(),
       addressLine: addressLine.value.trim(),
       locality: locality.value.trim(),
       city: city.value.trim(),
@@ -476,14 +559,6 @@ function AddressForm({
           <CardHeading>
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
-          <FieldInput
-            id="address-label"
-            autoComplete="off"
-            label={t('account.addressLabel')}
-            hint={t('account.addressLabelHint')}
-            value={label}
-            onChange={setLabel}
-          />
           <div className="grid gap-x-4 sm:grid-cols-2">
             <FieldInput
               id="address-name"
@@ -499,6 +574,7 @@ function AddressForm({
               type="tel"
               autoComplete="tel"
               label={t('order.phone')}
+              hint={abroad ? t('order.phoneAbroadHint') : undefined}
               value={phone.value}
               onChange={phone.onChange}
               onBlur={phone.onBlur}
@@ -509,8 +585,10 @@ function AddressForm({
             id="address-alt-phone"
             type="tel"
             label={t('order.altPhone')}
-            value={altPhone}
-            onChange={setAltPhone}
+            value={altPhone.value}
+            onChange={altPhone.onChange}
+            onBlur={altPhone.onBlur}
+            error={altPhone.error ? t(altPhone.error) : undefined}
           />
           <FieldTextArea
             id="address-line"
@@ -560,6 +638,14 @@ function AddressForm({
               onPincodeChange={pincode.onChange}
             />
           </div>
+          <FieldInput
+            id="address-label"
+            autoComplete="off"
+            label={t('account.addressLabel')}
+            hint={t('account.addressLabelHint')}
+            value={label}
+            onChange={setLabel}
+          />
           <Toggle
             id="address-default"
             checked={isDefault}
@@ -567,21 +653,23 @@ function AddressForm({
             label={t('account.useAsDefault')}
           />
         </FormPanel>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={save.isPending}>
             {t('account.save')}
           </Button>
-          <Button type="button" variant="outline" onClick={onDone}>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onDone)}>
             {t('admin.form.cancel')}
           </Button>
         </FormActions>
       </FormCard>
+      {leaveGuard.dialog}
     </div>
   );
 }
 
-const PROFILE_CARD =
-  'rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]';
+// The same paper sheet as the form sections (address form), so the page's
+// cards all match.
+const PROFILE_CARD = cn(SHEET, 'p-6');
 
 /** Title row for a card on the account page, with a leaf like the form sections. */
 function CardHeading({ children }: { children: ReactNode }) {
@@ -598,8 +686,8 @@ function ProfileTab() {
   const { t } = useTranslation();
   const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
-  const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [cartReminders, setCartReminders] = useState(customer?.cartReminders ?? true);
+  // Optional; India's 10 digits, or another country's code (+971…).
+  const phone = useValidatedField(validateProfilePhone, customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
     meta: { toast: 'account.saved' },
@@ -614,9 +702,10 @@ function ProfileTab() {
         noValidate
         onSubmit={revealErrorsOnSubmit((event) => {
           event.preventDefault();
-          if (name.validateNow()) return;
+          const errors = [name.validateNow(), phone.validateNow()];
+          if (errors.some(Boolean)) return;
           setProfileMessage('');
-          saveProfile.mutate({ name: name.value.trim(), phone: phone.trim(), cartReminders });
+          saveProfile.mutate({ name: name.value.trim(), phone: phone.value.trim() });
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
@@ -634,61 +723,90 @@ function ProfileTab() {
           id="profile-phone"
           type="tel"
           autoComplete="tel"
-          label={t('order.phone')}
-          value={phone}
-          onChange={setPhone}
+          label={t('account.phoneOptional')}
+          value={phone.value}
+          onChange={phone.onChange}
+          onBlur={phone.onBlur}
+          error={phone.error ? t(phone.error) : undefined}
         />
         <div className="mb-5 rounded-sm border border-border/70 bg-background/60 p-3 text-sm">
-          <p className="text-sm opacity-60">{t('account.email')}</p>
+          <p className="text-sm opacity-70">{t('account.email')}</p>
           <p className="mt-1 truncate">{customer?.email}</p>
         </div>
-        <div className="mb-5">
-          <Toggle
-            id="profile-cart-reminders"
-            checked={cartReminders}
-            onChange={setCartReminders}
-            label={t('account.cartReminders')}
-          />
-          <p className="mt-1 text-xs opacity-60">{t('account.cartRemindersHint')}</p>
-        </div>
-        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
+        {profileMessage && <StatusMessage tone="error">{profileMessage}</StatusMessage>}
         <Button variant="ember" loading={saveProfile.isPending}>
           {t('account.save')}
         </Button>
       </form>
-      <NewsletterCard />
+      <EmailsCard />
     </div>
   );
 }
 
-/** The customer's own newsletter subscription; saves as soon as it's switched. */
-function NewsletterCard() {
+/**
+ * The emails the customer gets: the newsletter and cart reminders. Each
+ * switch saves the moment it's flipped (with a "Saved" toast), moving at
+ * once and holding still while the change is on its way; a failed save puts
+ * it back and says why.
+ */
+function EmailsCard() {
   const { t } = useTranslation();
+  const { customer, setCustomer } = useCustomer();
   const queryClient = useQueryClient();
   const subscription = useQuery({ queryKey: ['customer', 'newsletter'], queryFn: getMyNewsletter });
-  const change = useMutation({
+  const newsletter = useMutation({
     meta: { toast: 'account.saved' },
     mutationFn: setMyNewsletter,
     onSuccess: (data) => queryClient.setQueryData(['customer', 'newsletter'], data),
   });
+  const reminders = useMutation({
+    meta: { toast: 'account.saved' },
+    // The profile endpoint takes the whole profile: send what's saved, so a
+    // half-edited name above isn't saved along with the switch.
+    mutationFn: (cartReminders: boolean) =>
+      updateProfile({
+        name: customer?.name ?? '',
+        phone: customer?.phone ?? '',
+        cartReminders,
+      }),
+    onSuccess: setCustomer,
+  });
+
+  // While a change is saving, show where it's going.
+  const subscribed = newsletter.isPending
+    ? Boolean(newsletter.variables)
+    : Boolean(subscription.data?.subscribed);
+  const remindersOn = reminders.isPending
+    ? Boolean(reminders.variables)
+    : (customer?.cartReminders ?? true);
+  const failed = newsletter.error ?? reminders.error;
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
-      <CardHeading>{t('newsletter.title')}</CardHeading>
+      <CardHeading>{t('account.emailsHeading')}</CardHeading>
       {subscription.isPending ? (
         <Loader />
       ) : (
         <>
           <Toggle
             id="profile-newsletter"
-            checked={Boolean(subscription.data?.subscribed)}
-            onChange={(value) => change.mutate(value)}
+            checked={subscribed}
+            disabled={newsletter.isPending}
+            onChange={(value) => newsletter.mutate(value)}
             label={t('newsletter.accountToggle')}
+            description={t('newsletter.pitch')}
           />
-          <p className="mt-1 text-xs opacity-60">{t('newsletter.pitch')}</p>
-          {change.isError && (
+          <Toggle
+            id="profile-cart-reminders"
+            checked={remindersOn}
+            disabled={reminders.isPending}
+            onChange={(value) => reminders.mutate(value)}
+            label={t('account.cartReminders')}
+            description={t('account.cartRemindersHint')}
+          />
+          {failed && (
             <p role="alert" className="mt-2 text-xs text-destructive">
-              {getErrorMessage(change.error)}
+              {getErrorMessage(failed)}
             </p>
           )}
         </>
@@ -779,6 +897,14 @@ function SecurityTab() {
             error={currentPassword.error ? t(currentPassword.error) : undefined}
           />
         )}
+        {hasPassword && (
+          <Link
+            to="/account/forgot-password"
+            className="-mt-2 mb-4 inline-block text-sm text-ember hover:opacity-80"
+          >
+            {t('account.forgotPassword')}
+          </Link>
+        )}
         <FieldInput
           id="security-new-password"
           type="password"
@@ -800,7 +926,7 @@ function SecurityTab() {
           onBlur={confirmPassword.onBlur}
           error={confirmPassword.error ? t(confirmPassword.error) : undefined}
         />
-        {passwordMessage && <p className="mb-3 text-sm">{passwordMessage}</p>}
+        {passwordMessage && <StatusMessage tone="error">{passwordMessage}</StatusMessage>}
         <Button variant="ember" loading={changePassword.isPending}>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>

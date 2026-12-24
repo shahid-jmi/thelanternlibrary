@@ -43,7 +43,7 @@ export function SearchBox({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className={cn(
-          'w-full min-w-0 border border-border px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 md:min-w-48',
+          'w-full min-w-0 border border-border px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25 md:min-w-48',
           pill
             ? 'h-10 rounded-full bg-card hover:border-ember/50'
             : 'h-11 rounded-sm bg-input-background'
@@ -88,7 +88,7 @@ export function MobileFilterBar({
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
           {t('catalog.filters')}
           {activeFilters.length > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[11px] leading-none text-ember-foreground">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground">
               {activeFilters.length}
             </span>
           )}
@@ -178,7 +178,7 @@ export function ChoiceGroup({
 }) {
   return (
     <fieldset className="border-b border-border/70 py-4 last:border-b-0">
-      <legend className="float-start mb-3 w-full text-xs uppercase tracking-[0.16em] opacity-60">
+      <legend className="float-start mb-3 w-full text-xs uppercase tracking-[0.16em] opacity-70">
         {title}
       </legend>
       <div className="clear-both flex flex-wrap gap-2">

@@ -1,8 +1,8 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Gift, Mail, Plus } from 'lucide-react';
+import { Check, Copy, Gift, Mail, Plus } from 'lucide-react';
 import type { AdminGiftCard } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -17,6 +17,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Button, Toggle } from '@/app/components/ui';
+import { ADMIN_TOASTER_ID, toast } from '@/app/lib/toast';
 
 const KEY = ['admin', 'gift-cards'] as const;
 
@@ -37,6 +38,25 @@ export default function GiftCardsPanel() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [actionError, setActionError] = useState('');
+  // The card whose code was just copied: its icon shows a tick for a moment.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = window.setTimeout(() => setCopiedId(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copiedId]);
+  const copyCode = async (card: AdminGiftCard) => {
+    try {
+      await navigator.clipboard.writeText(card.code);
+      setCopiedId(card._id);
+      toast.success(t('giftCardShop.codeCopied'), {
+        description: card.code,
+        toasterId: ADMIN_TOASTER_ID,
+      });
+    } catch {
+      toast.error(t('giftCardShop.copyFailed'), { toasterId: ADMIN_TOASTER_ID });
+    }
+  };
   const cardsQuery = useQuery({ queryKey: KEY, queryFn: getGiftCards });
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
 
@@ -108,16 +128,23 @@ export default function GiftCardsPanel() {
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <button
                     type="button"
-                    onClick={() => void navigator.clipboard?.writeText(card.code)}
-                    className="flex items-center gap-1.5 font-mono tracking-wider hover:text-ember"
+                    onClick={() => void copyCode(card)}
+                    className={cn(
+                      'flex items-center gap-1.5 font-mono tracking-wider press transition hover:text-ember',
+                      copiedId === card._id && 'text-ember'
+                    )}
                     title={t('admin.giftCards.copy')}
                   >
                     {card.code}
-                    <Copy className="h-3.5 w-3.5 opacity-60" />
+                    {copiedId === card._id ? (
+                      <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy aria-hidden="true" className="h-3.5 w-3.5 opacity-65" />
+                    )}
                   </button>
                   <span
                     className={cn(
-                      'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em]',
+                      'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] uppercase tracking-[0.14em]',
                       state === 'active'
                         ? 'bg-ember text-ember-foreground'
                         : 'border border-border opacity-70'
@@ -128,7 +155,7 @@ export default function GiftCardsPanel() {
                 </div>
                 <p className="text-lg tabular-nums">
                   {formatPrice(card.balance)}
-                  <span className="text-sm opacity-60"> / {formatPrice(card.initialValue)}</span>
+                  <span className="text-sm opacity-65"> / {formatPrice(card.initialValue)}</span>
                 </p>
                 <dl className="mt-2 flex-1 space-y-1 text-xs opacity-75">
                   {(card.recipientName || card.recipientEmail) && (

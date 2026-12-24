@@ -64,7 +64,7 @@ export default function AdminDashboardPage() {
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <header className="mb-6 flex items-center gap-4">
         <div className="flex items-center gap-4">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ${tabTone.tile}`}
@@ -72,15 +72,18 @@ export default function AdminDashboardPage() {
             <TabIcon className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] opacity-50">
+            <p className="text-xs uppercase tracking-[0.18em] opacity-65">
               {t('admin.dashboard.heading')}
+              <span aria-hidden="true" className="mx-2">
+                ·
+              </span>
+              {today}
             </p>
             <h1 className="mt-1 text-3xl leading-none tracking-[0.02em]">
               {t(`admin.dashboard.tab.${tab}`)}
             </h1>
           </div>
         </div>
-        <p className="text-sm italic opacity-60">{today}</p>
       </header>
 
       <DashboardStats />

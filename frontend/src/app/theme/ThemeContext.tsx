@@ -24,6 +24,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    // The phone browser's toolbar tint (index.html): the page background.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#2a2018' : '#f4ead6');
     localStorage.setItem('bookstore-theme', theme);
   }, [theme]);
 

@@ -7,6 +7,7 @@ import { useAdminCategories, useSaveCategory } from '@/app/queries/categories';
 import { useAuth } from '@/app/auth/AuthContext';
 import { validateRequired, validateSlug } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -137,6 +138,31 @@ function CategoryForm({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
+  // Fields in the same order as `initial`; any picked photo counts as a change.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([
+      nameEn.value,
+      nameUr,
+      slug.value,
+      taglineEn.value,
+      taglineUr,
+      descriptionEn,
+      descriptionUr,
+      isActive,
+      shippingClass,
+    ]) !==
+      formSnapshot([
+        initial.nameEn,
+        initial.nameUr,
+        initial.slug,
+        initial.taglineEn,
+        initial.taglineUr,
+        initial.descriptionEn,
+        initial.descriptionUr,
+        initial.isActive,
+        initial.shippingClass,
+      ]) || coverImageFile !== null
+  );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -171,127 +197,130 @@ function CategoryForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
-        title={t('admin.form.section.details')}
-        description={t('admin.form.section.categoryDetailsHint')}
-      >
-        <FieldInput
-          id="category-name-en"
-          label={t('admin.form.nameEn')}
-          dir="ltr"
-          value={nameEn.value}
-          onChange={nameEn.onChange}
-          onBlur={nameEn.onBlur}
-          error={nameEn.error ? t(nameEn.error) : undefined}
-        />
-        <FieldInput
-          id="category-name-ur"
-          label={t('admin.form.nameUr')}
-          dir="rtl"
-          value={nameUr}
-          onChange={setNameUr}
-        />
-        <FieldInput
-          id="category-tagline-en"
-          label={t('admin.form.taglineEn')}
-          dir="ltr"
-          value={taglineEn.value}
-          onChange={taglineEn.onChange}
-          onBlur={taglineEn.onBlur}
-          error={taglineEn.error ? t(taglineEn.error) : undefined}
-        />
-        <FieldInput
-          id="category-tagline-ur"
-          label={t('admin.form.taglineUr')}
-          dir="rtl"
-          value={taglineUr}
-          onChange={setTaglineUr}
-        />
-        <FieldInput
-          id="category-slug"
-          label={t('admin.form.slug')}
-          hint={t('admin.form.slugHint')}
-          dir="ltr"
-          placeholder="dried-flowers"
-          value={slug.value}
-          onChange={slug.onChange}
-          onBlur={slug.onBlur}
-          error={slug.error ? t(slug.error) : undefined}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.description')}
-        description={t('admin.form.section.categoryDescriptionHint')}
-      >
-        <FieldTextArea
-          id="category-description-en"
-          label={t('admin.form.descEn')}
-          dir="ltr"
-          value={descriptionEn}
-          onChange={setDescriptionEn}
-        />
-        <FieldTextArea
-          id="category-description-ur"
-          label={t('admin.form.descUr')}
-          dir="rtl"
-          value={descriptionUr}
-          onChange={setDescriptionUr}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.coverPhoto')}
-        description={t('admin.form.section.categoryCoverHint')}
-        single
-        className="max-w-md"
-      >
-        <ImageUploadField
-          label={t('admin.form.coverImage')}
-          file={coverImageFile}
-          onFileChange={setCoverImageFile}
-          onPreparingChange={setImagePreparing}
-          existingUrl={coverImageUrl}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.shipping')}
-        description={t('admin.form.section.shippingHint')}
-      >
-        <FieldSelect
-          id="category-shipping-class"
-          label={t('admin.stock.shippingClass')}
-          hint={t('admin.stock.categoryClassHint')}
-          value={shippingClass}
-          onChange={(value) => setShippingClass(value as ShippingClass)}
+    <>
+      <FormCard onSubmit={submit}>
+        <FormSection
+          title={t('admin.form.section.details')}
+          description={t('admin.form.section.categoryDetailsHint')}
         >
-          {SHIPPING_CLASSES.map((item) => (
-            <option key={item} value={item}>
-              {t(`admin.stock.class.${item}`)}
-            </option>
-          ))}
-        </FieldSelect>
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.visibility')}
-        description={t('admin.form.section.categoryVisibilityHint')}
-      >
-        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <Toggle
-            id="category-active"
-            checked={isActive}
-            onChange={setIsActive}
-            label={t('admin.admins.active')}
+          <FieldInput
+            id="category-name-en"
+            label={t('admin.form.nameEn')}
+            dir="ltr"
+            value={nameEn.value}
+            onChange={nameEn.onChange}
+            onBlur={nameEn.onBlur}
+            error={nameEn.error ? t(nameEn.error) : undefined}
           />
-        </div>
-      </FormSection>
-      <FormActions error={error}>
-        <Button variant="ember" loading={saving} disabled={imagePreparing}>
-          {saving ? t('admin.form.saving') : t('admin.form.saveCategory')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+          <FieldInput
+            id="category-name-ur"
+            label={t('admin.form.nameUr')}
+            dir="rtl"
+            value={nameUr}
+            onChange={setNameUr}
+          />
+          <FieldInput
+            id="category-tagline-en"
+            label={t('admin.form.taglineEn')}
+            dir="ltr"
+            value={taglineEn.value}
+            onChange={taglineEn.onChange}
+            onBlur={taglineEn.onBlur}
+            error={taglineEn.error ? t(taglineEn.error) : undefined}
+          />
+          <FieldInput
+            id="category-tagline-ur"
+            label={t('admin.form.taglineUr')}
+            dir="rtl"
+            value={taglineUr}
+            onChange={setTaglineUr}
+          />
+          <FieldInput
+            id="category-slug"
+            label={t('admin.form.slug')}
+            hint={t('admin.form.slugHint')}
+            dir="ltr"
+            placeholder="dried-flowers"
+            value={slug.value}
+            onChange={slug.onChange}
+            onBlur={slug.onBlur}
+            error={slug.error ? t(slug.error) : undefined}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.description')}
+          description={t('admin.form.section.categoryDescriptionHint')}
+        >
+          <FieldTextArea
+            id="category-description-en"
+            label={t('admin.form.descEn')}
+            dir="ltr"
+            value={descriptionEn}
+            onChange={setDescriptionEn}
+          />
+          <FieldTextArea
+            id="category-description-ur"
+            label={t('admin.form.descUr')}
+            dir="rtl"
+            value={descriptionUr}
+            onChange={setDescriptionUr}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.coverPhoto')}
+          description={t('admin.form.section.categoryCoverHint')}
+          single
+          className="max-w-md"
+        >
+          <ImageUploadField
+            label={t('admin.form.coverImage')}
+            file={coverImageFile}
+            onFileChange={setCoverImageFile}
+            onPreparingChange={setImagePreparing}
+            existingUrl={coverImageUrl}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.shipping')}
+          description={t('admin.form.section.shippingHint')}
+        >
+          <FieldSelect
+            id="category-shipping-class"
+            label={t('admin.stock.shippingClass')}
+            hint={t('admin.stock.categoryClassHint')}
+            value={shippingClass}
+            onChange={(value) => setShippingClass(value as ShippingClass)}
+          >
+            {SHIPPING_CLASSES.map((item) => (
+              <option key={item} value={item}>
+                {t(`admin.stock.class.${item}`)}
+              </option>
+            ))}
+          </FieldSelect>
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.visibility')}
+          description={t('admin.form.section.categoryVisibilityHint')}
+        >
+          <div className="md:col-span-2">
+            <Toggle
+              id="category-active"
+              checked={isActive}
+              onChange={setIsActive}
+              label={t('admin.admins.active')}
+            />
+          </div>
+        </FormSection>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
+          <Button variant="ember" loading={saving} disabled={imagePreparing}>
+            {saving ? t('admin.form.saving') : t('admin.form.saveCategory')}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      {leaveGuard.dialog}
+    </>
   );
 }

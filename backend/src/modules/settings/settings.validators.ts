@@ -123,6 +123,11 @@ export const updateSettingsBodySchema = z.object({
       path: ['maxAmount'],
     })
     .optional(),
+  // Away until (a date), or null/'' for back as usual. Left out: unchanged.
+  awayUntil: z
+    .union([z.null(), z.literal(''), z.coerce.date({ message: 'Enter a valid date' })])
+    .transform((value) => (value ? value : null))
+    .optional(),
   legal: z
     .object({
       businessName: z.string().trim().max(160, 'Business name is too long'),

@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/app/api/client';
 import { useAdminGalleryPhotos, useSaveGalleryPhoto } from '@/app/queries/gallery';
 import { validateOptionalYear, validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -85,6 +86,11 @@ function GalleryPhotoForm({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
+  // Fields in the same order as `initial`; any picked photo counts as a change.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([captionEn.value, captionUr, eventYear.value]) !==
+      formSnapshot([initial.captionEn, initial.captionUr, initial.eventYear]) || imageFile !== null
+  );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -115,69 +121,72 @@ function GalleryPhotoForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
-        title={t('admin.form.section.photo')}
-        description={t('admin.form.section.galleryPhotoHint')}
-        single
-        className="max-w-md"
-      >
-        <div>
-          <ImageUploadField
-            label={t('admin.gallery.photo')}
-            file={imageFile}
-            onFileChange={(file) => {
-              setImageFile(file);
-              if (file) setImageError('');
-            }}
-            onPreparingChange={setImagePreparing}
-            existingUrl={imageUrl}
+    <>
+      <FormCard onSubmit={submit}>
+        <FormSection
+          title={t('admin.form.section.photo')}
+          description={t('admin.form.section.galleryPhotoHint')}
+          single
+          className="max-w-md"
+        >
+          <div>
+            <ImageUploadField
+              label={t('admin.gallery.photo')}
+              file={imageFile}
+              onFileChange={(file) => {
+                setImageFile(file);
+                if (file) setImageError('');
+              }}
+              onPreparingChange={setImagePreparing}
+              existingUrl={imageUrl}
+            />
+            {imageError && <p className="mt-1.5 text-xs text-destructive">{imageError}</p>}
+          </div>
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.caption')}
+          description={t('admin.form.section.captionHint')}
+        >
+          <FieldInput
+            id="gallery-caption-en"
+            label={t('admin.gallery.captionEn')}
+            hint={t('admin.gallery.captionHint')}
+            dir="ltr"
+            value={captionEn.value}
+            onChange={captionEn.onChange}
+            onBlur={captionEn.onBlur}
+            error={captionEn.error ? t(captionEn.error) : undefined}
           />
-          {imageError && <p className="mt-1.5 text-xs text-destructive">{imageError}</p>}
-        </div>
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.caption')}
-        description={t('admin.form.section.captionHint')}
-      >
-        <FieldInput
-          id="gallery-caption-en"
-          label={t('admin.gallery.captionEn')}
-          hint={t('admin.gallery.captionHint')}
-          dir="ltr"
-          value={captionEn.value}
-          onChange={captionEn.onChange}
-          onBlur={captionEn.onBlur}
-          error={captionEn.error ? t(captionEn.error) : undefined}
-        />
-        <FieldInput
-          id="gallery-caption-ur"
-          label={t('admin.gallery.captionUr')}
-          dir="rtl"
-          value={captionUr}
-          onChange={setCaptionUr}
-        />
-        <FieldInput
-          id="gallery-year"
-          label={t('admin.gallery.year')}
-          hint={t('admin.gallery.yearHint')}
-          type="number"
-          dir="ltr"
-          placeholder="2025"
-          value={eventYear.value}
-          onChange={eventYear.onChange}
-          onBlur={eventYear.onBlur}
-          error={eventYear.error ? t(eventYear.error) : undefined}
-        />
-      </FormSection>
-      <FormActions error={error}>
-        <Button variant="ember" loading={saving} disabled={imagePreparing}>
-          {saving ? t('admin.form.saving') : t('admin.gallery.save')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+          <FieldInput
+            id="gallery-caption-ur"
+            label={t('admin.gallery.captionUr')}
+            dir="rtl"
+            value={captionUr}
+            onChange={setCaptionUr}
+          />
+          <FieldInput
+            id="gallery-year"
+            label={t('admin.gallery.year')}
+            hint={t('admin.gallery.yearHint')}
+            type="number"
+            dir="ltr"
+            placeholder="2025"
+            value={eventYear.value}
+            onChange={eventYear.onChange}
+            onBlur={eventYear.onBlur}
+            error={eventYear.error ? t(eventYear.error) : undefined}
+          />
+        </FormSection>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
+          <Button variant="ember" loading={saving} disabled={imagePreparing}>
+            {saving ? t('admin.form.saving') : t('admin.gallery.save')}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      {leaveGuard.dialog}
+    </>
   );
 }

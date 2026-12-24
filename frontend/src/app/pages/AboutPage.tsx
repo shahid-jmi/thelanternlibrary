@@ -22,7 +22,7 @@ const PRINCIPLE_ICONS: Record<(typeof PRINCIPLES)[number], LucideIcon> = {
 };
 
 /** EB Garamond's true small capitals, for running heads and labels. */
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 export default function AboutPage() {
   const { t } = useTranslation();
@@ -76,10 +76,10 @@ function Opening() {
               <p className="text-lg leading-8 ltr:first-letter:float-left ltr:first-letter:me-2.5 ltr:first-letter:mt-1 ltr:first-letter:text-[3.6rem] ltr:first-letter:leading-[0.8] ltr:first-letter:text-ember sm:text-xl sm:leading-9 sm:ltr:first-letter:me-3 sm:ltr:first-letter:mt-1.5 sm:ltr:first-letter:text-[4.6rem]">
                 {t('aboutPage.hero.lead')}
               </p>
-              <p className="mt-5 text-[17px] leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
+              <p className="mt-5 text-base leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
                 {t('aboutPage.hero.body')}
               </p>
-              <p className="mt-5 text-[17px] leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
+              <p className="mt-5 text-base leading-8 opacity-85 sm:mt-6 sm:text-lg sm:leading-9">
                 {t('aboutPage.hero.body2')}
               </p>
             </div>
@@ -213,7 +213,7 @@ function Principles() {
                       <h3 className="text-xl leading-snug sm:text-[1.7rem]">
                         {t(`aboutPage.principles.${key}.title`)}
                       </h3>
-                      <p className="mt-2 text-[17px] leading-8 opacity-85 sm:mt-3 sm:text-lg sm:leading-9">
+                      <p className="mt-2 text-base leading-8 opacity-85 sm:mt-3 sm:text-lg sm:leading-9">
                         {t(`aboutPage.principles.${key}.body`)}
                       </p>
                     </div>
@@ -239,7 +239,7 @@ function Closing() {
         <h2 className="text-3xl leading-tight tracking-snug sm:text-[2.6rem]">
           {t('aboutPage.closing.title')}
         </h2>
-        <p className="mx-auto mt-4 max-w-lg text-[17px] leading-8 opacity-85 sm:mt-5 sm:text-lg sm:leading-9">
+        <p className="mx-auto mt-4 max-w-lg text-base leading-8 opacity-85 sm:mt-5 sm:text-lg sm:leading-9">
           {t('aboutPage.closing.body')}
         </p>
         {/* "Something particular" is a question for a person, so WhatsApp is

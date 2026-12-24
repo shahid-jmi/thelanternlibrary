@@ -8,10 +8,42 @@ import { formatPrice } from '@/app/lib/format';
 //
 // Change the wording here; change the numbers in admin Settings.
 
-export const POLICIES_UPDATED = '11 December 2026';
+/** When the wording below last changed. Bump it with any edit to the text. */
+export const POLICY_TEXT_UPDATED = '2026-12-24';
+
+/**
+ * The policies' "Last updated" date: the later of the wording's date and the
+ * last change to a setting they quote (return window, delivery times…), as
+ * "24 December 2026" in India's time zone.
+ */
+export function policiesUpdated(settingsChangedAt?: string | null): string {
+  const text = new Date(`${POLICY_TEXT_UPDATED}T00:00:00+05:30`);
+  const settings = settingsChangedAt ? new Date(settingsChangedAt) : null;
+  const latest = settings && !Number.isNaN(settings.getTime()) && settings > text ? settings : text;
+  return latest.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
 
 /** The privacy policy section on deleting data, for /privacy-policy#data-deletion. */
 export const DATA_DELETION_ANCHOR = 'data-deletion';
+
+/** The contents list's label. English like the policy text it lists. */
+export const CONTENTS_LABEL = 'Contents';
+
+/** A section's anchor: its own id, or one made from its heading ("Prices and payment" → "prices-and-payment"). */
+export function sectionAnchor(section: PolicySection): string {
+  return (
+    section.id ??
+    section.heading
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  );
+}
 
 export const POLICY_KEYS = ['terms', 'privacy', 'refunds', 'shipping'] as const;
 export type PolicyKey = (typeof POLICY_KEYS)[number];
@@ -128,8 +160,8 @@ function returnsSection(returns: PolicyFacts['returns']) {
     heading: 'Returns',
     paragraphs: [
       returns.changeOfMind
-        ? `You can ask to return an order within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. Tell us what is wrong; a photo helps.`
-        : `If your order arrives damaged, is the wrong item or is not as described, you can ask to return it within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. A photo helps. We do not take returns of items you no longer want.`,
+        ? `You can ask to return an order within ${returns.windowDays} days of delivery, from your order page or by messaging us. Tell us what is wrong; a photo helps.`
+        : `If your order arrives damaged, is the wrong item or is not as described, you can ask to return it within ${returns.windowDays} days of delivery, from your order page or by messaging us. A photo helps. We do not take returns of items you no longer want.`,
     ],
     bullets: [
       problemsBullet,
@@ -142,6 +174,38 @@ function returnsSection(returns: PolicyFacts['returns']) {
     ],
   };
 }
+
+// Where "your order page" is, for guests as well as account holders.
+const ORDER_PAGE =
+  'Your order page is in your account if you have one; if you ordered as a guest, it is the link in your order confirmation.';
+
+// What happens after a return request, so nobody posts a parcel into the blue.
+function sendingReturnSection(returns: PolicyFacts['returns']): PolicySection {
+  return {
+    heading: 'Sending a return',
+    paragraphs: [
+      'Please don’t send anything back until we have approved your request. Once we approve it, we contact you with the address to send it to. If the problem was ours (damaged, wrong or not as described), we arrange the return at our cost.',
+    ],
+    bullets: [
+      'Pack the item the way it came, with everything that came with it, so it isn’t damaged on the way back.',
+      ...(returns.enabled && returns.changeOfMind
+        ? [
+            'If you are paying the return postage, use a tracked service and keep the receipt until your refund arrives.',
+          ]
+        : []),
+      'Your refund is made once the item reaches us (see Refunds below).',
+    ],
+  };
+}
+
+// Fixed rules the refund policy and its summary card both quote.
+export const REFUND_BUSINESS_DAYS = 7;
+export const DAMAGE_REPORT_HOURS = 48;
+
+// The response times the Consumer Protection (E-Commerce) Rules, 2020 set
+// for a grievance officer. Shown on the terms, privacy and contact pages.
+export const GRIEVANCE_TIMES =
+  'We acknowledge every complaint within 48 hours and resolve it within one month of receiving it.';
 
 export function policyFacts(
   settings: PublicSettings | undefined,
@@ -231,6 +295,13 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           ],
         },
         {
+          heading: 'Gift cards',
+          paragraphs: [
+            'A gift card can be spent on this site, across several orders, until its balance runs out. It is valid for one year from when it is issued, unless the card shows a different date; any balance left after that can no longer be used.',
+            'Gift cards cannot be returned, refunded or exchanged for cash once issued. Anyone with the code can spend it, so keep it as you would cash: we cannot restore a balance someone else has spent.',
+          ],
+        },
+        {
           heading: 'Your account',
           paragraphs: [
             'Keep your password private; you are responsible for orders placed from your account. Tell us at once if you think someone else has used it.',
@@ -252,6 +323,17 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           heading: 'Liability',
           paragraphs: [
             'We take care to describe items accurately; colours and finishes may vary slightly from photos, especially for handmade keepsakes. Our liability for any order is limited to the amount you paid for it. Nothing in these terms limits your rights under Indian consumer law.',
+          ],
+        },
+        {
+          heading: 'Complaints',
+          paragraphs: [
+            `If something has gone wrong, please ${contactLine(f)}.${
+              f.grievanceOfficer
+                ? ` If we haven’t put it right, you can take it to our grievance officer, ${f.grievanceOfficer}, on the same email or phone.`
+                : ''
+            }`,
+            GRIEVANCE_TIMES,
           ],
         },
         {
@@ -278,6 +360,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
             'Your name, phone number, email and delivery address, to deliver your order and keep you updated.',
             'Your order history, saved addresses, cart and wishlist, if you create an account.',
             'Reviews you write and the name we show with them (first name and last initial).',
+            'If you sign up for a Chai Khana gathering: your name, WhatsApp number and number of seats, and your email and note if you add them. We use these only for that gathering (to confirm your place, remind you and tell you of any change) and delete them when we take the gathering off the site, or sooner if you ask.',
             'If you sign in with Google or Facebook: your name and email from that account. We never see your password there.',
           ],
         },
@@ -299,7 +382,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Who else handles your data',
           paragraphs: [
-            'Only the services that run the shop: website and database hosting, image storage, email delivery (including the mailing service that sends our newsletter, if you signed up), our payment partner, and the courier who delivers your parcel (name, phone and address only). We do not sell your data or share it for advertising.',
+            'Only the services that run the shop: website and database hosting, image storage, email delivery (including the mailing service that sends our newsletter, if you signed up), our payment partner, the courier who delivers your parcel (name, phone and address only), and WhatsApp, when we message you there about an order or a gathering. We do not sell your data or share it for advertising.',
           ],
         },
         {
@@ -339,6 +422,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
             f.grievanceOfficer
               ? `Our grievance officer is ${f.grievanceOfficer}. You can reach them by email at ${f.email}${f.phone ? ` or on ${f.phone}` : ''}.`
               : `For any complaint about your data, write to ${f.email}${f.phone ? ` or call ${f.phone}` : ''}.`,
+            GRIEVANCE_TIMES,
           ],
         },
       ],
@@ -350,27 +434,30 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Cancelling an order',
           paragraphs: [
-            'You can cancel until we start packing your order: from the order page in your account, or by messaging us. If you have already paid, we refund you in full.',
+            'You can cancel until we start packing your order: from your order page, or by messaging us. If you have already paid, we refund you in full.',
+            ORDER_PAGE,
             'Once an order is packed or shipped it can no longer be cancelled, but you may be able to return it.',
           ],
         },
         returnsSection(f.returns),
+        sendingReturnSection(f.returns),
         {
           heading: 'Damage in transit',
           paragraphs: [
-            'If a parcel arrives damaged, please tell us within 48 hours with photos of the parcel and the item, so we can claim it with the courier and make it right for you.',
+            `If a parcel arrives damaged, please tell us within ${DAMAGE_REPORT_HOURS} hours with photos of the parcel and the item, so we can claim it with the courier and make it right for you.`,
           ],
         },
         {
           heading: 'Refunds',
           paragraphs: [
-            'Refunds are made within 7 business days of a cancellation, or of the returned item reaching us.',
+            `Refunds are made within ${REFUND_BUSINESS_DAYS} business days of a cancellation, or of the returned item reaching us.`,
             'Online payments are refunded to the original card, UPI or bank account; your bank may take a few more days to show it. Cash on delivery payments are refunded by UPI or bank transfer to an account you give us.',
             ...(cod && f.cod.fee > 0
               ? [
                   'The cash-on-delivery fee is refunded only when the return is due to our mistake or damage in transit.',
                 ]
               : []),
+            'If you paid for all or part of an order with a gift card, that amount goes back on the gift card, not to your bank or in cash.',
             'Discounts from coupon codes are not paid out as cash.',
           ],
         },
@@ -431,11 +518,18 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
               : `${ZONE_NAMES[zone]}: free on orders of ${formatPrice(threshold)} or more; otherwise charged by parcel size, shown at checkout.`;
           }),
         },
+        {
+          heading: 'Packing',
+          paragraphs: [
+            'Books are wrapped and sent in a sturdy box, never a plain envelope. Fragile keepsakes are bubble-wrapped and boxed with padding around them.',
+            'If your order is a gift (you added a gift note or gift wrap), we leave the price out of the parcel.',
+          ],
+        },
         ...abroadSections(f),
         {
           heading: 'Tracking',
           paragraphs: [
-            'When your order ships we email you the courier and tracking number, and it appears on your order page if you have an account.',
+            'When your order ships we email you the courier and tracking number, and it appears on your order page.',
           ],
         },
         {
@@ -447,7 +541,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Damaged parcels',
           paragraphs: [
-            'If your parcel arrives damaged, tell us within 48 hours with photos and we will make it right. See our refund policy for details.',
+            `If your parcel arrives damaged, tell us within ${DAMAGE_REPORT_HOURS} hours with photos and we will make it right. See our refund policy for details.`,
           ],
         },
       ],

@@ -128,7 +128,7 @@ export default function GatheringRsvpDialog({
             type="button"
             onClick={onClose}
             aria-label={t('chaiKhana.rsvp.close')}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary"
+            className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -211,12 +211,12 @@ export default function GatheringRsvpDialog({
 
             <button
               disabled={register.isPending}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ember text-sm uppercase tracking-label text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ember text-base text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
             >
               {register.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('chaiKhana.rsvp.submit')}
             </button>
-            <p className="mt-3 text-center text-xs italic opacity-60">
+            <p className="mt-3 text-center text-xs italic opacity-65">
               {t('chaiKhana.rsvp.privacy')}
             </p>
           </form>

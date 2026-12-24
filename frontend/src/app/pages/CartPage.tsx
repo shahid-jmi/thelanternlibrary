@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag } from 'lucide-react';
+import EmptyShelf from '@/app/components/EmptyShelf';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
-import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
 import PaymentNote from '@/app/cart/PaymentNote';
@@ -20,6 +20,7 @@ import {
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import ContinueShopping from '@/app/components/ContinueShopping';
 
 export default function CartPage() {
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ export default function CartPage() {
     return (
       <PageFrame compact>
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-          <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
+          <EmptyShelf className="h-16 w-auto text-accent" />
           <h1 className="text-3xl">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
           <EmptyCartLinks />
@@ -49,11 +50,15 @@ export default function CartPage() {
     <PageFrame>
       <div className="mb-6 sm:mb-8">
         <h1 className="text-3xl sm:text-4xl">{t('cart.title')}</h1>
-        <p className="mt-2 text-sm opacity-60">{t('cart.itemCount', { count: cart.itemCount })}</p>
+        <p className="mt-2 text-sm opacity-70">{t('cart.itemCount', { count: cart.itemCount })}</p>
       </div>
 
       {quoteQuery.isError && (
-        <StatusMessage tone="error">{getErrorMessage(quoteQuery.error)}</StatusMessage>
+        <RetryMessage
+          message={getErrorMessage(quoteQuery.error)}
+          retrying={quoteQuery.isFetching}
+          onRetry={() => void quoteQuery.refetch()}
+        />
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
@@ -70,7 +75,7 @@ export default function CartPage() {
                 <Link to={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <CartLineThumb
                     line={line}
-                    className="h-24 w-16 bg-background"
+                    className="w-16 bg-background"
                     iconClassName="h-5 w-5"
                   />
                 </Link>
@@ -92,7 +97,7 @@ export default function CartPage() {
                       onClick={() => removeWithUndo(cart, line, title, t)}
                       aria-label={t('cart.removeItem', { title })}
                       title={t('cart.remove')}
-                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-2 text-sm underline decoration-border underline-offset-4 opacity-60 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
+                      className="-me-1 -mt-1 inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-2 text-sm underline decoration-border underline-offset-4 opacity-70 transition hover:text-destructive hover:decoration-destructive hover:opacity-100"
                     >
                       {t('cart.remove')}
                     </button>
@@ -118,18 +123,21 @@ export default function CartPage() {
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
             deliveryPicker
+            receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}
           <div className="hidden space-y-4 lg:block">
             {quote && !quote.canOrder && (
               <p className="text-sm text-destructive">{t('cart.fixProblems')}</p>
             )}
-            <CheckoutButton canOrder={canOrder} className="h-12" />
+            <CheckoutButton
+              canOrder={canOrder}
+              checking={!quote && quoteQuery.isFetching}
+              className="h-12"
+            />
             <PaymentNote />
           </div>
-          <Link to="/catalog" className="block text-center text-sm opacity-75 hover:opacity-100">
-            {t('cart.continueShopping')}
-          </Link>
+          <ContinueShopping className="block text-center text-sm opacity-75 hover:opacity-100" />
         </div>
       </div>
 
@@ -141,15 +149,19 @@ export default function CartPage() {
         )}
         <div className="flex items-center gap-4">
           <div className="min-w-0">
-            <p className="text-xs opacity-60">{t('cart.total')}</p>
+            <p className="text-xs opacity-70">{t('cart.total')}</p>
             <p className="text-xl leading-tight text-ember">
               {total !== null ? formatPrice(total) : '—'}
             </p>
             {quote && quote.total === null && (
-              <p className="truncate text-[11px] opacity-60">{t('cart.plusDelivery')}</p>
+              <p className="truncate text-xs opacity-70">{t('cart.plusDelivery')}</p>
             )}
           </div>
-          <CheckoutButton canOrder={canOrder} className="h-12 flex-1" />
+          <CheckoutButton
+            canOrder={canOrder}
+            checking={!quote && quoteQuery.isFetching}
+            className="h-12 flex-1"
+          />
         </div>
         <PaymentNote className="mt-2" />
       </div>

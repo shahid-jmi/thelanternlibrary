@@ -39,7 +39,7 @@ export default function SocialSignIn({
 
   return (
     <div className="mt-6">
-      <div className="mb-5 flex items-center gap-3 text-xs uppercase tracking-label opacity-50">
+      <div className="mb-5 flex items-center gap-3 text-xs uppercase tracking-label opacity-65">
         <span className="h-px flex-1 bg-border" />
         {t('account.orContinueWith')}
         <span className="h-px flex-1 bg-border" />

@@ -1,0 +1,152 @@
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/app/lib/cn';
+import PageFrame from '@/app/components/PageFrame';
+import PolicyNav from './PolicyNav';
+
+export type ContentsEntry = { id: string; heading: string };
+
+const EYEBROW = 'text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps';
+
+/**
+ * The four policy pages and the contact page, set like a shop handbook. On
+ * wide screens a sidebar stays in view beside the page: the five pages, then
+ * (on the long policies) the open page's sections, marking the one being
+ * read. On phones the pages become a row of pills above the title.
+ * Every page shares this frame, so switching between them never moves it.
+ */
+export default function PolicyLayout({
+  title,
+  meta,
+  contents,
+  children,
+}: {
+  title: string;
+  meta?: ReactNode;
+  /** The page's sections, listed in the sidebar on wide screens. */
+  contents?: ContentsEntry[];
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <PageFrame>
+      <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+        <aside className="mb-8 lg:sticky lg:top-[calc(var(--header-h,8rem)+2rem)] lg:mb-0 lg:max-h-[calc(100vh-var(--header-h,8rem)-4rem)] lg:self-start lg:overflow-y-auto lg:pt-3">
+          <p className={cn(EYEBROW, 'mb-3 hidden lg:block')}>{t('policies.navLabel')}</p>
+          <PolicyNav />
+          {contents && contents.length > 0 && <SidebarContents entries={contents} />}
+        </aside>
+
+        <div className="min-w-0 max-w-3xl">
+          <header className="mb-10">
+            <h1 className="text-balance text-4xl tracking-snug sm:text-5xl">{title}</h1>
+            {meta && <p className="mt-3 text-sm opacity-65">{meta}</p>}
+            <Rule />
+          </header>
+          {children}
+        </div>
+      </div>
+    </PageFrame>
+  );
+}
+
+/**
+ * A sheet of the shop's paper, holding the body of every policy page and the
+ * contact page, so they read as pages of one handbook.
+ */
+export function PaperSheet({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        'rounded-sm border border-border bg-card px-6 py-8 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-8px_rgba(46,26,8,0.14)] sm:px-10 sm:py-12 lg:px-14',
+        className
+      )}
+    />
+  );
+}
+
+/** A diamond, then a gold hairline fading out: the site's ornament, under each title. */
+function Rule() {
+  return (
+    <div aria-hidden="true" className="mt-6 flex items-center gap-2">
+      <span className="h-2 w-2 rotate-45 border border-gold/80" />
+      <span className="h-px flex-1 bg-gradient-to-r from-gold/70 to-transparent rtl:bg-gradient-to-l" />
+    </div>
+  );
+}
+
+/** The open page's sections, with the one in view marked. The text is English, so the list is too. */
+function SidebarContents({ entries }: { entries: ContentsEntry[] }) {
+  const { t } = useTranslation();
+  const active = useActiveSection(entries.map((entry) => entry.id));
+  return (
+    <nav aria-label={t('policies.onThisPage')} className="mt-10 hidden lg:block">
+      <p className={cn(EYEBROW, 'mb-3')}>{t('policies.onThisPage')}</p>
+      <ol lang="en" dir="ltr" className="space-y-0.5 text-sm">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <Link
+              to={{ hash: entry.id }}
+              aria-current={active === entry.id ? 'location' : undefined}
+              className={cn(
+                'flex items-center gap-2 py-1 transition hover:text-ember',
+                active === entry.id ? 'text-ember' : 'opacity-65 hover:opacity-100'
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rotate-45 border transition',
+                  active === entry.id ? 'border-ember bg-ember' : 'border-current opacity-40'
+                )}
+              />
+              {entry.heading}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** The section nearest the top of the screen, as the reader scrolls. */
+function useActiveSection(ids: string[]): string | undefined {
+  const [active, setActive] = useState<string>();
+  const key = ids.join('|');
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const elements = key
+      .split('|')
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (elements.length === 0) return;
+
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (records) => {
+        for (const record of records) {
+          if (record.isIntersecting) visible.add(record.target.id);
+          else visible.delete(record.target.id);
+        }
+        // The first section (in page order) inside the band near the top.
+        const first = elements.find((el) => visible.has(el.id));
+        if (first) setActive(first.id);
+      },
+      // A band from just under the sticky site header to a third of the way down.
+      { rootMargin: `-${headerHeight() + 16}px 0px -66% 0px` }
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [key]);
+
+  return active;
+}
+
+/** The sticky site header's height, which the Shell publishes as --header-h. */
+function headerHeight(): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--header-h');
+  return Number.parseFloat(value) || 128;
+}

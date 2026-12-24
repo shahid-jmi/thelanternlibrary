@@ -70,7 +70,7 @@ export default function OrderSelfService({
     <div className="rounded-sm border border-border bg-card p-5 text-sm">
       {request && (
         <div>
-          <h2 className="mb-1 text-sm opacity-60">{t('returns.title')}</h2>
+          <h2 className="mb-1 text-sm opacity-70">{t('returns.title')}</h2>
           <p className={request.status === 'declined' ? 'text-destructive' : 'text-ember'}>
             {t(`returns.status.${request.status}`, { date: formatDate(request.requestedAt) })}
           </p>

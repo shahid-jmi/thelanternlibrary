@@ -10,6 +10,7 @@ import {
   RETURN_REASONS,
 } from './order.model.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
+import { checkPhone } from '../../common/validation/phone.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
@@ -109,7 +110,10 @@ export const createOrderBodySchema = z.preprocess(
       giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),
       giftCardCode: optionalText(30, 'Gift card code'),
     })
-    .superRefine((order, ctx) => checkAddressRegion(order, ctx))
+    .superRefine((order, ctx) => {
+      checkAddressRegion(order, ctx);
+      checkPhone(order, ctx);
+    })
 );
 
 export const quoteOrderBodySchema = z

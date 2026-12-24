@@ -31,7 +31,7 @@ const BUTTON =
   'inline-flex items-center justify-center gap-2.5 rounded-sm px-8 py-4 text-lg transition hover:-translate-y-px';
 const BUTTON_FILLED = `${BUTTON} bg-ember text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] hover:brightness-110`;
 const BUTTON_OUTLINED = `${BUTTON} border border-ember/70 py-[17px] text-ember hover:border-ember hover:bg-ember/[0.06]`;
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 /**
  * Chai Khana ("a house of tea") — small offline gatherings.
@@ -86,7 +86,7 @@ export default function ChaiKhanaSection() {
             {t('chaiKhana.definition')}
           </p>
 
-          <p className="mt-6 max-w-xl whitespace-pre-line text-[17px] leading-8 opacity-80">
+          <p className="mt-6 max-w-xl whitespace-pre-line text-base leading-8 opacity-80">
             {full
               ? t('chaiKhana.fullBody')
               : gathering
@@ -94,7 +94,7 @@ export default function ChaiKhanaSection() {
                 : t('chaiKhana.body')}
           </p>
 
-          <ul className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-3 text-[17px]">
+          <ul className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-3 text-base">
             {EXPECT.map(({ key, icon: Icon }) => (
               <li key={key} className="flex items-center gap-2.5">
                 <Icon
@@ -109,7 +109,7 @@ export default function ChaiKhanaSection() {
 
           {full ? (
             <div className="mt-10">
-              <p className="text-[17px] italic opacity-75">{t('chaiKhana.fullNote')}</p>
+              <p className="text-base italic opacity-75">{t('chaiKhana.fullNote')}</p>
               <a
                 href={INSTAGRAM_URL}
                 target="_blank"
@@ -137,7 +137,7 @@ export default function ChaiKhanaSection() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 text-[17px] opacity-75 transition hover:text-ember hover:opacity-100"
+                className="inline-flex items-center gap-2 text-base opacity-75 transition hover:text-ember hover:opacity-100"
               >
                 <Instagram className="h-4.5 w-4.5" />@{INSTAGRAM_HANDLE}
               </a>

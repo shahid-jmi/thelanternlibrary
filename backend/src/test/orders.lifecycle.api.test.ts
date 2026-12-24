@@ -595,6 +595,42 @@ describe('gift cards', () => {
     expect(card.body[0].balance).toBe(700 - fullTotal);
   });
 
+  it("puts a refunded order's gift card share back on the card, once", async () => {
+    const issued = await issue({ value: 5000, sendEmail: false });
+    const code = issued.body.code as string;
+    const balance = async () =>
+      (
+        (await request(app).get('/api/v1/admin/gift-cards').set(admin())).body[0] as {
+          balance: number;
+        }
+      ).balance;
+    const setStatus = (id: string, status: string) =>
+      request(app).patch(`/api/v1/admin/orders/${id}/status`).set(admin()).send({ status });
+    const markRefunded = (id: string) =>
+      request(app)
+        .patch(`/api/v1/admin/orders/${id}/payment`)
+        .set(admin())
+        .send({ paymentStatus: 'refunded' });
+
+    // Returned: the card share comes back when the refund is recorded.
+    const returned = (await placeOrder(null, { giftCardCode: code })).body._id as string;
+    const spent = 5000 - (await balance());
+    expect(spent).toBeGreaterThan(0);
+    await Order.updateOne({ _id: returned }, { $set: { status: 'delivered' } });
+    expect((await setStatus(returned, 'returned')).status).toBe(200);
+    expect(await balance()).toBe(5000 - spent);
+    expect((await markRefunded(returned)).status).toBe(200);
+    expect(await balance()).toBe(5000);
+
+    // Cancelled: back on cancelling, and not a second time on the refund.
+    const cancelled = (await placeOrder(null, { giftCardCode: code })).body._id as string;
+    expect(await balance()).toBe(5000 - spent);
+    await setStatus(cancelled, 'cancelled');
+    expect(await balance()).toBe(5000);
+    expect((await markRefunded(cancelled)).status).toBe(200);
+    expect(await balance()).toBe(5000);
+  });
+
   it('refuses unknown or switched-off cards, and too-short validity', async () => {
     expect((await placeOrder(null, { giftCardCode: 'GIFT-AAAA-BBBB' })).status).toBe(400);
     const issued = await issue({ value: 500, sendEmail: false });

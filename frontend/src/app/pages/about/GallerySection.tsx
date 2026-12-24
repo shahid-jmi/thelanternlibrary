@@ -11,7 +11,7 @@ const ASPECTS = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]'
 const TILTS = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.9];
 const TAPE_TILTS = [-4, 3, -2, 5, -3, 2];
 
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 /**
  * "From the road" — event photos the admin uploads from the dashboard. Laid
@@ -46,7 +46,7 @@ export default function GallerySection() {
                 {t('aboutPage.gallery.title')}
               </h2>
             </div>
-            <p className="text-base italic leading-7 opacity-75 sm:text-[17px] sm:leading-8">
+            <p className="text-base italic leading-7 opacity-75 sm:leading-8">
               {t('aboutPage.gallery.intro')}
             </p>
           </div>
@@ -112,7 +112,7 @@ function GalleryPrint({
         />
       </span>
       <span className="flex items-baseline justify-between gap-3 px-1 pb-1 pt-3 sm:pt-3.5">
-        <span className="text-[15px] italic leading-snug sm:text-base">{photo.caption}</span>
+        <span className="text-sm italic leading-snug sm:text-base">{photo.caption}</span>
         {photo.eventYear && (
           <span className={`shrink-0 text-sm text-accent ${SMALL_CAPS}`}>{photo.eventYear}</span>
         )}

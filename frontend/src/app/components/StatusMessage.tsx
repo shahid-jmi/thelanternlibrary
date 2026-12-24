@@ -9,6 +9,7 @@ export default function StatusMessage({
 }) {
   return (
     <div
+      role={tone === 'error' ? 'alert' : undefined}
       className={`mb-6 rounded-sm border border-border bg-card p-4 text-sm ${
         tone === 'error' ? 'text-destructive' : 'opacity-75'
       }`}

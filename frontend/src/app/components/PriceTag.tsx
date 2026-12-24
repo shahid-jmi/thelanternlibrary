@@ -31,12 +31,12 @@ export default function PriceTag({
       </span>
       {onSale && compareAtPrice !== null && (
         <>
-          <s className="text-[0.75em] opacity-50">
+          <s className="text-[0.75em] opacity-65">
             <span className="sr-only">{t('price.originalPrice')} </span>
             {formatPrice(compareAtPrice)}
           </s>
           {showPercent && (
-            <span className="rounded-full bg-ember/12 px-2 py-0.5 text-[11px] uppercase tracking-[0.12em] text-ember">
+            <span className="rounded-full bg-ember/12 px-2 py-0.5 text-xs uppercase tracking-[0.12em] text-ember">
               {t('price.percentOff', { percent: percentOff(price, compareAtPrice) })}
             </span>
           )}
@@ -52,7 +52,7 @@ export function SaleBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'absolute start-1.5 top-1.5 rounded-sm bg-destructive px-1.5 py-0.5 text-[9px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm sm:start-2 sm:top-2 sm:px-2 sm:py-1 sm:text-[10px]',
+        'absolute start-1.5 top-1.5 rounded-sm bg-destructive px-1.5 py-0.5 text-xs uppercase tracking-[0.12em] text-destructive-foreground shadow-sm sm:start-2 sm:top-2 sm:px-2 sm:py-1',
         className
       )}
     >

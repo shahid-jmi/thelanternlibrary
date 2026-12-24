@@ -1,7 +1,9 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
+import Breadcrumbs from '@/app/components/Breadcrumbs';
+import { shelfOr } from '@/app/lib/lastShelf';
 import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import LoadErrorPage from '@/app/pages/LoadErrorPage';
@@ -19,6 +21,7 @@ import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
+import DeliveryNote from '@/app/cart/DeliveryNote';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { breadcrumbJsonLd, productJsonLd } from '@/app/lib/seoShared';
 
@@ -101,13 +104,14 @@ export default function BookDetailPage() {
   };
   return (
     <PageFrame>
-      <Link
-        to="/catalog"
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-        {t('book.backToCatalog')}
-      </Link>
+      {/* The Books link returns to the list as it was left (genre, search, sort). */}
+      <Breadcrumbs
+        items={[
+          { label: t('nav.home'), to: '/' },
+          { label: t('nav.catalog'), to: shelfOr('/catalog') },
+          { label: book.title },
+        ]}
+      />
       <section className="grid gap-8 lg:grid-cols-[minmax(260px,380px)_1fr] lg:items-start lg:gap-12">
         {/* Phones: a smaller cover, so the title and price fit the first screen. */}
         <div className="mx-auto w-full max-w-[15rem] sm:max-w-xs lg:max-w-none">
@@ -116,14 +120,14 @@ export default function BookDetailPage() {
             alt={book.title}
             aspect="aspect-[2/3]"
             fallback={
-              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-60">
+              <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-70">
                 <BookOpen className="h-12 w-12" />
                 <span className="text-xl">{book.title}</span>
               </div>
             }
             overlay={
               !book.isAvailable && (
-                <span className="absolute start-5 top-5 rounded-sm bg-destructive px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-destructive-foreground shadow-sm">
+                <span className="absolute start-5 top-5 rounded-sm bg-destructive px-2 py-1 text-xs uppercase tracking-[0.12em] text-destructive-foreground shadow-sm">
                   {t('book.unavailable')}
                 </span>
               )
@@ -134,14 +138,14 @@ export default function BookDetailPage() {
         <div className="lg:py-2">
           {/* Phones: centred under the cover, like a book jacket. */}
           <div className="text-center lg:text-start">
-            <p className="mb-3 text-[10px] uppercase tracking-widest text-accent lg:mb-4">
+            <p className="mb-3 text-xs uppercase tracking-widest text-accent lg:mb-4">
               · {t(`genre.${book.genre}`)} ·
             </p>
             <h1 className="mb-3 text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:mb-4 lg:text-5xl">
               {book.title}
             </h1>
             <p className="mb-1 text-lg italic opacity-75 lg:text-xl">{book.author}</p>
-            <p className="text-xs uppercase tracking-label opacity-50">
+            <p className="text-xs uppercase tracking-label opacity-70">
               {t(`bookLanguage.${book.language}`)}
             </p>
             <RatingSummary
@@ -150,40 +154,22 @@ export default function BookDetailPage() {
               href={`#${REVIEWS_ANCHOR}`}
               className="mt-3"
             />
-            <p className="mt-4 lg:hidden">
+            {/* Price straight under the author, on every screen, as on product pages. */}
+            <p className="mt-4 lg:mt-5">
               <PriceTag
                 price={book.price}
                 compareAtPrice={book.compareAtPrice}
                 showPercent
-                className="text-2xl tracking-[0.04em] text-ember"
+                className="text-2xl tracking-[0.04em] text-ember lg:text-3xl"
               />
             </p>
           </div>
 
-          <div aria-hidden="true" className="my-6 flex items-center justify-center gap-3 lg:hidden">
-            <span className="h-px w-12 bg-border" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-accent/60" />
-            <span className="h-px w-12 bg-border" />
-          </div>
-
-          <p className="max-w-2xl text-base leading-8 opacity-85 lg:mb-10 lg:mt-8">
-            {book.description}
-          </p>
-
-          {/* Desktop: price and buttons beside the cover. Phones use the bar below. */}
-          <div className="hidden lg:block">
-            <div className="mb-10 h-px max-w-xs bg-border" />
-            <div className="flex flex-wrap items-center gap-8">
-              <PriceTag
-                price={book.price}
-                compareAtPrice={book.compareAtPrice}
-                showPercent
-                className="text-3xl tracking-[0.04em] text-ember"
-              />
-              <div className="flex items-center gap-3">
-                <AddToCartButton item={item} />
-                <WishlistButton item={item} variant="inline" />
-              </div>
+          {/* Desktop: the buttons right under the price. Phones use the bar below. */}
+          <div className="mt-6 hidden lg:block">
+            <div className="flex items-center gap-3">
+              <AddToCartButton item={item} />
+              <WishlistButton item={item} variant="inline" />
             </div>
             <StockLabel
               stockStatus={book.stockStatus}
@@ -192,9 +178,19 @@ export default function BookDetailPage() {
             />
           </div>
 
+          {canBuy(item) && <DeliveryNote className="mt-5 text-center lg:text-start" />}
+
           {!canBuy(item) && (
-            <BackInStockForm itemType="book" itemId={book._id} className="mt-6 max-w-md" />
+            <BackInStockForm
+              itemType="book"
+              itemId={book._id}
+              className="mx-auto mt-6 max-w-md lg:mx-0"
+            />
           )}
+
+          <p className="mt-8 max-w-prose whitespace-pre-line border-t border-border pt-8 text-base leading-8 opacity-85">
+            {book.description}
+          </p>
         </div>
       </section>
 

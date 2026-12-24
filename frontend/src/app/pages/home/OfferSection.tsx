@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
-import { getErrorMessage } from '@/app/api/client';
 import { useCategories } from '@/app/queries/categories';
 import ImageTile from '@/app/components/ImageTile';
 import StatusMessage from '@/app/components/StatusMessage';
+import RetryMessage from '@/app/components/RetryMessage';
 import Reveal from '@/app/components/Reveal';
 
 // Widths account for the gaps below: 1 gap at 2 columns (1rem), 2 at 3
@@ -17,17 +17,27 @@ export default function OfferSection() {
 
   const categories = categoriesQuery.data ?? [];
   const loading = categoriesQuery.isPending;
-  const error = categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '';
+  const error = categoriesQuery.isError;
 
   return (
     <section
       id="offer"
       className="mx-auto max-w-7xl scroll-mt-32 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
     >
+      {/* One size up from the plainer shelves: the first heading after the
+          hero, so it opens the page's second beat. */}
       <Reveal>
-        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12">{t('offer.title')}</h2>
+        <h2 className="mb-8 text-center text-4xl tracking-tight sm:mb-12 sm:text-5xl">
+          {t('offer.title')}
+        </h2>
       </Reveal>
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {error && (
+        <RetryMessage
+          message={t('home.shelvesError')}
+          retrying={categoriesQuery.isFetching}
+          onRetry={() => void categoriesQuery.refetch()}
+        />
+      )}
       {!loading && !error && categories.length === 0 && (
         <StatusMessage>{t('offer.empty')}</StatusMessage>
       )}

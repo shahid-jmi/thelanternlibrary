@@ -2,6 +2,8 @@ import { useState, type HTMLAttributes, type ReactNode, type SelectHTMLAttribute
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, ChevronDown, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
+import DatePicker from '@/app/components/DatePicker';
+import TimePicker from '@/app/components/TimePicker';
 
 /**
  * Shared look for every text field, select and textarea: a soft inset well
@@ -10,7 +12,7 @@ import { cn } from '@/app/lib/cn';
  */
 export const fieldClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-lg border bg-input-background px-3 text-[15px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-50 focus:bg-card',
+    'w-full rounded-lg border bg-input-background px-3 text-sm max-sm:text-[16px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-70 focus:bg-card',
     hasError
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
       : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--leaf)] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--leaf)_20%,transparent)]'
@@ -52,13 +54,24 @@ function FieldShell({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+  // The shared "This field is required" names its field instead: "Author is required".
+  const message =
+    error && error === t('validation.required')
+      ? t('validation.requiredNamed', { field: label })
+      : error;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm tracking-[0.01em]">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1.5 text-xs leading-relaxed opacity-70">{hint}</p>}
+      {/* Kept while an error shows: hints often say what the field wants. */}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed opacity-70">
+          {hint}
+        </p>
+      )}
       {/* Always rendered (and announced by aria-describedby) so the layout
           doesn't jump when an error appears. */}
       <p
@@ -68,8 +81,8 @@ function FieldShell({
           error ? 'opacity-100' : 'opacity-0'
         )}
       >
-        {error && <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-        {error || ' '}
+        {message && <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        {message || ' '}
       </p>
     </div>
   );
@@ -98,7 +111,7 @@ export function FieldInput({
   id: string;
   label: string;
   hint?: string;
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'datetime-local';
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'date' | 'datetime-local';
   value: string | number;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -119,7 +132,30 @@ export function FieldInput({
 }) {
   const { t } = useTranslation();
   const isPassword = type === 'password';
+  const isDate = type === 'date' || type === 'datetime-local';
   const [revealed, setRevealed] = useState(false);
+  const describedBy = cn(
+    typeof adornment === 'string' && `${id}-unit`,
+    hint && `${id}-hint`,
+    `${id}-error`
+  );
+
+  if (isDate) {
+    return (
+      <FieldShell id={id} label={label} hint={hint} error={error}>
+        <DateControl
+          id={id}
+          withTime={type === 'datetime-local'}
+          value={String(value)}
+          onChange={onChange}
+          onBlur={onBlur}
+          min={min}
+          error={Boolean(error)}
+          describedBy={describedBy}
+        />
+      </FieldShell>
+    );
+  }
 
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
@@ -152,9 +188,7 @@ export function FieldInput({
           onWheel={type === 'number' ? (event) => event.currentTarget.blur() : undefined}
           aria-invalid={Boolean(error)}
           // A unit is read out with the field; icons have no text to read.
-          aria-describedby={
-            typeof adornment === 'string' ? `${id}-unit ${id}-error` : `${id}-error`
-          }
+          aria-describedby={describedBy}
           className={cn(
             'h-11 min-w-0',
             fieldClass(Boolean(error)),
@@ -175,6 +209,67 @@ export function FieldInput({
         )}
       </div>
     </FieldShell>
+  );
+}
+
+/** When a gathering's day is picked before its time: evenings are the norm. */
+const DEFAULT_TIME = '18:00';
+
+/**
+ * The themed calendar for date fields, plus a time box beside it for
+ * date-and-time fields. Values stay "YYYY-MM-DD" / "YYYY-MM-DDTHH:mm", the
+ * strings the native inputs used, so forms and validators are unchanged.
+ */
+function DateControl({
+  id,
+  withTime,
+  value,
+  onChange,
+  onBlur,
+  min,
+  error,
+  describedBy,
+}: {
+  id: string;
+  withTime: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  min?: string;
+  error: boolean;
+  describedBy: string;
+}) {
+  const day = value.slice(0, 10);
+  const time = withTime ? value.slice(11, 16) : '';
+
+  const picker = (
+    <DatePicker
+      id={id}
+      value={day}
+      min={min}
+      onChange={(next) => onChange(withTime && next ? `${next}T${time || DEFAULT_TIME}` : next)}
+      onBlur={onBlur}
+      invalid={error}
+      describedBy={describedBy}
+      className={fieldClass(error)}
+    />
+  );
+  if (!withTime) return picker;
+
+  return (
+    // Phones: the time goes under the date, so neither is squeezed.
+    <div className="flex flex-col gap-2 sm:flex-row">
+      {picker}
+      <TimePicker
+        id={`${id}-time`}
+        disabled={!day}
+        value={time}
+        onChange={(next) => onChange(`${day}T${next}`)}
+        onBlur={onBlur}
+        invalid={error}
+        className={cn('w-full sm:w-36', fieldClass(error))}
+      />
+    </div>
   );
 }
 
@@ -210,7 +305,7 @@ export function FieldTextArea({
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-error`}
+        aria-describedby={cn(hint && `${id}-hint`, `${id}-error`)}
         className={cn('min-h-28 resize-y py-2.5 leading-relaxed', fieldClass(Boolean(error)))}
       />
     </FieldShell>
@@ -266,7 +361,7 @@ export function FieldSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-error`}
+        aria-describedby={cn(hint && `${id}-hint`, `${id}-error`)}
         className={cn(
           'h-11 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70',
           fieldClass(Boolean(error))

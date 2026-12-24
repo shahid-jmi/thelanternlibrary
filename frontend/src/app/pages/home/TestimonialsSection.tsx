@@ -40,7 +40,8 @@ export default function TestimonialsSection() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
         <Reveal>
           <div className="mb-8 text-center sm:mb-12">
-            <h2 className="text-3xl tracking-tight sm:text-4xl">{t('testimonials.title')}</h2>
+            {/* A size up, like Offer: the rose band is one of the page's big beats. */}
+            <h2 className="text-4xl tracking-tight sm:text-5xl">{t('testimonials.title')}</h2>
             <p className="mt-2 text-lg italic opacity-70">{t('testimonials.subtitle')}</p>
           </div>
         </Reveal>
@@ -102,7 +103,7 @@ export default function TestimonialsSection() {
 
                       <figcaption className="mt-6 border-t border-border/70 pt-4">
                         <span className="block text-base">— {name}</span>
-                        {city && <span className="block text-xs italic opacity-60">{city}</span>}
+                        {city && <span className="block text-xs italic opacity-70">{city}</span>}
                       </figcaption>
                     </div>
                   </figure>
@@ -113,7 +114,8 @@ export default function TestimonialsSection() {
         </div>
 
         {/* Where you are in the row, and a way to jump (phones only). */}
-        <div className="mt-2 flex justify-center gap-2 md:hidden">
+        {/* 44px tap areas around the small dots, touching rather than gapped. */}
+        <div className="mt-2 flex justify-center md:hidden">
           {testimonials.map((testimonial, index) => (
             <button
               key={testimonial._id}
@@ -121,7 +123,7 @@ export default function TestimonialsSection() {
               onClick={() => goTo(index)}
               aria-label={t('testimonials.goTo', { index: index + 1 })}
               aria-current={index === active ? 'true' : undefined}
-              className="flex h-6 w-6 items-center justify-center"
+              className="flex size-[44px] items-center justify-center"
             >
               <span
                 className={`block h-1.5 rounded-full transition-all duration-300 ${

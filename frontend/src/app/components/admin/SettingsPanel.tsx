@@ -37,6 +37,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import { scrollToStart } from '@/app/lib/scroll';
 import Toggle from '@/app/components/ui/Toggle';
 import { countryName, ZONE_COUNTRIES } from '@/app/lib/countries';
@@ -116,6 +117,8 @@ type Draft = {
   notificationEmail: string;
   businessName: string;
   grievanceOfficer: string;
+  // A date (YYYY-MM-DD, India time), or '' when not away.
+  awayUntil: string;
   localStates: string[];
   local: RegionDraft;
   domestic: RegionDraft;
@@ -200,6 +203,10 @@ const toRegionDraft = (region: DeliveryRegionSettings): RegionDraft => ({
   estimate: region.estimate,
 });
 
+// An ISO time as the date it falls on in India (YYYY-MM-DD), for a date input.
+const indiaDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
 const toDraft = (settings: StoreSettings): Draft => ({
   storeName: settings.store.name,
   storeAddress: settings.store.address,
@@ -208,6 +215,7 @@ const toDraft = (settings: StoreSettings): Draft => ({
   notificationEmail: settings.notificationEmail ?? '',
   businessName: settings.legal.businessName,
   grievanceOfficer: settings.legal.grievanceOfficer,
+  awayUntil: settings.awayUntil ? indiaDate(settings.awayUntil) : '',
   localStates: settings.delivery.localStates,
   local: toRegionDraft(settings.delivery.local),
   domestic: toRegionDraft(settings.delivery.domestic),
@@ -272,10 +280,14 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
   const [showErrors, setShowErrors] = useState(false);
   const [message, setMessage] = useState('');
+  // What was last loaded or saved, to warn before leaving with edits.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => formSnapshot(toDraft(initial)));
+  const leaveGuard = useUnsavedChanges(isSuperAdmin && formSnapshot(draft) !== savedSnapshot);
   const save = useMutation({
     meta: { toast: 'admin.settings.saved' },
     mutationFn: saveSettings,
     onSuccess: (saved) => {
+      setSavedSnapshot(formSnapshot(draft));
       queryClient.setQueryData(settingsKey, saved);
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
@@ -363,6 +375,8 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         businessName: draft.businessName.trim(),
         grievanceOfficer: draft.grievanceOfficer.trim(),
       },
+      // Back at the start of that day, India time.
+      awayUntil: draft.awayUntil ? `${draft.awayUntil}T00:00:00+05:30` : null,
       delivery: {
         localStates: draft.localStates,
         local: toRegion(draft.local),
@@ -474,7 +488,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm transition hover:bg-secondary [&::-webkit-details-marker]:hidden">
           <span>
             {t(`admin.settings.international.zone.${key}`)}
-            <span className="ms-2 text-xs opacity-60">
+            <span className="ms-2 text-xs opacity-65">
               {zone.enabled
                 ? t('admin.settings.international.zoneSummary', {
                     delivered,
@@ -485,7 +499,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </span>
           <ChevronDown
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+            className="h-4 w-4 shrink-0 opacity-65 transition group-open:rotate-180"
           />
         </summary>
         <div className="space-y-3 border-t border-border p-3">
@@ -670,9 +684,22 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             <FieldInput
               id="grievance-officer"
               label={t('admin.settings.grievanceOfficer')}
-              hint={t('admin.settings.grievanceOfficerHint')}
+              // Blank: say what the contact page shows meanwhile.
+              hint={t(
+                draft.grievanceOfficer.trim()
+                  ? 'admin.settings.grievanceOfficerHint'
+                  : 'admin.settings.grievanceOfficerMissing'
+              )}
               value={draft.grievanceOfficer}
               onChange={(value) => update('grievanceOfficer', value)}
+            />
+            <FieldInput
+              id="away-until"
+              type="date"
+              label={t('admin.settings.awayUntil')}
+              hint={t('admin.settings.awayUntilHint')}
+              value={draft.awayUntil}
+              onChange={(value) => update('awayUntil', value)}
             />
           </FormSection>
 
@@ -711,7 +738,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 {t('admin.settings.localStates', { count: draft.localStates.length })}
                 <ChevronDown
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 opacity-60 transition group-open:rotate-180"
+                  className="h-4 w-4 shrink-0 opacity-65 transition group-open:rotate-180"
                 />
               </summary>
               <div className="flex flex-wrap gap-2 border-t border-border p-3">
@@ -1052,6 +1079,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
         {isSuperAdmin && (
           <FormActions
+            dirty={leaveGuard.dirty}
             error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
           >
             <Button variant="ember" loading={save.isPending}>
@@ -1060,6 +1088,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormActions>
         )}
       </FormCard>
+      {leaveGuard.dialog}
     </>
   );
 }

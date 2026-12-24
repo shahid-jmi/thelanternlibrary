@@ -88,7 +88,7 @@ export default function ProductCard({
               )}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center opacity-60 sm:gap-3 sm:p-6">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center opacity-65 sm:gap-3 sm:p-6">
               <Package className="h-8 w-8" />
               <span className="line-clamp-3 text-xs sm:text-sm">{product.name}</span>
             </div>
@@ -113,7 +113,7 @@ export default function ProductCard({
               <PriceTag
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
-                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+                className="text-sm text-ember sm:text-base sm:text-foreground"
               />
             </p>
           </>
@@ -127,7 +127,7 @@ export default function ProductCard({
               <PriceTag
                 price={product.price}
                 compareAtPrice={product.compareAtPrice}
-                className="text-[15px] text-ember sm:text-base sm:text-foreground"
+                className="text-sm text-ember sm:text-base sm:text-foreground"
               />
             </p>
             <StockLabel

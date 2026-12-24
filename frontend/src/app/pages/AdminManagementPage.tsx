@@ -96,7 +96,7 @@ export default function AdminManagementPage() {
                 <Td primary className="break-all">
                   {admin.email}
                   {isSelf && (
-                    <span className="ml-2 text-xs opacity-60 rtl:ml-0 rtl:mr-2">
+                    <span className="ml-2 text-xs opacity-65 rtl:ml-0 rtl:mr-2">
                       ({t('admin.admins.you')})
                     </span>
                   )}
@@ -159,7 +159,7 @@ export function RoleSelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as AdminRole)}
-      className={`h-9 cursor-pointer !text-sm ${fieldClass(false)} disabled:cursor-not-allowed disabled:opacity-50`}
+      className={`h-9 cursor-pointer sm:!text-sm ${fieldClass(false)} disabled:cursor-not-allowed disabled:opacity-50`}
     >
       {ADMIN_ROLES.map((role) => (
         <option key={role} value={role}>

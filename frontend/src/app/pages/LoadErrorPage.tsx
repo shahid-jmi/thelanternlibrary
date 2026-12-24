@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import LanternMark from '@/app/components/LanternMark';
+import SwingingLantern from '@/app/components/SwingingLantern';
 import PageFrame from '@/app/components/PageFrame';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 
@@ -23,21 +23,21 @@ export default function LoadErrorPage({
   return (
     <PageFrame compact>
       <div role="alert" className="mx-auto max-w-lg text-center">
-        <LanternMark className="mx-auto h-20 w-auto text-accent opacity-90" />
+        <SwingingLantern />
         <h1 className="mt-6 text-3xl leading-tight sm:text-4xl">{t('loadError.title')}</h1>
         <p className="mt-4 leading-7 opacity-75">{t('loadError.text')}</p>
-        {message && <p className="mt-2 text-sm opacity-60">{message}</p>}
+        {message && <p className="mt-2 text-sm opacity-65">{message}</p>}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-sm bg-ember px-6 py-3.5 text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110"
+            className="rounded-sm bg-ember px-6 py-3.5 text-base text-ember-foreground transition hover:brightness-110"
           >
             {t('loadError.retry')}
           </button>
           <Link
             to="/"
-            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+            className="rounded-sm border border-[var(--button-border)] px-6 py-3.5 text-base transition hover:border-ember hover:text-ember"
           >
             {t('notFound.home')}
           </Link>

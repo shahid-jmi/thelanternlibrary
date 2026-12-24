@@ -21,14 +21,16 @@ export default function GiftCardPreview({
   return (
     <div
       aria-hidden="true"
-      className="relative isolate aspect-[8/5] w-full overflow-hidden rounded-lg p-2.5 text-start text-ember-foreground shadow-[0_2px_4px_var(--vignette),0_22px_44px_-16px_rgba(46,26,8,0.5)]"
+      className="relative isolate aspect-[8/5] w-full overflow-hidden rounded-lg p-2.5 text-start text-[#fbf3e4] shadow-[0_2px_4px_var(--vignette),0_22px_44px_-16px_rgba(46,26,8,0.5)]"
+      // Fixed card colours (the light theme's rust and cream), so the card
+      // looks the same printed object in both themes: the dark theme's rust
+      // is lighter and takes dark text, which this gradient can't carry.
       style={{
-        background:
-          'linear-gradient(135deg, var(--ember), color-mix(in srgb, var(--ember) 72%, #000))',
+        background: 'linear-gradient(135deg, #7a2418, color-mix(in srgb, #7a2418 72%, #000))',
       }}
     >
       <ChinarLeaf className="absolute -bottom-[30%] -end-[16%] -z-10 w-[72%] -rotate-[16deg] opacity-25 rtl:rotate-[16deg]" />
-      <div className="flex h-full flex-col justify-between rounded-md border border-ember-foreground/35 p-4 sm:p-5">
+      <div className="flex h-full flex-col justify-between rounded-md border border-[#fbf3e4]/35 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <LanternMark className="h-10 w-auto" />
@@ -37,7 +39,7 @@ export default function GiftCardPreview({
               <span className="block">Library</span>
             </span>
           </div>
-          <span className="text-[10px] uppercase tracking-label opacity-80">
+          <span className="text-[12px] uppercase tracking-label opacity-80">
             {t('giftCardShop.preview.label')}
           </span>
         </div>

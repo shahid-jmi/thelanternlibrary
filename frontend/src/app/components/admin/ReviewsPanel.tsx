@@ -120,17 +120,17 @@ export default function ReviewsPanel() {
                 {review.itemTitle}
               </Link>
               {!review.isApproved && (
-                <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-ember-foreground">
+                <span className="rounded-full bg-ember px-2 py-0.5 text-[12px] uppercase tracking-[0.14em] text-ember-foreground">
                   {t('admin.reviews.pending')}
                 </span>
               )}
               {review.isHidden && (
-                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]">
+                <span className="rounded-full border border-border px-2 py-0.5 text-[12px] uppercase tracking-[0.14em]">
                   {t('admin.reviews.hidden')}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs opacity-60">
+            <p className="mt-1 text-xs opacity-65">
               {review.displayName} · {dateFormat.format(new Date(review.createdAt))}
             </p>
             {review.body && (
@@ -175,7 +175,7 @@ export default function ReviewsPanel() {
           >
             {t('reviews.newer')}
           </Button>
-          <span className="text-xs opacity-60">
+          <span className="text-xs opacity-65">
             {t('reviews.pageOf', { page, total: pageCount })}
           </span>
           <Button

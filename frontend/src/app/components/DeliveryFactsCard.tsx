@@ -3,17 +3,24 @@ import { useTranslation } from 'react-i18next';
 import { formatPrice, joinWithAnd } from '@/app/lib/format';
 import type { PublicSettings } from '@/app/api/types';
 
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+export type FactRow = { key: string; label: string; values: string[] };
 
-type Row = { key: string; label: string; values: string[] };
+/** The returns rule in a few words ("Within 7 days of delivery"). */
+export function returnsValue(returns: PublicSettings['returns'], t: TFunction): string {
+  return !returns.enabled
+    ? t('delivery.returnsProblemsOnly')
+    : returns.changeOfMind
+      ? t('delivery.returnsWithin', { count: returns.windowDays })
+      : t('delivery.returnsProblemsWithin', { count: returns.windowDays });
+}
 
 /**
  * The answers a buyer looks for before ordering, all read from the admin
  * Settings so they always match what checkout and the policy pages say.
  */
-export function buildRows(settings: PublicSettings, t: TFunction): Row[] {
+export function buildRows(settings: PublicSettings, t: TFunction): FactRow[] {
   const localStates = joinWithAnd(settings.localStates, t('delivery.and'));
-  const rows: Row[] = [];
+  const rows: FactRow[] = [];
 
   if (settings.processingTime) {
     rows.push({
@@ -61,17 +68,10 @@ export function buildRows(settings: PublicSettings, t: TFunction): Row[] {
     rows.push({ key: 'payment', label: t('delivery.payment'), values: payment });
   }
 
-  const { returns } = settings;
   rows.push({
     key: 'returns',
     label: t('delivery.returns'),
-    values: [
-      !returns.enabled
-        ? t('delivery.returnsProblemsOnly')
-        : returns.changeOfMind
-          ? t('delivery.returnsWithin', { count: returns.windowDays })
-          : t('delivery.returnsProblemsWithin', { count: returns.windowDays }),
-    ],
+    values: [returnsValue(settings.returns, t)],
   });
 
   return rows;
@@ -84,13 +84,17 @@ export function buildRows(settings: PublicSettings, t: TFunction): Row[] {
  */
 export default function DeliveryFactsCard({ settings }: { settings: PublicSettings }) {
   const { t } = useTranslation();
-  const rows = buildRows(settings, t);
+  return <FactsCard rows={buildRows(settings, t)} />;
+}
+
+/** Rows of label, dotted leader and value, set as a parcel label. */
+export function FactsCard({ rows }: { rows: FactRow[] }) {
   return (
     <div className="rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]">
       <dl className="space-y-4 rounded-[2px] border border-dashed border-lake/40 px-5 py-6 sm:px-8 sm:py-7">
         {rows.map((row) => (
           <div key={row.key} className="flex items-baseline gap-3">
-            <dt className={`max-w-[45%] text-[17px] leading-7 text-lake ${SMALL_CAPS}`}>
+            <dt className="max-w-[50%] text-base leading-7 tracking-caps text-lake [font-variant-caps:all-small-caps]">
               {row.label}
             </dt>
             <span

@@ -45,7 +45,7 @@ export default function InstagramSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Reveal>
-        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12">
+        <h2 className="mb-8 text-center text-3xl tracking-tight sm:mb-12 sm:text-4xl">
           {t('instagram.title')}
         </h2>
       </Reveal>
@@ -91,7 +91,7 @@ export default function InstagramSection() {
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-xs uppercase tracking-label transition hover:border-ember hover:text-ember"
+          className="inline-flex items-center gap-2 rounded-sm border border-[var(--button-border)] px-8 py-3.5 text-base transition hover:border-ember hover:text-ember"
         >
           <Instagram className="h-4 w-4" />
           {t('instagram.follow', { handle: INSTAGRAM_HANDLE })}

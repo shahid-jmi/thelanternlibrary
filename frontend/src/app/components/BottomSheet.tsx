@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { lockPageScroll } from '@/app/lib/scrollLock';
+import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
 
 /**
  * A panel that slides up from the bottom of a phone screen (filters, quick
- * choices). Closes on Escape, the close button or a tap on the dimmed page.
+ * choices). Closes on Escape, the close button, a tap on the dimmed page or a
+ * swipe down (from the handle or header, or once the content is at its top).
  * The footer (e.g. "Show results") stays pinned while the body scrolls.
  */
 export default function BottomSheet({
@@ -31,6 +33,11 @@ export default function BottomSheet({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  // Stable, so the swipe listeners aren't re-attached on every render.
+  const close = useCallback(() => onCloseRef.current(), []);
+  useSwipeToClose({ panelRef, backdropRef, enabled: open, onClose: close, edge: 'bottom' });
 
   // Keep the closed sheet out of the tab order. (React 18 has no `inert` prop.)
   useEffect(() => {
@@ -60,6 +67,7 @@ export default function BottomSheet({
       aria-hidden={!open}
     >
       <div
+        ref={backdropRef}
         className={cn(
           'absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300',
           open ? 'opacity-100' : 'opacity-0'
@@ -67,6 +75,7 @@ export default function BottomSheet({
         onClick={onClose}
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -75,10 +84,10 @@ export default function BottomSheet({
           open ? 'translate-y-0' : 'translate-y-full'
         )}
       >
-        {/* Grab handle: just a visual cue that this is a sheet. */}
+        {/* Grab handle: shows the sheet can be dragged down to close. */}
         <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border" />
         <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-2">
-          <h2 id={titleId} className="text-xl tracking-[0.04em]">
+          <h2 id={titleId} className="text-xl tracking-tight">
             {title}
           </h2>
           <button

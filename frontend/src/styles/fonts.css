@@ -1,17 +1,86 @@
-/* The font files are requested from index.html (with preconnect), not
-   @imported here: an @import inside the CSS bundle is only found after the
-   bundle itself has downloaded, which delays the fonts by a round trip.
+/* Urdu (Noto Nastaliq Urdu, from Fontsource), first because CSS only
+   honours @import at the top of a file. It is split by unicode-range and
+   sits after EB Garamond in the stacks below, so its file is only fetched
+   when there are Urdu letters on the page. */
+@import '@fontsource-variable/noto-nastaliq-urdu';
 
-   Set on body only, and inherited from there (Tailwind's preflight makes
+/* The site's fonts, served from our own domain (public/fonts), so no
+   visitor's request goes to a third party and the two fonts every page
+   needs can be preloaded from index.html.
+
+   EB Garamond is cut from the full upstream font (github.com/google/fonts,
+   ofl/ebgaramond), not the Google Fonts API copy: the API strips its small
+   capitals, so `font-variant-caps: all-small-caps` was being faked from
+   shrunken capitals. Trimmed with fonttools to Latin (with accents),
+   punctuation and the rupee sign, weights 400-600, keeping kerning,
+   ligatures, real small caps (smcp, c2sc), old-style and lining figures and
+   fractions. To regenerate:
+     fonttools varLib.instancer EBGaramond[wght].ttf wght=400:600 -o eb.ttf
+     pyftsubset eb.ttf --flavor=woff2 --layout-features=kern,liga,clig,calt,
+       locl,mark,mkmk,smcp,c2sc,onum,lnum,pnum,tnum,frac,numr,dnom,case,ccmp
+       --unicodes=U+0000-00FF,U+0100-017F,U+2000-206F,U+20AC,U+20B9,...
+   (same for the italic). IM Fell English is Fontsource's Latin build. Both
+   are SIL OFL; the licences sit beside the files.
+
+   File names carry a version (-v1): bump it when a file changes, so caches
+   holding the old one aren't served it. */
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/eb-garamond-v1.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/eb-garamond-italic-v1.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IM Fell English';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/im-fell-english-v1.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IM Fell English';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/im-fell-english-italic-v1.woff2') format('woff2');
+}
+
+/* What shows until EB Garamond arrives: Times, resized to Garamond's
+   proportions so the text keeps its line breaks and height when the real
+   font swaps in, instead of the page jumping. Garamond is narrower than
+   Times, with taller ascenders; these figures come from both fonts' own
+   metrics (letter-frequency-weighted average width, then Garamond's
+   ascent and descent at that scale). */
+@font-face {
+  font-family: 'EB Garamond Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times');
+  size-adjust: 94.28%;
+  ascent-override: 106.81%;
+  descent-override: 31.61%;
+  line-gap-override: 0%;
+}
+
+/* Set on body only, and inherited from there (Tailwind's preflight makes
    buttons and inputs inherit too), so a child can switch face by language.
 
    Noto Nastaliq Urdu sits after EB Garamond in the stack: Garamond has no
    Urdu letters, so the browser takes those glyphs (and only those) from
-   Nastaliq. Its Google CSS is split by unicode-range, so English-only pages
-   never download it. That covers the Urdu UI and Urdu book titles shown in
-   the English UI alike. */
+   Nastaliq. That covers the Urdu UI and Urdu book titles shown in the
+   English UI alike. The fitted fallback comes next, for the moment before
+   Garamond has loaded. */
 body {
-  font-family: 'EB Garamond', 'Noto Nastaliq Urdu', Georgia, 'Times New Roman', serif;
+  font-family: 'EB Garamond', 'Noto Nastaliq Urdu Variable', 'EB Garamond Fallback', Georgia, serif;
 }
 
 /* Headline face for the public site: IM Fell English, a revival of the type
@@ -22,7 +91,8 @@ body {
    so headings using it are set at 400 instead of a faked bold. */
 .display-headings :is(h1, h2),
 .display-headings :is(h1, h2) * {
-  font-family: 'IM Fell English', 'EB Garamond', 'Noto Nastaliq Urdu', Georgia, 'Times New Roman',
-    serif;
+  font-family:
+    'IM Fell English', 'EB Garamond', 'Noto Nastaliq Urdu Variable', 'EB Garamond Fallback',
+    Georgia, serif;
   font-weight: 400;
 }

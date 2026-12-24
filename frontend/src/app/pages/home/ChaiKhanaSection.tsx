@@ -31,7 +31,7 @@ const BUTTON =
   'inline-flex items-center justify-center gap-2.5 rounded-sm px-8 py-4 text-lg transition hover:-translate-y-px';
 const BUTTON_FILLED = `${BUTTON} bg-ember text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] hover:brightness-110`;
 const BUTTON_OUTLINED = `${BUTTON} border border-ember/70 py-[17px] text-ember hover:border-ember hover:bg-ember/[0.06]`;
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 /**
  * Chai Khana ("a house of tea") — small offline gatherings.

@@ -172,7 +172,7 @@ function QuickAnswers() {
     <section aria-labelledby="contact-quick" className="mb-10">
       <h2
         id="contact-quick"
-        className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider"
+        className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps"
       >
         {t('contact.quick.title')}
       </h2>

@@ -7,7 +7,7 @@ import PolicyNav from './PolicyNav';
 
 export type ContentsEntry = { id: string; heading: string };
 
-const EYEBROW = 'text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider';
+const EYEBROW = 'text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps';
 
 /**
  * The four policy pages and the contact page, set like a shop handbook. On

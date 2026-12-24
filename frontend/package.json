@@ -19,6 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/noto-nastaliq-urdu": "^5.3.1",
     "@tanstack/react-query": "^5.60.0",
     "axios": "^1.18.1",
     "heic-to": "1.6.7",

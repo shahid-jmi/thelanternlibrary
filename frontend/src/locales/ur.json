@@ -1450,6 +1450,7 @@
   "admin.import.importN_one": "{{count}} کتاب درآمد کریں",
   "admin.import.backToBooks": "کتابوں پر واپس",
   "guestOrder.title": "آپ کا آرڈر",
+  "guestOrder.lostTitle": "ہم یہ آرڈر نہیں کھول سکے",
   "guestOrder.badLink": "یہ آرڈر لنک کام نہیں کر رہا۔ براہِ کرم تصدیقی ای میل والا لنک استعمال کریں، یا ہمیں پیغام بھیجیں۔",
   "guestOrder.keepLink": "یہ لنک کاپی کر کے محفوظ رکھیں: اسی سے آپ اپنا آرڈر دیکھ، منسوخ یا واپس کر سکتے ہیں۔ اگر آپ نے ای میل دیا تو یہ لنک وہاں بھی بھیج دیا گیا ہے۔",
   "admin.dashboard.tab.giftCards": "گفٹ کارڈ",

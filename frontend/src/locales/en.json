@@ -1450,6 +1450,7 @@
   "admin.import.importN_one": "Import {{count}} book",
   "admin.import.backToBooks": "Back to books",
   "guestOrder.title": "Your order",
+  "guestOrder.lostTitle": "We couldn't open this order",
   "guestOrder.badLink": "This order link doesn't work. Please use the link from your confirmation email, or message us.",
   "guestOrder.keepLink": "Copy this link and keep it: it's how you follow, cancel or return your order. If you gave an email, we've sent it there too.",
   "admin.dashboard.tab.giftCards": "Gift cards",

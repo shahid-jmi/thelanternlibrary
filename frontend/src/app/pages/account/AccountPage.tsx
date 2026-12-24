@@ -708,8 +708,8 @@ function ProfileTab() {
             checked={cartReminders}
             onChange={setCartReminders}
             label={t('account.cartReminders')}
+            description={t('account.cartRemindersHint')}
           />
-          <p className="mt-1 text-xs opacity-70">{t('account.cartRemindersHint')}</p>
         </div>
         {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
         <Button variant="ember" loading={saveProfile.isPending}>
@@ -744,8 +744,8 @@ function NewsletterCard() {
             checked={Boolean(subscription.data?.subscribed)}
             onChange={(value) => change.mutate(value)}
             label={t('newsletter.accountToggle')}
+            description={t('newsletter.pitch')}
           />
-          <p className="mt-1 text-xs opacity-70">{t('newsletter.pitch')}</p>
           {change.isError && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {getErrorMessage(change.error)}

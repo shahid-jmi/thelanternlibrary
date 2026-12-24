@@ -1079,6 +1079,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
         {isSuperAdmin && (
           <FormActions
+            dirty={leaveGuard.dirty}
             error={message || (showErrors && invalid ? t('admin.settings.fixErrors') : undefined)}
           >
             <Button variant="ember" loading={save.isPending}>

@@ -2,6 +2,8 @@ import { useState, type HTMLAttributes, type ReactNode, type SelectHTMLAttribute
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, ChevronDown, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
+import DatePicker from '@/app/components/DatePicker';
+import TimePicker from '@/app/components/TimePicker';
 
 /**
  * Shared look for every text field, select and textarea: a soft inset well
@@ -130,7 +132,30 @@ export function FieldInput({
 }) {
   const { t } = useTranslation();
   const isPassword = type === 'password';
+  const isDate = type === 'date' || type === 'datetime-local';
   const [revealed, setRevealed] = useState(false);
+  const describedBy = cn(
+    typeof adornment === 'string' && `${id}-unit`,
+    hint && `${id}-hint`,
+    `${id}-error`
+  );
+
+  if (isDate) {
+    return (
+      <FieldShell id={id} label={label} hint={hint} error={error}>
+        <DateControl
+          id={id}
+          withTime={type === 'datetime-local'}
+          value={String(value)}
+          onChange={onChange}
+          onBlur={onBlur}
+          min={min}
+          error={Boolean(error)}
+          describedBy={describedBy}
+        />
+      </FieldShell>
+    );
+  }
 
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
@@ -163,11 +188,7 @@ export function FieldInput({
           onWheel={type === 'number' ? (event) => event.currentTarget.blur() : undefined}
           aria-invalid={Boolean(error)}
           // A unit is read out with the field; icons have no text to read.
-          aria-describedby={cn(
-            typeof adornment === 'string' && `${id}-unit`,
-            hint && `${id}-hint`,
-            `${id}-error`
-          )}
+          aria-describedby={describedBy}
           className={cn(
             'h-11 min-w-0',
             fieldClass(Boolean(error)),
@@ -188,6 +209,66 @@ export function FieldInput({
         )}
       </div>
     </FieldShell>
+  );
+}
+
+/** When a gathering's day is picked before its time: evenings are the norm. */
+const DEFAULT_TIME = '18:00';
+
+/**
+ * The themed calendar for date fields, plus a time box beside it for
+ * date-and-time fields. Values stay "YYYY-MM-DD" / "YYYY-MM-DDTHH:mm", the
+ * strings the native inputs used, so forms and validators are unchanged.
+ */
+function DateControl({
+  id,
+  withTime,
+  value,
+  onChange,
+  onBlur,
+  min,
+  error,
+  describedBy,
+}: {
+  id: string;
+  withTime: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  min?: string;
+  error: boolean;
+  describedBy: string;
+}) {
+  const day = value.slice(0, 10);
+  const time = withTime ? value.slice(11, 16) : '';
+
+  const picker = (
+    <DatePicker
+      id={id}
+      value={day}
+      min={min}
+      onChange={(next) => onChange(withTime && next ? `${next}T${time || DEFAULT_TIME}` : next)}
+      onBlur={onBlur}
+      invalid={error}
+      describedBy={describedBy}
+      className={fieldClass(error)}
+    />
+  );
+  if (!withTime) return picker;
+
+  return (
+    <div className="flex gap-2">
+      {picker}
+      <TimePicker
+        id={`${id}-time`}
+        disabled={!day}
+        value={time}
+        onChange={(next) => onChange(`${day}T${next}`)}
+        onBlur={onBlur}
+        invalid={error}
+        className={cn('w-36', fieldClass(error))}
+      />
+    </div>
   );
 }
 

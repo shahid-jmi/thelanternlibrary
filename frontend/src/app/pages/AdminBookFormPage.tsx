@@ -408,7 +408,7 @@ function BookForm({
           title={t('admin.form.section.visibility')}
           description={t('admin.form.section.visibilityHint')}
         >
-          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          <div className="md:col-span-2">
             <Toggle
               id="book-available"
               checked={isAvailable}
@@ -438,7 +438,7 @@ function BookForm({
             />
           </div>
         </FormSection>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving} disabled={imagePreparing}>
             {saving ? t('admin.form.saving') : t('admin.form.save')}
           </Button>

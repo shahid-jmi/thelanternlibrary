@@ -1,7 +1,12 @@
+import { cn } from '@/app/lib/cn';
+
 /**
- * Switch-style checkbox for forms (Active / Available / Featured, etc), on a
- * tile that fills with the leaf's colour (--leaf) while it is on.
- * A real checkbox under the hood (keyboard + form semantics), styled as a
+ * A setting that is on or off, as a plain row: the label (and an optional
+ * line saying what it does) at the start, the switch at the end. No box and
+ * no tinted block; only the switch changes, taking the leaf's rust when on.
+ * Rows that follow one another are divided by a hairline (index.css).
+ *
+ * A real checkbox under the hood (keyboard + form semantics), drawn as a
  * track + thumb via the `peer` siblings below it.
  */
 export default function Toggle({
@@ -9,35 +14,54 @@ export default function Toggle({
   checked,
   onChange,
   label,
+  description,
+  className,
 }: {
   id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
+  /** What switching it does, under the label. */
+  description?: string;
+  className?: string;
 }) {
   return (
     <label
       htmlFor={id}
-      className="toggle-tile inline-flex cursor-pointer select-none items-center gap-3 rounded-lg border border-border bg-input-background px-4 py-3 text-sm transition hover:border-[var(--button-border)] max-sm:w-full"
+      className={cn(
+        'toggle-row group/toggle flex w-full max-w-xl cursor-pointer select-none items-center justify-between gap-6 py-2.5 text-sm',
+        className
+      )}
     >
+      <span className="min-w-0">
+        <span className="block leading-snug">{label}</span>
+        {description && (
+          <span
+            id={`${id}-description`}
+            className="mt-0.5 block text-xs leading-relaxed opacity-70"
+          >
+            {description}
+          </span>
+        )}
+      </span>
       <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
         <input
           id={id}
           type="checkbox"
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
+          aria-describedby={description ? `${id}-description` : undefined}
           className="peer sr-only"
         />
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full border border-border bg-input-background transition-colors peer-checked:border-[color:var(--leaf)] peer-checked:bg-[var(--leaf)] peer-focus-visible:ring-3 peer-focus-visible:ring-ember/30"
+          className="absolute inset-0 rounded-full bg-foreground/15 shadow-[inset_0_1px_2px_rgba(46,26,8,0.18)] transition-colors group-hover/toggle:bg-foreground/22 peer-checked:bg-[var(--leaf)] peer-checked:group-hover/toggle:brightness-110 peer-focus-visible:ring-3 peer-focus-visible:ring-[color:var(--leaf)]/30"
         />
         <span
           aria-hidden
-          className="absolute left-0.5 h-5 w-5 rounded-full bg-card-foreground transition-transform peer-checked:translate-x-5 peer-checked:bg-[var(--leaf-foreground)]"
+          className="absolute start-0.5 h-5 w-5 rounded-full bg-[#fbf5e9] dark:bg-foreground shadow-[0_1px_3px_rgba(46,26,8,0.35)] transition-transform peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5"
         />
       </span>
-      {label}
     </label>
   );
 }

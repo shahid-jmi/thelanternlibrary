@@ -689,7 +689,7 @@ export default function CheckoutForm({
         </div>
       </FormSection>
 
-      <FormActions error={error}>
+      <FormActions error={error} align="start">
         <div className="flex w-full flex-col gap-2 max-sm:!h-auto sm:flex-row sm:items-center sm:gap-4">
           {/* Pressable even when something blocks the order, so the fields still
               get checked and the reason gets shown, not just a grey button.

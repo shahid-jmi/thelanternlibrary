@@ -346,7 +346,7 @@ export default function GiftCardsPage() {
                       />
                     </FormSection>
 
-                    <FormActions error={error || undefined}>
+                    <FormActions error={error || undefined} align="start">
                       <Button
                         loading={phase !== 'form'}
                         disabled={phase !== 'form'}

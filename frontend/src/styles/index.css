@@ -172,9 +172,9 @@ section:nth-of-type(3n) .form-section-leaf {
   border-color: var(--leaf);
 }
 
-.toggle-tile:has(:checked) {
-  border-color: color-mix(in srgb, var(--leaf) 55%, transparent);
-  background: color-mix(in srgb, var(--leaf) 9%, transparent);
+/* Toggle rows one after another read as a list: a hairline between them. */
+.toggle-row + .toggle-row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 .leaf-shadow {

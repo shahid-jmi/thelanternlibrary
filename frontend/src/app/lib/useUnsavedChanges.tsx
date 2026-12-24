@@ -24,6 +24,8 @@ export const formSnapshot = (values: unknown) =>
  */
 export function useUnsavedChanges(dirty: boolean): {
   confirmLeave: (leave: () => void) => void;
+  /** For the save bar's "Unsaved changes" note. */
+  dirty: boolean;
   dialog: ReactNode;
 } {
   const { t } = useTranslation();
@@ -97,5 +99,5 @@ export function useUnsavedChanges(dirty: boolean): {
     };
   }, [dirty, ask, navigate]);
 
-  return { confirmLeave, dialog };
+  return { confirmLeave, dirty, dialog };
 }

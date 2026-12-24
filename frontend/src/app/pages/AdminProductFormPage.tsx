@@ -466,7 +466,7 @@ function ProductForm({
           title={t('admin.form.section.visibility')}
           description={t('admin.form.section.visibilityHint')}
         >
-          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          <div className="md:col-span-2">
             <Toggle
               id="product-available"
               checked={isAvailable}
@@ -496,7 +496,7 @@ function ProductForm({
             />
           </div>
         </FormSection>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving} disabled={imagePreparing}>
             {saving ? t('admin.form.saving') : t('admin.form.saveProduct')}
           </Button>

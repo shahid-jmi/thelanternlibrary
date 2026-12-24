@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
-import { toDateTimeLocal } from '@/app/lib/format';
+import { endOfDayIso, startOfDayIso, toDateInput } from '@/app/lib/format';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -35,8 +35,11 @@ type Errors = Partial<Record<keyof CouponFormValues, string>>;
 
 const wholeNumber = (value: string) => /^\d+$/.test(value.trim());
 const optionalNumber = (value: string) => (value.trim() ? Number(value) : null);
-// datetime-local is in the admin's own time zone (Srinagar).
-const optionalDate = (value: string) => (value ? new Date(value).toISOString() : null);
+// Whole days in the admin's own time zone (Srinagar): a coupon runs from the
+// start of its first day to the end of its last, so "Ends 31 Dec" includes
+// all of 31 December.
+const optionalStart = (day: string) => (day ? startOfDayIso(day) : null);
+const optionalEnd = (day: string) => (day ? endOfDayIso(day) : null);
 
 export default function AdminCouponFormPage() {
   const { t } = useTranslation();
@@ -79,8 +82,8 @@ export default function AdminCouponFormPage() {
           value: coupon ? String(coupon.value) : '',
           maxDiscount: coupon?.maxDiscount != null ? String(coupon.maxDiscount) : '',
           minSubtotal: coupon?.minSubtotal != null ? String(coupon.minSubtotal) : '',
-          startsAt: coupon?.startsAt ? toDateTimeLocal(coupon.startsAt) : '',
-          endsAt: coupon?.endsAt ? toDateTimeLocal(coupon.endsAt) : '',
+          startsAt: coupon?.startsAt ? toDateInput(coupon.startsAt) : '',
+          endsAt: coupon?.endsAt ? toDateInput(coupon.endsAt) : '',
           usageLimit: coupon?.usageLimit != null ? String(coupon.usageLimit) : '',
           oncePerCustomer: coupon?.oncePerCustomer ?? false,
           isActive: coupon?.isActive ?? true,
@@ -136,7 +139,8 @@ function CouponForm({
     if (values.usageLimit.trim() && Number(values.usageLimit) < 1) {
       next.usageLimit = t('admin.coupons.wholeNumber');
     }
-    if (values.startsAt && values.endsAt && values.endsAt <= values.startsAt) {
+    // The same day for both is a one-day coupon.
+    if (values.startsAt && values.endsAt && values.endsAt < values.startsAt) {
       next.endsAt = t('admin.coupons.endBeforeStart');
     }
     return next;
@@ -158,8 +162,8 @@ function CouponForm({
         value: Number(values.value),
         maxDiscount: isPercent ? optionalNumber(values.maxDiscount) : null,
         minSubtotal: optionalNumber(values.minSubtotal),
-        startsAt: optionalDate(values.startsAt),
-        endsAt: optionalDate(values.endsAt),
+        startsAt: optionalStart(values.startsAt),
+        endsAt: optionalEnd(values.endsAt),
         usageLimit: optionalNumber(values.usageLimit),
         oncePerCustomer: values.oncePerCustomer,
         isActive: values.isActive,
@@ -254,14 +258,14 @@ function CouponForm({
         >
           <FieldInput
             id="coupon-starts"
-            type="datetime-local"
+            type="date"
             label={t('admin.coupons.startsAt')}
             value={values.startsAt}
             onChange={set('startsAt')}
           />
           <FieldInput
             id="coupon-ends"
-            type="datetime-local"
+            type="date"
             label={t('admin.coupons.endsAt')}
             value={values.endsAt}
             onChange={set('endsAt')}
@@ -308,7 +312,7 @@ function CouponForm({
           </div>
         </FormSection>
 
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving}>
             {saving ? t('admin.form.saving') : t('admin.coupons.save')}
           </Button>

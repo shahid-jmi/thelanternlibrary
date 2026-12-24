@@ -274,11 +274,11 @@ function GatheringForm({
               checked={isLive}
               onChange={setIsLive}
               label={t('admin.gatherings.liveToggle')}
+              description={t('admin.gatherings.liveToggleHint')}
             />
-            <p className="mt-2 text-xs italic opacity-65">{t('admin.gatherings.liveToggleHint')}</p>
           </div>
         </FormSection>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving}>
             {saving ? t('admin.form.saving') : t('admin.gatherings.save')}
           </Button>

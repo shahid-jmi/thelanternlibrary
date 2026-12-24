@@ -177,7 +177,7 @@ function GalleryPhotoForm({
             error={eventYear.error ? t(eventYear.error) : undefined}
           />
         </FormSection>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving} disabled={imagePreparing}>
             {saving ? t('admin.form.saving') : t('admin.gallery.save')}
           </Button>

@@ -231,7 +231,7 @@ function TestimonialForm({
             />
           </div>
         </FormSection>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={saving}>
             {saving ? t('admin.form.saving') : t('admin.testimonials.save')}
           </Button>

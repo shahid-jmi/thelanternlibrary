@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowUpRight,
+  Check,
+  Copy,
   Instagram,
   Mail,
   MapPin,
@@ -22,6 +24,7 @@ import {
   WHATSAPP_URL,
 } from '@/app/lib/site';
 import { telHref } from '@/app/lib/contact';
+import { cn } from '@/app/lib/cn';
 import Postmark from '@/app/components/Postmark';
 import Reveal from '@/app/components/Reveal';
 import PolicyLayout, { PaperSheet } from './PolicyLayout';
@@ -115,6 +118,7 @@ export default function ContactPage() {
                 icon={<Mail className="h-5 w-5" />}
                 label={t('contact.email')}
                 detail={facts.email}
+                copy={facts.email}
               />
               {facts.phone && (
                 <ContactRow
@@ -122,6 +126,7 @@ export default function ContactPage() {
                   icon={<Phone className="h-5 w-5" />}
                   label={t('policies.contact.phone')}
                   detail={<span dir="ltr">{facts.phone}</span>}
+                  copy={facts.phone}
                 />
               )}
               <ContactRow
@@ -205,11 +210,15 @@ function ContactRow({
   icon,
   label,
   detail,
+  copy,
 }: {
   href?: string;
   icon: ReactNode;
   label: string;
   detail: ReactNode;
+  /** Text a Copy button puts on the clipboard: mail links do nothing on a
+   *  computer without an email app, so the address can be pasted instead. */
+  copy?: string;
 }) {
   const content = (
     <>
@@ -230,19 +239,69 @@ function ContactRow({
   );
 
   return (
-    <li>
+    <li className="flex items-center gap-2">
       {href ? (
         <a
           href={href}
           // Email and phone open their own apps, not an empty new tab.
           {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-          className="group flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
+          className="group flex min-w-0 flex-1 items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5"
         >
           {content}
         </a>
       ) : (
-        <div className="flex items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">{content}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-4 px-1 py-4 sm:gap-5 sm:py-5">
+          {content}
+        </div>
       )}
+      {copy && <CopyButton text={copy} label={label} />}
     </li>
+  );
+}
+
+/** Copies a detail and says so; if the browser refuses, says to select it instead. */
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const { t } = useTranslation();
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState('idle'), 2500);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={t('contact.copyLabel', { label })}
+      className={cn(
+        'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm transition',
+        state === 'failed'
+          ? 'border-destructive/40 text-destructive'
+          : 'border-border hover:border-ember/60 hover:text-ember',
+        state === 'copied' && 'border-[color:var(--leaf)]/60 text-[color:var(--leaf)]'
+      )}
+    >
+      {state === 'copied' ? (
+        <Check aria-hidden="true" className="h-4 w-4" />
+      ) : (
+        <Copy aria-hidden="true" className="h-4 w-4" />
+      )}
+      <span role="status">
+        {state === 'copied'
+          ? t('contact.copied')
+          : state === 'failed'
+            ? t('contact.copyFailed')
+            : t('contact.copy')}
+      </span>
+    </button>
   );
 }

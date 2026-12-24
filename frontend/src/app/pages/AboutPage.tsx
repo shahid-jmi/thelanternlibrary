@@ -182,48 +182,75 @@ function QuoteBand() {
   );
 }
 
+/** Section numbers as a printed book sets them. */
+const NUMERALS = ['I', 'II', 'III'];
+
+/**
+ * How the shop works, as three framed cards: the hairline frame with
+ * botanical sprigs in its corners, as on the Chai Khana invitation, the login forms and
+ * the policy pages, each with its number, an icon inked on as a round
+ * stamp, then the promise. The diamond divider above sets it apart from
+ * the gallery before it.
+ */
 function Principles() {
   const { t } = useTranslation();
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
-      <div className="grid gap-6 sm:gap-12 lg:grid-cols-[2fr_3fr] lg:gap-20">
-        <Reveal>
-          <div className="lg:sticky lg:top-32">
-            <h2 className="text-3xl leading-tight tracking-snug sm:text-5xl">
-              {t('aboutPage.principles.title')}
-            </h2>
-          </div>
-        </Reveal>
+    <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-20 lg:px-8 lg:pb-28">
+      <Divider />
+      <Reveal>
+        <h2 className="text-center text-3xl leading-tight tracking-snug sm:text-5xl">
+          {t('aboutPage.principles.title')}
+        </h2>
+        <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[10rem] items-center gap-2">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
+          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
+        </div>
+      </Reveal>
 
-        <ul className="border-b border-border">
-          {PRINCIPLES.map((key, index) => {
-            const PrincipleIcon = PRINCIPLE_ICONS[key];
-            return (
-              <li key={key} className="border-t border-border">
-                <Reveal delay={index * 90}>
-                  <div className="flex gap-5 py-7 sm:gap-7 sm:py-10">
+      <ul className="mt-10 grid gap-6 sm:mt-14 md:grid-cols-3 lg:gap-8">
+        {PRINCIPLES.map((key, index) => {
+          const PrincipleIcon = PRINCIPLE_ICONS[key];
+          return (
+            <li key={key}>
+              <Reveal delay={index * 90} className="h-full">
+                <div className="h-full bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)]">
+                  <div className="relative flex h-full flex-col items-center border border-accent/50 px-6 pb-9 pt-8 text-center sm:px-7">
+                    <BotanicalCorner className="pointer-events-none absolute -left-1.5 -top-1.5 h-14 w-14 rotate-90 text-accent opacity-35" />
+                    <BotanicalCorner
+                      flip
+                      className="pointer-events-none absolute -right-1.5 -top-1.5 h-14 w-14 -rotate-90 text-accent opacity-35"
+                    />
+                    <BotanicalCorner
+                      flip
+                      className="pointer-events-none absolute -bottom-1.5 -left-1.5 h-14 w-14 rotate-90 text-accent opacity-35"
+                    />
+                    <BotanicalCorner className="pointer-events-none absolute -bottom-1.5 -right-1.5 h-14 w-14 -rotate-90 text-accent opacity-35" />
+                    <p aria-hidden="true" className={`text-sm text-accent ${SMALL_CAPS}`}>
+                      {NUMERALS[index]}
+                    </p>
+                    {/* The icon, stamped on in red ink. */}
                     <span
                       aria-hidden="true"
-                      className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent/40 text-accent"
+                      className="mt-4 flex h-14 w-14 -rotate-6 items-center justify-center rounded-full border-[1.5px] border-ember/70 text-ember"
                     >
                       <PrincipleIcon className="h-6 w-6" strokeWidth={1.25} />
                     </span>
-                    <div>
-                      <h3 className="text-xl leading-snug sm:text-[1.7rem]">
-                        {t(`aboutPage.principles.${key}.title`)}
-                      </h3>
-                      <p className="mt-2 text-base leading-8 opacity-85 sm:mt-3 sm:text-lg sm:leading-9">
-                        {t(`aboutPage.principles.${key}.body`)}
-                      </p>
-                    </div>
+                    <h3 className="mt-5 text-balance text-xl leading-snug sm:text-2xl">
+                      {t(`aboutPage.principles.${key}.title`)}
+                    </h3>
+                    <span aria-hidden="true" className="mt-4 h-px w-10 bg-gold/60" />
+                    <p className="mt-4 text-pretty text-base leading-7 opacity-85">
+                      {t(`aboutPage.principles.${key}.body`)}
+                    </p>
                   </div>
-                </Reveal>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+                </div>
+              </Reveal>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

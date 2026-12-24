@@ -78,7 +78,6 @@
   "validation.phoneProfileInvalid": "10 ہندسوں کا موبائل نمبر درج کریں، یا ملک کا کوڈ شامل کریں (جیسے +971 50 123 4567)",
   "validation.passwordMismatch": "پاس ورڈ مماثل نہیں ہیں",
   "admin.nav.manageAdmins": "ایڈمنز کا انتظام کریں",
-  "admin.nav.brand": "دی لینٹرن لائبریری",
   "admin.nav.adminPanel": "ایڈمن",
   "admin.nav.group.sales": "فروخت",
   "admin.nav.group.catalog": "کیٹلاگ",

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
-import LanternMark from '@/app/components/LanternMark';
+import { Logo } from '@/app/components/Logo';
 import { formatPrice } from '@/app/lib/format';
 
 /**
@@ -32,13 +32,8 @@ export default function GiftCardPreview({
       <ChinarLeaf className="absolute -bottom-[30%] -end-[16%] -z-10 w-[72%] -rotate-[16deg] opacity-25 rtl:rotate-[16deg]" />
       <div className="flex h-full flex-col justify-between rounded-md border border-[#fbf3e4]/35 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <LanternMark className="h-10 w-auto" />
-            <span className="text-sm leading-tight tracking-wide">
-              The Lantern
-              <span className="block">Library</span>
-            </span>
-          </div>
+          {/* The shop's own logo, in the card's cream. */}
+          <Logo ink="bg-current" className="h-11! sm:h-12!" />
           <span className="text-[12px] uppercase tracking-label opacity-80">
             {t('giftCardShop.preview.label')}
           </span>

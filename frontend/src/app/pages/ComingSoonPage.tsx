@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Instagram, MessageCircle } from 'lucide-react';
-import LanternMark from '@/app/components/LanternMark';
+import { Logo } from '@/app/components/Logo';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import Reveal from '@/app/components/Reveal';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
@@ -13,13 +13,14 @@ export default function ComingSoonPage() {
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center lg:min-h-[calc(100vh-5rem)] px-4 py-20 sm:px-6">
       <Reveal className="mx-auto max-w-xl text-center">
-        <LanternMark className="mx-auto h-20 w-auto text-accent opacity-90 sm:h-24" />
+        {/* The shop's own logo is the page's title; it already spells out
+            the name, and screen readers read it as "The Lantern Library". */}
+        <h1>
+          <Logo variant="mark" className="mx-auto h-32! sm:h-40!" />
+        </h1>
         <p className="mt-8 text-[12px] uppercase tracking-widest text-accent">
           {t('comingSoon.eyebrow', { location: t('site.location') })}
         </p>
-        <h1 className="mt-5 text-4xl leading-tight tracking-normal sm:text-5xl">
-          The Lantern <span className="italic text-accent">Library</span>
-        </h1>
         <p className="mt-4 text-xs uppercase tracking-label text-ember">{t('site.tagline')}</p>
         <p className="mx-auto mt-8 max-w-md text-base leading-8 opacity-80">
           {t('comingSoon.body')}

@@ -55,7 +55,10 @@ export const emailIntro = (greeting: string, intro: string): string =>
       <p dir="auto" style="margin:0;">${escapeHtml(intro)}</p>
     </td></tr>`;
 
-/** The maroon card: shop name and a label on top, one big line and a smaller one below. */
+/** The name the logo image spells out (frontend/public/email/logo.png, cream on clear). */
+const LOGO_NAME = 'The Lantern Library';
+
+/** The maroon card: the shop's logo and a label on top, one big line and a smaller one below. */
 export const emailCard = (card: {
   storeName: string;
   label: string;
@@ -69,10 +72,13 @@ export const emailCard = (card: {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" background="${site}/email/chinar.png" style="background:url(${site}/email/chinar.png) no-repeat right bottom;background-size:190px 150px;border:1px solid #b07a6c;border-radius:5px;${PRINT}font-family:${serif};color:${cream};">
         <tr>
           <td style="padding:20px 0 0 20px;" valign="top">
-            <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-              <td style="padding-right:10px;"><img src="${site}/email/lantern.png" width="26" height="40" alt="" style="display:block;border:0;"></td>
-              <td style="font-family:${serif};color:${cream};font-size:17px;line-height:21px;letter-spacing:0.5px;">${escapeHtml(card.storeName)}</td>
-            </tr></table>
+            <img src="${site}/email/logo.png" width="120" height="77" alt="${escapeHtml(LOGO_NAME)}" style="display:block;border:0;color:${cream};font-family:${serif};font-size:17px;">${
+              // The logo already spells out the shop's name; only a
+              // different name in Settings is written under it.
+              card.storeName.trim().toLowerCase() === LOGO_NAME.toLowerCase()
+                ? ''
+                : `<p style="margin:6px 0 0;font-family:${serif};color:${cream};font-size:15px;line-height:20px;">${escapeHtml(card.storeName)}</p>`
+            }
           </td>
           <td align="right" valign="top" style="padding:24px 20px 0 8px;font-family:${serif};color:${cream};font-size:11px;line-height:16px;letter-spacing:2px;white-space:nowrap;">${escapeHtml(card.label)}</td>
         </tr>

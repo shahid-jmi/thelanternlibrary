@@ -78,7 +78,6 @@
   "validation.phoneProfileInvalid": "Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)",
   "validation.passwordMismatch": "Passwords do not match",
   "admin.nav.manageAdmins": "Manage admins",
-  "admin.nav.brand": "The Lantern Library",
   "admin.nav.adminPanel": "Admin",
   "admin.nav.group.sales": "Sales",
   "admin.nav.group.catalog": "Catalog",

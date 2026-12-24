@@ -209,7 +209,7 @@ export default function GiftCardsPage() {
                   </p>
                 </aside>
                 <div>
-                  <FormCard onSubmit={submit}>
+                  <FormCard paper onSubmit={submit}>
                     <FormSection
                       stacked
                       single
@@ -354,7 +354,8 @@ export default function GiftCardsPage() {
                         loading={phase !== 'form'}
                         disabled={phase !== 'form'}
                         variant="ember"
-                        className="h-12! px-10! text-base!"
+                        size="page"
+                        className="w-full sm:w-auto sm:min-w-[20rem]"
                       >
                         {phase === 'confirming'
                           ? t('giftCardShop.confirming')
@@ -362,11 +363,12 @@ export default function GiftCardsPage() {
                               amount: amountValid ? formatPrice(amount) : '',
                             })}
                       </Button>
-                      <div className="flex min-w-0 flex-col gap-1 max-sm:!h-auto">
-                        {/* Where the card goes, said before paying, so a
-                          mistyped address can be caught. */}
-                        <p className="text-sm opacity-80">{destination}</p>
-                        {notice && <p className="text-sm opacity-75">{notice}</p>}
+                      {/* Where the card goes, said before paying, so a
+                          mistyped address can be caught: centred under the
+                          button, as small print. */}
+                      <div className="flex max-w-md flex-col gap-1 text-sm italic leading-6">
+                        <p className="opacity-80">{destination}</p>
+                        {notice && <p className="opacity-75">{notice}</p>}
                       </div>
                     </FormActions>
                   </FormCard>

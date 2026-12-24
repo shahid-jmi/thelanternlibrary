@@ -346,7 +346,7 @@ export default function CheckoutForm({
   const countries = useCountryOptions(country);
 
   return (
-    <FormCard onSubmit={submit}>
+    <FormCard paper onSubmit={submit}>
       <FormPanel>
         <div className="flex items-center gap-3">
           <AutumnLeaf className="leaf-shadow h-9 w-9 -rotate-[24deg]" />
@@ -756,7 +756,7 @@ export default function CheckoutForm({
       </FormSection>
 
       <FormActions error={error} align="start">
-        <div className="flex w-full flex-col gap-2 max-sm:!h-auto sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex w-full flex-col items-center gap-3">
           {/* Pressable even when something blocks the order, so the fields still
               get checked and the reason gets shown, not just a grey button.
               Only "still pricing" and "online payment isn't set up" (which
@@ -765,17 +765,19 @@ export default function CheckoutForm({
             variant="ember"
             loading={createOrder.isPending}
             disabled={!quote || paymentUnavailable}
-            className="h-12 w-full px-6 text-base sm:w-auto"
+            size="page"
+            className="w-full sm:w-auto sm:min-w-[20rem]"
           >
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          <div className="flex flex-col gap-1">
+          {/* The small print, centred under the button. */}
+          <div className="flex max-w-md flex-col gap-1 text-xs italic leading-5">
             {blockReason ? (
               <p
                 role="alert"
                 className={cn(
-                  'text-center text-xs sm:text-start',
+                  'not-italic',
                   quote || priceCheckFailed ? 'text-destructive' : 'opacity-70'
                 )}
               >
@@ -790,7 +792,7 @@ export default function CheckoutForm({
                 )}
               </p>
             ) : (
-              <p className="text-center text-xs opacity-70 sm:text-start">
+              <p className="opacity-70">
                 {cod
                   ? t('checkout.codExplain')
                   : nothingDue
@@ -802,7 +804,7 @@ export default function CheckoutForm({
             )}
             {/* What placing the order agrees to, linked. New tabs, so the
               form filled in so far stays put. */}
-            <p className="text-center text-xs opacity-70 sm:text-start">
+            <p className="opacity-70">
               <Trans
                 i18nKey="checkout.agreeToPolicies"
                 components={{

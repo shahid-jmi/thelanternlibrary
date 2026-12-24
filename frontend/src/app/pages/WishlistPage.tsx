@@ -16,6 +16,7 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import ContinueShopping from '@/app/components/ContinueShopping';
 import PriceTag from '@/app/components/PriceTag';
 import { useCurrentWishlist, type CurrentWishlistItem } from '@/app/wishlist/useCurrentWishlist';
+import LedgerSheet, { LEDGER_COVER } from '@/app/components/LedgerSheet';
 
 // The cart keeps its own snapshot; it has no use for addedAt or the sale price.
 const toCartable = ({
@@ -123,18 +124,16 @@ export default function WishlistPage() {
           ))}
         </ul>
 
-        {/* Tablet and up: a list. */}
-        <ul className="hidden divide-y divide-border rounded-sm border border-border bg-card md:block">
+        {/* Tablet and up: a page of the ledger, with a bookmark ribbon for
+            things kept for later. */}
+        <LedgerSheet ribbon className="hidden md:block">
           {items.map((item) => {
             const href = hrefOf(item);
             return (
-              <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
+              <li key={`${item.itemType}-${item.itemId}`} className="flex gap-5 py-5">
                 <Link
                   to={href}
-                  className={cn(
-                    'w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-background',
-                    thumbAspect(item.itemType)
-                  )}
+                  className={cn('w-[4.5rem] shrink-0', LEDGER_COVER, thumbAspect(item.itemType))}
                   tabIndex={-1}
                   aria-hidden="true"
                 >
@@ -173,7 +172,7 @@ export default function WishlistPage() {
               </li>
             );
           })}
-        </ul>
+        </LedgerSheet>
 
         <ContinueShopping className="mt-6 block text-center text-sm opacity-75 hover:opacity-100" />
       </div>

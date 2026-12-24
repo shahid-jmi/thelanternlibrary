@@ -20,6 +20,7 @@ import {
 } from '@/app/cart/CartLineParts';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import ContinueShopping from '@/app/components/ContinueShopping';
+import LedgerSheet from '@/app/components/LedgerSheet';
 
 export default function CartPage() {
   const { t } = useTranslation();
@@ -61,7 +62,8 @@ export default function CartPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
-        <ul className="divide-y divide-border rounded-sm border border-border bg-card">
+        {/* The cart, written up like a page of the shop's ledger. */}
+        <LedgerSheet>
           {cart.lines.map((line) => {
             const priced = quoteLine(line);
             const maxQuantity = Math.min(MAX_LINE_QUANTITY, priced?.available ?? MAX_LINE_QUANTITY);
@@ -70,11 +72,12 @@ export default function CartPage() {
             const href = `/${line.itemType}/${line.itemId}`;
 
             return (
-              <li key={cartLineKey(line)} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+              <li key={cartLineKey(line)} className="flex gap-3 py-4 sm:gap-5 sm:py-5">
                 <Link to={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <CartLineThumb
                     line={line}
-                    className="w-16 bg-background"
+                    framed
+                    className="w-16 sm:w-[4.5rem]"
                     iconClassName="h-5 w-5"
                   />
                 </Link>
@@ -114,14 +117,14 @@ export default function CartPage() {
               </li>
             );
           })}
-        </ul>
+        </LedgerSheet>
 
         <div className="space-y-4 lg:sticky lg:top-24">
           <OrderSummary
             quote={quote}
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
-            freeDeliveryBar
+            inCart
             receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}

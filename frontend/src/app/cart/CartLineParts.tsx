@@ -7,6 +7,7 @@ import { MAX_LINE_QUANTITY, cartLineKey, useCart, type CartLine } from '@/app/ca
 import type { ItemType } from '@/app/api/types';
 import { EDIT_PARAM, PERSONALIZE_ANCHOR } from '@/app/cart/personalizationEdit';
 import { buttonClasses } from '@/app/components/ui/Button';
+import { LEDGER_COVER } from '@/app/components/LedgerSheet';
 
 // Pieces shared by the cart drawer (compact) and the cart page (roomier).
 
@@ -22,16 +23,20 @@ export function CartLineThumb({
   line,
   className,
   iconClassName,
+  framed = false,
 }: {
   line: CartLine;
   className: string;
   iconClassName: string;
+  /** As a small framed print, for the cart page's ledger. */
+  framed?: boolean;
 }) {
   const Icon = line.itemType === 'book' ? BookOpen : Package;
   return (
     <div
       className={cn(
-        'shrink-0 overflow-hidden rounded-sm border border-border',
+        'shrink-0',
+        framed ? LEDGER_COVER : 'overflow-hidden rounded-sm border border-border',
         thumbAspect(line.itemType),
         className
       )}

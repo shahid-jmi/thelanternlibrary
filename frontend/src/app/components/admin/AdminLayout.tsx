@@ -136,11 +136,11 @@ function SidebarContent({
     <>
       <Link
         to={dashboardTabUrl('books')}
-        className="mb-4 flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2"
+        className="mb-4 flex flex-col items-start gap-2 border-b border-border/70 px-3 pb-4 pt-2"
       >
-        {/* The shop's own logo, which already spells out its name. */}
-        <Logo className="h-11! sm:h-11! lg:h-11!" />
-        <p className="min-w-0 border-s border-border/70 ps-3 text-[12px] uppercase leading-tight tracking-[0.18em] opacity-65">
+        {/* The shop's own logo, big enough to read, with "Admin panel" under it. */}
+        <Logo className="h-16! sm:h-16! lg:h-16!" />
+        <p className="text-[12px] uppercase leading-tight tracking-[0.18em] opacity-65">
           {t('admin.nav.adminPanel')}
         </p>
       </Link>

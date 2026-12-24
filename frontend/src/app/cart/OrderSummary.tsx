@@ -47,7 +47,7 @@ export default function OrderSummary({
   showItems = false,
   processingTime,
   bare = false,
-  freeDeliveryBar = false,
+  inCart = false,
   receipt = false,
 }: {
   quote: OrderQuote | undefined;
@@ -56,9 +56,10 @@ export default function OrderSummary({
   processingTime?: string;
   /** Just the figures, no box or heading (inside another panel). */
   bare?: boolean;
-  /** The cart: the free-delivery bar. Delivery itself is priced at checkout,
-   *  once the address (in India or abroad) is known. */
-  freeDeliveryBar?: boolean;
+  /** The cart: the free-delivery bar, and delivery "calculated at checkout"
+   *  (it's priced there, once the address in India or abroad is known). At
+   *  checkout itself, delivery is "added once you enter your address". */
+  inCart?: boolean;
   /** Set as a printed shop receipt (cart and checkout). */
   receipt?: boolean;
 }) {
@@ -140,7 +141,7 @@ export default function OrderSummary({
           label={t(quote?.deliverySpeed === 'express' ? 'cart.deliveryExpress' : 'cart.delivery')}
           value={
             quote?.deliveryCharge === null || quote?.deliveryCharge === undefined
-              ? t('cart.deliveryAtCheckout')
+              ? t(inCart ? 'cart.deliveryAtCheckout' : 'cart.deliveryAfterAddress')
               : quote.deliveryCharge === 0
                 ? t('cart.free')
                 : formatPrice(quote.deliveryCharge)
@@ -160,7 +161,7 @@ export default function OrderSummary({
         {quote && quote.codFee > 0 && (
           <Row receipt={receipt} label={t('cart.codFee')} value={formatPrice(quote.codFee)} />
         )}
-        {freeDeliveryBar && quote ? (
+        {inCart && quote ? (
           <FreeDeliveryProgress
             subtotal={quote.subtotal}
             remaining={quote.freeDeliveryRemaining}

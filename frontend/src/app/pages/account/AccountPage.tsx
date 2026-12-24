@@ -29,7 +29,6 @@ import {
   type CustomerAddress,
   type CustomerAddressInput,
   type CustomerOrder,
-  type OrderStatus,
 } from '@/app/api/types';
 import { customerKeys, useCustomer } from '@/app/auth/CustomerContext';
 import { FacebookButton } from '@/app/auth/SocialSignIn';
@@ -55,10 +54,9 @@ import RetryMessage from '@/app/components/RetryMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
-import type { BadgeTone } from '@/app/components/ui/Badge';
+import StatusStamp from '@/app/components/StatusStamp';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
-import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 import { Avatar, accountTabOf, type AccountTab } from '@/app/pages/account/AccountLayout';
 import LedgerSheet from '@/app/components/LedgerSheet';
@@ -286,31 +284,6 @@ function OrdersTab() {
         </div>
       )}
     </div>
-  );
-}
-
-/** Ink for each status, by its tone: the shop's red, lake blue, gold. */
-const STAMP_INK: Record<BadgeTone, string> = {
-  success: 'border-lake/70 text-lake',
-  gold: 'border-accent/70 text-accent',
-  danger: 'border-destructive/70 text-destructive',
-  neutral: 'border-ember/60 text-ember',
-  muted: 'border-dashed border-current opacity-70',
-};
-
-/** An order's status as a small ink stamp, set a little crooked. */
-function StatusStamp({ status, className }: { status: OrderStatus; className?: string }) {
-  const { t } = useTranslation();
-  return (
-    <span
-      className={cn(
-        'inline-block -rotate-3 rounded-[2px] border-[1.5px] px-2 py-0.5 text-sm leading-tight tracking-caps [font-variant-caps:all-small-caps] rtl:rotate-3',
-        STAMP_INK[orderStatusTone(status)],
-        className
-      )}
-    >
-      {t(`account.orderStatus.${status}`)}
-    </span>
   );
 }
 

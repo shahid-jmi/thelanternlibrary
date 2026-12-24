@@ -518,6 +518,13 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
               : `${ZONE_NAMES[zone]}: free on orders of ${formatPrice(threshold)} or more; otherwise charged by parcel size, shown at checkout.`;
           }),
         },
+        {
+          heading: 'Packing',
+          paragraphs: [
+            'Books are wrapped and sent in a sturdy box, never a plain envelope. Fragile keepsakes are bubble-wrapped and boxed with padding around them.',
+            'If your order is a gift (you added a gift note or gift wrap), we leave the price out of the parcel.',
+          ],
+        },
         ...abroadSections(f),
         {
           heading: 'Tracking',

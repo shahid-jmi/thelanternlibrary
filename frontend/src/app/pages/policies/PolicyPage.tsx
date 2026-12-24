@@ -26,6 +26,9 @@ const CONTENTS_MIN_SECTIONS = 3;
 /** Policies that open with a summary card in place of their intro line. */
 const HAS_FACTS_CARD: PolicyKey[] = ['shipping', 'refunds'];
 
+/** Policies with a translated summary of their main points, shown in Urdu. */
+const HAS_URDU_SUMMARY: PolicyKey[] = ['terms', 'privacy'];
+
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
 /** One policy page (terms, privacy, refunds, shipping), filled in from the store settings. */
@@ -87,6 +90,26 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           <p className="mb-6 rounded-sm border border-border bg-card/60 p-3 text-sm">
             {t('policies.englishOnly')}
           </p>
+        )}
+
+        {/* Terms and privacy have no settings card, so Urdu readers get their
+            main points here, translated; the English text stays binding. */}
+        {i18n.language === 'ur' && HAS_URDU_SUMMARY.includes(policy) && (
+          <section
+            aria-labelledby="policy-summary"
+            className="mb-10 rounded-sm border border-border bg-card p-5 sm:p-6"
+          >
+            <h2 id="policy-summary" className="text-lg">
+              {t('policies.summaryTitle')}
+            </h2>
+            <ul className="mt-3 list-disc space-y-1.5 ps-5 leading-7 marker:text-accent">
+              {(t(`policies.summary.${policy}`, { returnObjects: true }) as string[]).map(
+                (point) => (
+                  <li key={point}>{point}</li>
+                )
+              )}
+            </ul>
+          </section>
         )}
 
         {/* Shipping: the key facts at a glance, before the full text (which

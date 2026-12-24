@@ -257,7 +257,8 @@ function DateControl({
   if (!withTime) return picker;
 
   return (
-    <div className="flex gap-2">
+    // Phones: the time goes under the date, so neither is squeezed.
+    <div className="flex flex-col gap-2 sm:flex-row">
       {picker}
       <TimePicker
         id={`${id}-time`}
@@ -266,7 +267,7 @@ function DateControl({
         onChange={(next) => onChange(`${day}T${next}`)}
         onBlur={onBlur}
         invalid={error}
-        className={cn('w-36', fieldClass(error))}
+        className={cn('w-full sm:w-36', fieldClass(error))}
       />
     </div>
   );

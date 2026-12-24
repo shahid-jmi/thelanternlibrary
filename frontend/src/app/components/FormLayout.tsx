@@ -11,7 +11,8 @@ import AutumnLeaf from '@/app/components/AutumnLeaf';
  * and markers take their colour from the leaf too (--leaf in theme.css).
  */
 
-const SHEET =
+/** One sheet of paper: the look of every form section and account card. */
+export const SHEET =
   'rounded-lg border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_26px_-8px_rgba(46,26,8,0.14)]';
 
 export function AdminFormHeader({ title, intro }: { title: string; intro?: ReactNode }) {

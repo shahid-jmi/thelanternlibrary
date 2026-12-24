@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
+import BottomSheet from '@/app/components/BottomSheet';
 import { POPOVER_SHEET, useAnchoredPopover } from '@/app/lib/useAnchoredPopover';
 
 /*
@@ -30,7 +31,9 @@ const addMonths = (date: Date, months: number) => {
 /** Weeks start on Sunday, as on Indian wall calendars. */
 const WEEK_START = 0;
 const POPOVER_WIDTH = 304;
-const POPOVER_HEIGHT = 372;
+const POPOVER_HEIGHT = 392;
+/** Below Tailwind's `sm`: phone screens. */
+export const PHONE_QUERY = '(max-width: 639px)';
 
 /** Six weeks always, so the popover keeps its height from month to month. */
 function monthGrid(month: Date): Date[] {
@@ -83,6 +86,8 @@ export default function DatePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // Phones get the calendar in a slide-up sheet instead of a floating one.
+  const [sheet, setSheet] = useState(false);
   const selected = fromKey(value);
   const today = new Date();
   const [focused, setFocused] = useState<Date>(() => selected ?? today);
@@ -127,12 +132,13 @@ export default function DatePicker({
 
   const openPicker = () => {
     setFocused(selected ?? today);
+    setSheet(window.matchMedia?.(PHONE_QUERY).matches ?? false);
     setOpen(true);
   };
 
   const closeOutside = useCallback(() => close(false), [close]);
   const { position } = useAnchoredPopover({
-    open,
+    open: open && !sheet,
     triggerRef,
     popoverRef,
     width: POPOVER_WIDTH,
@@ -141,7 +147,7 @@ export default function DatePicker({
     onOutside: closeOutside,
   });
 
-  const shown = position !== null;
+  const shown = position !== null || (sheet && open);
   // The focused day follows the keyboard.
   useEffect(() => {
     if (!shown) return;
@@ -183,6 +189,115 @@ export default function DatePicker({
 
   const todayKey = toKey(today);
   const selectedKey = selected ? toKey(selected) : '';
+
+  const calendar = (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setFocused(addMonths(focused, -1))}
+          aria-label={t('datePicker.prevMonth')}
+          className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-secondary hover:text-ember"
+        >
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+        </button>
+        <p className="flex items-center gap-2 text-base tracking-[0.02em]" aria-live="polite">
+          <AutumnLeaf className="h-4 w-4 -rotate-[24deg]" />
+          {monthLabel}
+        </p>
+        <button
+          type="button"
+          onClick={() => setFocused(addMonths(focused, 1))}
+          aria-label={t('datePicker.nextMonth')}
+          className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-secondary hover:text-ember"
+        >
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+        </button>
+      </div>
+
+      <div className="leaf-rule mb-2" aria-hidden="true" />
+
+      <div role="grid" aria-label={monthLabel} onKeyDown={onGridKey}>
+        <div role="row" className="grid grid-cols-7">
+          {weekdays.map((name) => (
+            <span
+              key={name}
+              role="columnheader"
+              className="py-1 text-center text-[11px] uppercase tracking-[0.1em] opacity-60"
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+        {Array.from({ length: 6 }, (_, week) => (
+          <div key={week} role="row" className="grid grid-cols-7">
+            {monthGrid(focused)
+              .slice(week * 7, week * 7 + 7)
+              .map((day) => {
+                const key = toKey(day);
+                const inMonth = day.getMonth() === focused.getMonth();
+                const isSelected = key === selectedKey;
+                const isToday = key === todayKey;
+                const disabled = outOfRange(day);
+                return (
+                  <div key={key} role="gridcell" className="flex justify-center py-0.5">
+                    <button
+                      type="button"
+                      data-day={key}
+                      tabIndex={key === toKey(focused) ? 0 : -1}
+                      disabled={disabled}
+                      aria-selected={isSelected}
+                      aria-current={isToday ? 'date' : undefined}
+                      aria-label={dayLabel.format(day)}
+                      onClick={() => choose(day)}
+                      className={cn(
+                        sheet
+                          ? 'flex h-11 w-11 items-center justify-center rounded-full text-base tabular-nums transition'
+                          : 'flex h-9 w-9 items-center justify-center rounded-full text-sm tabular-nums transition',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--leaf)]/50',
+                        isSelected
+                          ? 'bg-[var(--leaf)] text-primary-foreground shadow-[0_4px_10px_-4px_var(--leaf)]'
+                          : 'hover:bg-[color:color-mix(in_srgb,var(--leaf)_12%,transparent)] hover:text-[color:var(--leaf)]',
+                        !isSelected &&
+                          isToday &&
+                          'font-medium text-[color:var(--leaf)] ring-1 ring-[color:var(--leaf)]/60',
+                        !inMonth && !isSelected && 'opacity-35',
+                        disabled && 'cursor-not-allowed opacity-25 hover:bg-transparent'
+                      )}
+                    >
+                      {day.getDate()}
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between border-t border-border/70 pt-2 text-sm">
+        <button
+          type="button"
+          onClick={() => choose(today)}
+          disabled={outOfRange(today)}
+          className="rounded-sm px-2 py-1 text-ember transition hover:bg-ember/[0.07] disabled:opacity-40"
+        >
+          {t('datePicker.today')}
+        </button>
+        {clearable && value && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange('');
+              close();
+            }}
+            className="rounded-sm px-2 py-1 opacity-70 transition hover:bg-secondary hover:opacity-100"
+          >
+            {t('datePicker.clear')}
+          </button>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -230,6 +345,7 @@ export default function DatePicker({
       )}
 
       {open &&
+        !sheet &&
         position &&
         createPortal(
           <div
@@ -241,109 +357,27 @@ export default function DatePicker({
             style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
             className={POPOVER_SHEET}
           >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setFocused(addMonths(focused, -1))}
-                aria-label={t('datePicker.prevMonth')}
-                className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-secondary hover:text-ember"
-              >
-                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-              </button>
-              <p className="flex items-center gap-2 text-base tracking-[0.02em]" aria-live="polite">
-                <AutumnLeaf className="h-4 w-4 -rotate-[24deg]" />
-                {monthLabel}
-              </p>
-              <button
-                type="button"
-                onClick={() => setFocused(addMonths(focused, 1))}
-                aria-label={t('datePicker.nextMonth')}
-                className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-secondary hover:text-ember"
-              >
-                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-              </button>
-            </div>
-
-            <div className="leaf-rule mb-2" aria-hidden="true" />
-
-            <div role="grid" aria-label={monthLabel} onKeyDown={onGridKey}>
-              <div role="row" className="grid grid-cols-7">
-                {weekdays.map((name) => (
-                  <span
-                    key={name}
-                    role="columnheader"
-                    className="py-1 text-center text-[11px] uppercase tracking-[0.1em] opacity-60"
-                  >
-                    {name}
-                  </span>
-                ))}
-              </div>
-              {Array.from({ length: 6 }, (_, week) => (
-                <div key={week} role="row" className="grid grid-cols-7">
-                  {monthGrid(focused)
-                    .slice(week * 7, week * 7 + 7)
-                    .map((day) => {
-                      const key = toKey(day);
-                      const inMonth = day.getMonth() === focused.getMonth();
-                      const isSelected = key === selectedKey;
-                      const isToday = key === todayKey;
-                      const disabled = outOfRange(day);
-                      return (
-                        <div key={key} role="gridcell" className="flex justify-center py-0.5">
-                          <button
-                            type="button"
-                            data-day={key}
-                            tabIndex={key === toKey(focused) ? 0 : -1}
-                            disabled={disabled}
-                            aria-selected={isSelected}
-                            aria-current={isToday ? 'date' : undefined}
-                            aria-label={dayLabel.format(day)}
-                            onClick={() => choose(day)}
-                            className={cn(
-                              'flex h-9 w-9 items-center justify-center rounded-full text-sm tabular-nums transition',
-                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--leaf)]/50',
-                              isSelected
-                                ? 'bg-[var(--leaf)] text-primary-foreground shadow-[0_4px_10px_-4px_var(--leaf)]'
-                                : 'hover:bg-[color:color-mix(in_srgb,var(--leaf)_12%,transparent)] hover:text-[color:var(--leaf)]',
-                              !isSelected &&
-                                isToday &&
-                                'font-medium text-[color:var(--leaf)] ring-1 ring-[color:var(--leaf)]/60',
-                              !inMonth && !isSelected && 'opacity-35',
-                              disabled && 'cursor-not-allowed opacity-25 hover:bg-transparent'
-                            )}
-                          >
-                            {day.getDate()}
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-2 flex items-center justify-between border-t border-border/70 pt-2 text-sm">
-              <button
-                type="button"
-                onClick={() => choose(today)}
-                disabled={outOfRange(today)}
-                className="rounded-sm px-2 py-1 text-ember transition hover:bg-ember/[0.07] disabled:opacity-40"
-              >
-                {t('datePicker.today')}
-              </button>
-              {clearable && value && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange('');
-                    close();
-                  }}
-                  className="rounded-sm px-2 py-1 opacity-70 transition hover:bg-secondary hover:opacity-100"
-                >
-                  {t('datePicker.clear')}
-                </button>
-              )}
-            </div>
+            {calendar}
           </div>,
+          document.body
+        )}
+      {sheet &&
+        createPortal(
+          <BottomSheet
+            open={open}
+            onClose={() => close()}
+            title={t('datePicker.choose')}
+            closeLabel={t('datePicker.done')}
+          >
+            <div
+              ref={popoverRef}
+              dir={rtl ? 'rtl' : 'ltr'}
+              onKeyDown={onPopoverKey}
+              className="mx-auto max-w-sm pb-[env(safe-area-inset-bottom)]"
+            >
+              {calendar}
+            </div>
+          </BottomSheet>,
           document.body
         )}
     </div>

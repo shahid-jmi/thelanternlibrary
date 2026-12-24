@@ -15,6 +15,7 @@ export default function Toggle({
   onChange,
   label,
   description,
+  disabled = false,
   className,
 }: {
   id: string;
@@ -23,6 +24,8 @@ export default function Toggle({
   label: string;
   /** What switching it does, under the label. */
   description?: string;
+  /** Held still, e.g. while the change saves. */
+  disabled?: boolean;
   className?: string;
 }) {
   return (
@@ -30,6 +33,7 @@ export default function Toggle({
       htmlFor={id}
       className={cn(
         'toggle-row group/toggle flex w-full max-w-xl cursor-pointer select-none items-center justify-between gap-6 py-2.5 text-sm',
+        disabled && 'cursor-wait',
         className
       )}
     >
@@ -49,6 +53,7 @@ export default function Toggle({
           id={id}
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
           aria-describedby={description ? `${id}-description` : undefined}
           className="peer sr-only"

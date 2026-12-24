@@ -82,3 +82,29 @@ describe('DatePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('DatePicker on a phone', () => {
+  it('opens in a slide-up sheet with large days, and picks from there', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness initial="2026-12-24" onChange={onChange} />);
+      await user.click(screen.getByRole('button', { name: /24 Dec/ }));
+      const sheet = screen.getByRole('dialog', { name: i18n.t('datePicker.choose') });
+      expect(sheet).toHaveAttribute('aria-modal', 'true');
+      const day = screen.getByRole('button', { name: /^Thursday 31 December/ });
+      expect(day.className).toContain('h-11');
+      await user.click(day);
+      expect(onChange).toHaveBeenLastCalledWith('2026-12-31');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+});

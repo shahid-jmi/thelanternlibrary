@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Clock } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
+import BottomSheet from '@/app/components/BottomSheet';
+import { PHONE_QUERY } from '@/app/components/DatePicker';
 import { POPOVER_SHEET, useAnchoredPopover } from '@/app/lib/useAnchoredPopover';
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -53,6 +55,8 @@ export default function TimePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // Phones get the choices in a slide-up sheet instead of a floating one.
+  const [sheet, setSheet] = useState(false);
   const parts = parse(value);
 
   const timeFormat = new Intl.DateTimeFormat(locale, {
@@ -81,7 +85,7 @@ export default function TimePicker({
   );
   const closeOutside = useCallback(() => close(false), [close]);
   const { position } = useAnchoredPopover({
-    open,
+    open: open && !sheet,
     triggerRef,
     popoverRef,
     width: POPOVER_WIDTH,
@@ -89,7 +93,7 @@ export default function TimePicker({
     rtl,
     onOutside: closeOutside,
   });
-  const shown = position !== null;
+  const shown = position !== null || (sheet && open);
 
   // Start on the chosen hour (or the first one) when the sheet opens.
   useEffect(() => {
@@ -117,12 +121,80 @@ export default function TimePicker({
 
   const choice = (selected: boolean) =>
     cn(
-      'flex h-9 items-center justify-center rounded-full text-sm tabular-nums transition',
+      sheet
+        ? 'flex h-11 items-center justify-center rounded-full text-base tabular-nums transition'
+        : 'flex h-9 items-center justify-center rounded-full text-sm tabular-nums transition',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--leaf)]/50',
       selected
         ? 'bg-[var(--leaf)] text-primary-foreground shadow-[0_4px_10px_-4px_var(--leaf)]'
         : 'hover:bg-[color:color-mix(in_srgb,var(--leaf)_12%,transparent)] hover:text-[color:var(--leaf)]'
     );
+
+  const picker = (
+    <>
+      <p className="mb-2 flex items-center justify-center gap-2 text-base tracking-[0.02em]">
+        <AutumnLeaf className="h-4 w-4 -rotate-[24deg]" />
+        <span className="tabular-nums">{display || t('datePicker.time')}</span>
+      </p>
+      <div className="leaf-rule mb-2" aria-hidden="true" />
+
+      <div role="group" aria-label={t('datePicker.hour')} className="grid grid-cols-4 gap-1">
+        {HOURS.map((hour) => (
+          <button
+            key={hour}
+            type="button"
+            data-hour={hour}
+            aria-pressed={parts?.hour12 === hour}
+            onClick={() => set({ hour12: hour })}
+            className={choice(parts?.hour12 === hour)}
+          >
+            {hour}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="group"
+        aria-label={t('datePicker.minutes')}
+        className="mt-2 grid grid-cols-4 gap-1 border-t border-border/60 pt-2"
+      >
+        {MINUTES.map((minute) => (
+          <button
+            key={minute}
+            type="button"
+            aria-pressed={parts?.minute === minute}
+            onClick={() => set({ minute })}
+            className={choice(parts?.minute === minute)}
+          >
+            :{pad(minute)}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+        <div role="group" className="flex gap-1">
+          {[false, true].map((pm) => (
+            <button
+              key={String(pm)}
+              type="button"
+              aria-pressed={parts ? parts.pm === pm : false}
+              onClick={() => set({ pm })}
+              className={cn(choice(parts ? parts.pm === pm : false), 'w-14')}
+            >
+              {period(pm)}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => close()}
+          className="rounded-sm px-3 py-1.5 text-sm text-ember transition hover:bg-ember/[0.07]"
+        >
+          {t('datePicker.done')}
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <div className="relative shrink-0">
@@ -131,7 +203,11 @@ export default function TimePicker({
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => {
+          if (open) return close();
+          setSheet(window.matchMedia?.(PHONE_QUERY).matches ?? false);
+          setOpen(true);
+        }}
         aria-label={display ? `${t('datePicker.time')}: ${display}` : t('datePicker.time')}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -150,7 +226,8 @@ export default function TimePicker({
         )}
       </button>
 
-      {position &&
+      {!sheet &&
+        position &&
         createPortal(
           <div
             ref={popoverRef}
@@ -161,68 +238,27 @@ export default function TimePicker({
             style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
             className={POPOVER_SHEET}
           >
-            <p className="mb-2 flex items-center justify-center gap-2 text-base tracking-[0.02em]">
-              <AutumnLeaf className="h-4 w-4 -rotate-[24deg]" />
-              <span className="tabular-nums">{display || t('datePicker.time')}</span>
-            </p>
-            <div className="leaf-rule mb-2" aria-hidden="true" />
-
-            <div role="group" aria-label={t('datePicker.hour')} className="grid grid-cols-4 gap-1">
-              {HOURS.map((hour) => (
-                <button
-                  key={hour}
-                  type="button"
-                  data-hour={hour}
-                  aria-pressed={parts?.hour12 === hour}
-                  onClick={() => set({ hour12: hour })}
-                  className={choice(parts?.hour12 === hour)}
-                >
-                  {hour}
-                </button>
-              ))}
-            </div>
-
-            <div
-              role="group"
-              aria-label={t('datePicker.minutes')}
-              className="mt-2 grid grid-cols-4 gap-1 border-t border-border/60 pt-2"
-            >
-              {MINUTES.map((minute) => (
-                <button
-                  key={minute}
-                  type="button"
-                  aria-pressed={parts?.minute === minute}
-                  onClick={() => set({ minute })}
-                  className={choice(parts?.minute === minute)}
-                >
-                  :{pad(minute)}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-              <div role="group" className="flex gap-1">
-                {[false, true].map((pm) => (
-                  <button
-                    key={String(pm)}
-                    type="button"
-                    aria-pressed={parts ? parts.pm === pm : false}
-                    onClick={() => set({ pm })}
-                    className={cn(choice(parts ? parts.pm === pm : false), 'w-14')}
-                  >
-                    {period(pm)}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => close()}
-                className="rounded-sm px-3 py-1.5 text-sm text-ember transition hover:bg-ember/[0.07]"
-              >
-                {t('datePicker.done')}
-              </button>
-            </div>
+            {picker}
           </div>,
+          document.body
+        )}
+      {sheet &&
+        createPortal(
+          <BottomSheet
+            open={open}
+            onClose={() => close()}
+            title={t('datePicker.time')}
+            closeLabel={t('datePicker.done')}
+          >
+            <div
+              ref={popoverRef}
+              dir={rtl ? 'rtl' : 'ltr'}
+              onKeyDown={onKey}
+              className="mx-auto max-w-sm pb-[env(safe-area-inset-bottom)]"
+            >
+              {picker}
+            </div>
+          </BottomSheet>,
           document.body
         )}
     </div>

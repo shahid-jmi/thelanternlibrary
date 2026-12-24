@@ -1215,6 +1215,7 @@
   "personalization.print": "Print",
   "personalization.characters": "{{count}} characters",
   "account.cartReminders": "Remind me about items left in my cart",
+  "account.emailsHeading": "Emails from us",
   "account.cartRemindersHint": "At most one email per cart, a day or so after you last changed it.",
   "account.payOnDelivery": "Cash on delivery: please keep the total ready for the courier.",
   "admin.orders.cod": "COD",

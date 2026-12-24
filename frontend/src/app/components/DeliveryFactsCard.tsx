@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { formatPrice, joinWithAnd } from '@/app/lib/format';
 import type { PublicSettings } from '@/app/api/types';
 
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
-
 export type FactRow = { key: string; label: string; values: string[] };
 
 /** The returns rule in a few words ("Within 7 days of delivery"). */
@@ -96,7 +94,7 @@ export function FactsCard({ rows }: { rows: FactRow[] }) {
       <dl className="space-y-4 rounded-[2px] border border-dashed border-lake/40 px-5 py-6 sm:px-8 sm:py-7">
         {rows.map((row) => (
           <div key={row.key} className="flex items-baseline gap-3">
-            <dt className={`max-w-[45%] text-base leading-7 text-lake ${SMALL_CAPS}`}>
+            <dt className="max-w-[50%] text-base leading-7 tracking-wide text-lake [font-variant-caps:all-small-caps]">
               {row.label}
             </dt>
             <span

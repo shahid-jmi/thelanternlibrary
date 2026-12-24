@@ -9,7 +9,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import DeliveryFactsCard from '@/app/components/DeliveryFactsCard';
 import ContactText from './ContactText';
 import RefundFactsCard from './RefundFactsCard';
-import PolicyNav from './PolicyNav';
+import PolicyLayout, { PaperSheet } from './PolicyLayout';
 import {
   CONTENTS_LABEL,
   policiesUpdated,
@@ -77,15 +77,19 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
   const settings = settingsQuery.data;
 
   return (
-    <PageFrame>
-      <article className="mx-auto max-w-[65ch]">
-        <h1 className="text-3xl tracking-snug sm:text-5xl">{title}</h1>
-        <p className="mt-2 text-sm opacity-65">
-          {t('policies.updated', { date: policiesUpdated(settingsQuery.data?.policiesChangedAt) })}
-        </p>
-        <div className="mt-6">
-          <PolicyNav />
-        </div>
+    <PolicyLayout
+      title={title}
+      meta={t('policies.updated', { date: policiesUpdated(settings?.policiesChangedAt) })}
+      contents={
+        content.sections.length >= CONTENTS_MIN_SECTIONS
+          ? content.sections.map((section) => ({
+              id: sectionAnchor(section),
+              heading: section.heading,
+            }))
+          : undefined
+      }
+    >
+      <article>
         {i18n.language === 'ur' && (
           <p className="mb-6 rounded-sm border border-border bg-card/60 p-3 text-sm">
             {t('policies.englishOnly')}
@@ -112,75 +116,87 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           </section>
         )}
 
-        {/* Shipping: the key facts at a glance, before the full text (which
-            then needs no intro). */}
+        {/* Shipping and refunds: the key facts at a glance, before the full
+            text (which then needs no intro). */}
         {policy === 'shipping' && settings && (
           <div className="mb-10">
             <DeliveryFactsCard settings={settings} />
           </div>
         )}
-        {/* Refunds: the same, for cancelling, returns and refunds. */}
         {policy === 'refunds' && settings && (
           <div className="mb-10">
             <RefundFactsCard settings={settings} />
           </div>
         )}
 
-        {/* The binding text is English, so it reads left to right even in Urdu. */}
-        <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
-          {!HAS_FACTS_CARD.includes(policy) && (
-            <p className="text-lg opacity-85">{linked(content.intro)}</p>
-          )}
-
-          {/* Contents, set like a book's contents page: each heading, a dotted
-              leader, and its section number, which the heading repeats. */}
-          {content.sections.length >= CONTENTS_MIN_SECTIONS && (
-            <nav aria-label={CONTENTS_LABEL} className="border-y border-border/70 py-5">
-              <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider">
-                {CONTENTS_LABEL}
+        {/* The full text on a sheet of the shop's paper. It is English and
+            binding, so it reads left to right even in Urdu. */}
+        <PaperSheet lang="en" dir="ltr" className="text-start leading-7">
+          <div className="max-w-[65ch] space-y-10">
+            {/* The opening line, with an ember drop cap like a printed chapter. */}
+            {!HAS_FACTS_CARD.includes(policy) && (
+              <p className="text-lg opacity-90 first-letter:float-left first-letter:me-2 first-letter:mt-1 first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-ember">
+                {linked(content.intro)}
               </p>
-              <ol className="mt-3 space-y-1.5">
-                {content.sections.map((section, index) => (
-                  <li key={section.heading}>
-                    <Link
-                      to={{ hash: sectionAnchor(section) }}
-                      className="group flex items-baseline gap-3"
-                    >
-                      <span className="transition group-hover:text-ember">{section.heading}</span>
-                      <span
-                        aria-hidden="true"
-                        className="min-w-6 flex-1 border-b border-dotted border-border transition group-hover:border-ember/50"
-                      />
-                      <span className="text-sm tabular-nums text-accent">{index + 1}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
+            )}
 
-          {content.sections.map((section, index) => (
-            <section key={section.heading} id={sectionAnchor(section)} className="scroll-mt-24">
-              <h2 className="mb-2 flex items-baseline gap-3 text-xl">
-                <span className="text-base tabular-nums text-accent">{index + 1}</span>
-                {section.heading}
-              </h2>
-              {section.paragraphs?.map((paragraph) => (
-                <p key={paragraph} className="mb-3 opacity-85">
-                  {linked(paragraph)}
+            {/* Contents, set like a book's contents page: each heading, a dotted
+                leader, and its section number. On wide screens the sidebar
+                lists them instead. */}
+            {content.sections.length >= CONTENTS_MIN_SECTIONS && (
+              <nav aria-label={CONTENTS_LABEL} className="border-y border-border/70 py-5 lg:hidden">
+                <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider">
+                  {CONTENTS_LABEL}
                 </p>
-              ))}
-              {section.bullets && section.bullets.length > 0 && (
-                <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
-                  {section.bullets.map((bullet) => (
-                    <li key={bullet}>{linked(bullet)}</li>
+                <ol className="mt-3 space-y-1.5">
+                  {content.sections.map((section, index) => (
+                    <li key={section.heading}>
+                      <Link
+                        to={{ hash: sectionAnchor(section) }}
+                        className="group flex items-baseline gap-3"
+                      >
+                        <span className="transition group-hover:text-ember">{section.heading}</span>
+                        <span
+                          aria-hidden="true"
+                          className="min-w-6 flex-1 border-b border-dotted border-border transition group-hover:border-ember/50"
+                        />
+                        <span className="text-sm tabular-nums text-accent">{index + 1}</span>
+                      </Link>
+                    </li>
                   ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
+                </ol>
+              </nav>
+            )}
+
+            {content.sections.map((section, index) => (
+              <section
+                key={section.heading}
+                id={sectionAnchor(section)}
+                className="scroll-mt-[calc(var(--header-h,8rem)+2rem)] border-t border-border/60 pt-10 first:border-t-0 first:pt-0"
+              >
+                <h2 className="mb-3 flex items-baseline gap-3 text-2xl">
+                  <span className="text-base italic tabular-nums text-accent">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  {section.heading}
+                </h2>
+                {section.paragraphs?.map((paragraph) => (
+                  <p key={paragraph} className="mb-3 opacity-85">
+                    {linked(paragraph)}
+                  </p>
+                ))}
+                {section.bullets && section.bullets.length > 0 && (
+                  <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
+                    {section.bullets.map((bullet) => (
+                      <li key={bullet}>{linked(bullet)}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </PaperSheet>
       </article>
-    </PageFrame>
+    </PolicyLayout>
   );
 }

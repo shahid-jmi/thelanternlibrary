@@ -139,7 +139,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <div ref={headerRef} className="sticky top-0 z-40">
           <OfflineBanner />
           {!isAdmin && !isComingSoon && <FreeDeliveryBanner />}
-          <nav className="border-b border-border/80 bg-background/80 backdrop-blur-md">
+          <nav className="border-b border-border/80 bg-background/95 backdrop-blur-md">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:h-20 px-3 sm:px-6 lg:px-8">
               <Link to="/" className="min-w-0" onClick={closeMenu}>
                 <Logo />

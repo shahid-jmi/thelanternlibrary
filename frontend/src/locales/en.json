@@ -1256,6 +1256,7 @@
   "admin.settings.reviews.hint": "Reviews only come from customers whose order was delivered. With approval on, new and edited reviews wait for you in the Reviews tab before they show.",
   "admin.settings.reviews.requireApproval": "Approve reviews before they're published",
   "policies.navLabel": "Shop policies",
+  "policies.onThisPage": "On this page",
   "policies.title.terms": "Terms & Conditions",
   "policies.title.privacy": "Privacy Policy",
   "policies.title.refunds": "Refund & Cancellation",

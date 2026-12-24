@@ -1256,6 +1256,7 @@
   "admin.settings.reviews.hint": "تبصرے صرف انہی گاہکوں کے ہوتے ہیں جن کا آرڈر پہنچ چکا ہو۔ منظوری آن ہو تو نئے اور ترمیم شدہ تبصرے ظاہر ہونے سے پہلے تبصروں کے ٹیب میں آپ کا انتظار کرتے ہیں۔",
   "admin.settings.reviews.requireApproval": "شائع ہونے سے پہلے تبصرے منظور کریں",
   "policies.navLabel": "دکان کی پالیسیاں",
+  "policies.onThisPage": "اس صفحے پر",
   "policies.title.terms": "شرائط و ضوابط",
   "policies.title.privacy": "رازداری کی پالیسی",
   "policies.title.refunds": "واپسی اور منسوخی",

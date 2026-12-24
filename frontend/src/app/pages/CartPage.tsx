@@ -10,7 +10,6 @@ import RetryMessage from '@/app/components/RetryMessage';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
 import PaymentNote from '@/app/cart/PaymentNote';
-import { useDeliveryState } from '@/app/cart/deliveryState';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
   CartLineThumb,
@@ -25,8 +24,8 @@ import ContinueShopping from '@/app/components/ContinueShopping';
 export default function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
-  const [deliveryState] = useDeliveryState();
-  const { quoteQuery, quote, quoteLine } = useCartQuote({ state: deliveryState || undefined });
+  // No state or country yet: delivery is priced at checkout, from the address.
+  const { quoteQuery, quote, quoteLine } = useCartQuote();
   usePageMeta({ title: t('cart.title'), noindex: true });
   const settingsQuery = usePublicSettings();
 
@@ -122,7 +121,7 @@ export default function CartPage() {
             quote={quote}
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
-            deliveryPicker
+            freeDeliveryBar
             receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}

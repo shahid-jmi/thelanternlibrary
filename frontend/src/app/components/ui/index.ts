@@ -10,3 +10,5 @@ export type { BadgeTone } from '@/app/components/ui/Badge';
 export { default as StatusToggle } from '@/app/components/ui/StatusToggle';
 export { default as EditLink } from '@/app/components/ui/EditLink';
 export { default as ItemThumb } from '@/app/components/ui/ItemThumb';
+export { default as RowActions } from '@/app/components/ui/RowActions';
+export { default as StarToggle } from '@/app/components/ui/StarToggle';

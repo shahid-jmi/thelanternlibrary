@@ -301,12 +301,12 @@ function NavItem({
       <span className="flex-1 truncate">{label}</span>
       {badge && badge.count > 0 && (
         <span
-          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[12px] leading-none ${
+          className={`min-w-5 rounded-full px-1.5 py-1 text-center text-[12px] leading-none tabular-nums ${
             badge.urgent
               ? 'bg-destructive text-white'
               : active
                 ? 'bg-primary-foreground/20'
-                : 'bg-secondary'
+                : 'bg-ember/15 font-medium text-ember'
           }`}
         >
           {badge.count > 99 ? '99+' : badge.count}

@@ -1,9 +1,7 @@
 import type { ComponentType } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Clock3, Package, Wallet } from 'lucide-react';
-import { useAdminBooks } from '@/app/queries/books';
-import { useAdminProducts } from '@/app/queries/products';
+import { Boxes, Clock3, Star, Wallet } from 'lucide-react';
 import { useAdminDashboard } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
 
@@ -31,7 +29,7 @@ function StatCard({
   loading: boolean;
   /** The section this number comes from. */
   to: string;
-  /** Pulse a dot when the number needs action (orders waiting to ship). */
+  /** Pulse a dot when the number needs action (orders to ship, items sold out). */
   alert?: boolean;
 }) {
   const style = STAT_STYLES[color];
@@ -68,50 +66,56 @@ function StatCard({
   );
 }
 
+/**
+ * The four numbers above every dashboard tab, leading with what needs doing:
+ * orders to ship, items running low, reviews waiting, then the month's
+ * revenue. Catalogue counts live beside each table's search instead.
+ */
 export default function DashboardStats() {
   const { t } = useTranslation();
-  const booksQuery = useAdminBooks();
-  const productsQuery = useAdminProducts();
   const dashboardQuery = useAdminDashboard();
-
-  const books = booksQuery.data ?? [];
-  const products = productsQuery.data ?? [];
   const dashboard = dashboardQuery.data;
+  const loading = dashboardQuery.isPending;
+
+  const toShip = dashboard?.orders.toShip ?? 0;
+  const lowStock = (dashboard?.stock.lowStock ?? 0) + (dashboard?.stock.outOfStock ?? 0);
+  const toApprove = dashboard?.reviews?.toApprove ?? 0;
 
   return (
     <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <StatCard
-        icon={BookOpen}
-        label={t('admin.dashboard.stats.books')}
-        value={String(books.length)}
-        color="lake"
-        loading={booksQuery.isPending}
-        to="?tab=books"
-      />
-      <StatCard
-        icon={Package}
-        label={t('admin.dashboard.stats.products')}
-        value={String(products.length)}
-        color="ember"
-        loading={productsQuery.isPending}
-        to="?tab=products"
-      />
-      <StatCard
         icon={Clock3}
         label={t('admin.dashboard.stats.toShip')}
-        value={String(dashboard?.orders.toShip ?? 0)}
-        color="gold"
-        loading={dashboardQuery.isPending}
+        value={String(toShip)}
+        color="ember"
+        loading={loading}
         to="?tab=orders"
-        alert={(dashboard?.orders.toShip ?? 0) > 0}
+        alert={toShip > 0}
+      />
+      <StatCard
+        icon={Boxes}
+        label={t('admin.dashboard.stats.lowStock')}
+        value={String(lowStock)}
+        color="lake"
+        loading={loading}
+        to="?tab=stock"
+        alert={(dashboard?.stock.outOfStock ?? 0) > 0}
+      />
+      <StatCard
+        icon={Star}
+        label={t('admin.dashboard.stats.toApprove')}
+        value={String(toApprove)}
+        color="gold"
+        loading={loading}
+        to="?tab=reviews"
       />
       <StatCard
         icon={Wallet}
         label={t('admin.dashboard.stats.revenueMonth')}
         value={formatPrice(dashboard?.revenue.thisMonth ?? 0)}
         color="ink"
-        loading={dashboardQuery.isPending}
-        to="?tab=orders"
+        loading={loading}
+        to="?tab=reports"
       />
     </div>
   );

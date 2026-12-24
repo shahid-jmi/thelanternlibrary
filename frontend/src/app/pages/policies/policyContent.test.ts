@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSettings } from '@/app/api/types';
-import { DATA_DELETION_ANCHOR, buildPolicies, policyFacts } from './policyContent';
+import {
+  DATA_DELETION_ANCHOR,
+  POLICY_TEXT_UPDATED,
+  buildPolicies,
+  policiesUpdated,
+  policyFacts,
+} from './policyContent';
 
 const settings: PublicSettings = {
   storeName: 'The Lantern Library',
@@ -104,6 +110,16 @@ describe('policy pages', () => {
     expect(problemsOnly).not.toContain('Changed your mind');
     expect(problemsOnly).toContain('We do not take returns of items you no longer want');
 
+    // How to send it back, with the postage tip only when the customer pays it.
+    expect(all).toContain('Sending a return');
+    expect(all).toContain('use a tracked service');
+    expect(problemsOnly).toContain('Sending a return');
+    expect(problemsOnly).not.toContain('use a tracked service');
+
+    // Guests have an order page too: the link in their confirmation.
+    expect(all).toContain('link in your order confirmation');
+    expect(all).not.toContain('order page in your account');
+
     const off = refunds({ enabled: false, changeOfMind: true, windowDays: 10 });
     expect(off).not.toContain('within 10 days');
     expect(off).not.toContain('Changed your mind');
@@ -140,5 +156,16 @@ describe('policy pages', () => {
     expect(abroad).toContain('Europe and UK: charged by parcel size');
     expect(abroad).not.toContain('USA and Canada');
     expect(abroad).toContain('Import duties, taxes and customs fees');
+  });
+
+  it('date themselves by the later of the wording and the settings they quote', () => {
+    expect(POLICY_TEXT_UPDATED).toBe('2026-12-24');
+    expect(policiesUpdated(undefined)).toBe('24 December 2026');
+    expect(policiesUpdated(null)).toBe('24 December 2026');
+    // A settings change before the wording's date doesn't move it back.
+    expect(policiesUpdated('2026-12-01T10:00:00.000Z')).toBe('24 December 2026');
+    // A later one moves it forward, by India's calendar (21:00 UTC is the next day there).
+    expect(policiesUpdated('2027-01-05T21:00:00.000Z')).toBe('6 January 2027');
+    expect(policiesUpdated('not a date')).toBe('24 December 2026');
   });
 });

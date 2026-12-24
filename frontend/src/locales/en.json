@@ -1408,6 +1408,7 @@
   "checkout.payOnline": "Pay online now",
   "checkout.payOnlineHint": "UPI, card, net banking or wallet, through Razorpay's secure window.",
   "checkout.onlineExplain": "After you place the order, a secure Razorpay window opens to pay. We hold your order while you pay, and show you until when.",
+  "checkout.agreeToPolicies": "By placing this order you agree to our <terms>Terms</terms> and <refunds>Refund policy</refunds>.",
   "checkout.onlineUnavailable": "Online payment isn't available right now. Please try again a little later.",
   "checkout.giftCardCoversExplain": "Your gift card covers the whole order, so there's nothing to pay.",
   "order.submitOnline": "Place order and pay",

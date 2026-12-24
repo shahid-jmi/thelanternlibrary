@@ -8,10 +8,42 @@ import { formatPrice } from '@/app/lib/format';
 //
 // Change the wording here; change the numbers in admin Settings.
 
-export const POLICIES_UPDATED = '11 December 2026';
+/** When the wording below last changed. Bump it with any edit to the text. */
+export const POLICY_TEXT_UPDATED = '2026-12-24';
+
+/**
+ * The policies' "Last updated" date: the later of the wording's date and the
+ * last change to a setting they quote (return window, delivery times…), as
+ * "24 December 2026" in India's time zone.
+ */
+export function policiesUpdated(settingsChangedAt?: string | null): string {
+  const text = new Date(`${POLICY_TEXT_UPDATED}T00:00:00+05:30`);
+  const settings = settingsChangedAt ? new Date(settingsChangedAt) : null;
+  const latest = settings && !Number.isNaN(settings.getTime()) && settings > text ? settings : text;
+  return latest.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
 
 /** The privacy policy section on deleting data, for /privacy-policy#data-deletion. */
 export const DATA_DELETION_ANCHOR = 'data-deletion';
+
+/** The contents list's label. English like the policy text it lists. */
+export const CONTENTS_LABEL = 'Contents';
+
+/** A section's anchor: its own id, or one made from its heading ("Prices and payment" → "prices-and-payment"). */
+export function sectionAnchor(section: PolicySection): string {
+  return (
+    section.id ??
+    section.heading
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  );
+}
 
 export const POLICY_KEYS = ['terms', 'privacy', 'refunds', 'shipping'] as const;
 export type PolicyKey = (typeof POLICY_KEYS)[number];
@@ -128,8 +160,8 @@ function returnsSection(returns: PolicyFacts['returns']) {
     heading: 'Returns',
     paragraphs: [
       returns.changeOfMind
-        ? `You can ask to return an order within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. Tell us what is wrong; a photo helps.`
-        : `If your order arrives damaged, is the wrong item or is not as described, you can ask to return it within ${returns.windowDays} days of delivery, from the order page in your account or by messaging us. A photo helps. We do not take returns of items you no longer want.`,
+        ? `You can ask to return an order within ${returns.windowDays} days of delivery, from your order page or by messaging us. Tell us what is wrong; a photo helps.`
+        : `If your order arrives damaged, is the wrong item or is not as described, you can ask to return it within ${returns.windowDays} days of delivery, from your order page or by messaging us. A photo helps. We do not take returns of items you no longer want.`,
     ],
     bullets: [
       problemsBullet,
@@ -139,6 +171,29 @@ function returnsSection(returns: PolicyFacts['returns']) {
           ]
         : []),
       'Personalized items can only be returned if they arrive damaged or with a mistake on our side.',
+    ],
+  };
+}
+
+// Where "your order page" is, for guests as well as account holders.
+const ORDER_PAGE =
+  'Your order page is in your account if you have one; if you ordered as a guest, it is the link in your order confirmation.';
+
+// What happens after a return request, so nobody posts a parcel into the blue.
+function sendingReturnSection(returns: PolicyFacts['returns']): PolicySection {
+  return {
+    heading: 'Sending a return',
+    paragraphs: [
+      'Please don’t send anything back until we have approved your request. Once we approve it, we contact you with the address to send it to. If the problem was ours (damaged, wrong or not as described), we arrange the return at our cost.',
+    ],
+    bullets: [
+      'Pack the item the way it came, with everything that came with it, so it isn’t damaged on the way back.',
+      ...(returns.enabled && returns.changeOfMind
+        ? [
+            'If you are paying the return postage, use a tracked service and keep the receipt until your refund arrives.',
+          ]
+        : []),
+      'Your refund is made once the item reaches us (see Refunds below).',
     ],
   };
 }
@@ -350,11 +405,13 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Cancelling an order',
           paragraphs: [
-            'You can cancel until we start packing your order: from the order page in your account, or by messaging us. If you have already paid, we refund you in full.',
+            'You can cancel until we start packing your order: from your order page, or by messaging us. If you have already paid, we refund you in full.',
+            ORDER_PAGE,
             'Once an order is packed or shipped it can no longer be cancelled, but you may be able to return it.',
           ],
         },
         returnsSection(f.returns),
+        sendingReturnSection(f.returns),
         {
           heading: 'Damage in transit',
           paragraphs: [
@@ -435,7 +492,7 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'Tracking',
           paragraphs: [
-            'When your order ships we email you the courier and tracking number, and it appears on your order page if you have an account.',
+            'When your order ships we email you the courier and tracking number, and it appears on your order page.',
           ],
         },
         {

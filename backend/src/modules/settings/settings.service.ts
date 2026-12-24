@@ -48,6 +48,9 @@ export interface PublicSettingsDto {
   // Pay on the site (Razorpay) at checkout. False while the keys are unset:
   // paying first is then unavailable.
   onlinePayments: boolean;
+  // When something the policy pages quote last changed (ISO date), so their
+  // "Last updated" date moves with it. null = not since the text was written.
+  policiesChangedAt: string | null;
 }
 
 const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
@@ -71,13 +74,29 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
 
 // Returns the stored settings, falling back to the defaults until an admin
 // saves them for the first time — so a fresh database works out of the box.
-export const getSettings = async (): Promise<StoreSettingsDto> => {
-  const stored = await StoreSettings.findOne({ key: 'store' }).lean<StoreSettingsLean>().exec();
-  return toDto(stored ?? DEFAULT_SETTINGS);
-};
+const findStored = () => StoreSettings.findOne({ key: 'store' }).lean<StoreSettingsLean>().exec();
+
+export const getSettings = async (): Promise<StoreSettingsDto> =>
+  toDto((await findStored()) ?? DEFAULT_SETTINGS);
 
 export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
-  const { store, delivery, cod, legal, returns, international, giftCards } = await getSettings();
+  const stored = await findStored();
+  return {
+    ...toPublic(toDto(stored ?? DEFAULT_SETTINGS)),
+    policiesChangedAt: stored?.policiesChangedAt?.toISOString() ?? null,
+  };
+};
+
+// What the shop tells customers (the policy and contact pages read this).
+const toPublic = ({
+  store,
+  delivery,
+  cod,
+  legal,
+  returns,
+  international,
+  giftCards,
+}: StoreSettingsDto): Omit<PublicSettingsDto, 'policiesChangedAt'> => {
   return {
     storeName: store.name,
     freeDeliveryThreshold: delivery.freeDeliveryThreshold,
@@ -121,9 +140,19 @@ export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
   };
 };
 
+// JSON with object keys sorted, so two views compare equal whatever order
+// their keys were stored in.
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v
+  );
+
 export const updateSettings = async (payload: UpdateSettingsInput): Promise<StoreSettingsDto> => {
+  const before = await getSettings();
   // An older admin build sends delivery without express: keep what's saved.
-  const express = payload.delivery.express ?? (await getSettings()).delivery.express;
+  const express = payload.delivery.express ?? before.delivery.express;
   const updated = await StoreSettings.findOneAndUpdate(
     { key: 'store' },
     { ...payload, delivery: { ...payload.delivery, express }, key: 'store' },
@@ -131,7 +160,13 @@ export const updateSettings = async (payload: UpdateSettingsInput): Promise<Stor
   )
     .lean<StoreSettingsLean>()
     .exec();
-  return toDto(updated!);
+  const after = toDto(updated!);
+  // Only a change customers can see dates the policies; restocking alerts
+  // or review moderation don't.
+  if (stableJson(toPublic(before)) !== stableJson(toPublic(after))) {
+    await StoreSettings.updateOne({ key: 'store' }, { policiesChangedAt: new Date() }).exec();
+  }
+  return after;
 };
 
 export const getReturnSettings = async (): Promise<ReturnSettings> => (await getSettings()).returns;

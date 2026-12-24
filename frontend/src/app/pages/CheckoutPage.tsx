@@ -364,6 +364,7 @@ export default function CheckoutPage() {
             loading={quoteQuery.isFetching}
             showItems
             processingTime={settingsQuery.data?.processingTime}
+            receipt
           />
         </div>
       </div>
@@ -438,7 +439,13 @@ function MobileOrderSummary({
           </ul>
         )}
         {/* Subtotal, delivery and total, without repeating the item list. */}
-        <OrderSummary bare quote={quote} loading={loading} processingTime={processingTime} />
+        <OrderSummary
+          bare
+          receipt
+          quote={quote}
+          loading={loading}
+          processingTime={processingTime}
+        />
       </div>
     </details>
   );

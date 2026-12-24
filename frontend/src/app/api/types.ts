@@ -787,6 +787,8 @@ export interface PublicSettings {
   onlinePayments: boolean;
   /** sellOnline is only true when the shop sells them and online payment is set up. */
   giftCards: GiftCardSaleSettings;
+  /** When a setting the policy pages quote last changed (ISO). Missing from older servers. */
+  policiesChangedAt?: string | null;
 }
 
 export interface CustomerAddress {

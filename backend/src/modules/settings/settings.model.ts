@@ -125,6 +125,10 @@ export interface StoreSettingsAttrs {
   returns: ReturnSettings;
   international: InternationalSettings;
   giftCards: GiftCardSaleSettings;
+  // When something the policy pages quote (return window, delivery times,
+  // COD rules, contact details…) last changed. Set by the service, not the
+  // admin form; null until the first such change.
+  policiesChangedAt?: Date | null;
 }
 
 export interface StoreSettingsLean extends StoreSettingsAttrs {
@@ -310,6 +314,7 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
       minAmount: { type: Number, default: 500, min: 100 },
       maxAmount: { type: Number, default: 10000, min: 100, max: 50000 },
     },
+    policiesChangedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );

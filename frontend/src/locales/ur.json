@@ -1408,6 +1408,7 @@
   "checkout.payOnline": "ابھی آن لائن ادائیگی کریں",
   "checkout.payOnlineHint": "UPI، کارڈ، نیٹ بینکنگ یا والیٹ، Razorpay کی محفوظ ونڈو سے۔",
   "checkout.onlineExplain": "آرڈر دینے کے بعد ادائیگی کے لیے Razorpay کی محفوظ ونڈو کھلے گی۔ ادائیگی کے دوران ہم آپ کا آرڈر رکھیں گے، اور بتائیں گے کب تک۔",
+  "checkout.agreeToPolicies": "یہ آرڈر دے کر آپ ہماری <terms>شرائط و ضوابط</terms> اور <refunds>واپسی کی پالیسی</refunds> سے اتفاق کرتے ہیں۔",
   "checkout.onlineUnavailable": "آن لائن ادائیگی اس وقت دستیاب نہیں۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
   "checkout.giftCardCoversExplain": "آپ کا گفٹ کارڈ پورے آرڈر کا احاطہ کرتا ہے، اس لیے کچھ ادا نہیں کرنا۔",
   "order.submitOnline": "آرڈر دیں اور ادائیگی کریں",

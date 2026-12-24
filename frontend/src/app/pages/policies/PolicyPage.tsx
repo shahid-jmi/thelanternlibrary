@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -9,12 +10,17 @@ import DeliveryFactsCard from '@/app/components/DeliveryFactsCard';
 import ContactText from './ContactText';
 import PolicyNav from './PolicyNav';
 import {
-  POLICIES_UPDATED,
+  CONTENTS_LABEL,
+  policiesUpdated,
   POLICY_PATHS,
   buildPolicies,
   policyFacts,
+  sectionAnchor,
   type PolicyKey,
 } from './policyContent';
+
+/** Only long enough policies get a contents list. */
+const CONTENTS_MIN_SECTIONS = 3;
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
@@ -68,7 +74,7 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
       <article className="mx-auto max-w-[65ch]">
         <h1 className="text-3xl tracking-snug sm:text-5xl">{title}</h1>
         <p className="mt-2 text-sm opacity-65">
-          {t('policies.updated', { date: POLICIES_UPDATED })}
+          {t('policies.updated', { date: policiesUpdated(settingsQuery.data?.policiesChangedAt) })}
         </p>
         <div className="mt-6">
           <PolicyNav />
@@ -89,9 +95,40 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
         {/* The binding text is English, so it reads left to right even in Urdu. */}
         <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
           {policy !== 'shipping' && <p className="text-lg opacity-85">{linked(content.intro)}</p>}
-          {content.sections.map((section) => (
-            <section key={section.heading} id={section.id} className="scroll-mt-24">
-              <h2 className="mb-2 text-xl">{section.heading}</h2>
+
+          {/* Contents, set like a book's contents page: each heading, a dotted
+              leader, and its section number, which the heading repeats. */}
+          {content.sections.length >= CONTENTS_MIN_SECTIONS && (
+            <nav aria-label={CONTENTS_LABEL} className="border-y border-border/70 py-5">
+              <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider">
+                {CONTENTS_LABEL}
+              </p>
+              <ol className="mt-3 space-y-1.5">
+                {content.sections.map((section, index) => (
+                  <li key={section.heading}>
+                    <Link
+                      to={{ hash: sectionAnchor(section) }}
+                      className="group flex items-baseline gap-3"
+                    >
+                      <span className="transition group-hover:text-ember">{section.heading}</span>
+                      <span
+                        aria-hidden="true"
+                        className="min-w-6 flex-1 border-b border-dotted border-border transition group-hover:border-ember/50"
+                      />
+                      <span className="text-sm tabular-nums text-accent">{index + 1}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          {content.sections.map((section, index) => (
+            <section key={section.heading} id={sectionAnchor(section)} className="scroll-mt-24">
+              <h2 className="mb-2 flex items-baseline gap-3 text-xl">
+                <span className="text-base tabular-nums text-accent">{index + 1}</span>
+                {section.heading}
+              </h2>
               {section.paragraphs?.map((paragraph) => (
                 <p key={paragraph} className="mb-3 opacity-85">
                   {linked(paragraph)}

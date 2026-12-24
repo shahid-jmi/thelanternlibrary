@@ -36,10 +36,11 @@ function Row({
  * Subtotal / delivery / total box. Without a delivery state the charge
  * shows as "calculated at checkout".
  *
- * `receipt` (the cart page) sets it as the shop's printed slip: a cream
+ * `receipt` (cart and checkout) sets it as the shop's printed slip: a cream
  * paper strip with a torn bottom edge, the shop's name at the head, dotted
  * leaders to each figure, a double rule over the total, and "Packed by hand"
- * at the foot.
+ * at the foot. With `bare` too (inside checkout's phone panel) only the
+ * figures take the receipt's leaders and rules; the panel is the paper.
  */
 export default function OrderSummary({
   quote,
@@ -58,10 +59,12 @@ export default function OrderSummary({
   bare?: boolean;
   /** The cart: a "Deliver to" state picker and the free-delivery bar. */
   deliveryPicker?: boolean;
-  /** Set as a printed shop receipt (the cart page). */
+  /** Set as a printed shop receipt (cart and checkout). */
   receipt?: boolean;
 }) {
   const { t } = useTranslation();
+  // The paper itself (strip, torn edge, head and foot); not inside a panel.
+  const slip = receipt && !bare;
   // The receipt's rules are dashed, like a slip's perforations.
   const rule = receipt ? 'border-dashed border-border' : 'border-border';
 
@@ -69,13 +72,13 @@ export default function OrderSummary({
     <div
       className={cn(
         'text-sm',
-        receipt
+        slip
           ? 'receipt-slip bg-card px-6 pb-9 pt-6'
           : !bare && 'rounded-sm border border-border bg-card p-5',
         loading && 'opacity-70'
       )}
     >
-      {receipt ? (
+      {slip ? (
         <div className="mb-5 text-center">
           <p className="text-base [font-variant-caps:all-small-caps] tracking-wider">
             {t('cart.receiptShop')}
@@ -97,11 +100,20 @@ export default function OrderSummary({
       {showItems && quote && (
         <ul className={cn('mb-4 space-y-2 border-b pb-4', rule)}>
           {quote.lines.map((line) => (
-            <li key={`${line.itemType}-${line.itemId}`} className="flex justify-between gap-3">
-              <span className={cn(line.problem && 'text-destructive line-through')}>
+            <li
+              key={`${line.itemType}-${line.itemId}`}
+              className={cn('flex justify-between gap-3', receipt && 'items-baseline')}
+            >
+              <span className={cn('min-w-0', line.problem && 'text-destructive line-through')}>
                 {line.quantity} × {line.title}
               </span>
-              <span className="shrink-0">{formatPrice(line.lineTotal)}</span>
+              {receipt && (
+                <span
+                  aria-hidden="true"
+                  className="min-w-4 flex-1 border-b border-dotted border-border"
+                />
+              )}
+              <span className="shrink-0 tabular-nums">{formatPrice(line.lineTotal)}</span>
             </li>
           ))}
         </ul>
@@ -182,7 +194,7 @@ export default function OrderSummary({
         {processingTime && <p className="text-xs opacity-70">{processingTime}</p>}
       </div>
 
-      {receipt && (
+      {slip && (
         <p className={cn('mt-5 border-t pt-4 text-center text-xs italic opacity-70', rule)}>
           {t('hero.facts.packedByHand')}
         </p>
@@ -192,7 +204,7 @@ export default function OrderSummary({
 
   // The torn edge is a mask, which would cut off a box-shadow, so the
   // receipt's shadow is a drop-shadow on a wrapper that follows the teeth.
-  return receipt ? (
+  return slip ? (
     <div className="drop-shadow-[0_6px_14px_rgba(46,26,8,0.14)]">{summary}</div>
   ) : (
     summary

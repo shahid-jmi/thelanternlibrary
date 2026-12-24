@@ -222,6 +222,55 @@ section:nth-of-type(3n) .form-section-leaf {
   animation: lantern-glow 1.8s ease-in-out infinite;
 }
 
+/* 404 lantern — hanging on its cord, swinging as if someone had just brushed
+   past it, each swing smaller until it hangs still (a pendulum's sine
+   in-out on every swing). Its glow keeps breathing slowly behind it: the
+   light is still on. Turned off with reduced motion (see below). */
+@keyframes lost-lantern-swing {
+  0% {
+    rotate: 0deg;
+  }
+  12% {
+    rotate: 11deg;
+  }
+  30% {
+    rotate: -7.5deg;
+  }
+  48% {
+    rotate: 4.5deg;
+  }
+  65% {
+    rotate: -2.5deg;
+  }
+  82% {
+    rotate: 1deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes lost-lantern-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+    scale: 0.92;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+
+.lost-lantern {
+  transform-origin: 50% 0%;
+  animation: lost-lantern-swing 4.5s cubic-bezier(0.37, 0, 0.63, 1) 0.3s both;
+}
+
+.lost-lantern-glow {
+  animation: lost-lantern-glow 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
 /* Shimmer — a soft warm sweep across skeleton placeholders on card grids. */
 @keyframes shimmer-sweep {
   100% {
@@ -382,6 +431,11 @@ section:nth-of-type(3n) .form-section-leaf {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lost-lantern,
+  .lost-lantern-glow {
+    animation: none;
+  }
+
   .reveal {
     opacity: 1;
     transform: none;

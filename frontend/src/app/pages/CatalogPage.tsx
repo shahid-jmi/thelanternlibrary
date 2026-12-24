@@ -104,7 +104,7 @@ export default function CatalogPage() {
 
   return (
     <PageFrame>
-      <section className="mx-auto max-w-7xl">
+      <section className="mx-auto max-w-6xl">
         <ShelfTitle title={t('catalog.title')} intro={t('catalog.intro')} />
 
         <ShelfTabs
@@ -199,14 +199,16 @@ export default function CatalogPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-6">
+        {/* The same width, columns and spacing as /keepsakes, so the two
+            shelves read as twins: four across at most, with room to breathe. */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
           {loading
             ? Array.from({ length: 8 }).map((_, index) => <CardSkeleton key={index} />)
             : books.map((book) => <BookCard key={book._id} book={book} />)}
         </div>
 
         {!loading && !error && booksQuery.hasNextPage && (
-          <div className="mt-10 flex flex-col items-center gap-3">
+          <div className="mt-12 flex flex-col items-center gap-3">
             <p className="text-sm opacity-70">
               {t('catalog.showingOf', { shown: books.length, total })}
             </p>

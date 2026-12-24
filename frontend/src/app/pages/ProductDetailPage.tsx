@@ -129,6 +129,7 @@ export default function ProductDetailPage() {
             images={product.images}
             alt={product.name}
             aspect="aspect-[4/5]"
+            mat
             fallback={
               <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center opacity-70">
                 <Package className="h-12 w-12" />

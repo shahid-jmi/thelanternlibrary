@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import LanternMark from '@/app/components/LanternMark';
+import SwingingLantern from '@/app/components/SwingingLantern';
 import PageFrame from '@/app/components/PageFrame';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 
@@ -23,7 +23,7 @@ export default function LoadErrorPage({
   return (
     <PageFrame compact>
       <div role="alert" className="mx-auto max-w-lg text-center">
-        <LanternMark className="mx-auto h-20 w-auto text-accent opacity-90" />
+        <SwingingLantern />
         <h1 className="mt-6 text-3xl leading-tight sm:text-4xl">{t('loadError.title')}</h1>
         <p className="mt-4 leading-7 opacity-75">{t('loadError.text')}</p>
         {message && <p className="mt-2 text-sm opacity-65">{message}</p>}

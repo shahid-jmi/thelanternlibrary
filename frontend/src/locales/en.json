@@ -1300,6 +1300,8 @@
   "policies.title.refunds": "Refund & Cancellation",
   "policies.title.shipping": "Shipping Policy",
   "policies.title.contact": "Contact us",
+  "policies.runningHead": "The Lantern Library",
+  "policies.slipTitle": "At a glance",
   "policies.updated": "Last updated {{date}}",
   "policies.englishOnly": "The summary below is in Urdu. The full policy is in English, which is the version that applies. Message us if you'd like help with it in Urdu.",
   "policies.summaryTitle": "In short",

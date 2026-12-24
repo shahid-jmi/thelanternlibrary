@@ -1300,6 +1300,8 @@
   "policies.title.refunds": "واپسی اور منسوخی",
   "policies.title.shipping": "ترسیل کی پالیسی",
   "policies.title.contact": "ہم سے رابطہ",
+  "policies.runningHead": "دی لینٹرن لائبریری",
+  "policies.slipTitle": "ایک نظر میں",
   "policies.updated": "آخری بار تازہ کاری: {{date}}",
   "policies.englishOnly": "نیچے خلاصہ اردو میں ہے۔ مکمل پالیسی انگریزی میں ہے، اور وہی لاگو ہوتی ہے۔ اگر آپ کو اردو میں مدد چاہیے تو ہمیں پیغام بھیجیں۔",
   "policies.summaryTitle": "مختصراً",

@@ -59,7 +59,7 @@ export default function AuthSplitFrame({
         </aside>
 
         {/* Form panel, framed like a letterpress invitation (the Chai Khana
-            card): an inner hairline rule with botanical sprigs in the top corners.
+            card): an inner hairline rule with botanical sprigs in its four corners.
             Small screens, where the welcome panel is hidden, also get a
             rule with a Chinar leaf under the heading. */}
         <div className="flex flex-col bg-card p-2.5 lg:p-3">
@@ -69,6 +69,11 @@ export default function AuthSplitFrame({
               flip
               className="pointer-events-none absolute -right-2 -top-2 h-20 w-20 -rotate-90 text-accent opacity-35"
             />
+            <BotanicalCorner
+              flip
+              className="pointer-events-none absolute -bottom-2 -left-2 h-20 w-20 rotate-90 text-accent opacity-35"
+            />
+            <BotanicalCorner className="pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 -rotate-90 text-accent opacity-35" />
 
             <div className="relative flex flex-1 flex-col">
               <Logo variant="mark" className="mx-auto mb-6 h-20! lg:hidden" />

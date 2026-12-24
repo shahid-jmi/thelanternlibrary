@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { formatPrice, joinWithAnd } from '@/app/lib/format';
+import { cn } from '@/app/lib/cn';
 import type { PublicSettings } from '@/app/api/types';
 
 export type FactRow = { key: string; label: string; values: string[] };
@@ -78,8 +79,8 @@ export function buildRows(settings: PublicSettings, t: TFunction): FactRow[] {
 }
 
 /**
- * Delivery, payment and returns as a parcel label: label, dotted leader,
- * value, on the shipping policy page. The homepage groups the same rows into
+ * Delivery, payment and returns as a library date-due slip, on the shipping
+ * policy page. The homepage groups the same rows into
  * three cards (see home/DeliverySection).
  */
 export default function DeliveryFactsCard({ settings }: { settings: PublicSettings }) {
@@ -87,26 +88,51 @@ export default function DeliveryFactsCard({ settings }: { settings: PublicSettin
   return <FactsCard rows={buildRows(settings, t)} />;
 }
 
-/** Rows of label, dotted leader and value, set as a parcel label. */
+/** Each stamp lands a little crooked, as a librarian's hand would leave it. */
+const STAMP_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1];
+
+/**
+ * The facts as the date-due slip pasted inside a library book: a red-ruled
+ * heading, then one line per fact, the label written in and the answer
+ * stamped in ink beside it, the inks alternating red and blue.
+ */
 export function FactsCard({ rows }: { rows: FactRow[] }) {
+  const { t } = useTranslation();
   return (
-    <div className="rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]">
-      <dl className="space-y-4 rounded-[2px] border border-dashed border-lake/40 px-5 py-6 sm:px-8 sm:py-7">
-        {rows.map((row) => (
-          <div key={row.key} className="flex items-baseline gap-3">
-            <dt className="max-w-[50%] text-base leading-7 tracking-caps text-lake [font-variant-caps:all-small-caps]">
+    <div className="mx-auto max-w-md rounded-[2px] border border-border bg-card px-4 pb-3 pt-5 shadow-[0_1px_2px_rgba(46,26,8,0.08),0_10px_22px_-6px_rgba(46,26,8,0.16)] sm:px-6">
+      <p className="text-center text-base tracking-caps [font-variant-caps:all-small-caps]">
+        {t('policies.slipTitle')}
+      </p>
+      {/* The slip's double red rule under its heading. */}
+      <div aria-hidden="true" className="mt-2 space-y-[3px]">
+        <div className="h-px bg-ember/60" />
+        <div className="h-px bg-ember/60" />
+      </div>
+      <dl>
+        {rows.map((row, index) => (
+          <div
+            key={row.key}
+            className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border-b border-lake/25 last:border-b-0"
+          >
+            <dt className="border-e border-ember/40 py-3 pe-3 text-sm leading-snug opacity-80">
               {row.label}
             </dt>
-            <span
-              aria-hidden="true"
-              className="min-w-6 flex-1 border-b border-dotted border-border"
-            />
-            <dd className="max-w-[60%] text-end leading-7">
-              {row.values.map((value) => (
-                <span key={value} className="block">
-                  {value}
-                </span>
-              ))}
+            <dd className="flex flex-col items-center justify-center gap-1.5 py-2.5 ps-3 text-center">
+              {row.values.map((value, valueIndex) => {
+                const stamp = index + valueIndex;
+                return (
+                  <span
+                    key={value}
+                    style={{ rotate: `${STAMP_TILTS[stamp % STAMP_TILTS.length]}deg` }}
+                    className={cn(
+                      'inline-block max-w-full rounded-[3px] border-[1.5px] px-2 py-0.5 text-sm leading-snug tracking-tight opacity-90 [font-variant-caps:all-small-caps]',
+                      stamp % 2 === 0 ? 'border-ember/70 text-ember' : 'border-lake/70 text-lake'
+                    )}
+                  >
+                    {value}
+                  </span>
+                );
+              })}
             </dd>
           </div>
         ))}

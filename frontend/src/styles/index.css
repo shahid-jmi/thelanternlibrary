@@ -712,3 +712,24 @@ main:has(> #contact:last-child) + .site-footer {
 html:has(.form-sheet) {
   scroll-padding-bottom: 8rem;
 }
+
+/* Order placed: the postmark is stamped onto the confirmation card, pressed
+   down from a little above and tilted, then settling. Once; none with
+   reduced motion. */
+.postmark-stamp {
+  animation: postmark-stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+@keyframes postmark-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postmark-stamp {
+    animation: none;
+  }
+}

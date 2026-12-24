@@ -37,6 +37,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import { scrollToStart } from '@/app/lib/scroll';
 import Toggle from '@/app/components/ui/Toggle';
 import { countryName, ZONE_COUNTRIES } from '@/app/lib/countries';
@@ -279,10 +280,14 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
   const [showErrors, setShowErrors] = useState(false);
   const [message, setMessage] = useState('');
+  // What was last loaded or saved, to warn before leaving with edits.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => formSnapshot(toDraft(initial)));
+  const leaveGuard = useUnsavedChanges(isSuperAdmin && formSnapshot(draft) !== savedSnapshot);
   const save = useMutation({
     meta: { toast: 'admin.settings.saved' },
     mutationFn: saveSettings,
     onSuccess: (saved) => {
+      setSavedSnapshot(formSnapshot(draft));
       queryClient.setQueryData(settingsKey, saved);
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
@@ -1082,6 +1087,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           </FormActions>
         )}
       </FormCard>
+      {leaveGuard.dialog}
     </>
   );
 }

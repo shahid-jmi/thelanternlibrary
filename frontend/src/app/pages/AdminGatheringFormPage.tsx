@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/app/api/client';
 import { useAdminGatherings, useSaveGathering } from '@/app/queries/gatherings';
 import { validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import { toDateTimeLocal } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -115,6 +116,31 @@ function GatheringForm({
   const [isLive, setIsLive] = useState(initial.isLive);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Fields in the same order as `initial`; any picked photo counts as a change.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([
+      titleEn.value,
+      titleUr,
+      venueEn.value,
+      venueUr,
+      descriptionEn,
+      descriptionUr,
+      startsAt.value,
+      capacity.value,
+      isLive,
+    ]) !==
+      formSnapshot([
+        initial.titleEn,
+        initial.titleUr,
+        initial.venueEn,
+        initial.venueUr,
+        initial.descriptionEn,
+        initial.descriptionUr,
+        initial.startsAt,
+        initial.capacity,
+        initial.isLive,
+      ])
+  );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -149,116 +175,119 @@ function GatheringForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
-        title={t('admin.form.section.details')}
-        description={t('admin.form.section.gatheringDetailsHint')}
-      >
-        <FieldInput
-          id="gathering-title-en"
-          label={t('admin.gatherings.titleEn')}
-          hint={t('admin.gatherings.titleHint')}
-          dir="ltr"
-          value={titleEn.value}
-          onChange={titleEn.onChange}
-          onBlur={titleEn.onBlur}
-          error={titleEn.error ? t(titleEn.error) : undefined}
-        />
-        <FieldInput
-          id="gathering-title-ur"
-          label={t('admin.gatherings.titleUr')}
-          dir="rtl"
-          value={titleUr}
-          onChange={setTitleUr}
-        />
-        <FieldInput
-          id="gathering-starts-at"
-          type="datetime-local"
-          label={t('admin.gatherings.startsAt')}
-          dir="ltr"
-          value={startsAt.value}
-          onChange={startsAt.onChange}
-          onBlur={startsAt.onBlur}
-          error={startsAt.error ? t(startsAt.error) : undefined}
-        />
-        <FieldInput
-          id="gathering-capacity"
-          type="number"
-          min="1"
-          step="1"
-          label={t('admin.gatherings.capacity')}
-          hint={t('admin.gatherings.capacityHint')}
-          dir="ltr"
-          value={capacity.value}
-          onChange={capacity.onChange}
-          onBlur={capacity.onBlur}
-          error={capacity.error ? t(capacity.error) : undefined}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.venue')}
-        description={t('admin.form.section.venueHint')}
-      >
-        <FieldInput
-          id="gathering-venue-en"
-          label={t('admin.gatherings.venueEn')}
-          hint={t('admin.gatherings.venueHint')}
-          dir="ltr"
-          value={venueEn.value}
-          onChange={venueEn.onChange}
-          onBlur={venueEn.onBlur}
-          error={venueEn.error ? t(venueEn.error) : undefined}
-        />
-        <FieldInput
-          id="gathering-venue-ur"
-          label={t('admin.gatherings.venueUr')}
-          dir="rtl"
-          value={venueUr}
-          onChange={setVenueUr}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.description')}
-        description={t('admin.form.section.gatheringDescriptionHint')}
-      >
-        <FieldTextArea
-          id="gathering-description-en"
-          label={t('admin.gatherings.descriptionEn')}
-          hint={t('admin.gatherings.descriptionHint')}
-          dir="ltr"
-          value={descriptionEn}
-          onChange={setDescriptionEn}
-        />
-        <FieldTextArea
-          id="gathering-description-ur"
-          label={t('admin.gatherings.descriptionUr')}
-          dir="rtl"
-          value={descriptionUr}
-          onChange={setDescriptionUr}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.visibility')}
-        description={t('admin.form.section.gatheringVisibilityHint')}
-      >
-        <div className="mb-4 md:col-span-2">
-          <Toggle
-            id="gathering-live"
-            checked={isLive}
-            onChange={setIsLive}
-            label={t('admin.gatherings.liveToggle')}
+    <>
+      <FormCard onSubmit={submit}>
+        <FormSection
+          title={t('admin.form.section.details')}
+          description={t('admin.form.section.gatheringDetailsHint')}
+        >
+          <FieldInput
+            id="gathering-title-en"
+            label={t('admin.gatherings.titleEn')}
+            hint={t('admin.gatherings.titleHint')}
+            dir="ltr"
+            value={titleEn.value}
+            onChange={titleEn.onChange}
+            onBlur={titleEn.onBlur}
+            error={titleEn.error ? t(titleEn.error) : undefined}
           />
-          <p className="mt-2 text-xs italic opacity-65">{t('admin.gatherings.liveToggleHint')}</p>
-        </div>
-      </FormSection>
-      <FormActions error={error}>
-        <Button variant="ember" loading={saving}>
-          {saving ? t('admin.form.saving') : t('admin.gatherings.save')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+          <FieldInput
+            id="gathering-title-ur"
+            label={t('admin.gatherings.titleUr')}
+            dir="rtl"
+            value={titleUr}
+            onChange={setTitleUr}
+          />
+          <FieldInput
+            id="gathering-starts-at"
+            type="datetime-local"
+            label={t('admin.gatherings.startsAt')}
+            dir="ltr"
+            value={startsAt.value}
+            onChange={startsAt.onChange}
+            onBlur={startsAt.onBlur}
+            error={startsAt.error ? t(startsAt.error) : undefined}
+          />
+          <FieldInput
+            id="gathering-capacity"
+            type="number"
+            min="1"
+            step="1"
+            label={t('admin.gatherings.capacity')}
+            hint={t('admin.gatherings.capacityHint')}
+            dir="ltr"
+            value={capacity.value}
+            onChange={capacity.onChange}
+            onBlur={capacity.onBlur}
+            error={capacity.error ? t(capacity.error) : undefined}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.venue')}
+          description={t('admin.form.section.venueHint')}
+        >
+          <FieldInput
+            id="gathering-venue-en"
+            label={t('admin.gatherings.venueEn')}
+            hint={t('admin.gatherings.venueHint')}
+            dir="ltr"
+            value={venueEn.value}
+            onChange={venueEn.onChange}
+            onBlur={venueEn.onBlur}
+            error={venueEn.error ? t(venueEn.error) : undefined}
+          />
+          <FieldInput
+            id="gathering-venue-ur"
+            label={t('admin.gatherings.venueUr')}
+            dir="rtl"
+            value={venueUr}
+            onChange={setVenueUr}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.description')}
+          description={t('admin.form.section.gatheringDescriptionHint')}
+        >
+          <FieldTextArea
+            id="gathering-description-en"
+            label={t('admin.gatherings.descriptionEn')}
+            hint={t('admin.gatherings.descriptionHint')}
+            dir="ltr"
+            value={descriptionEn}
+            onChange={setDescriptionEn}
+          />
+          <FieldTextArea
+            id="gathering-description-ur"
+            label={t('admin.gatherings.descriptionUr')}
+            dir="rtl"
+            value={descriptionUr}
+            onChange={setDescriptionUr}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.visibility')}
+          description={t('admin.form.section.gatheringVisibilityHint')}
+        >
+          <div className="mb-4 md:col-span-2">
+            <Toggle
+              id="gathering-live"
+              checked={isLive}
+              onChange={setIsLive}
+              label={t('admin.gatherings.liveToggle')}
+            />
+            <p className="mt-2 text-xs italic opacity-65">{t('admin.gatherings.liveToggleHint')}</p>
+          </div>
+        </FormSection>
+        <FormActions error={error}>
+          <Button variant="ember" loading={saving}>
+            {saving ? t('admin.form.saving') : t('admin.gatherings.save')}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      {leaveGuard.dialog}
+    </>
   );
 }

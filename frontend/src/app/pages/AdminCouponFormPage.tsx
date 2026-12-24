@@ -5,6 +5,7 @@ import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
 import { toDateTimeLocal } from '@/app/lib/format';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -110,6 +111,7 @@ function CouponForm({
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const leaveGuard = useUnsavedChanges(formSnapshot(values) !== formSnapshot(initial));
   const set =
     <K extends keyof CouponFormValues>(key: K) =>
     (value: CouponFormValues[K]) =>
@@ -170,149 +172,152 @@ function CouponForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
-        title={t('admin.coupons.section.discount')}
-        description={t('admin.coupons.section.discountHint')}
-      >
-        <FieldInput
-          id="coupon-code"
-          label={t('admin.coupons.code')}
-          hint={t('admin.coupons.codeHint')}
-          dir="ltr"
-          autoCapitalize="characters"
-          placeholder="EID10"
-          value={values.code}
-          onChange={(value) => set('code')(value.toUpperCase())}
-          error={errors.code}
-        />
-        <FieldInput
-          id="coupon-description"
-          label={t('admin.coupons.description')}
-          hint={t('admin.coupons.descriptionHint')}
-          maxLength={160}
-          value={values.description}
-          onChange={set('description')}
-        />
-        <FieldSelect
-          id="coupon-type"
-          label={t('admin.coupons.type')}
-          value={values.discountType}
-          onChange={(value) => set('discountType')(value as DiscountType)}
+    <>
+      <FormCard onSubmit={submit}>
+        <FormSection
+          title={t('admin.coupons.section.discount')}
+          description={t('admin.coupons.section.discountHint')}
         >
-          {DISCOUNT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`admin.coupons.typeOption.${type}`)}
-            </option>
-          ))}
-        </FieldSelect>
-        <FieldInput
-          id="coupon-value"
-          adornment={isPercent ? '%' : '₹'}
-          type="number"
-          min="1"
-          step="1"
-          label={isPercent ? t('admin.coupons.valuePercent') : t('admin.coupons.valueRupees')}
-          value={values.value}
-          onChange={set('value')}
-          error={errors.value}
-        />
-        {isPercent && (
           <FieldInput
-            id="coupon-max"
+            id="coupon-code"
+            label={t('admin.coupons.code')}
+            hint={t('admin.coupons.codeHint')}
+            dir="ltr"
+            autoCapitalize="characters"
+            placeholder="EID10"
+            value={values.code}
+            onChange={(value) => set('code')(value.toUpperCase())}
+            error={errors.code}
+          />
+          <FieldInput
+            id="coupon-description"
+            label={t('admin.coupons.description')}
+            hint={t('admin.coupons.descriptionHint')}
+            maxLength={160}
+            value={values.description}
+            onChange={set('description')}
+          />
+          <FieldSelect
+            id="coupon-type"
+            label={t('admin.coupons.type')}
+            value={values.discountType}
+            onChange={(value) => set('discountType')(value as DiscountType)}
+          >
+            {DISCOUNT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t(`admin.coupons.typeOption.${type}`)}
+              </option>
+            ))}
+          </FieldSelect>
+          <FieldInput
+            id="coupon-value"
+            adornment={isPercent ? '%' : '₹'}
+            type="number"
+            min="1"
+            step="1"
+            label={isPercent ? t('admin.coupons.valuePercent') : t('admin.coupons.valueRupees')}
+            value={values.value}
+            onChange={set('value')}
+            error={errors.value}
+          />
+          {isPercent && (
+            <FieldInput
+              id="coupon-max"
+              adornment="₹"
+              type="number"
+              min="0"
+              step="1"
+              label={t('admin.coupons.maxDiscount')}
+              hint={t('admin.coupons.maxDiscountHint')}
+              value={values.maxDiscount}
+              onChange={set('maxDiscount')}
+              error={errors.maxDiscount}
+            />
+          )}
+          <FieldInput
+            id="coupon-min"
             adornment="₹"
             type="number"
             min="0"
             step="1"
-            label={t('admin.coupons.maxDiscount')}
-            hint={t('admin.coupons.maxDiscountHint')}
-            value={values.maxDiscount}
-            onChange={set('maxDiscount')}
-            error={errors.maxDiscount}
+            label={t('admin.coupons.minSubtotal')}
+            hint={t('admin.coupons.minSubtotalHint')}
+            value={values.minSubtotal}
+            onChange={set('minSubtotal')}
+            error={errors.minSubtotal}
           />
-        )}
-        <FieldInput
-          id="coupon-min"
-          adornment="₹"
-          type="number"
-          min="0"
-          step="1"
-          label={t('admin.coupons.minSubtotal')}
-          hint={t('admin.coupons.minSubtotalHint')}
-          value={values.minSubtotal}
-          onChange={set('minSubtotal')}
-          error={errors.minSubtotal}
-        />
-      </FormSection>
+        </FormSection>
 
-      <FormSection
-        title={t('admin.coupons.section.dates')}
-        description={t('admin.coupons.section.datesHint')}
-      >
-        <FieldInput
-          id="coupon-starts"
-          type="datetime-local"
-          label={t('admin.coupons.startsAt')}
-          value={values.startsAt}
-          onChange={set('startsAt')}
-        />
-        <FieldInput
-          id="coupon-ends"
-          type="datetime-local"
-          label={t('admin.coupons.endsAt')}
-          value={values.endsAt}
-          onChange={set('endsAt')}
-          error={errors.endsAt}
-        />
-      </FormSection>
-
-      <FormSection
-        title={t('admin.coupons.section.limits')}
-        description={t('admin.coupons.section.limitsHint', { count: usedCount })}
-      >
-        <FieldInput
-          id="coupon-limit"
-          type="number"
-          min="1"
-          step="1"
-          label={t('admin.coupons.usageLimit')}
-          hint={t('admin.coupons.usageLimitHint')}
-          value={values.usageLimit}
-          onChange={set('usageLimit')}
-          error={errors.usageLimit}
-        />
-        <div className="flex items-center md:pt-6">
-          <Toggle
-            id="coupon-once"
-            checked={values.oncePerCustomer}
-            onChange={set('oncePerCustomer')}
-            label={t('admin.coupons.oncePerCustomer')}
+        <FormSection
+          title={t('admin.coupons.section.dates')}
+          description={t('admin.coupons.section.datesHint')}
+        >
+          <FieldInput
+            id="coupon-starts"
+            type="datetime-local"
+            label={t('admin.coupons.startsAt')}
+            value={values.startsAt}
+            onChange={set('startsAt')}
           />
-        </div>
-      </FormSection>
-
-      <FormSection
-        title={t('admin.form.section.visibility')}
-        description={t('admin.coupons.section.activeHint')}
-      >
-        <div className="mb-4 md:col-span-2">
-          <Toggle
-            id="coupon-active"
-            checked={values.isActive}
-            onChange={set('isActive')}
-            label={t('admin.coupons.activeToggle')}
+          <FieldInput
+            id="coupon-ends"
+            type="datetime-local"
+            label={t('admin.coupons.endsAt')}
+            value={values.endsAt}
+            onChange={set('endsAt')}
+            error={errors.endsAt}
           />
-        </div>
-      </FormSection>
+        </FormSection>
 
-      <FormActions error={error}>
-        <Button variant="ember" loading={saving}>
-          {saving ? t('admin.form.saving') : t('admin.coupons.save')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+        <FormSection
+          title={t('admin.coupons.section.limits')}
+          description={t('admin.coupons.section.limitsHint', { count: usedCount })}
+        >
+          <FieldInput
+            id="coupon-limit"
+            type="number"
+            min="1"
+            step="1"
+            label={t('admin.coupons.usageLimit')}
+            hint={t('admin.coupons.usageLimitHint')}
+            value={values.usageLimit}
+            onChange={set('usageLimit')}
+            error={errors.usageLimit}
+          />
+          <div className="flex items-center md:pt-6">
+            <Toggle
+              id="coupon-once"
+              checked={values.oncePerCustomer}
+              onChange={set('oncePerCustomer')}
+              label={t('admin.coupons.oncePerCustomer')}
+            />
+          </div>
+        </FormSection>
+
+        <FormSection
+          title={t('admin.form.section.visibility')}
+          description={t('admin.coupons.section.activeHint')}
+        >
+          <div className="mb-4 md:col-span-2">
+            <Toggle
+              id="coupon-active"
+              checked={values.isActive}
+              onChange={set('isActive')}
+              label={t('admin.coupons.activeToggle')}
+            />
+          </div>
+        </FormSection>
+
+        <FormActions error={error}>
+          <Button variant="ember" loading={saving}>
+            {saving ? t('admin.form.saving') : t('admin.coupons.save')}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      {leaveGuard.dialog}
+    </>
   );
 }

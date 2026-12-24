@@ -80,3 +80,44 @@ describe('admin book form: photos over the 4 MB cap', () => {
     expect(screen.getByRole('button', { name: i18n.t('admin.form.save') })).toBeEnabled();
   });
 });
+
+describe('admin book form: leaving with unsaved changes', () => {
+  const cancel = () => screen.getByRole('button', { name: i18n.t('admin.form.cancel') });
+
+  it('leaves at once when nothing was typed', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(cancel());
+    expect(await screen.findByText('Dashboard')).toBeInTheDocument();
+  });
+
+  it('asks first, and keeps the work on "Keep editing"', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    const title = container.querySelector('#book-title-en') as HTMLInputElement;
+    await user.type(title, 'The Alchemist');
+
+    await user.click(cancel());
+    expect(screen.getByText(i18n.t('admin.unsaved.message'))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: i18n.t('admin.unsaved.keepEditing') }));
+    expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
+    expect(title).toHaveValue('The Alchemist');
+
+    await user.click(cancel());
+    await user.click(screen.getByRole('button', { name: i18n.t('admin.unsaved.discard') }));
+    expect(await screen.findByText('Dashboard')).toBeInTheDocument();
+  });
+
+  it('names the field in a missing-value error', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    const author = container.querySelector('#book-author') as HTMLInputElement;
+    await user.click(author);
+    await user.tab();
+    expect(
+      await screen.findByText(
+        i18n.t('validation.requiredNamed', { field: i18n.t('admin.form.author') })
+      )
+    ).toBeInTheDocument();
+  });
+});

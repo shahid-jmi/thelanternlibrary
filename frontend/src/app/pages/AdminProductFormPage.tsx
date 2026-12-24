@@ -20,6 +20,7 @@ import {
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -110,6 +111,27 @@ export default function AdminProductFormPage() {
   );
 }
 
+/** What the form holds, for spotting unsaved changes. Fixed key order. */
+const snapshotOf = (values: ProductFormInitial, imageIds: string[]) =>
+  formSnapshot({
+    nameEn: values.nameEn,
+    nameUr: values.nameUr,
+    descEn: values.descEn,
+    descUr: values.descUr,
+    category: values.category,
+    price: values.price,
+    compareAtPrice: values.compareAtPrice,
+    slug: values.slug,
+    isAvailable: values.isAvailable,
+    isFeatured: values.isFeatured,
+    stock: values.stock,
+    personalizationEnabled: values.personalizationEnabled,
+    personalizationLabelEn: values.personalizationLabelEn,
+    personalizationLabelUr: values.personalizationLabelUr,
+    personalizationMaxLength: values.personalizationMaxLength,
+    imageIds,
+  });
+
 interface ProductFormInitial {
   nameEn: string;
   nameUr: string;
@@ -153,6 +175,7 @@ function ProductForm({
   const [showCompareAtError, setShowCompareAtError] = useState(false);
   const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
   const [slug, setSlug] = useState(initial.slug);
+  const [showSlugError, setShowSlugError] = useState(false);
   const slugError = validateItemSlug(slug);
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
@@ -176,11 +199,41 @@ function ProductForm({
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
 
+  const [startSnapshot] = useState(() =>
+    snapshotOf(
+      initial,
+      slotsFromImages(images).map((slot) => slot.id)
+    )
+  );
+  const leaveGuard = useUnsavedChanges(
+    snapshotOf(
+      {
+        nameEn: nameEn.value,
+        nameUr: nameUr,
+        descEn: descEn.value,
+        descUr: descUr,
+        category: category,
+        price: price.value,
+        compareAtPrice: compareAtPrice,
+        slug: slug,
+        isAvailable: isAvailable,
+        isFeatured: isFeatured,
+        stock: stock,
+        personalizationEnabled: personalizationEnabled,
+        personalizationLabelEn: personalizationLabelEn,
+        personalizationLabelUr: personalizationLabelUr,
+        personalizationMaxLength: personalizationMaxLength.value,
+      },
+      imageSlots.map((slot) => slot.id)
+    ) !== startSnapshot
+  );
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
     setShowCompareAtError(true);
+    setShowSlugError(true);
     const errors = [
       nameEn.validateNow(),
       descEn.validateNow(),
@@ -268,6 +321,12 @@ function ProductForm({
               </option>
             ))}
           </FieldSelect>
+        </FormSection>
+        <FormSection
+          stacked
+          title={t('admin.form.section.price')}
+          description={t('admin.form.section.priceHint')}
+        >
           <FieldInput
             id="product-price"
             adornment="₹"
@@ -292,19 +351,6 @@ function ProductForm({
             onChange={setCompareAtPrice}
             onBlur={() => setShowCompareAtError(true)}
             error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
-          />
-          <FieldInput
-            id="product-slug"
-            label={t('admin.form.slug')}
-            hint={t('admin.form.itemSlugHint', {
-              path: `/product/${slug.trim().toLowerCase() || '…'}`,
-            })}
-            dir="ltr"
-            autoCapitalize="none"
-            value={slug}
-            onChange={setSlug}
-            onBlur={() => setShowCompareAtError(true)}
-            error={showCompareAtError && slugError ? t(slugError) : undefined}
           />
         </FormSection>
         <FormSection
@@ -434,12 +480,27 @@ function ProductForm({
               label={t('admin.dashboard.featured')}
             />
           </div>
+          <div className="mt-5 md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
+            <FieldInput
+              id="product-slug"
+              label={t('admin.form.slug')}
+              hint={t('admin.form.itemSlugHint', {
+                path: `/product/${slug.trim().toLowerCase() || '…'}`,
+              })}
+              dir="ltr"
+              autoCapitalize="none"
+              value={slug}
+              onChange={setSlug}
+              onBlur={() => setShowSlugError(true)}
+              error={showSlugError && slugError ? t(slugError) : undefined}
+            />
+          </div>
         </FormSection>
         <FormActions error={error}>
           <Button variant="ember" loading={saving} disabled={imagePreparing}>
             {saving ? t('admin.form.saving') : t('admin.form.saveProduct')}
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
             {t('admin.form.cancel')}
           </Button>
         </FormActions>
@@ -454,6 +515,7 @@ function ProductForm({
         isAvailable={isAvailable}
         isFeatured={isFeatured}
       />
+      {leaveGuard.dialog}
     </div>
   );
 }

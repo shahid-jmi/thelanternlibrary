@@ -2,7 +2,16 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 
-interface ConfirmState {
+export interface ConfirmOptions {
+  /** Defaults to "Confirm deletion". */
+  title?: string;
+  /** The confirming button's label. Defaults to "Delete". */
+  confirmLabel?: string;
+  /** The button that stays. Defaults to "Cancel". */
+  cancelLabel?: string;
+}
+
+interface ConfirmState extends ConfirmOptions {
   message: string;
   resolve: (value: boolean) => void;
 }
@@ -13,13 +22,14 @@ interface ConfirmState {
  * but renders as an on-brand dialog instead of the browser's native one.
  */
 export function useConfirm(): {
-  confirm: (message: string) => Promise<boolean>;
+  confirm: (message: string, options?: ConfirmOptions) => Promise<boolean>;
   dialog: ReactNode;
 } {
   const [state, setState] = useState<ConfirmState | null>(null);
 
   const confirm = useCallback(
-    (message: string) => new Promise<boolean>((resolve) => setState({ message, resolve })),
+    (message: string, options?: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => setState({ ...options, message, resolve })),
     []
   );
 
@@ -31,6 +41,9 @@ export function useConfirm(): {
   const dialog = state ? (
     <ConfirmDialog
       message={state.message}
+      title={state.title}
+      confirmLabel={state.confirmLabel}
+      cancelLabel={state.cancelLabel}
       onConfirm={() => settle(true)}
       onCancel={() => settle(false)}
     />
@@ -41,9 +54,12 @@ export function useConfirm(): {
 
 function ConfirmDialog({
   message,
+  title,
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
-}: {
+}: ConfirmOptions & {
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -55,7 +71,7 @@ function ConfirmDialog({
       <div className="w-full max-w-sm rounded-sm border border-border bg-popover p-6 text-popover-foreground">
         <div className="flex items-center gap-3">
           <AlertTriangle className="h-5 w-5 text-destructive" />
-          <h2 className="text-lg tracking-[0.05em]">{t('admin.confirm.title')}</h2>
+          <h2 className="text-lg tracking-[0.05em]">{title ?? t('admin.confirm.title')}</h2>
         </div>
         <p className="mt-3 text-sm opacity-80">{message}</p>
         <div className="mt-5 flex gap-3">
@@ -64,14 +80,14 @@ function ConfirmDialog({
             onClick={onConfirm}
             className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border text-sm text-destructive transition hover:bg-secondary"
           >
-            {t('admin.confirm.delete')}
+            {confirmLabel ?? t('admin.confirm.delete')}
           </button>
           <button
             type="button"
             onClick={onCancel}
             className="inline-flex h-11 items-center rounded-sm border border-border px-5 text-sm"
           >
-            {t('admin.form.cancel')}
+            {cancelLabel ?? t('admin.form.cancel')}
           </button>
         </div>
       </div>

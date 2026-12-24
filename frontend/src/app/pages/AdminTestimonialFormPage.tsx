@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/app/api/client';
 import { useAdminTestimonials, useSaveTestimonial } from '@/app/queries/testimonials';
 import { validateRequired } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { AdminFormHeader, FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -110,6 +111,19 @@ function TestimonialForm({
   const [isPublished, setIsPublished] = useState(initial.isPublished);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Fields in the same order as `initial`; any picked photo counts as a change.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([quoteEn.value, quoteUr, nameEn.value, nameUr, cityEn, cityUr, isPublished]) !==
+      formSnapshot([
+        initial.quoteEn,
+        initial.quoteUr,
+        initial.nameEn,
+        initial.nameUr,
+        initial.cityEn,
+        initial.cityUr,
+        initial.isPublished,
+      ])
+  );
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -136,94 +150,97 @@ function TestimonialForm({
   };
 
   return (
-    <FormCard onSubmit={submit}>
-      <FormSection
-        title={t('admin.form.section.quote')}
-        description={t('admin.form.section.quoteHint')}
-      >
-        <FieldTextArea
-          id="testimonial-quote-en"
-          label={t('admin.testimonials.quoteEn')}
-          hint={t('admin.testimonials.quoteHint', {
-            count: quoteEn.value.trim().length,
-            max: TESTIMONIAL_QUOTE_MAX_LENGTH,
-          })}
-          dir="ltr"
-          value={quoteEn.value}
-          onChange={quoteEn.onChange}
-          onBlur={quoteEn.onBlur}
-          error={
-            quoteEn.error ? t(quoteEn.error, { max: TESTIMONIAL_QUOTE_MAX_LENGTH }) : undefined
-          }
-        />
-        <FieldTextArea
-          id="testimonial-quote-ur"
-          label={t('admin.testimonials.quoteUr')}
-          dir="rtl"
-          value={quoteUr}
-          onChange={setQuoteUr}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.author')}
-        description={t('admin.form.section.authorHint')}
-      >
-        <FieldInput
-          id="testimonial-name-en"
-          label={t('admin.testimonials.nameEn')}
-          hint={t('admin.testimonials.nameHint')}
-          dir="ltr"
-          placeholder="Mehak"
-          value={nameEn.value}
-          onChange={nameEn.onChange}
-          onBlur={nameEn.onBlur}
-          error={nameEn.error ? t(nameEn.error) : undefined}
-        />
-        <FieldInput
-          id="testimonial-name-ur"
-          label={t('admin.testimonials.nameUr')}
-          dir="rtl"
-          value={nameUr}
-          onChange={setNameUr}
-        />
-        <FieldInput
-          id="testimonial-city-en"
-          label={t('admin.testimonials.cityEn')}
-          hint={t('admin.testimonials.cityHint')}
-          dir="ltr"
-          placeholder="Srinagar"
-          value={cityEn}
-          onChange={setCityEn}
-        />
-        <FieldInput
-          id="testimonial-city-ur"
-          label={t('admin.testimonials.cityUr')}
-          dir="rtl"
-          value={cityUr}
-          onChange={setCityUr}
-        />
-      </FormSection>
-      <FormSection
-        title={t('admin.form.section.visibility')}
-        description={t('admin.form.section.testimonialVisibilityHint')}
-      >
-        <div className="mb-4 md:col-span-2">
-          <Toggle
-            id="testimonial-published"
-            checked={isPublished}
-            onChange={setIsPublished}
-            label={t('admin.testimonials.publishToggle')}
+    <>
+      <FormCard onSubmit={submit}>
+        <FormSection
+          title={t('admin.form.section.quote')}
+          description={t('admin.form.section.quoteHint')}
+        >
+          <FieldTextArea
+            id="testimonial-quote-en"
+            label={t('admin.testimonials.quoteEn')}
+            hint={t('admin.testimonials.quoteHint', {
+              count: quoteEn.value.trim().length,
+              max: TESTIMONIAL_QUOTE_MAX_LENGTH,
+            })}
+            dir="ltr"
+            value={quoteEn.value}
+            onChange={quoteEn.onChange}
+            onBlur={quoteEn.onBlur}
+            error={
+              quoteEn.error ? t(quoteEn.error, { max: TESTIMONIAL_QUOTE_MAX_LENGTH }) : undefined
+            }
           />
-        </div>
-      </FormSection>
-      <FormActions error={error}>
-        <Button variant="ember" loading={saving}>
-          {saving ? t('admin.form.saving') : t('admin.testimonials.save')}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('admin.form.cancel')}
-        </Button>
-      </FormActions>
-    </FormCard>
+          <FieldTextArea
+            id="testimonial-quote-ur"
+            label={t('admin.testimonials.quoteUr')}
+            dir="rtl"
+            value={quoteUr}
+            onChange={setQuoteUr}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.author')}
+          description={t('admin.form.section.authorHint')}
+        >
+          <FieldInput
+            id="testimonial-name-en"
+            label={t('admin.testimonials.nameEn')}
+            hint={t('admin.testimonials.nameHint')}
+            dir="ltr"
+            placeholder="Mehak"
+            value={nameEn.value}
+            onChange={nameEn.onChange}
+            onBlur={nameEn.onBlur}
+            error={nameEn.error ? t(nameEn.error) : undefined}
+          />
+          <FieldInput
+            id="testimonial-name-ur"
+            label={t('admin.testimonials.nameUr')}
+            dir="rtl"
+            value={nameUr}
+            onChange={setNameUr}
+          />
+          <FieldInput
+            id="testimonial-city-en"
+            label={t('admin.testimonials.cityEn')}
+            hint={t('admin.testimonials.cityHint')}
+            dir="ltr"
+            placeholder="Srinagar"
+            value={cityEn}
+            onChange={setCityEn}
+          />
+          <FieldInput
+            id="testimonial-city-ur"
+            label={t('admin.testimonials.cityUr')}
+            dir="rtl"
+            value={cityUr}
+            onChange={setCityUr}
+          />
+        </FormSection>
+        <FormSection
+          title={t('admin.form.section.visibility')}
+          description={t('admin.form.section.testimonialVisibilityHint')}
+        >
+          <div className="mb-4 md:col-span-2">
+            <Toggle
+              id="testimonial-published"
+              checked={isPublished}
+              onChange={setIsPublished}
+              label={t('admin.testimonials.publishToggle')}
+            />
+          </div>
+        </FormSection>
+        <FormActions error={error}>
+          <Button variant="ember" loading={saving}>
+            {saving ? t('admin.form.saving') : t('admin.testimonials.save')}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
+            {t('admin.form.cancel')}
+          </Button>
+        </FormActions>
+      </FormCard>
+      {leaveGuard.dialog}
+    </>
   );
 }

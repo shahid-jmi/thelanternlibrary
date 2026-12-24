@@ -12,6 +12,7 @@ import {
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
 import { FormActions, FormCard, FormSection, AdminFormHeader } from '@/app/components/FormLayout';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -105,6 +106,25 @@ export default function AdminBookFormPage() {
   );
 }
 
+/** What the form holds, for spotting unsaved changes. Fixed key order. */
+const snapshotOf = (values: BookFormInitial, imageIds: string[]) =>
+  formSnapshot({
+    titleEn: values.titleEn,
+    titleUr: values.titleUr,
+    author: values.author,
+    descEn: values.descEn,
+    descUr: values.descUr,
+    price: values.price,
+    compareAtPrice: values.compareAtPrice,
+    slug: values.slug,
+    genre: values.genre,
+    language: values.language,
+    isAvailable: values.isAvailable,
+    isFeatured: values.isFeatured,
+    stock: values.stock,
+    imageIds,
+  });
+
 interface BookFormInitial {
   titleEn: string;
   titleUr: string;
@@ -157,6 +177,7 @@ function BookForm({
   const [showCompareAtError, setShowCompareAtError] = useState(false);
   const compareAtError = validateCompareAtPrice(compareAtPrice, price.value);
   const [slug, setSlug] = useState(initial.slug);
+  const [showSlugError, setShowSlugError] = useState(false);
   const slugError = validateItemSlug(slug);
   const [genre, setGenre] = useState<BookGenre>(initial.genre);
   const [language, setLanguage] = useState<BookLanguage>(initial.language);
@@ -169,11 +190,39 @@ function BookForm({
   const [saving, setSaving] = useState(false);
   const [imagePreparing, setImagePreparing] = useState(false);
 
+  const [startSnapshot] = useState(() =>
+    snapshotOf(
+      initial,
+      slotsFromImages(images).map((slot) => slot.id)
+    )
+  );
+  const leaveGuard = useUnsavedChanges(
+    snapshotOf(
+      {
+        titleEn: titleEn.value,
+        titleUr: titleUr,
+        author: author.value,
+        descEn: descEn.value,
+        descUr: descUr,
+        price: price.value,
+        compareAtPrice: compareAtPrice,
+        slug: slug,
+        genre: genre,
+        language: language,
+        isAvailable: isAvailable,
+        isFeatured: isFeatured,
+        stock: stock,
+      },
+      imageSlots.map((slot) => slot.id)
+    ) !== startSnapshot
+  );
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const stockErrors = validateStockForm(stock);
     setShowStockErrors(true);
     setShowCompareAtError(true);
+    setShowSlugError(true);
     const errors = [
       titleEn.validateNow(),
       author.validateNow(),
@@ -248,6 +297,36 @@ function BookForm({
             onBlur={author.onBlur}
             error={author.error ? t(author.error) : undefined}
           />
+          <FieldSelect
+            id="book-genre"
+            label={t('admin.form.genre')}
+            value={genre}
+            onChange={(value) => setGenre(value as BookGenre)}
+          >
+            {BOOK_GENRES.map((item) => (
+              <option key={item} value={item}>
+                {t(`genre.${item}`)}
+              </option>
+            ))}
+          </FieldSelect>
+          <FieldSelect
+            id="book-language"
+            label={t('admin.form.language')}
+            value={language}
+            onChange={(value) => setLanguage(value as BookLanguage)}
+          >
+            {BOOK_LANGUAGES.map((item) => (
+              <option key={item} value={item}>
+                {t(`bookLanguage.${item}`)}
+              </option>
+            ))}
+          </FieldSelect>
+        </FormSection>
+        <FormSection
+          stacked
+          title={t('admin.form.section.price')}
+          description={t('admin.form.section.priceHint')}
+        >
           <FieldInput
             id="book-price"
             adornment="₹"
@@ -273,43 +352,6 @@ function BookForm({
             onBlur={() => setShowCompareAtError(true)}
             error={showCompareAtError && compareAtError ? t(compareAtError) : undefined}
           />
-          <FieldInput
-            id="book-slug"
-            label={t('admin.form.slug')}
-            hint={t('admin.form.itemSlugHint', {
-              path: `/book/${slug.trim().toLowerCase() || '…'}`,
-            })}
-            dir="ltr"
-            autoCapitalize="none"
-            value={slug}
-            onChange={setSlug}
-            onBlur={() => setShowCompareAtError(true)}
-            error={showCompareAtError && slugError ? t(slugError) : undefined}
-          />
-          <FieldSelect
-            id="book-genre"
-            label={t('admin.form.genre')}
-            value={genre}
-            onChange={(value) => setGenre(value as BookGenre)}
-          >
-            {BOOK_GENRES.map((item) => (
-              <option key={item} value={item}>
-                {t(`genre.${item}`)}
-              </option>
-            ))}
-          </FieldSelect>
-          <FieldSelect
-            id="book-language"
-            label={t('admin.form.language')}
-            value={language}
-            onChange={(value) => setLanguage(value as BookLanguage)}
-          >
-            {BOOK_LANGUAGES.map((item) => (
-              <option key={item} value={item}>
-                {t(`bookLanguage.${item}`)}
-              </option>
-            ))}
-          </FieldSelect>
         </FormSection>
         <FormSection
           stacked
@@ -380,12 +422,27 @@ function BookForm({
               label={t('admin.dashboard.featured')}
             />
           </div>
+          <div className="mt-5 md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
+            <FieldInput
+              id="book-slug"
+              label={t('admin.form.slug')}
+              hint={t('admin.form.itemSlugHint', {
+                path: `/book/${slug.trim().toLowerCase() || '…'}`,
+              })}
+              dir="ltr"
+              autoCapitalize="none"
+              value={slug}
+              onChange={setSlug}
+              onBlur={() => setShowSlugError(true)}
+              error={showSlugError && slugError ? t(slugError) : undefined}
+            />
+          </div>
         </FormSection>
         <FormActions error={error}>
           <Button variant="ember" loading={saving} disabled={imagePreparing}>
             {saving ? t('admin.form.saving') : t('admin.form.save')}
           </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onCancel)}>
             {t('admin.form.cancel')}
           </Button>
         </FormActions>
@@ -401,6 +458,7 @@ function BookForm({
         isAvailable={isAvailable}
         isFeatured={isFeatured}
       />
+      {leaveGuard.dialog}
     </div>
   );
 }

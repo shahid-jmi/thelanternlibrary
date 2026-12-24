@@ -10,7 +10,7 @@ import { cn } from '@/app/lib/cn';
  */
 export const fieldClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-lg border bg-input-background px-3 text-sm max-sm:text-[16px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-50 focus:bg-card',
+    'w-full rounded-lg border bg-input-background px-3 text-sm max-sm:text-[16px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-70 focus:bg-card',
     hasError
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
       : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--leaf)] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--leaf)_20%,transparent)]'
@@ -52,13 +52,24 @@ function FieldShell({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+  // The shared "This field is required" names its field instead: "Author is required".
+  const message =
+    error && error === t('validation.required')
+      ? t('validation.requiredNamed', { field: label })
+      : error;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm tracking-[0.01em]">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1.5 text-xs leading-relaxed opacity-70">{hint}</p>}
+      {/* Kept while an error shows: hints often say what the field wants. */}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed opacity-70">
+          {hint}
+        </p>
+      )}
       {/* Always rendered (and announced by aria-describedby) so the layout
           doesn't jump when an error appears. */}
       <p
@@ -68,8 +79,8 @@ function FieldShell({
           error ? 'opacity-100' : 'opacity-0'
         )}
       >
-        {error && <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-        {error || ' '}
+        {message && <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        {message || ' '}
       </p>
     </div>
   );
@@ -152,9 +163,11 @@ export function FieldInput({
           onWheel={type === 'number' ? (event) => event.currentTarget.blur() : undefined}
           aria-invalid={Boolean(error)}
           // A unit is read out with the field; icons have no text to read.
-          aria-describedby={
-            typeof adornment === 'string' ? `${id}-unit ${id}-error` : `${id}-error`
-          }
+          aria-describedby={cn(
+            typeof adornment === 'string' && `${id}-unit`,
+            hint && `${id}-hint`,
+            `${id}-error`
+          )}
           className={cn(
             'h-11 min-w-0',
             fieldClass(Boolean(error)),
@@ -210,7 +223,7 @@ export function FieldTextArea({
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-error`}
+        aria-describedby={cn(hint && `${id}-hint`, `${id}-error`)}
         className={cn('min-h-28 resize-y py-2.5 leading-relaxed', fieldClass(Boolean(error)))}
       />
     </FieldShell>
@@ -266,7 +279,7 @@ export function FieldSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-error`}
+        aria-describedby={cn(hint && `${id}-hint`, `${id}-error`)}
         className={cn(
           'h-11 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70',
           fieldClass(Boolean(error))

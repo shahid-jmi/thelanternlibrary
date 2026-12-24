@@ -145,7 +145,7 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
                 lists them instead. */}
             {content.sections.length >= CONTENTS_MIN_SECTIONS && (
               <nav aria-label={CONTENTS_LABEL} className="border-y border-border/70 py-5 lg:hidden">
-                <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider">
+                <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps">
                   {CONTENTS_LABEL}
                 </p>
                 <ol className="mt-3 space-y-1.5">

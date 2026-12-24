@@ -193,6 +193,10 @@
   --tracking-wide-lg: 0.3em;
   --tracking-widest: 0.32em;
   --tracking-loose: 0.35em;
+  /* For true small caps (font-variant-caps: all-small-caps): they are drawn
+     to sit in running text, so they want only a little air, far less than
+     the uppercase labels above. */
+  --tracking-caps: 0.07em;
 
   /* Every `transition` utility (hovers, colour changes, lifts) eases on the
      site's quart-out curve instead of Tailwind's stock one: a quick start
@@ -285,14 +289,26 @@
     text-wrap: balance;
   }
 
+  /* Paragraphs and list items avoid ending on a single word. Browsers that
+     don't know `pretty` wrap as before. */
+  p,
+  li,
+  figcaption,
+  blockquote {
+    text-wrap: pretty;
+  }
+
   /* Nastaliq is tall and slants down each word, so Urdu needs far more line
      height than Latin type or its strokes run into the lines around them. */
   :lang(ur) {
     line-height: 2;
   }
 
+  /* Headings get the same 2.0: Gulzar, the Urdu display face on h1/h2,
+     reaches further below the line than Noto, so two-line headings need
+     the room. */
   :lang(ur) :is(h1, h2, h3, h4) {
-    line-height: 1.8;
+    line-height: 2;
   }
 
   label {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { toast } from '@/app/lib/toast';
+import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import {
   addAddress,
   changeCustomerPassword,
@@ -54,7 +55,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
-import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
+import { FormActions, FormCard, FormPanel, SHEET } from '@/app/components/FormLayout';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
 import {
@@ -492,6 +493,35 @@ function AddressForm({
   };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
+  // Same order on both sides; a blank country starts as the home country.
+  const leaveGuard = useUnsavedChanges(
+    formSnapshot([
+      label,
+      name.value,
+      phone.value,
+      altPhone.value,
+      addressLine.value,
+      locality.value,
+      city.value,
+      state.value,
+      pincode.value,
+      country,
+      isDefault,
+    ]) !==
+      formSnapshot([
+        initial.label,
+        initial.name,
+        initial.phone,
+        initial.altPhone,
+        initial.addressLine,
+        initial.locality,
+        initial.city,
+        initial.state,
+        initial.pincode,
+        initial.country || HOME_COUNTRY,
+        initial.isDefault,
+      ])
+  );
   const save = useMutation({
     meta: { toast: addressId ? 'toast.addressUpdated' : 'toast.addressAdded' },
     mutationFn: (payload: CustomerAddressInput) =>
@@ -529,14 +559,6 @@ function AddressForm({
           <CardHeading>
             {addressId ? t('account.editAddress') : t('account.addAddress')}
           </CardHeading>
-          <FieldInput
-            id="address-label"
-            autoComplete="off"
-            label={t('account.addressLabel')}
-            hint={t('account.addressLabelHint')}
-            value={label}
-            onChange={setLabel}
-          />
           <div className="grid gap-x-4 sm:grid-cols-2">
             <FieldInput
               id="address-name"
@@ -616,6 +638,14 @@ function AddressForm({
               onPincodeChange={pincode.onChange}
             />
           </div>
+          <FieldInput
+            id="address-label"
+            autoComplete="off"
+            label={t('account.addressLabel')}
+            hint={t('account.addressLabelHint')}
+            value={label}
+            onChange={setLabel}
+          />
           <Toggle
             id="address-default"
             checked={isDefault}
@@ -623,21 +653,23 @@ function AddressForm({
             label={t('account.useAsDefault')}
           />
         </FormPanel>
-        <FormActions error={error}>
+        <FormActions error={error} dirty={leaveGuard.dirty}>
           <Button variant="ember" loading={save.isPending}>
             {t('account.save')}
           </Button>
-          <Button type="button" variant="outline" onClick={onDone}>
+          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onDone)}>
             {t('admin.form.cancel')}
           </Button>
         </FormActions>
       </FormCard>
+      {leaveGuard.dialog}
     </div>
   );
 }
 
-const PROFILE_CARD =
-  'rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]';
+// The same paper sheet as the form sections (address form), so the page's
+// cards all match.
+const PROFILE_CARD = cn(SHEET, 'p-6');
 
 /** Title row for a card on the account page, with a leaf like the form sections. */
 function CardHeading({ children }: { children: ReactNode }) {
@@ -656,7 +688,6 @@ function ProfileTab() {
   const name = useValidatedField(validateRequired, customer?.name ?? '');
   // Optional; India's 10 digits, or another country's code (+971…).
   const phone = useValidatedField(validateProfilePhone, customer?.phone ?? '');
-  const [cartReminders, setCartReminders] = useState(customer?.cartReminders ?? true);
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
     meta: { toast: 'account.saved' },
@@ -674,7 +705,7 @@ function ProfileTab() {
           const errors = [name.validateNow(), phone.validateNow()];
           if (errors.some(Boolean)) return;
           setProfileMessage('');
-          saveProfile.mutate({ name: name.value.trim(), phone: phone.value.trim(), cartReminders });
+          saveProfile.mutate({ name: name.value.trim(), phone: phone.value.trim() });
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
@@ -692,7 +723,7 @@ function ProfileTab() {
           id="profile-phone"
           type="tel"
           autoComplete="tel"
-          label={t('order.phone')}
+          label={t('account.phoneOptional')}
           value={phone.value}
           onChange={phone.onChange}
           onBlur={phone.onBlur}
@@ -702,53 +733,80 @@ function ProfileTab() {
           <p className="text-sm opacity-70">{t('account.email')}</p>
           <p className="mt-1 truncate">{customer?.email}</p>
         </div>
-        <div className="mb-5">
-          <Toggle
-            id="profile-cart-reminders"
-            checked={cartReminders}
-            onChange={setCartReminders}
-            label={t('account.cartReminders')}
-          />
-          <p className="mt-1 text-xs opacity-70">{t('account.cartRemindersHint')}</p>
-        </div>
-        {profileMessage && <p className="mb-3 text-sm">{profileMessage}</p>}
+        {profileMessage && <StatusMessage tone="error">{profileMessage}</StatusMessage>}
         <Button variant="ember" loading={saveProfile.isPending}>
           {t('account.save')}
         </Button>
       </form>
-      <NewsletterCard />
+      <EmailsCard />
     </div>
   );
 }
 
-/** The customer's own newsletter subscription; saves as soon as it's switched. */
-function NewsletterCard() {
+/**
+ * The emails the customer gets: the newsletter and cart reminders. Each
+ * switch saves the moment it's flipped (with a "Saved" toast), moving at
+ * once and holding still while the change is on its way; a failed save puts
+ * it back and says why.
+ */
+function EmailsCard() {
   const { t } = useTranslation();
+  const { customer, setCustomer } = useCustomer();
   const queryClient = useQueryClient();
   const subscription = useQuery({ queryKey: ['customer', 'newsletter'], queryFn: getMyNewsletter });
-  const change = useMutation({
+  const newsletter = useMutation({
     meta: { toast: 'account.saved' },
     mutationFn: setMyNewsletter,
     onSuccess: (data) => queryClient.setQueryData(['customer', 'newsletter'], data),
   });
+  const reminders = useMutation({
+    meta: { toast: 'account.saved' },
+    // The profile endpoint takes the whole profile: send what's saved, so a
+    // half-edited name above isn't saved along with the switch.
+    mutationFn: (cartReminders: boolean) =>
+      updateProfile({
+        name: customer?.name ?? '',
+        phone: customer?.phone ?? '',
+        cartReminders,
+      }),
+    onSuccess: setCustomer,
+  });
+
+  // While a change is saving, show where it's going.
+  const subscribed = newsletter.isPending
+    ? Boolean(newsletter.variables)
+    : Boolean(subscription.data?.subscribed);
+  const remindersOn = reminders.isPending
+    ? Boolean(reminders.variables)
+    : (customer?.cartReminders ?? true);
+  const failed = newsletter.error ?? reminders.error;
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
-      <CardHeading>{t('newsletter.title')}</CardHeading>
+      <CardHeading>{t('account.emailsHeading')}</CardHeading>
       {subscription.isPending ? (
         <Loader />
       ) : (
         <>
           <Toggle
             id="profile-newsletter"
-            checked={Boolean(subscription.data?.subscribed)}
-            onChange={(value) => change.mutate(value)}
+            checked={subscribed}
+            disabled={newsletter.isPending}
+            onChange={(value) => newsletter.mutate(value)}
             label={t('newsletter.accountToggle')}
+            description={t('newsletter.pitch')}
           />
-          <p className="mt-1 text-xs opacity-70">{t('newsletter.pitch')}</p>
-          {change.isError && (
+          <Toggle
+            id="profile-cart-reminders"
+            checked={remindersOn}
+            disabled={reminders.isPending}
+            onChange={(value) => reminders.mutate(value)}
+            label={t('account.cartReminders')}
+            description={t('account.cartRemindersHint')}
+          />
+          {failed && (
             <p role="alert" className="mt-2 text-xs text-destructive">
-              {getErrorMessage(change.error)}
+              {getErrorMessage(failed)}
             </p>
           )}
         </>
@@ -839,6 +897,14 @@ function SecurityTab() {
             error={currentPassword.error ? t(currentPassword.error) : undefined}
           />
         )}
+        {hasPassword && (
+          <Link
+            to="/account/forgot-password"
+            className="-mt-2 mb-4 inline-block text-sm text-ember hover:opacity-80"
+          >
+            {t('account.forgotPassword')}
+          </Link>
+        )}
         <FieldInput
           id="security-new-password"
           type="password"
@@ -860,7 +926,7 @@ function SecurityTab() {
           onBlur={confirmPassword.onBlur}
           error={confirmPassword.error ? t(confirmPassword.error) : undefined}
         />
-        {passwordMessage && <p className="mb-3 text-sm">{passwordMessage}</p>}
+        {passwordMessage && <StatusMessage tone="error">{passwordMessage}</StatusMessage>}
         <Button variant="ember" loading={changePassword.isPending}>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </Button>

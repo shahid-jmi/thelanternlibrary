@@ -11,7 +11,7 @@ const ASPECTS = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]'
 const TILTS = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.9];
 const TAPE_TILTS = [-4, 3, -2, 5, -3, 2];
 
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 /**
  * "From the road" — event photos the admin uploads from the dashboard. Laid

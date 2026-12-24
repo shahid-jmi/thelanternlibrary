@@ -23,7 +23,8 @@ import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
-import { Button } from '@/app/components/ui';
+import { Button, ChoiceCard, CHOICE_OFF, CHOICE_ON } from '@/app/components/ui';
+import { SHEET } from '@/app/components/FormLayout';
 
 // Suggested amounts; only those within the shop's range are offered.
 const PRESETS = [500, 1000, 2000, 5000];
@@ -54,6 +55,9 @@ export default function GiftCardsPage() {
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [showErrors, setShowErrors] = useState(false);
+  // Fields already left once: their mistakes show straight away, as elsewhere.
+  const [touched, setTouched] = useState<Partial<Record<string, boolean>>>({});
+  const leave = (key: string) => () => setTouched((current) => ({ ...current, [key]: true }));
   const [phase, setPhase] = useState<Phase>('form');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -102,7 +106,8 @@ export default function GiftCardsPage() {
     buyerName: buyerName.trim() ? undefined : t('validation.required'),
     buyerEmail: validateEmail(buyerEmail) ? t('validation.emailInvalid') : undefined,
   };
-  const shown = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);
+  const shown = (key: keyof typeof errors) =>
+    showErrors || touched[key] ? errors[key] : undefined;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -143,6 +148,14 @@ export default function GiftCardsPage() {
   };
 
   const selling = Boolean(sale?.sellOnline) && !done;
+  const destination =
+    deliverTo === 'recipient'
+      ? recipientEmail.trim() && !errors.recipientEmail
+        ? t('giftCardShop.sendsTo', { email: recipientEmail.trim() })
+        : t('giftCardShop.sendsToThem')
+      : buyerEmail.trim() && !errors.buyerEmail
+        ? t('giftCardShop.sendsToYouAt', { email: buyerEmail.trim() })
+        : t('giftCardShop.sendsToYou');
 
   return (
     <div className="relative isolate overflow-x-clip">
@@ -221,13 +234,11 @@ export default function GiftCardsPage() {
                               aria-checked={selected}
                               onClick={() => setAmountChoice(choice)}
                               className={cn(
-                                'flex min-h-14 items-center max-sm:last:col-span-2 justify-center rounded-sm border px-2 py-2 text-center leading-tight tabular-nums transition',
+                                'flex min-h-14 items-center max-sm:last:col-span-2 justify-center rounded-lg border bg-card px-2 py-2 text-center leading-tight tabular-nums transition',
                                 choice === 'other' ? 'text-sm' : 'text-lg',
-                                // Picked like the delivery choice below: border and tint,
-                                // so Pay stays the one filled button.
-                                selected
-                                  ? 'border-ember bg-ember/5 text-ember ring-1 ring-ember'
-                                  : 'border-border bg-input-background hover:border-ember hover:text-ember'
+                                // Picked like the choices below: a rust edge, no
+                                // fill, so Pay stays the one filled button.
+                                selected ? cn(CHOICE_ON, 'text-[color:var(--leaf)]') : CHOICE_OFF
                               )}
                             >
                               {choice === 'other'
@@ -248,6 +259,7 @@ export default function GiftCardsPage() {
                             label={t('giftCardShop.amountLabel')}
                             value={otherAmount}
                             onChange={setOtherAmount}
+                            onBlur={leave('amount')}
                             error={shown('amount')}
                           />
                         </div>
@@ -265,30 +277,18 @@ export default function GiftCardsPage() {
                       <fieldset className="mb-6 grid gap-3 sm:grid-cols-2 md:col-span-2">
                         <legend className="sr-only">{t('giftCardShop.section.recipient')}</legend>
                         {(['recipient', 'buyer'] as const).map((option) => (
-                          <label
+                          <ChoiceCard
                             key={option}
-                            className={cn(
-                              'flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-sm transition',
-                              deliverTo === option
-                                ? 'border-ember bg-ember/5'
-                                : 'border-border hover:border-[var(--button-border)]'
-                            )}
+                            name="gift-deliver-to"
+                            value={option}
+                            checked={deliverTo === option}
+                            onChange={() => setDeliverTo(option)}
                           >
-                            <input
-                              type="radio"
-                              name="gift-deliver-to"
-                              value={option}
-                              checked={deliverTo === option}
-                              onChange={() => setDeliverTo(option)}
-                              className="mt-1 accent-ember"
-                            />
-                            <span>
-                              <span className="block">{t(`giftCardShop.deliverTo.${option}`)}</span>
-                              <span className="block text-xs opacity-70">
-                                {t(`giftCardShop.deliverTo.${option}Hint`)}
-                              </span>
+                            <span className="block">{t(`giftCardShop.deliverTo.${option}`)}</span>
+                            <span className="block text-xs opacity-70">
+                              {t(`giftCardShop.deliverTo.${option}Hint`)}
                             </span>
-                          </label>
+                          </ChoiceCard>
                         ))}
                       </fieldset>
                       <FieldInput
@@ -306,6 +306,7 @@ export default function GiftCardsPage() {
                           label={t('giftCardShop.recipientEmail')}
                           value={recipientEmail}
                           onChange={setRecipientEmail}
+                          onBlur={leave('recipientEmail')}
                           error={shown('recipientEmail')}
                         />
                       )}
@@ -333,6 +334,7 @@ export default function GiftCardsPage() {
                         label={t('order.name')}
                         value={buyerName}
                         onChange={setBuyerName}
+                        onBlur={leave('buyerName')}
                         error={shown('buyerName')}
                       />
                       <FieldInput
@@ -342,11 +344,12 @@ export default function GiftCardsPage() {
                         label={t('giftCardShop.buyerEmail')}
                         value={buyerEmail}
                         onChange={setBuyerEmail}
+                        onBlur={leave('buyerEmail')}
                         error={shown('buyerEmail')}
                       />
                     </FormSection>
 
-                    <FormActions error={error || undefined}>
+                    <FormActions error={error || undefined} align="start">
                       <Button
                         loading={phase !== 'form'}
                         disabled={phase !== 'form'}
@@ -359,7 +362,12 @@ export default function GiftCardsPage() {
                               amount: amountValid ? formatPrice(amount) : '',
                             })}
                       </Button>
-                      {notice && <p className="text-sm opacity-75">{notice}</p>}
+                      <div className="flex min-w-0 flex-col gap-1 max-sm:!h-auto">
+                        {/* Where the card goes, said before paying, so a
+                          mistyped address can be caught. */}
+                        <p className="text-sm opacity-80">{destination}</p>
+                        {notice && <p className="text-sm opacity-75">{notice}</p>}
+                      </div>
                     </FormActions>
                   </FormCard>
                   <p className="mt-4 text-xs leading-6 opacity-65">{t('giftCardShop.terms')}</p>
@@ -394,7 +402,7 @@ function GiftCardBought({
   };
 
   return (
-    <div className="rounded-sm border border-border bg-card p-6 text-center sm:p-10">
+    <div className={cn(SHEET, 'p-6 text-center sm:p-10')}>
       <div className="mx-auto max-w-sm">
         <GiftCardPreview amount={purchase.amount} recipientName={recipientName} />
       </div>
@@ -430,11 +438,15 @@ function GiftCardBought({
           {purchase.expiresAt && (
             <p className="mt-3 text-xs opacity-65">
               {t('giftCardShop.validUntil', {
-                date: new Date(purchase.expiresAt).toLocaleDateString(i18n.language, {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
+                // Indian date order ("24 December 2027"), as elsewhere.
+                date: new Date(purchase.expiresAt).toLocaleDateString(
+                  i18n.language === 'ur' ? 'ur-IN' : 'en-IN',
+                  {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }
+                ),
               })}
             </p>
           )}

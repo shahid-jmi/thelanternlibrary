@@ -22,16 +22,12 @@
       content="Books and keepsakes from Kashmir — handpicked Urdu and English books, postcards, stamps, handwritten letters and small things from the valley, delivered across India."
     />
     <meta property="og:type" content="website" />
-    <!-- Fonts: EB Garamond (text), IM Fell English (public h1/h2), Noto
-         Nastaliq Urdu (Urdu letters; downloaded only when Urdu text is on
-         the page). Linked here rather than @imported in CSS so the request
-         starts with the page, not after the CSS bundle arrives. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IM+Fell+English:ital@0;1&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap"
-    />
+    <!-- Fonts are self-hosted (see src/styles/fonts.css). Preload the two
+         every page shows above the fold, EB Garamond for text and IM Fell
+         English for the big headings, so they start with the page instead of
+         after the CSS bundle. Italic and Urdu load only when used. -->
+    <link rel="preload" href="/fonts/eb-garamond-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/im-fell-english-v1.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
       html,

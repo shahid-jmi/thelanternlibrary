@@ -80,7 +80,7 @@ export default function OrderSummary({
     >
       {slip ? (
         <div className="mb-5 text-center">
-          <p className="text-base [font-variant-caps:all-small-caps] tracking-wider">
+          <p className="text-base [font-variant-caps:all-small-caps] tracking-caps">
             {t('cart.receiptShop')}
           </p>
           <p className="text-xs italic opacity-65">{t('site.location')}</p>

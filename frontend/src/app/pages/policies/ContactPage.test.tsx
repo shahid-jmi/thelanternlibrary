@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
@@ -57,5 +58,22 @@ describe('contact page', () => {
     renderPage();
     expect(screen.getByText(/back on 5 January/)).toBeInTheDocument();
     expect(screen.queryByText(/usually reply within a day/)).toBeNull();
+  });
+
+  it('copies the email address, and says when the browser refuses', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    // After setup: user-event puts its own clipboard in place.
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderPage();
+
+    const copyEmail = screen.getByRole('button', { name: 'Copy Email' });
+    await user.click(copyEmail);
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('@'));
+    expect(copyEmail).toHaveTextContent('Copied');
+
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    await user.click(copyEmail);
+    expect(copyEmail).toHaveTextContent('Select it instead');
   });
 });

@@ -94,7 +94,7 @@ export function FactsCard({ rows }: { rows: FactRow[] }) {
       <dl className="space-y-4 rounded-[2px] border border-dashed border-lake/40 px-5 py-6 sm:px-8 sm:py-7">
         {rows.map((row) => (
           <div key={row.key} className="flex items-baseline gap-3">
-            <dt className="max-w-[50%] text-base leading-7 tracking-wide text-lake [font-variant-caps:all-small-caps]">
+            <dt className="max-w-[50%] text-base leading-7 tracking-caps text-lake [font-variant-caps:all-small-caps]">
               {row.label}
             </dt>
             <span

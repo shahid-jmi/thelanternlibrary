@@ -22,7 +22,7 @@ const PRINCIPLE_ICONS: Record<(typeof PRINCIPLES)[number], LucideIcon> = {
 };
 
 /** EB Garamond's true small capitals, for running heads and labels. */
-const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-wider';
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 export default function AboutPage() {
   const { t } = useTranslation();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import DatePicker from '@/app/components/DatePicker';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -93,31 +94,33 @@ export default function ReportsPanel() {
         </div>
         {preset === 'custom' && (
           <div className="flex items-end gap-2 text-sm">
-            <label className="flex flex-col gap-1">
-              <span className="text-xs opacity-70">{t('admin.reports.from')}</span>
-              <input
-                type="date"
+            <div className="flex flex-col gap-1">
+              <label htmlFor="report-from" className="text-xs opacity-70">
+                {t('admin.reports.from')}
+              </label>
+              <DatePicker
+                id="report-from"
                 value={range.from}
                 max={range.to}
-                onChange={(event) =>
-                  event.target.value && setRange({ ...range, from: event.target.value })
-                }
-                className="h-9 rounded-sm border border-border bg-input-background px-2"
+                clearable={false}
+                onChange={(from) => from && setRange({ ...range, from })}
+                className="h-9! w-40 rounded-sm border border-border bg-input-background px-2 text-sm"
               />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs opacity-70">{t('admin.reports.to')}</span>
-              <input
-                type="date"
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="report-to" className="text-xs opacity-70">
+                {t('admin.reports.to')}
+              </label>
+              <DatePicker
+                id="report-to"
                 value={range.to}
                 min={range.from}
                 max={today}
-                onChange={(event) =>
-                  event.target.value && setRange({ ...range, to: event.target.value })
-                }
-                className="h-9 rounded-sm border border-border bg-input-background px-2"
+                clearable={false}
+                onChange={(to) => to && setRange({ ...range, to })}
+                className="h-9! w-40 rounded-sm border border-border bg-input-background px-2 text-sm"
               />
-            </label>
+            </div>
           </div>
         )}
       </div>

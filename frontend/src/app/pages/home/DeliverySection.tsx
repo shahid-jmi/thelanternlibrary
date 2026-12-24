@@ -150,7 +150,7 @@ function TileCard({ tile, number }: { tile: Tile; number: number }) {
           </span>
         </div>
 
-        <p className="mt-5 text-sm text-lake [font-variant-caps:all-small-caps] tracking-wider">
+        <p className="mt-5 text-sm text-lake [font-variant-caps:all-small-caps] tracking-caps">
           {tile.label}
         </p>
         <p className="mt-1 text-balance text-xl leading-snug">{tile.value}</p>

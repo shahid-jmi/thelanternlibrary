@@ -375,9 +375,11 @@ export default function Shell({ children }: { children: ReactNode }) {
             target="_blank"
             rel="noreferrer"
             aria-label={t('common.chatOnWhatsApp')}
-            className="pointer-events-auto relative flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-3.5 text-sm text-white shadow-lg transition hover:brightness-105"
+            // In the shop's own dark ink, so it sits with the palette; the icon
+            // keeps WhatsApp's green so it's still recognised at a glance.
+            className="pointer-events-auto relative flex items-center gap-2 rounded-full border border-white/10 bg-primary px-5 py-3.5 text-sm text-primary-foreground shadow-lg transition hover:-translate-y-px hover:brightness-110"
           >
-            <MessageCircle className="h-5 w-5 shrink-0" />
+            <MessageCircle className="h-5 w-5 shrink-0 text-[#25D366] dark:text-[#128C7E]" />
             <span className="hidden sm:inline">{t('common.chatWithUs')}</span>
           </a>
         </div>

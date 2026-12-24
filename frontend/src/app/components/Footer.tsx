@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
+import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '@/app/lib/site';
 import { useContactEmail } from '@/app/lib/contact';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
@@ -10,24 +11,25 @@ import NewsletterSignup from '@/app/components/NewsletterSignup';
 import Divider from '@/app/components/Divider';
 import { useGiftCardsOnSale } from '@/app/queries/orders';
 
-// Keepsakes first after Home: they're the shop's own, and its main trade.
+// Keepsakes first: they're the shop's own, and its main trade. Contact sits
+// under Help, with the policies.
 const EXPLORE_LINKS: { labelKey: string; href: string }[] = [
-  { labelKey: 'nav.home', href: '/' },
   { labelKey: 'footer.keepsakes', href: '/keepsakes' },
   { labelKey: 'nav.catalog', href: '/catalog' },
   { labelKey: 'nav.giftCards', href: '/gift-cards' },
   { labelKey: 'nav.about', href: '/about' },
-  { labelKey: 'nav.contact', href: '/contact' },
 ];
 
 const HEADING = 'mb-4 text-sm uppercase tracking-[0.2em] text-accent';
+const LIST = 'space-y-2.5 text-[16px]';
 const LINK = 'opacity-80 transition hover:text-ember hover:opacity-100';
 
 /**
- * The footer: the newsletter as its own centred strip, then the shop (logo,
- * tagline, one line of voice), where to go, and how to reach us, then the
- * policies and the copyright. Straight under the homepage's dark "Write to
- * us" band it starts with no gap (see .site-footer in styles/index.css).
+ * The footer: the newsletter as its own centred strip, then four columns
+ * (the shop, where to go, help and policies, how to reach us), then the
+ * shop's motto as its closing signature with the copyright under it.
+ * Straight under the homepage's dark "Write to us" band it starts with no
+ * gap (see .site-footer in styles/index.css).
  */
 export default function Footer() {
   const { t } = useTranslation();
@@ -46,22 +48,29 @@ export default function Footer() {
       <NewsletterSignup className="mx-auto max-w-2xl px-4 pt-12 text-center sm:px-6 sm:pt-16" />
       <Divider />
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-10 text-center sm:px-6 md:grid-cols-[1.3fr_1fr_1fr] md:gap-12 md:pb-14 md:text-start lg:px-8">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 text-center sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1.25fr] md:gap-10 md:text-start lg:gap-12 lg:px-8">
         <div>
           <Link to="/" className="inline-block">
             <Logo variant="mark" className="h-20! sm:h-24!" />
           </Link>
-          <p className="mt-4 text-sm uppercase tracking-[0.25em] text-ember">{t('site.tagline')}</p>
-          <p className="mx-auto mt-3 max-w-xs text-[16px] italic leading-7 opacity-75 md:mx-0">
+          {/* The tagline in the shop's voice, quieter than the column headings,
+              led by a small Chinar leaf in the autumn colours the homepage
+              leaves once had: Kashmir's tree beside "From Kashmir to Kashmir". */}
+          <p className="mt-4 flex items-center justify-center gap-2.5 text-lg text-accent md:justify-start">
+            <AutumnLeaf className="leaf-shadow h-8 w-8 -rotate-[24deg] rtl:rotate-[24deg]" />
+            {t('site.tagline')}
+          </p>
+          <p className="mx-auto mt-1 max-w-xs text-[16px] italic leading-7 opacity-75 md:mx-0">
             {t('footer.blurb')}
           </p>
         </div>
 
-        {/* Phones: Explore and Find us side by side; md+: their own columns. */}
-        <div className="grid grid-cols-2 gap-6 text-start md:contents">
+        {/* Phones: Explore and Help side by side, Find us under them; md+:
+            each its own column. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-start md:contents">
           <nav aria-label={t('footer.quickLinks')}>
             <h3 className={HEADING}>{t('footer.quickLinks')}</h3>
-            <ul className="space-y-2.5 text-[16px]">
+            <ul className={LIST}>
               {EXPLORE_LINKS.filter((link) => link.href !== '/gift-cards' || giftCardsOnSale).map(
                 (link) => (
                   <li key={link.labelKey}>
@@ -73,7 +82,19 @@ export default function Footer() {
               )}
             </ul>
           </nav>
-          <div>
+          <nav aria-label={t('footer.help')}>
+            <h3 className={HEADING}>{t('footer.help')}</h3>
+            <ul className={LIST}>
+              {POLICY_LINKS.map((link) => (
+                <li key={link.key}>
+                  <Link to={link.href} className={LINK}>
+                    {t(`policies.title.${link.key}`)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="col-span-2 md:col-span-1">
             <h3 className={HEADING}>{t('footer.findUs')}</h3>
             <ul className="space-y-3 text-[16px]">
               <li>
@@ -101,7 +122,7 @@ export default function Footer() {
               <li>
                 <a href={`mailto:${contactEmail}`} className={`flex items-center gap-3 ${LINK}`}>
                   <Mail className="h-4.5 w-4.5 shrink-0 text-accent" strokeWidth={1.5} />
-                  {/* Wraps in the narrow phone column rather than running off. */}
+                  {/* Wraps in a narrow column rather than running off. */}
                   <span className="min-w-0 break-all">{contactEmail}</span>
                 </a>
               </li>
@@ -114,32 +135,27 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* The shop's motto, kept exactly as written in both languages (not a
-          translation string, so it never changes with the language switch). */}
-      <figure className="mx-auto max-w-xl px-4 pb-10 text-center sm:pb-12">
+      {/* The closing signature: an ornament, the shop's motto (kept exactly
+          as written in both languages, not a translation string, so it never
+          changes with the language switch), and the copyright under it. The
+          bottom padding on phones keeps the floating buttons (back-to-top
+          stacked on WhatsApp) off the last line. */}
+      <figure className="mx-auto max-w-xl px-4 pb-36 pt-16 text-center sm:pt-20 md:pb-10">
+        <div aria-hidden="true" className="mx-auto mb-6 flex max-w-[12rem] items-center gap-2">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
+          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
+        </div>
         <p lang="ur" dir="rtl" className="text-4xl leading-[1.6] text-accent sm:text-5xl">
           مکتوب
         </p>
         <figcaption lang="en" dir="ltr" className="mt-1 text-lg italic opacity-75 sm:text-xl">
           What is written for you will find you
         </figcaption>
+        <p className="mt-8 text-sm tracking-[0.12em] opacity-80">
+          © {new Date().getFullYear()} The Lantern Library
+        </p>
       </figure>
-
-      {/* The bottom padding on phones keeps the floating buttons (back-to-top
-          stacked on WhatsApp) off the last lines. */}
-      <nav
-        aria-label={t('policies.navLabel')}
-        className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-6 gap-y-2 border-t border-border/60 px-4 pt-6 text-sm sm:px-6 lg:px-8"
-      >
-        {POLICY_LINKS.map((link) => (
-          <Link key={link.key} to={link.href} className={LINK}>
-            {t(`policies.title.${link.key}`)}
-          </Link>
-        ))}
-      </nav>
-      <div className="pb-36 pt-4 text-center text-xs uppercase tracking-[0.25em] opacity-65 md:pb-8 md:pt-5">
-        © {new Date().getFullYear()} The Lantern Library
-      </div>
     </footer>
   );
 }

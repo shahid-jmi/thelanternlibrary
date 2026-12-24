@@ -102,7 +102,7 @@ export default function DeliverySection() {
         {tiles.map((tile, index) => (
           <li key={tile.key}>
             <Reveal delay={index * 80} className="h-full">
-              <TileCard tile={tile} />
+              <TileCard tile={tile} number={index + 1} />
             </Reveal>
           </li>
         ))}
@@ -120,26 +120,48 @@ export default function DeliverySection() {
   );
 }
 
-/** One tile: a gold icon and small-caps label, the leading fact, then its notes. */
-function TileCard({ tile }: { tile: Tile }) {
+/**
+ * One tile, cut from the same stock as the parcel card and the contact
+ * letter: cream paper with a dashed inner rule. A gold-ringed icon and the
+ * tile's number head it; the label, the leading fact, then its notes under a
+ * dotted rule. The icon is repeated large and faint in the corner, like a
+ * watermark. Lifts a little on hover.
+ */
+function TileCard({ tile, number }: { tile: Tile; number: number }) {
   return (
-    <div className="flex h-full flex-col rounded-sm border border-border bg-card p-6 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_10px_24px_-12px_rgba(46,26,8,0.12)]">
-      <div className="flex items-center gap-2.5 text-accent">
-        <span aria-hidden="true" className="[&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[1.5]">
+    <div className="group h-full rounded-sm bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_-12px_rgba(46,26,8,0.16)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_20px_36px_-14px_rgba(46,26,8,0.24)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-[2px] border border-dashed border-lake/35 px-5 pb-6 pt-5">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-6 -end-6 text-gold opacity-[0.08] transition duration-300 group-hover:opacity-[0.14] [&>svg]:h-28 [&>svg]:w-28 [&>svg]:stroke-1"
+        >
           {tile.icon}
         </span>
-        <span className="text-sm [font-variant-caps:all-small-caps] tracking-wider">
+
+        <div className="flex items-start justify-between">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/50 bg-background text-accent transition group-hover:border-ember/50 group-hover:text-ember [&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[1.5]"
+          >
+            {tile.icon}
+          </span>
+          <span aria-hidden="true" className="text-sm italic tabular-nums text-accent/80">
+            {String(number).padStart(2, '0')}
+          </span>
+        </div>
+
+        <p className="mt-5 text-sm text-lake [font-variant-caps:all-small-caps] tracking-wider">
           {tile.label}
-        </span>
+        </p>
+        <p className="mt-1 text-balance text-xl leading-snug">{tile.value}</p>
+        {tile.notes.length > 0 && (
+          <ul className="relative mt-4 space-y-1 border-t border-dotted border-border pt-3 text-sm leading-6 opacity-75">
+            {tile.notes.map((note, index) => (
+              <li key={index}>{note}</li>
+            ))}
+          </ul>
+        )}
       </div>
-      <p className="mt-4 text-balance text-xl leading-snug">{tile.value}</p>
-      {tile.notes.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm leading-6 opacity-70">
-          {tile.notes.map((note, index) => (
-            <li key={index}>{note}</li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

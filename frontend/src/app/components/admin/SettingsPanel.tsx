@@ -670,7 +670,12 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             <FieldInput
               id="grievance-officer"
               label={t('admin.settings.grievanceOfficer')}
-              hint={t('admin.settings.grievanceOfficerHint')}
+              // Blank: say what the contact page shows meanwhile.
+              hint={t(
+                draft.grievanceOfficer.trim()
+                  ? 'admin.settings.grievanceOfficerHint'
+                  : 'admin.settings.grievanceOfficerMissing'
+              )}
               value={draft.grievanceOfficer}
               onChange={(value) => update('grievanceOfficer', value)}
             />

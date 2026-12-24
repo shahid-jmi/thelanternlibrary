@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSettings } from '@/app/api/types';
+import i18n from '@/i18n';
+import { buildRefundRows } from './RefundFactsCard';
 import {
   DATA_DELETION_ANCHOR,
   POLICY_TEXT_UPDATED,
@@ -70,6 +72,11 @@ describe('policy pages', () => {
     expect(text(policies.refunds)).toContain('within 7 days of delivery');
     expect(text(policies.privacy)).toContain('Our grievance officer is Mehak Shafi');
     expect(text(policies.terms)).toContain('run by Lantern Books, Rajbagh, Srinagar');
+    // Gift cards: their rules in the terms, and refunds go back on the card.
+    expect(text(policies.terms)).toContain('cannot be returned, refunded or exchanged for cash');
+    expect(text(policies.refunds)).toContain('that amount goes back on the gift card');
+    // Gathering sign-ups are personal data too.
+    expect(text(policies.privacy)).toContain('If you sign up for a Chai Khana gathering');
   });
 
   it('leave out what is switched off, and fall back before settings load', () => {
@@ -167,5 +174,49 @@ describe('policy pages', () => {
     // A later one moves it forward, by India's calendar (21:00 UTC is the next day there).
     expect(policiesUpdated('2027-01-05T21:00:00.000Z')).toBe('6 January 2027');
     expect(policiesUpdated('not a date')).toBe('24 December 2026');
+  });
+
+  it('give complaint routes and the time limits for answering them', () => {
+    const { terms, privacy } = buildPolicies(policyFacts(settings, fallback));
+    expect(text(terms)).toContain('our grievance officer, Mehak Shafi');
+    expect(text(terms)).toContain('within 48 hours and resolve it within one month');
+    expect(text(privacy)).toContain('within 48 hours and resolve it within one month');
+
+    // No officer named yet: still the times, no empty name.
+    const unnamed = buildPolicies(
+      policyFacts({ ...settings, contact: { ...settings.contact, grievanceOfficer: '' } }, fallback)
+    );
+    expect(text(unnamed.terms)).not.toContain('grievance officer,');
+    expect(text(unnamed.terms)).toContain('within 48 hours');
+  });
+
+  it('sum up the refund policy in a card that follows the settings', async () => {
+    const t = await i18n.changeLanguage('en');
+    const card = (overrides: Partial<PublicSettings>) =>
+      Object.fromEntries(
+        buildRefundRows({ ...settings, ...overrides }, t).map((row) => [row.key, row.values])
+      );
+
+    const all = card({ onlinePayments: true });
+    expect(all.cancel).toEqual(['Until we start packing']);
+    expect(all.returns).toEqual(['Within 7 days of delivery']);
+    expect(all.damage).toEqual(['Tell us within 48 hours, with photos']);
+    expect(all.refund).toEqual(['Within 7 business days']);
+    expect(all.refundedTo).toEqual([
+      'The card, UPI or bank you paid with',
+      'Cash on delivery: by UPI or bank transfer',
+    ]);
+
+    const giftCardsOnly = card({
+      onlinePayments: false,
+      cod: { ...settings.cod, enabled: false },
+      giftCards: { ...settings.giftCards, sellOnline: true },
+      returns: { enabled: false, changeOfMind: false, windowDays: 7 },
+    });
+    expect(giftCardsOnly.returns).toEqual(['Damaged or wrong items only']);
+    expect(giftCardsOnly.refundedTo).toEqual(['Gift card part: back on the card']);
+
+    const nothingPaid = card({ onlinePayments: false, cod: { ...settings.cod, enabled: false } });
+    expect(nothingPaid.refundedTo).toBeUndefined();
   });
 });

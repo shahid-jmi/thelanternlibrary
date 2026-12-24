@@ -8,6 +8,7 @@ import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import DeliveryFactsCard from '@/app/components/DeliveryFactsCard';
 import ContactText from './ContactText';
+import RefundFactsCard from './RefundFactsCard';
 import PolicyNav from './PolicyNav';
 import {
   CONTENTS_LABEL,
@@ -21,6 +22,9 @@ import {
 
 /** Only long enough policies get a contents list. */
 const CONTENTS_MIN_SECTIONS = 3;
+
+/** Policies that open with a summary card in place of their intro line. */
+const HAS_FACTS_CARD: PolicyKey[] = ['shipping', 'refunds'];
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
@@ -85,16 +89,25 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           </p>
         )}
 
-        {/* Shipping: the key facts at a glance, before the full text. */}
+        {/* Shipping: the key facts at a glance, before the full text (which
+            then needs no intro). */}
         {policy === 'shipping' && settings && (
           <div className="mb-10">
             <DeliveryFactsCard settings={settings} />
           </div>
         )}
+        {/* Refunds: the same, for cancelling, returns and refunds. */}
+        {policy === 'refunds' && settings && (
+          <div className="mb-10">
+            <RefundFactsCard settings={settings} />
+          </div>
+        )}
 
         {/* The binding text is English, so it reads left to right even in Urdu. */}
         <div lang="en" dir="ltr" className="space-y-8 text-start leading-7">
-          {policy !== 'shipping' && <p className="text-lg opacity-85">{linked(content.intro)}</p>}
+          {!HAS_FACTS_CARD.includes(policy) && (
+            <p className="text-lg opacity-85">{linked(content.intro)}</p>
+          )}
 
           {/* Contents, set like a book's contents page: each heading, a dotted
               leader, and its section number, which the heading repeats. */}

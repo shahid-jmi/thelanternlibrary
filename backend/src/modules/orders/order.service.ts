@@ -1610,22 +1610,24 @@ export const updatePayment = async (
     });
     refundNote = ` (Razorpay refund ${refund.id}, ₹${amount})`;
   }
-  return saved(
-    await orderRepository.updateIf(
-      id,
-      { paymentStatus: 'paid' },
-      {
-        $set: { paymentStatus: 'refunded', needsAttention: false, attentionReason: null },
-        $push: {
-          internalNotes: {
-            text: `Marked refunded${refundNote}${input.note ? `: ${input.note}` : ''}`,
-            byEmail: actor.email,
-            at: new Date(),
-          },
+  const refunded = await orderRepository.updateIf(
+    id,
+    { paymentStatus: 'paid' },
+    {
+      $set: { paymentStatus: 'refunded', needsAttention: false, attentionReason: null },
+      $push: {
+        internalNotes: {
+          text: `Marked refunded${refundNote}${input.note ? `: ${input.note}` : ''}`,
+          byEmail: actor.email,
+          at: new Date(),
         },
-      }
-    )
+      },
+    }
   );
+  // The part paid by gift card goes back on the card, never out as money
+  // (the refund policy says so). A cancelled order's went back already.
+  if (refunded) await refundOrderGiftCard(order);
+  return saved(refunded);
 };
 
 // ── Admin: other edits ──────────────────────────────────────────────────────

@@ -104,7 +104,9 @@ export default function HeroSection() {
     >
       <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-15 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-25 rtl:rotate-[16deg]" />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
+      {/* Wide screens: the arch's tip and the headline's top on one line
+          (start-aligned), the arch sized to stand about as tall as the text. */}
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 lg:items-start pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
         {/* The text: below the photo on phones, beside it (right) on lg+. */}
         <div className="lg:order-2">
           <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
@@ -192,8 +194,8 @@ export default function HeroSection() {
         {/* The photo, seen through a Kashmiri window arch: first and smaller on
             phones (the arch is the shop's signature, so it's never cropped to a
             strip), beside the text on lg+. */}
-        <div className="order-first lg:order-1">
-          <div className="hero-lamp mx-auto w-full max-w-[13.5rem] sm:max-w-sm lg:max-w-md">
+        <div className="order-first lg:order-1 lg:pt-2">
+          <div className="hero-lamp mx-auto w-full max-w-[16rem] sm:max-w-[26rem] lg:max-w-[30rem] xl:max-w-[32rem]">
             <ArchedPhoto
               src={heroPhoto}
               alt={t('hero.imageAlt')}

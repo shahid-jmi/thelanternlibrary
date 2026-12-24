@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/app/lib/cn';
+import ShelfArrow from '@/app/components/ShelfArrow';
 import { useCarousel } from '@/app/pages/home/useCarousel';
 
 // The pieces the two browse pages share (/catalog for books, /keepsakes for
@@ -37,7 +38,7 @@ export const shelfPillClass = (selected = false) =>
 
 // The same round arrows as the homepage "From the Shelf" row.
 const ARROW_CLASS =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--button-border)] transition hover:border-ember hover:text-ember disabled:pointer-events-none disabled:opacity-30 pointer-coarse:hidden';
+  'group flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--button-border)] transition hover:border-ember hover:text-ember disabled:pointer-events-none disabled:opacity-30 pointer-coarse:hidden';
 
 // Words with an ember underline, like the "From the Shelf" tabs on the
 // homepage: quieter than a wall of bordered pills.
@@ -139,7 +140,7 @@ export function ShelfTabs({
           aria-label={backLabel}
           className={ARROW_CLASS}
         >
-          ‹
+          <ShelfArrow direction="back" />
         </button>
       )}
       <div
@@ -162,7 +163,7 @@ export function ShelfTabs({
           aria-label={forwardLabel}
           className={ARROW_CLASS}
         >
-          ›
+          <ShelfArrow direction="forward" />
         </button>
       )}
     </div>

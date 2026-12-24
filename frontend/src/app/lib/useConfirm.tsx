@@ -62,7 +62,7 @@ function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border text-xs uppercase tracking-label text-destructive transition hover:bg-secondary"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-border text-sm text-destructive transition hover:bg-secondary"
           >
             {t('admin.confirm.delete')}
           </button>

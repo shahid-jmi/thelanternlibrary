@@ -15,6 +15,7 @@ export default function ImageGallery({
   aspect,
   fallback,
   overlay,
+  mat = false,
 }: {
   images: ItemImage[];
   alt: string;
@@ -24,6 +25,13 @@ export default function ImageGallery({
   fallback: ReactNode;
   /** Extra layer over the main photo (e.g. a badge). */
   overlay?: ReactNode;
+  /**
+   * Frame the photo as a mounted print, like the keepsake cards: a wider cream
+   * mat, a gold hairline round the photo like a mount's bevel, and (light
+   * mode) a photo shot on white taking the mat's cream instead of showing as
+   * a white block.
+   */
+  mat?: boolean;
 }) {
   const { t } = useTranslation();
   const [active, setActive] = useState(0);
@@ -36,7 +44,9 @@ export default function ImageGallery({
   return (
     <div>
       <div
-        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_14px_30px_rgba(46,26,8,0.12)] backdrop-blur-md sm:p-3`}
+        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card shadow-[0_2px_4px_rgba(46,26,8,0.06),0_14px_30px_rgba(46,26,8,0.12)] ${
+          mat ? 'p-4 sm:p-6' : 'p-2 backdrop-blur-md sm:p-3'
+        }`}
         onKeyDown={(event) => {
           if (count < 2) return;
           if (event.key === 'ArrowRight') go(document.dir === 'rtl' ? -1 : 1);
@@ -54,7 +64,13 @@ export default function ImageGallery({
           if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
         }}
       >
-        <div className="h-full w-full overflow-hidden rounded-sm bg-background">
+        <div
+          className={`h-full w-full overflow-hidden ${
+            mat
+              ? 'isolate rounded-[2px] bg-card outline outline-1 outline-offset-[5px] outline-gold/45'
+              : 'rounded-sm bg-background'
+          }`}
+        >
           {current ? (
             <img
               key={current._id}
@@ -65,7 +81,7 @@ export default function ImageGallery({
               sizes="(min-width: 1024px) 420px, 90vw"
               alt={count > 1 ? t('gallery.photoOf', { alt, number: active + 1, count }) : alt}
               decoding="async"
-              className="h-full w-full object-cover"
+              className={`h-full w-full object-cover ${mat ? 'mix-blend-multiply dark:mix-blend-normal' : ''}`}
             />
           ) : (
             fallback

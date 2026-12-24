@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag } from 'lucide-react';
+import EmptyShelf from '@/app/components/EmptyShelf';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -34,7 +34,7 @@ export default function CartPage() {
     return (
       <PageFrame compact>
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-          <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
+          <EmptyShelf className="h-16 w-auto text-accent" />
           <h1 className="text-3xl">{t('cart.emptyTitle')}</h1>
           <p className="opacity-70">{t('cart.emptyText')}</p>
           <EmptyCartLinks />
@@ -123,6 +123,7 @@ export default function CartPage() {
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
             deliveryPicker
+            receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}
           <div className="hidden space-y-4 lg:block">

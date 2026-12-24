@@ -211,7 +211,7 @@ export default function GatheringRsvpDialog({
 
             <button
               disabled={register.isPending}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ember text-sm uppercase tracking-label text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ember text-base text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
             >
               {register.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('chaiKhana.rsvp.submit')}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import EmptyShelf from '@/app/components/EmptyShelf';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
 import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
@@ -131,7 +132,7 @@ export default function CartDrawer() {
 
         {cart.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <ShoppingBag className="h-10 w-10 opacity-50" strokeWidth={1.5} />
+            <EmptyShelf className="h-14 w-auto text-accent" />
             <p className="text-lg">{t('cart.emptyTitle')}</p>
             <p className="text-sm opacity-70">{t('cart.emptyText')}</p>
             <EmptyCartLinks onNavigate={closeDrawer} />

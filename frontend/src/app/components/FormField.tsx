@@ -98,7 +98,7 @@ export function FieldInput({
   id: string;
   label: string;
   hint?: string;
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'datetime-local';
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'date' | 'datetime-local';
   value: string | number;
   onChange: (value: string) => void;
   onBlur?: () => void;

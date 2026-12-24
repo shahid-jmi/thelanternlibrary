@@ -66,13 +66,16 @@
   filter: sepia(0.25) saturate(0.85) brightness(0.95) contrast(1.05);
 }
 
-/* Scroll-reveal — sections settle into place. */
+/* Scroll-reveal — sections settle into place. Expo-out on the rise (quick
+   start, long soft landing) so it feels weighted; the fade runs a touch
+   faster on quart-out so the content is readable before it finishes moving.
+   Same family of curves as the homepage hero entrance. */
 .reveal {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(16px);
   transition:
-    opacity 0.55s ease-out,
-    transform 0.55s ease-out;
+    opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal.is-visible {
@@ -217,6 +220,66 @@ section:nth-of-type(3n) .form-section-leaf {
 
 .lantern-loader-glow {
   animation: lantern-glow 1.8s ease-in-out infinite;
+}
+
+/* 404 lantern — hanging on its cord, swinging as if someone had just brushed
+   past it, each swing smaller until it hangs still (a pendulum's sine
+   in-out on every swing). Its glow keeps breathing slowly behind it: the
+   light is still on. Turned off with reduced motion (see below). */
+@keyframes lost-lantern-swing {
+  0% {
+    rotate: 0deg;
+  }
+  12% {
+    rotate: 11deg;
+  }
+  30% {
+    rotate: -7.5deg;
+  }
+  48% {
+    rotate: 4.5deg;
+  }
+  65% {
+    rotate: -2.5deg;
+  }
+  82% {
+    rotate: 1deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes lost-lantern-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+    scale: 0.92;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+
+.lost-lantern {
+  transform-origin: 50% 0%;
+  animation: lost-lantern-swing 4.5s cubic-bezier(0.37, 0, 0.63, 1) 0.3s both;
+}
+
+.lost-lantern-glow {
+  animation: lost-lantern-glow 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+/* Cart receipt — the bottom edge torn like a slip pulled from a till: a
+   row of small downward teeth cut by a mask (the body above, then a strip
+   of triangles, each pointing down to the middle of its tile). */
+.receipt-slip {
+  --tooth: 14px;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / var(--tooth)
+      calc(var(--tooth) / 2) repeat-x;
 }
 
 /* Shimmer — a soft warm sweep across skeleton placeholders on card grids. */
@@ -379,6 +442,11 @@ section:nth-of-type(3n) .form-section-leaf {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lost-lantern,
+  .lost-lantern-glow {
+    animation: none;
+  }
+
   .reveal {
     opacity: 1;
     transform: none;
@@ -513,4 +581,124 @@ section:nth-of-type(3n) .form-section-leaf {
 main:has(> #contact:last-child) + .site-footer {
   margin-top: 0;
   border-top-width: 0;
+}
+
+/* ── Homepage hero entrance: the lamp is lit ─────────────────────────────
+   Plays once when the hero mounts (it's above the fold, so no scroll
+   trigger). Order: the arched photo warms from dim, as if a lamp has just
+   been lit; the headline words rise one by one; the ornament rules draw
+   outward from their diamonds; then the tagline, story line, text, buttons
+   and shop facts follow. Everything starts within ~0.9s. Only transform,
+   opacity and filter move. Reduced motion: shown as-is, no animation. */
+.hero-ease {
+  --hero-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The photo: visible from the first frame (it's the LCP image), just dim. */
+.hero-lamp {
+  position: relative;
+  animation: hero-lamp-light 1.4s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both;
+}
+
+/* A warm bloom behind the arch that rises as the lamp catches. */
+.hero-lamp::before {
+  content: '';
+  position: absolute;
+  inset: 8% -18% 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent), transparent 70%);
+  opacity: 0.22;
+  filter: blur(28px);
+  animation: hero-lamp-bloom 1.8s cubic-bezier(0.25, 1, 0.5, 1) 0.2s both;
+  pointer-events: none;
+}
+
+@keyframes hero-lamp-light {
+  from {
+    filter: brightness(0.55) saturate(0.6) sepia(0.15);
+  }
+  to {
+    filter: none;
+  }
+}
+
+@keyframes hero-lamp-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* Headline: each word rises into place, staggered by --i. */
+.hero-word {
+  display: inline-block;
+  animation: hero-rise 0.8s var(--hero-ease) calc(0.25s + var(--i, 0) * 0.06s) both;
+}
+
+/* Text blocks under the headline, each given its own --d delay. */
+.hero-step {
+  animation: hero-rise 0.7s var(--hero-ease) var(--d, 0s) both;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+
+/* Ornament: the diamond appears, then its rule draws outward from it. The
+   rule's inner end is its right edge (left when flipped); RTL mirrors both. */
+.hero-diamond {
+  animation: hero-diamond 0.5s var(--hero-ease) 0.55s both;
+}
+
+@keyframes hero-diamond {
+  from {
+    opacity: 0;
+    /* The scale property, so it composes with Tailwind's rotate-45. */
+    scale: 0.2;
+  }
+}
+
+.hero-rule {
+  transform-origin: right center;
+  animation: hero-draw 0.9s var(--hero-ease) 0.65s both;
+}
+
+.hero-rule-flip,
+[dir='rtl'] .hero-rule {
+  transform-origin: left center;
+}
+
+[dir='rtl'] .hero-rule-flip {
+  transform-origin: right center;
+}
+
+@keyframes hero-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Already played this visit (HeroSection adds .hero-played): show it as-is. */
+.hero-played .hero-lamp,
+.hero-played .hero-lamp::before,
+.hero-played .hero-word,
+.hero-played .hero-step,
+.hero-played .hero-diamond,
+.hero-played .hero-rule {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-lamp,
+  .hero-lamp::before,
+  .hero-word,
+  .hero-step,
+  .hero-diamond,
+  .hero-rule {
+    animation: none;
+  }
 }

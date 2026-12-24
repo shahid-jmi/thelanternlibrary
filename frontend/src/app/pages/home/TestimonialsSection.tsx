@@ -40,7 +40,8 @@ export default function TestimonialsSection() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
         <Reveal>
           <div className="mb-8 text-center sm:mb-12">
-            <h2 className="text-3xl tracking-tight sm:text-4xl">{t('testimonials.title')}</h2>
+            {/* A size up, like Offer: the rose band is one of the page's big beats. */}
+            <h2 className="text-4xl tracking-tight sm:text-5xl">{t('testimonials.title')}</h2>
             <p className="mt-2 text-lg italic opacity-70">{t('testimonials.subtitle')}</p>
           </div>
         </Reveal>

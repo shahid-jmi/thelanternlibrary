@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Info, MapPin, Plus } from 'lucide-react';
 import {
   GIFT_NOTE_MAX_LENGTH,
@@ -704,35 +704,48 @@ export default function CheckoutForm({
             {payOnline ? t('order.submitOnline') : t('order.submitCod')}
             {total !== null && <span className="opacity-80">· {formatPrice(total)}</span>}
           </Button>
-          {blockReason ? (
-            <p
-              role="alert"
-              className={cn(
-                'text-center text-xs sm:text-start',
-                quote || priceCheckFailed ? 'text-destructive' : 'opacity-70'
-              )}
-            >
-              {blockReason}
-              {quote && !quote.canOrder && !quote.deliveryError && (
-                <>
-                  {' '}
-                  <Link to="/cart" className="underline underline-offset-2">
-                    {t('checkout.backToCart')}
-                  </Link>
-                </>
-              )}
-            </p>
-          ) : (
+          <div className="flex flex-col gap-1">
+            {blockReason ? (
+              <p
+                role="alert"
+                className={cn(
+                  'text-center text-xs sm:text-start',
+                  quote || priceCheckFailed ? 'text-destructive' : 'opacity-70'
+                )}
+              >
+                {blockReason}
+                {quote && !quote.canOrder && !quote.deliveryError && (
+                  <>
+                    {' '}
+                    <Link to="/cart" className="underline underline-offset-2">
+                      {t('checkout.backToCart')}
+                    </Link>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="text-center text-xs opacity-70 sm:text-start">
+                {cod
+                  ? t('checkout.codExplain')
+                  : nothingDue
+                    ? t('checkout.giftCardCoversExplain')
+                    : paymentUnavailable
+                      ? t('checkout.onlineUnavailable')
+                      : t('checkout.onlineExplain')}
+              </p>
+            )}
+            {/* What placing the order agrees to, linked. New tabs, so the
+              form filled in so far stays put. */}
             <p className="text-center text-xs opacity-70 sm:text-start">
-              {cod
-                ? t('checkout.codExplain')
-                : nothingDue
-                  ? t('checkout.giftCardCoversExplain')
-                  : paymentUnavailable
-                    ? t('checkout.onlineUnavailable')
-                    : t('checkout.onlineExplain')}
+              <Trans
+                i18nKey="checkout.agreeToPolicies"
+                components={{
+                  terms: <PolicyLink href="/terms" />,
+                  refunds: <PolicyLink href="/refund-policy" />,
+                }}
+              />
             </p>
-          )}
+          </div>
         </div>
       </FormActions>
     </FormCard>
@@ -740,6 +753,15 @@ export default function CheckoutForm({
 }
 
 const DELIVERY_ERROR_ID = 'order-delivery-error';
+
+/** A policy page, opened beside checkout. Trans fills in the link text. */
+function PolicyLink({ href, children }: { href: string; children?: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+      {children}
+    </a>
+  );
+}
 
 /** A choice the page changed by itself, said in words beside it. */
 function SwitchedNote({ children }: { children: ReactNode }) {

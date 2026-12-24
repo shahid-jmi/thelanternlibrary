@@ -98,7 +98,10 @@ export const spendGiftCard = async (
   return updated !== null;
 };
 
-// Gives an order's gift card money back (cancelled or expired order).
+// Gives an order's gift card money back (cancelled, expired or refunded
+// order). Once per order: a refund line for it already on the card means it
+// was given back, so a second call (cancelled, then marked refunded) adds
+// nothing.
 export const refundGiftCard = async (
   code: string,
   amount: number,
@@ -106,7 +109,10 @@ export const refundGiftCard = async (
 ): Promise<void> => {
   if (amount <= 0) return;
   await GiftCard.updateOne(
-    { code },
+    {
+      code,
+      redemptions: { $not: { $elemMatch: { order: order._id, amount: { $lt: 0 } } } },
+    },
     {
       $inc: { balance: amount },
       $push: {

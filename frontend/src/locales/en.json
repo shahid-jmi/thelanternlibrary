@@ -334,6 +334,7 @@
   "cart.increase": "Increase quantity",
   "cart.remove": "Remove",
   "cart.summary": "Order summary",
+  "cart.receiptShop": "The Lantern Library",
   "cart.subtotal": "Subtotal",
   "cart.delivery": "Delivery",
   "cart.deliveryAtCheckout": "Calculated at checkout",

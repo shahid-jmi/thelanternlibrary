@@ -123,6 +123,7 @@ export default function CartPage() {
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
             deliveryPicker
+            receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}
           <div className="hidden space-y-4 lg:block">

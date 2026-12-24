@@ -271,6 +271,17 @@ section:nth-of-type(3n) .form-section-leaf {
   animation: lost-lantern-glow 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
+/* Cart receipt — the bottom edge torn like a slip pulled from a till: a
+   row of small downward teeth cut by a mask (the body above, then a strip
+   of triangles, each pointing down to the middle of its tile). */
+.receipt-slip {
+  --tooth: 14px;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / var(--tooth)
+      calc(var(--tooth) / 2) repeat-x;
+}
+
 /* Shimmer — a soft warm sweep across skeleton placeholders on card grids. */
 @keyframes shimmer-sweep {
   100% {

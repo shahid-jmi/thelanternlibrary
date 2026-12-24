@@ -27,7 +27,7 @@ export default function NewsletterSignup({ className }: { className?: string }) 
   return (
     <div className={className}>
       <h2 className="text-2xl sm:text-3xl">{t('newsletter.title')}</h2>
-      <p className="mx-auto mb-5 mt-2 max-w-md text-[16px] italic leading-7 opacity-75">
+      <p className="mx-auto mb-5 mt-2 max-w-md text-balance text-[16px] italic leading-7 opacity-75">
         {t('newsletter.pitch')}
       </p>
       {signUp.isSuccess ? (
@@ -50,9 +50,15 @@ export default function NewsletterSignup({ className }: { className?: string }) 
             placeholder={t('newsletter.email')}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className={cn('h-11 min-w-0 flex-1', fieldClass(signUp.isError))}
+            className={cn(
+              'h-11 min-w-0 flex-1',
+              fieldClass(signUp.isError),
+              // Darker than the shared field default, so the only hint in the
+              // field stays readable on the paper.
+              'placeholder:text-muted-foreground placeholder:opacity-100'
+            )}
           />
-          <Button variant="ember" type="submit" loading={signUp.isPending}>
+          <Button variant="ember" type="submit" loading={signUp.isPending} className="h-11">
             {t('newsletter.submit')}
           </Button>
         </form>

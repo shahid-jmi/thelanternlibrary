@@ -306,21 +306,24 @@ function ProductForm({
             value={nameUr}
             onChange={setNameUr}
           />
-          <FieldSelect
-            id="product-category"
-            label={t('admin.form.category')}
-            value={category}
-            onChange={setCategory}
-          >
-            {categories.map((item) => (
-              <option key={item._id} value={item._id} disabled={!item.isActive}>
-                {/* The tagline ("Phone covers") says what the category holds;
+          {/* Alone on its row: the full width, not half with a gap beside it. */}
+          <div className="md:col-span-2">
+            <FieldSelect
+              id="product-category"
+              label={t('admin.form.category')}
+              value={category}
+              onChange={setCategory}
+            >
+              {categories.map((item) => (
+                <option key={item._id} value={item._id} disabled={!item.isActive}>
+                  {/* The tagline ("Phone covers") says what the category holds;
                   the name ("Kashmir in Your Palm") is the storefront title. */}
-                {item.tagline?.en?.trim() || item.name.en}
-                {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
-              </option>
-            ))}
-          </FieldSelect>
+                  {item.tagline?.en?.trim() || item.name.en}
+                  {!item.isActive ? ` (${t('admin.admins.inactive').toLowerCase()})` : ''}
+                </option>
+              ))}
+            </FieldSelect>
+          </div>
         </FormSection>
         <FormSection
           stacked

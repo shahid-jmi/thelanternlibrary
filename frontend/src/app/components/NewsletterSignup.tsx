@@ -51,14 +51,14 @@ export default function NewsletterSignup({ className }: { className?: string }) 
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className={cn(
-              'h-11 min-w-0 flex-1',
+              'h-12 min-w-0 flex-1',
               fieldClass(signUp.isError),
               // Darker than the shared field default, so the only hint in the
               // field stays readable on the paper.
               'placeholder:text-muted-foreground placeholder:opacity-100'
             )}
           />
-          <Button variant="ember" type="submit" loading={signUp.isPending} className="h-11">
+          <Button variant="ember" size="page" type="submit" loading={signUp.isPending}>
             {t('newsletter.submit')}
           </Button>
         </form>

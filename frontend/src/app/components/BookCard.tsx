@@ -8,6 +8,15 @@ import { isNewArrival } from '@/app/lib/newArrivals';
 import NewArrivalBadge from '@/app/components/NewArrivalBadge';
 import AddToCartButton, { StockLabel } from '@/app/cart/AddToCartButton';
 import WishlistButton from '@/app/wishlist/WishlistButton';
+import { cn } from '@/app/lib/cn';
+import {
+  CardFooter,
+  MUTED_IMAGE,
+  MUTED_TEXT,
+  SoldOutStamp,
+  UnavailableNote,
+  cardShell,
+} from '@/app/components/ShopCard';
 
 export default function BookCard({
   book,
@@ -40,12 +49,8 @@ export default function BookCard({
   // nested inside an <a>. The title link stretches over the whole card
   // (after:inset-0) so clicking anywhere else still opens the book page.
   return (
-    <div
-      className={`group relative flex h-full flex-col focus-within:ring-2 focus-within:ring-ember/50 overflow-hidden rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] sm:p-3 transition duration-300 hover:-translate-y-1 hover:border-ember/60 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] ${
-        isMuted ? 'opacity-60 grayscale hover:opacity-80' : ''
-      }`}
-    >
-      <div className={`relative ${aspect} overflow-hidden rounded-sm bg-background`}>
+    <div className={cardShell(isMuted)}>
+      <div className={`relative ${aspect} overflow-hidden rounded-[2px] bg-background`}>
         {book.coverImage?.url ? (
           <img
             src={book.coverImage.thumbUrl}
@@ -55,7 +60,10 @@ export default function BookCard({
             loading="lazy"
             decoding="async"
             alt={book.title}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            className={cn(
+              'h-full w-full object-cover transition duration-500 group-hover:scale-105',
+              isMuted && MUTED_IMAGE
+            )}
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center opacity-65 sm:gap-3 sm:p-6">
@@ -65,15 +73,22 @@ export default function BookCard({
         )}
         {onSale ? <SaleBadge /> : showNew && <NewArrivalBadge />}
         <WishlistButton item={item} />
-        {/* Unavailable cards are greyed out; screen readers still get the reason. */}
+        {/* Unavailable cards are greyed out and stamped; screen readers get the reason. */}
         {isMuted && (
-          <span className="sr-only">
-            {isOutOfStock ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
-          </span>
+          <>
+            <SoldOutStamp label={isOutOfStock ? t('card.soldOut') : t('card.unavailable')} />
+            <span className="sr-only">
+              {isOutOfStock ? t('cart.outOfStock') : t('admin.dashboard.unavailable')}
+            </span>
+          </>
         )}
       </div>
       <div
-        className={`flex flex-1 flex-col px-0.5 pb-0.5 sm:px-1 sm:pb-1 ${compact ? 'pt-2.5 sm:pt-3' : 'pt-3 sm:pt-4'}`}
+        className={cn(
+          'flex flex-1 flex-col px-0.5 sm:px-1',
+          isMuted && MUTED_TEXT,
+          compact ? 'pt-2.5 sm:pt-3' : 'pt-3 sm:pt-3.5'
+        )}
       >
         {!compact && <p className="text-xs text-accent">{t(`genre.${book.genre}`)}</p>}
         <h2
@@ -87,14 +102,7 @@ export default function BookCard({
           </Link>
         </h2>
         <p className="mt-1 truncate text-xs opacity-75 sm:text-sm">{book.author}</p>
-        <p className="mt-auto pt-1.5 sm:pt-2">
-          <PriceTag
-            price={book.price}
-            compareAtPrice={book.compareAtPrice}
-            className="text-sm text-ember sm:text-base sm:text-foreground"
-          />
-        </p>
-        {/* "Only 2 left", as on keepsake cards; the disabled button already says "Out of stock". */}
+        {/* "Only 2 left", as on keepsake cards; a sold-out card is stamped instead. */}
         {!compact && book.stockStatus === 'low_stock' && (
           <StockLabel
             stockStatus={book.stockStatus}
@@ -102,7 +110,24 @@ export default function BookCard({
             className="mt-1 text-xs"
           />
         )}
-        <AddToCartButton size="sm" quiet className="relative z-10 mt-2 w-full" item={item} />
+        <CardFooter
+          price={
+            <PriceTag
+              price={book.price}
+              compareAtPrice={book.compareAtPrice}
+              className="text-sm text-ember sm:text-base sm:text-foreground"
+            />
+          }
+          action={
+            isMuted ? (
+              <UnavailableNote>
+                {isOutOfStock ? t('cart.outOfStock') : t('book.unavailable')}
+              </UnavailableNote>
+            ) : (
+              <AddToCartButton size="sm" plain className="relative z-10" item={item} />
+            )
+          }
+        />
       </div>
     </div>
   );

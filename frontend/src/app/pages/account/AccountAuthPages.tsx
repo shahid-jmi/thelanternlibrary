@@ -25,6 +25,7 @@ import PageFrame from '@/app/components/PageFrame';
 import AuthSplitFrame from '@/app/components/AuthSplitFrame';
 import { FieldInput } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 /** Customer auth pages share the split frame with a customer welcome panel. */
 function AuthCard({
@@ -60,10 +61,7 @@ function AuthCard({
 
 function SubmitButton({ submitting, children }: { submitting: boolean; children: ReactNode }) {
   return (
-    <button
-      disabled={submitting}
-      className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-sm text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
-    >
+    <button disabled={submitting} className={buttonClasses({ className: 'mt-2 w-full' })}>
       {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
     </button>
@@ -450,10 +448,7 @@ export function VerifyEmailPage() {
             <CheckCircle2 className="h-5 w-5 text-ember" />
             {t('account.verified')}
           </p>
-          <Link
-            to={customer ? '/account' : '/account/login'}
-            className="inline-flex h-11 items-center rounded-sm bg-ember px-6 text-sm text-ember-foreground hover:brightness-110"
-          >
+          <Link to={customer ? '/account' : '/account/login'} className={buttonClasses()}>
             {customer ? t('account.goToAccount') : t('account.signIn')}
           </Link>
         </div>

@@ -64,13 +64,14 @@ export default function AddToCartButton({
   const sizing = plain
     ? 'h-10 text-sm sm:h-9'
     : size === 'lg'
-      ? 'h-12 px-6 text-base'
+      ? 'h-12 px-7 text-base'
       : 'h-10 px-3 text-xs sm:h-9';
   const tone = plain
     ? 'press transition hover:text-ember'
     : quiet
       ? 'press rounded-sm border border-[var(--button-border)] transition hover:border-ember hover:bg-ember hover:text-ember-foreground'
-      : 'press rounded-sm bg-ember text-ember-foreground transition hover:brightness-110';
+      : // The same filled button as the rest of the site (ui/Button's ember).
+        'press rounded-sm bg-ember text-ember-foreground shadow-[0_8px_18px_-10px_var(--ember)] transition hover:brightness-110';
 
   if (!canBuy(item)) {
     return (

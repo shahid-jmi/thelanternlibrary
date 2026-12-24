@@ -11,6 +11,7 @@ import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatEventDate } from '@/app/lib/format';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 type PhoneErrorKey = 'validation.required' | 'chaiKhana.rsvp.phoneInvalid';
 type EmailErrorKey = 'validation.emailInvalid';
@@ -144,7 +145,7 @@ export default function GatheringRsvpDialog({
             <button
               type="button"
               onClick={onClose}
-              className="mt-6 inline-flex h-11 items-center rounded-sm bg-ember px-6 text-sm text-ember-foreground transition hover:brightness-110"
+              className={buttonClasses({ className: 'mt-6' })}
             >
               {t('chaiKhana.rsvp.done')}
             </button>
@@ -211,7 +212,7 @@ export default function GatheringRsvpDialog({
 
             <button
               disabled={register.isPending}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-ember text-base text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
+              className={buttonClasses({ className: 'w-full' })}
             >
               {register.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('chaiKhana.rsvp.submit')}

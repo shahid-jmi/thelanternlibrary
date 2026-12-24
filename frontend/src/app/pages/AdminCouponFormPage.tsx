@@ -288,7 +288,10 @@ function CouponForm({
             onChange={set('usageLimit')}
             error={errors.usageLimit}
           />
-          <div className="flex items-center md:pt-6">
+          {/* Level with the box beside it, not the middle of its row (which
+              includes the hint under the box): the label's height down,
+              then centred on a box-tall strip. */}
+          <div className="flex items-center md:mt-[1.625rem] md:h-11 md:self-start">
             <Toggle
               id="coupon-once"
               checked={values.oncePerCustomer}

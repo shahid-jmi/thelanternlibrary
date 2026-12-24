@@ -137,19 +137,6 @@ input:-webkit-autofill:active {
 /* Forms (FormLayout, FormField): plain paper, with one autumn colour taken
    from the Chinar leaf (--leaf) for focused fields, markers and switches. */
 
-/* Each section's leaf lies at its own angle, as if it had just landed. */
-.form-section-leaf {
-  rotate: -18deg;
-}
-
-section:nth-of-type(3n + 2) .form-section-leaf {
-  rotate: 26deg;
-}
-
-section:nth-of-type(3n) .form-section-leaf {
-  rotate: -52deg;
-}
-
 .field-adornment {
   color: var(--leaf);
   transition:
@@ -699,6 +686,50 @@ main:has(> #contact:last-child) + .site-footer {
   .hero-step,
   .hero-diamond,
   .hero-rule {
+    animation: none;
+  }
+}
+
+/* ── Paper forms (checkout, gift cards; see FormLayout's PaperForm) ──────
+   Sections numbered I, II, III by a counter, with an ornament between them
+   (none above the first). */
+.order-sheet {
+  counter-reset: order-section;
+}
+.order-section {
+  counter-increment: order-section;
+}
+.order-numeral::before {
+  content: counter(order-section, upper-roman);
+}
+.order-section:first-of-type > .order-ornament {
+  display: none;
+}
+
+/* On a page with a form, a field reached by Tab (or a jump to the first
+   mistake) stops clear of the save bar or pay strip stuck to the bottom of
+   the screen, rather than settling underneath it. */
+html:has(.form-sheet) {
+  scroll-padding-bottom: 8rem;
+}
+
+/* Order placed: the postmark is stamped onto the confirmation card, pressed
+   down from a little above and tilted, then settling. Once; none with
+   reduced motion. */
+.postmark-stamp {
+  animation: postmark-stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+@keyframes postmark-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postmark-stamp {
     animation: none;
   }
 }

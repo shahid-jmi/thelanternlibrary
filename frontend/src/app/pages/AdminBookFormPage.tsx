@@ -309,18 +309,21 @@ function BookForm({
               </option>
             ))}
           </FieldSelect>
-          <FieldSelect
-            id="book-language"
-            label={t('admin.form.language')}
-            value={language}
-            onChange={(value) => setLanguage(value as BookLanguage)}
-          >
-            {BOOK_LANGUAGES.map((item) => (
-              <option key={item} value={item}>
-                {t(`bookLanguage.${item}`)}
-              </option>
-            ))}
-          </FieldSelect>
+          {/* Alone on its row: the full width, as Category on the product form. */}
+          <div className="md:col-span-2">
+            <FieldSelect
+              id="book-language"
+              label={t('admin.form.language')}
+              value={language}
+              onChange={(value) => setLanguage(value as BookLanguage)}
+            >
+              {BOOK_LANGUAGES.map((item) => (
+                <option key={item} value={item}>
+                  {t(`bookLanguage.${item}`)}
+                </option>
+              ))}
+            </FieldSelect>
+          </div>
         </FormSection>
         <FormSection
           stacked

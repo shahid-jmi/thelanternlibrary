@@ -789,6 +789,8 @@ export interface PublicSettings {
   giftCards: GiftCardSaleSettings;
   /** When a setting the policy pages quote last changed (ISO). Missing from older servers. */
   policiesChangedAt?: string | null;
+  /** The shop is away until then (ISO), only while still ahead. Missing from older servers. */
+  awayUntil?: string | null;
 }
 
 export interface CustomerAddress {
@@ -969,6 +971,8 @@ export interface StoreSettings {
   returns: ReturnSettings;
   international: InternationalSettings;
   giftCards: GiftCardSaleSettings;
+  /** Away (holiday, travel) until then, ISO; null = replying as usual. */
+  awayUntil?: string | null;
 }
 
 /** Which returns customers can request from their order page. */

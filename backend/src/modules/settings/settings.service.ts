@@ -51,6 +51,9 @@ export interface PublicSettingsDto {
   // When something the policy pages quote last changed (ISO date), so their
   // "Last updated" date moves with it. null = not since the text was written.
   policiesChangedAt: string | null;
+  // The shop is away until then (ISO), for the contact page. Only while it's
+  // still ahead; null = replying as usual.
+  awayUntil: string | null;
 }
 
 const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
@@ -70,6 +73,7 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   returns: settings.returns ?? DEFAULT_SETTINGS.returns,
   international: settings.international ?? DEFAULT_SETTINGS.international,
   giftCards: settings.giftCards ?? DEFAULT_SETTINGS.giftCards,
+  awayUntil: settings.awayUntil ?? null,
 });
 
 // Returns the stored settings, falling back to the defaults until an admin
@@ -84,6 +88,8 @@ export const getPublicSettings = async (): Promise<PublicSettingsDto> => {
   return {
     ...toPublic(toDto(stored ?? DEFAULT_SETTINGS)),
     policiesChangedAt: stored?.policiesChangedAt?.toISOString() ?? null,
+    awayUntil:
+      stored?.awayUntil && stored.awayUntil > new Date() ? stored.awayUntil.toISOString() : null,
   };
 };
 
@@ -96,7 +102,7 @@ const toPublic = ({
   returns,
   international,
   giftCards,
-}: StoreSettingsDto): Omit<PublicSettingsDto, 'policiesChangedAt'> => {
+}: StoreSettingsDto): Omit<PublicSettingsDto, 'policiesChangedAt' | 'awayUntil'> => {
   return {
     storeName: store.name,
     freeDeliveryThreshold: delivery.freeDeliveryThreshold,

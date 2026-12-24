@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Instagram,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  Truck,
+  Undo2,
+} from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import {
@@ -27,8 +38,9 @@ const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : 
  * address, the grievance officer) follow, kept quiet at the end.
  */
 export default function ContactPage() {
-  const { t } = useTranslation();
-  const facts = policyFacts(usePublicSettings().data, {
+  const { t, i18n } = useTranslation();
+  const settings = usePublicSettings().data;
+  const facts = policyFacts(settings, {
     email: CONTACT_EMAIL,
     phone: phoneOf(WHATSAPP_NUMBER),
     location: t('site.location'),
@@ -38,6 +50,16 @@ export default function ContactPage() {
     description: t('policies.contactIntro'),
     path: '/contact',
   });
+
+  // Away for a while: the letter says when replies resume instead of
+  // promising one within a day.
+  const backOn = settings?.awayUntil
+    ? new Date(settings.awayUntil).toLocaleDateString(i18n.language === 'ur' ? 'ur-IN' : 'en-IN', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'Asia/Kolkata',
+      })
+    : null;
 
   // Quickest way first: WhatsApp when the shop has a number, otherwise email.
   const primary = WHATSAPP_NUMBER
@@ -54,6 +76,8 @@ export default function ContactPage() {
           <PolicyNav />
         </div>
 
+        <QuickAnswers />
+
         <Reveal>
           {/* The letter: cream paper with a dashed inner rule, resting at a
               slight angle (straight on hover), inked in brown in both themes. */}
@@ -64,7 +88,9 @@ export default function ContactPage() {
                 className="absolute end-4 top-4 h-16 w-16 text-[#8b3a2a]/75 sm:end-5 sm:top-5 sm:h-[4.5rem] sm:w-[4.5rem]"
               />
               <p className="pe-20 text-2xl italic">{t('contact.greeting')}</p>
-              <p className="mt-4 text-pretty text-lg leading-8">{t('contact.subtitle')}</p>
+              <p className="mt-4 text-pretty text-lg leading-8">
+                {backOn ? t('contact.subtitleAway', { date: backOn }) : t('contact.subtitle')}
+              </p>
               <p className="mt-6 italic opacity-75">{t('contact.signoff')}</p>
               <p className="mt-0.5 text-xl">{t('contact.signature')}</p>
             </div>
@@ -132,6 +158,49 @@ export default function ContactPage() {
         </section>
       </article>
     </PageFrame>
+  );
+}
+
+/**
+ * The answers most messages ask for, one tap away before anyone writes:
+ * where an order is, how to cancel or return, and when things arrive.
+ */
+function QuickAnswers() {
+  const { t } = useTranslation();
+  const links = [
+    { href: '/account', icon: Package, key: 'track' },
+    { href: '/refund-policy', icon: Undo2, key: 'returns' },
+    { href: '/shipping-policy', icon: Truck, key: 'delivery' },
+  ] as const;
+  return (
+    <section aria-labelledby="contact-quick" className="mb-10">
+      <h2
+        id="contact-quick"
+        className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-wider"
+      >
+        {t('contact.quick.title')}
+      </h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+        {links.map(({ href, icon: Icon, key }) => (
+          <li key={key}>
+            <Link
+              to={href}
+              className="group flex h-full items-start gap-3 rounded-sm border border-border bg-card/60 p-4 transition hover:border-ember/60"
+            >
+              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <span className="min-w-0">
+                <span className="block transition group-hover:text-ember">
+                  {t(`contact.quick.${key}`)}
+                </span>
+                <span className="mt-0.5 block text-sm opacity-65">
+                  {t(`contact.quick.${key}Hint`)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

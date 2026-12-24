@@ -116,6 +116,8 @@ type Draft = {
   notificationEmail: string;
   businessName: string;
   grievanceOfficer: string;
+  // A date (YYYY-MM-DD, India time), or '' when not away.
+  awayUntil: string;
   localStates: string[];
   local: RegionDraft;
   domestic: RegionDraft;
@@ -200,6 +202,10 @@ const toRegionDraft = (region: DeliveryRegionSettings): RegionDraft => ({
   estimate: region.estimate,
 });
 
+// An ISO time as the date it falls on in India (YYYY-MM-DD), for a date input.
+const indiaDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
 const toDraft = (settings: StoreSettings): Draft => ({
   storeName: settings.store.name,
   storeAddress: settings.store.address,
@@ -208,6 +214,7 @@ const toDraft = (settings: StoreSettings): Draft => ({
   notificationEmail: settings.notificationEmail ?? '',
   businessName: settings.legal.businessName,
   grievanceOfficer: settings.legal.grievanceOfficer,
+  awayUntil: settings.awayUntil ? indiaDate(settings.awayUntil) : '',
   localStates: settings.delivery.localStates,
   local: toRegionDraft(settings.delivery.local),
   domestic: toRegionDraft(settings.delivery.domestic),
@@ -363,6 +370,8 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         businessName: draft.businessName.trim(),
         grievanceOfficer: draft.grievanceOfficer.trim(),
       },
+      // Back at the start of that day, India time.
+      awayUntil: draft.awayUntil ? `${draft.awayUntil}T00:00:00+05:30` : null,
       delivery: {
         localStates: draft.localStates,
         local: toRegion(draft.local),
@@ -678,6 +687,14 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               )}
               value={draft.grievanceOfficer}
               onChange={(value) => update('grievanceOfficer', value)}
+            />
+            <FieldInput
+              id="away-until"
+              type="date"
+              label={t('admin.settings.awayUntil')}
+              hint={t('admin.settings.awayUntilHint')}
+              value={draft.awayUntil}
+              onChange={(value) => update('awayUntil', value)}
             />
           </FormSection>
 

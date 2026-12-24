@@ -33,4 +33,20 @@ describe('policiesChangedAt', () => {
     await save((s) => ({ ...s, inventory: { defaultLowStockThreshold: 9 } }));
     expect((await getPublicSettings()).policiesChangedAt).toBe(first);
   });
+
+  it('shows an away date only while it is ahead, without dating the policies', async () => {
+    const soon = new Date(Date.now() + 3 * 86_400_000);
+    await save((s) => ({ ...s, awayUntil: soon }));
+    const away = await getPublicSettings();
+    expect(away.awayUntil).toBe(soon.toISOString());
+    expect(away.policiesChangedAt).toBeNull();
+
+    await save((s) => ({ ...s, awayUntil: new Date(Date.now() - 1000) }));
+    expect((await getPublicSettings()).awayUntil).toBeNull();
+
+    // Left out of a save (an older admin build): kept as it was.
+    await save((s) => ({ ...s, awayUntil: soon }));
+    await save(({ awayUntil: _ignored, ...s }) => s);
+    expect((await getPublicSettings()).awayUntil).toBe(soon.toISOString());
+  });
 });

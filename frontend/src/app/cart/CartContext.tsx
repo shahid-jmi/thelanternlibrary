@@ -248,6 +248,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!customerId || syncedFor !== customerId) return;
+    // Signed out meanwhile (in another tab, say): this is a guest's cart now,
+    // not the account's, so neither save it nor mark it as the account's.
+    if (!getCustomerToken()) return;
     const refs = toRefs(lines);
     const key = JSON.stringify(refs);
     if (key === lastSaved.current) return;

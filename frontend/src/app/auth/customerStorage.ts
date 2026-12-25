@@ -1,6 +1,6 @@
 // The customer session is kept apart from the admin one, so a shop admin can
 // also browse and order as a customer in the same browser.
-const CUSTOMER_TOKEN_KEY = 'lantern-customer-token';
+export const CUSTOMER_TOKEN_KEY = 'lantern-customer-token';
 
 // Storage can be unavailable (private mode, blocked site data); the customer
 // then just stays signed in for this page view.

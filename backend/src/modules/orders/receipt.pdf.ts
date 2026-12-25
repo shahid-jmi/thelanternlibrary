@@ -34,6 +34,15 @@ const RULE = '#dccbaa';
 const WASH = '#f6eedd';
 
 const PAGE_WIDTH = 595.28;
+const PAGE_HEIGHT = 841.89;
+// The policy pages' "printed frame" (frontend PolicyLayout.tsx): a hairline in
+// the site's accent, set in from the paper's edge, with a sprig in each corner.
+const FRAME_INSET = 18;
+// The accent (#866512) at the site's 50% and 35–40%, mixed onto white rather
+// than drawn see-through: solid colours print the same everywhere.
+const FRAME_RULE = '#c2b288';
+const FRAME_SPRIG = '#cfc1a0';
+const CORNER_SIZE = 48;
 const LEFT = 50;
 const RIGHT = 545;
 const WIDTH = RIGHT - LEFT;
@@ -103,6 +112,56 @@ const drawBand = (doc: Doc) => {
   doc.save().rect(0, 0, PAGE_WIDTH, 8).fill(EMBER).restore();
 };
 
+// The site's BotanicalCorner (frontend Botanicals.tsx), on a 120 × 120 grid.
+const SPRIG_PATHS = [
+  'M8 116C26 92 40 66 46 34',
+  'M14 104q-12-4-16-16 13 1 16 16z',
+  'M22 88q14-2 20-14-15-3-20 14z',
+  'M30 72q-13-3-17-15 13 0 17 15z',
+  'M37 56q13-1 18-13-14-3-18 13z',
+  'M43 40q-11-3-14-14 12 0 14 14z',
+];
+
+// One sprig in a CORNER_SIZE box at (x, y), turned and mirrored as the
+// website turns its four.
+const drawSprig = (doc: Doc, x: number, y: number, rotation: number, flip: boolean) => {
+  const scale = CORNER_SIZE / 120;
+  doc.save();
+  doc.translate(x + CORNER_SIZE / 2, y + CORNER_SIZE / 2);
+  doc.rotate(rotation);
+  doc.scale(flip ? -scale : scale, scale);
+  doc.translate(-60, -60);
+  doc.lineWidth(1.5).lineCap('round').lineJoin('round').strokeColor(FRAME_SPRIG);
+  for (const d of SPRIG_PATHS) doc.path(d).stroke();
+  doc.circle(47, 26, 2.5).stroke();
+  doc.circle(52, 17, 2).stroke();
+  doc.restore();
+};
+
+const drawFrame = (doc: Doc) => {
+  const inset = FRAME_INSET;
+  doc
+    .save()
+    .lineWidth(0.6)
+    .strokeColor(FRAME_RULE)
+    .rect(inset, inset, PAGE_WIDTH - inset * 2, PAGE_HEIGHT - inset * 2)
+    .stroke()
+    .restore();
+  // Each sprig sits a little over the corner of the rule, as on the site.
+  const near = inset - 5;
+  const far = PAGE_WIDTH - inset + 5 - CORNER_SIZE;
+  const bottom = PAGE_HEIGHT - inset + 5 - CORNER_SIZE;
+  drawSprig(doc, near, near, 90, false);
+  drawSprig(doc, far, near, -90, true);
+  drawSprig(doc, near, bottom, 90, true);
+  drawSprig(doc, far, bottom, -90, false);
+};
+
+const decoratePage = (doc: Doc) => {
+  drawBand(doc);
+  drawFrame(doc);
+};
+
 const sectionLabel = (doc: Doc, text: string, x: number, y: number, width: number) => {
   doc
     .font('semibold')
@@ -133,8 +192,8 @@ export const buildReceiptPdf = async (
     doc.registerFont('regular', FONTS.regular);
     doc.registerFont('semibold', FONTS.semibold);
     doc.registerFont('italic', FONTS.italic);
-    drawBand(doc);
-    doc.on('pageAdded', () => drawBand(doc));
+    decoratePage(doc);
+    doc.on('pageAdded', () => decoratePage(doc));
 
     // Shop: logo, address and contact.
     doc.image(LOGO.file, LEFT, 30, { width: LOGO.width });

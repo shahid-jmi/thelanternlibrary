@@ -58,6 +58,13 @@ export const emailIntro = (greeting: string, intro: string): string =>
 /** The name the logo image spells out (frontend/public/email/logo.png, cream on clear). */
 const LOGO_NAME = 'The Lantern Library';
 
+/**
+ * The line drawing in the card's corner, telling the kinds of email apart:
+ * chinar leaves for orders and the shop's letters, lanterns for account
+ * emails, a ribbon for gift cards. Drawn by backend/scripts/draw-email-art.mjs.
+ */
+export type EmailCardArt = 'chinar' | 'lanterns' | 'ribbon';
+
 /** The maroon card: the shop's logo and a label on top, one big line and a smaller one below. */
 export const emailCard = (card: {
   storeName: string;
@@ -65,11 +72,13 @@ export const emailCard = (card: {
   headline: string;
   headlineSize: number;
   detail: string;
+  art?: EmailCardArt;
 }): string => {
   const site = escapeHtml(env.frontendUrl);
+  const art = `${site}/email/${card.art ?? 'chinar'}.png`;
   const { serif, maroon, cream } = EMAIL;
   return `<tr><td bgcolor="${maroon}" style="background:${maroon};border-radius:8px;padding:10px;${PRINT}">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" background="${site}/email/chinar.png" style="background:url(${site}/email/chinar.png) no-repeat right bottom;background-size:190px 150px;border:1px solid #b07a6c;border-radius:5px;${PRINT}font-family:${serif};color:${cream};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" background="${art}" style="background:url(${art}) no-repeat right bottom;background-size:190px 150px;border:1px solid #b07a6c;border-radius:5px;${PRINT}font-family:${serif};color:${cream};">
         <tr>
           <td style="padding:20px 0 0 20px;" valign="top">
             <img src="${site}/email/logo.png" width="120" height="77" alt="${escapeHtml(LOGO_NAME)}" style="display:block;border:0;color:${cream};font-family:${serif};font-size:17px;">${

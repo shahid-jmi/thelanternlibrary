@@ -103,7 +103,7 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
       </button>
       {open && (
         <div id={menuId} className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-4">
-          <div className="min-w-56 max-w-xs rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgba(46,26,8,0.08),0_12px_28px_rgba(46,26,8,0.14)] backdrop-blur-md">
+          <div className="min-w-56 max-w-xs rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_12px_28px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] backdrop-blur-md">
             <Link
               to={KEEPSAKES_PATH}
               onClick={() => setOpen(false)}

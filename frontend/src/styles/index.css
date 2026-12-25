@@ -165,7 +165,7 @@ input:-webkit-autofill:active {
 }
 
 .leaf-shadow {
-  filter: drop-shadow(0 3px 3px rgba(46, 26, 8, 0.28));
+  filter: drop-shadow(0 3px 3px rgb(var(--shadow-ink) / calc(0.28 * var(--shadow-k))));
 }
 
 .leaf-rule {

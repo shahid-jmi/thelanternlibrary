@@ -203,7 +203,7 @@ function InvitationCard({ gathering }: { gathering: PublicGathering | null }) {
 
   return (
     <div className="relative mx-auto max-w-md">
-      <div className="chai-card relative overflow-hidden rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.1),0_14px_32px_rgba(46,26,8,0.16)]">
+      <div className="chai-card relative overflow-hidden rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.1*var(--shadow-k))),0_14px_32px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))]">
         {/* Inner rule, as on a letterpress invitation. */}
         <div className="relative border border-accent/50 px-7 pb-9 pt-8 text-center sm:px-10">
           <BotanicalCorner className="pointer-events-none absolute -left-2 -top-2 h-20 w-20 rotate-90 text-accent opacity-35" />

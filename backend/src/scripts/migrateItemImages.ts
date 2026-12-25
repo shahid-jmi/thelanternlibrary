@@ -13,9 +13,8 @@
  */
 import { Types } from 'mongoose';
 import mongoose from 'mongoose';
-import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
-import r2Client from '../config/r2.js';
+import { r2 } from '../config/r2.js';
 import env from '../config/env.js';
 import { isPlaceholderCover } from '../common/services/cover-image.service.js';
 import { uploadThumb } from '../common/services/item-images.service.js';
@@ -23,8 +22,9 @@ import { uploadThumb } from '../common/services/item-images.service.js';
 const dryRun = process.argv.includes('--dry-run');
 
 const download = async (key: string): Promise<Buffer> => {
-  const response = await r2Client.send(
-    new GetObjectCommand({ Bucket: env.r2BucketName, Key: key })
+  const { client, sdk } = await r2();
+  const response = await client.send(
+    new sdk.GetObjectCommand({ Bucket: env.r2BucketName, Key: key })
   );
   if (!response.Body) throw new Error(`Empty R2 object: ${key}`);
   return Buffer.from(await response.Body.transformToByteArray());

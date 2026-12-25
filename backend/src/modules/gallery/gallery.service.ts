@@ -1,6 +1,6 @@
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import ValidationError from '../../common/errors/ValidationError.js';
+import { fieldError } from '../../common/errors/ValidationError.js';
 import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import {
@@ -48,9 +48,7 @@ export const createPhoto = async (
   file: UploadedFile | undefined
 ): Promise<AdminGalleryPhotoDto> => {
   if (!file) {
-    throw new ValidationError('Validation failed', [
-      { path: 'coverImage', msg: 'A photo is required' },
-    ]);
+    throw fieldError('coverImage', 'A photo is required');
   }
 
   if ((await galleryRepository.countPhotos()) >= GALLERY_MAX_PHOTOS) {

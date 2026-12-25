@@ -13,6 +13,7 @@ import GallerySection from './about/GallerySection';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import shopPhoto from '@/assets/images/hero/lantern-corner.webp';
 import { buttonClasses } from '@/app/components/ui/Button';
+import GoldRule from '@/app/components/GoldRule';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
 /** A gold line icon beside each principle, in the site's icon style. */
@@ -203,11 +204,7 @@ function Principles() {
         <h2 className="text-center text-3xl leading-tight tracking-snug sm:text-5xl">
           {t('aboutPage.principles.title')}
         </h2>
-        <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[10rem] items-center gap-2">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-        </div>
+        <GoldRule className="mt-4 max-w-[10rem]" />
       </Reveal>
 
       <ul className="mt-10 grid gap-6 sm:mt-14 md:grid-cols-3 lg:gap-8">
@@ -216,7 +213,7 @@ function Principles() {
           return (
             <li key={key}>
               <Reveal delay={index * 90} className="h-full">
-                <div className="h-full bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)]">
+                <div className="h-full bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))]">
                   <div className="relative flex h-full flex-col items-center border border-accent/50 px-6 pb-9 pt-8 text-center sm:px-7">
                     <BotanicalCorner className="pointer-events-none absolute -left-1.5 -top-1.5 h-14 w-14 rotate-90 text-accent opacity-35" />
                     <BotanicalCorner

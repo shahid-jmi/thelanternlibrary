@@ -15,10 +15,10 @@ import { cn } from '@/app/lib/cn';
 /** The card itself. Muted cards fade, but lift a little less on hover. */
 export function cardShell(muted: boolean): string {
   return cn(
-    'group relative flex h-full flex-col rounded-sm border p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] transition duration-300 focus-within:ring-2 focus-within:ring-ember/50 sm:p-2.5',
+    'group relative flex h-full flex-col rounded-sm border p-2 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_6px_18px_rgb(var(--shadow-ink)/calc(0.07*var(--shadow-k)))] transition duration-300 focus-within:ring-2 focus-within:ring-ember/50 sm:p-2.5',
     muted
       ? 'border-border/60 bg-card/60'
-      : 'border-border/70 bg-card hover:-translate-y-1 hover:border-ember/50 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.12)] motion-reduce:hover:translate-y-0'
+      : 'border-border/70 bg-card hover:-translate-y-1 hover:border-ember/50 hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_14px_30px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] motion-reduce:hover:translate-y-0'
   );
 }
 

@@ -7,6 +7,7 @@ import { formatPrice } from '@/app/lib/format';
 import { usePublicSettings } from '@/app/queries/orders';
 import { buildRows, type FactRow } from '@/app/components/DeliveryFactsCard';
 import { DAMAGE_REPORT_HOURS } from '@/app/pages/policies/policyContent';
+import GoldRule from '@/app/components/GoldRule';
 
 /** Delivery estimates, nearest first: the first is the tile's headline. */
 const DELIVERY_KEYS = ['local', 'domestic', 'abroad'];
@@ -96,11 +97,7 @@ export default function DeliverySection() {
       <Reveal>
         {/* A size down: the practical page, a quiet beat after Chai Khana's big title. */}
         <h2 className="text-center text-2xl tracking-tight sm:text-3xl">{t('delivery.title')}</h2>
-        <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[10rem] items-center gap-2">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-        </div>
+        <GoldRule className="mt-4 max-w-[10rem]" />
       </Reveal>
 
       <ul className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
@@ -163,7 +160,7 @@ function TileCard({ tile, index }: { tile: Tile; index: number }) {
       </svg>
 
       {/* The shadow sits on a wrapper, as the clipped tag can't cast its own. */}
-      <div className="h-full drop-shadow-[0_8px_14px_rgba(46,26,8,0.22)] dark:drop-shadow-[0_10px_18px_rgba(0,0,0,0.5)]">
+      <div className="h-full drop-shadow-[0_8px_14px_rgb(var(--shadow-ink)/calc(0.22*var(--shadow-k)))] dark:drop-shadow-[0_10px_18px_rgba(0,0,0,0.5)]">
         <div
           className="relative flex h-full flex-col px-5 pb-6 pt-12 [clip-path:polygon(22px_0,calc(100%-22px)_0,100%_22px,100%_100%,0_100%,0_22px)]"
           style={{ backgroundColor: KRAFT, color: INK }}

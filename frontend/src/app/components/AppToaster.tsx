@@ -23,7 +23,7 @@ const themeVars = (width: string) =>
 // success, destructive for errors, ember otherwise), the icon in a small
 // tinted badge, an optional second line, the action as a quiet text link.
 const EDGE_COLOURS =
-  '!border-s-[3px] !border-s-ember data-[type=success]:!border-s-lake data-[type=error]:!border-s-destructive shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_30px_rgba(46,26,8,0.16)] backdrop-blur-md';
+  '!border-s-[3px] !border-s-ember data-[type=success]:!border-s-lake data-[type=error]:!border-s-destructive shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_14px_30px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))] backdrop-blur-md';
 const ICON_COLOURS =
   '!m-0 !justify-center rounded-full bg-ember/12 text-ember in-data-[type=success]:bg-lake/15 in-data-[type=success]:text-lake in-data-[type=error]:bg-destructive/12 in-data-[type=error]:text-destructive [&_svg]:!m-0';
 const ACTION =

@@ -20,9 +20,32 @@ function savedLanguage(): Language {
 let urdu: Promise<void> | null = null;
 function loadUrdu(): Promise<void> {
   urdu ??= import('@/locales/ur.json').then((module) => {
-    i18n.addResourceBundle('ur', 'translation', module.default);
+    i18n.addResourceBundle('ur', 'translation', module.default, true, false);
   });
-  return urdu;
+  return Promise.all([urdu, adminRequested ? loadAdminLanguage('ur') : null]).then(() => undefined);
+}
+
+// The dashboard's own strings (en.admin.json / ur.admin.json) are kept out of
+// the main bundle: shoppers never need them. The admin pages fetch them along
+// with their own chunk (App.tsx). The few admin.* keys the shop itself uses
+// (Cancel, Edit, the unsaved-changes prompt…) stay in en.json / ur.json; a
+// test (localeSplit.test.ts) keeps it that way.
+let adminRequested = false;
+const adminLoads: Partial<Record<Language, Promise<void>>> = {};
+function loadAdminLanguage(language: Language): Promise<void> {
+  adminLoads[language] ??= (
+    language === 'ur' ? import('@/locales/ur.admin.json') : import('@/locales/en.admin.json')
+  ).then((module) => {
+    i18n.addResourceBundle(language, 'translation', module.default, true, false);
+  });
+  return adminLoads[language];
+}
+
+/** Fetches the admin strings: English (the fallback) and, for Urdu readers, Urdu. */
+export function loadAdminTranslations(): Promise<void> {
+  adminRequested = true;
+  const languages: Language[] = i18n.language === 'ur' ? ['en', 'ur'] : ['en'];
+  return Promise.all(languages.map(loadAdminLanguage)).then(() => undefined);
 }
 
 const initialLanguage = savedLanguage();

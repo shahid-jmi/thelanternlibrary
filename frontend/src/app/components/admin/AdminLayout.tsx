@@ -102,7 +102,7 @@ export default function AdminLayout() {
 
         {/* Sidebar (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k))),0_8px_24px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]">
             {sidebar}
           </div>
         </aside>

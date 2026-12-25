@@ -13,7 +13,7 @@ import { refreshItemRating } from '../reviews/review.service.js';
 import StockAlert from '../stock-alerts/stockAlert.model.js';
 import NewsletterSubscriber from '../newsletter/newsletter.model.js';
 import logger from '../../common/utils/logger.js';
-import Customer, { type CustomerLean } from './customer.model.js';
+import Customer, { type CustomerAttrs, type CustomerLean } from './customer.model.js';
 import { sendAccountDeletedEmail } from './customer.emails.js';
 import { toCustomerDto, type CustomerDto } from './customer.service.js';
 import {
@@ -23,6 +23,7 @@ import {
   type DeleteAdminCustomerQuery,
   type ListAdminCustomersQuery,
 } from './customer.validators.js';
+import { findPage } from '../../common/utils/paging.js';
 
 export interface AdminCustomerSummary extends CustomerDto {
   orderCount: number;
@@ -72,15 +73,12 @@ const listCustomers = async (filters: ListAdminCustomersQuery) => {
         })),
       }
     : {};
-  const [customers, total] = await Promise.all([
-    Customer.find(query)
-      .sort({ createdAt: -1 })
-      .skip((filters.page - 1) * filters.pageSize)
-      .limit(filters.pageSize)
-      .lean<CustomerLean[]>()
-      .exec(),
-    Customer.countDocuments(query).exec(),
-  ]);
+  const { items: customers, total } = await findPage<CustomerLean, CustomerAttrs>(
+    Customer,
+    query,
+    { createdAt: -1 },
+    filters
+  );
   const stats = await statsFor(customers.map((customer) => customer._id));
   return {
     customers: customers.map((customer) => toSummary(customer, stats.get(customer._id.toString()))),

@@ -12,6 +12,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { cn } from '@/app/lib/cn';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 const STATUSES: AdminReviewStatus[] = ['all', 'pending', 'visible', 'hidden'];
 
@@ -96,10 +97,7 @@ export default function ReviewsPanel() {
       {reviewsQuery.isPending && <Loader label={t('admin.reviews.loading')} />}
 
       {!reviewsQuery.isPending && !loadError && reviews.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <MessageSquareText className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.reviews.empty')}</p>
-        </div>
+        <EmptyPanel icon={MessageSquareText}>{t('admin.reviews.empty')}</EmptyPanel>
       )}
 
       <ul className="space-y-3">

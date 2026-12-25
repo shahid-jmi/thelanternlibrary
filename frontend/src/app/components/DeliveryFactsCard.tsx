@@ -99,7 +99,7 @@ const STAMP_TILTS = [-2.5, 1.5, -1, 2, -1.5, 1];
 export function FactsCard({ rows }: { rows: FactRow[] }) {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto max-w-md rounded-[2px] border border-border bg-card px-4 pb-3 pt-5 shadow-[0_1px_2px_rgba(46,26,8,0.08),0_10px_22px_-6px_rgba(46,26,8,0.16)] sm:px-6">
+    <div className="mx-auto max-w-md rounded-[2px] border border-border bg-card px-4 pb-3 pt-5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_10px_22px_-6px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))] sm:px-6">
       <p className="text-center text-base tracking-caps [font-variant-caps:all-small-caps]">
         {t('policies.slipTitle')}
       </p>

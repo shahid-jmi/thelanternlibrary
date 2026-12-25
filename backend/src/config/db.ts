@@ -14,7 +14,7 @@ import env from './env.js';
 // connection count kept climbing.
 let connecting: Promise<void> | null = null;
 
-const connectOptions = (): ConnectOptions =>
+const poolOptions = (): ConnectOptions =>
   env.isLambda
     ? {
         maxPoolSize: env.mongoMaxPoolSize ?? 3,
@@ -29,12 +29,29 @@ const connectOptions = (): ConnectOptions =>
       ? { maxPoolSize: env.mongoMaxPoolSize }
       : {};
 
-export const connectDatabase = async (): Promise<void> => {
+export interface ConnectDatabaseOptions {
+  /**
+   * Create each model's collection and indexes once connected (mongoose's
+   * autoCreate / autoIndex). On by default. The API Lambda turns it off: with
+   * about 60 indexes and a pool of 3 connections, every cold start would
+   * otherwise queue the first customer's queries behind those commands. The
+   * jobs Lambda, which runs every 2 minutes, keeps it on, so a new index
+   * appears within minutes of a deploy.
+   */
+  manageIndexes?: boolean;
+}
+
+export const connectDatabase = async ({
+  manageIndexes = true,
+}: ConnectDatabaseOptions = {}): Promise<void> => {
   // Already open (by us, or by test setup): nothing to do.
   if (mongoose.connection.readyState === 1) return;
   if (!connecting) {
     connecting = mongoose
-      .connect(env.mongoUri, connectOptions())
+      .connect(env.mongoUri, {
+        ...poolOptions(),
+        ...(manageIndexes ? {} : { autoIndex: false, autoCreate: false }),
+      })
       .then(() => undefined)
       .catch((error: unknown) => {
         connecting = null;

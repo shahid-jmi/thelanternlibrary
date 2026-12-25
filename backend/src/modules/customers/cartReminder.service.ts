@@ -1,9 +1,31 @@
+import { randomBytes } from 'node:crypto';
+import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
+import { listUnsubscribeHeaders } from '../../common/utils/listUnsubscribe.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { itemKey, loadCatalogItems } from '../catalog/catalog.service.js';
 import { cartReminderEmail } from './cartReminder.email.js';
 import Customer, { type CustomerLean } from './customer.model.js';
+
+export const cartRemindersUnsubscribeUrl = (token: string): string =>
+  `${env.frontendUrl}/cart-reminders/unsubscribe?token=${encodeURIComponent(token)}`;
+
+// RFC 8058 one-click unsubscribe; see listUnsubscribeHeaders.
+export const cartRemindersUnsubscribeHeaders = (token: string): Record<string, string> =>
+  listUnsubscribeHeaders(
+    cartRemindersUnsubscribeUrl(token),
+    `/customer/cart-reminders/one-click?token=${encodeURIComponent(token)}`
+  );
+
+// From the link in a reminder. An unknown token is treated as done, so the
+// page never reveals whether an address has an account.
+export const unsubscribeCartRemindersByToken = async (token: string): Promise<void> => {
+  await Customer.updateOne(
+    { cartRemindersToken: token },
+    { $set: { cartRemindersOptOut: true } }
+  ).exec();
+};
 
 // One gentle "you left these in your cart" email per cart, to signed-in
 // customers whose cart hasn't changed for the configured delay. Only
@@ -35,10 +57,12 @@ export const sendCartReminders = async (now = new Date(), batchSize = 50): Promi
   let sent = 0;
   for (const customer of due) {
     // Claim first: a change to the cart in the meantime (new cartUpdatedAt)
-    // means it isn't abandoned after all.
+    // means it isn't abandoned after all. The first reminder also hands out
+    // the customer's unsubscribe token.
+    const unsubscribeToken = customer.cartRemindersToken ?? randomBytes(24).toString('base64url');
     const claimed = await Customer.updateOne(
       { _id: customer._id, cartReminderSentAt: null, cartUpdatedAt: customer.cartUpdatedAt },
-      { $set: { cartReminderSentAt: now } }
+      { $set: { cartReminderSentAt: now, cartRemindersToken: unsubscribeToken } }
     ).exec();
     if (claimed.modifiedCount === 0) continue;
 
@@ -59,6 +83,7 @@ export const sendCartReminders = async (now = new Date(), batchSize = 50): Promi
 
       await sendMail({
         to: customer.email,
+        headers: cartRemindersUnsubscribeHeaders(unsubscribeToken),
         ...cartReminderEmail(
           customer.name,
           items.map(({ line, item }) => ({
@@ -68,7 +93,8 @@ export const sendCartReminders = async (now = new Date(), batchSize = 50): Promi
             quantity: line.quantity,
             personalized: Boolean(line.personalization),
           })),
-          store.name
+          store.name,
+          cartRemindersUnsubscribeUrl(unsubscribeToken)
         ),
       });
       sent += 1;

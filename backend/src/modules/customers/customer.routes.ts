@@ -9,6 +9,7 @@ import { authenticateCustomer } from '../../common/middleware/authenticateCustom
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
 import * as newsletterService from '../newsletter/newsletter.service.js';
+import { unsubscribeCartRemindersByToken } from './cartReminder.service.js';
 import {
   cancelMyOrderBodySchema,
   requestReturnBodySchema,
@@ -154,6 +155,26 @@ export const createCustomerRouter = (): Router => {
     validate({ body: tokenBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await customerService.verifyEmail((req.body as { token: string }).token));
+    })
+  );
+  router.post(
+    '/cart-reminders/unsubscribe',
+    tokenLimiter,
+    validate({ body: tokenBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      await unsubscribeCartRemindersByToken((req.body as { token: string }).token);
+      res.json({ message: "You won't get cart reminders any more" });
+    })
+  );
+  // The List-Unsubscribe-Post target: the mail app POSTs here itself, with
+  // the token in the address (its body is just "List-Unsubscribe=One-Click").
+  router.post(
+    '/cart-reminders/one-click',
+    tokenLimiter,
+    validate({ query: tokenBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      await unsubscribeCartRemindersByToken((req.query as { token: string }).token);
+      res.json({ message: "You won't get cart reminders any more" });
     })
   );
   router.post(

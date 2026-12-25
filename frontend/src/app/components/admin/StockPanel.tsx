@@ -1,15 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  BookOpen,
-  History,
-  Minus,
-  Package,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { BookOpen, History, Minus, Package, Plus, SlidersHorizontal, X } from 'lucide-react';
 import {
   INVENTORY_FILTERS,
   MANUAL_STOCK_REASONS,
@@ -26,8 +17,18 @@ import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
-import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
+import {
+  Button,
+  EmptyTableRow,
+  Table,
+  TableHead,
+  TableRow,
+  Td,
+  Th,
+  Modal,
+} from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import SearchField from '@/app/components/admin/SearchField';
 
 type AdjustMode = 'add' | 'remove' | 'set' | 'untrack';
 
@@ -88,15 +89,12 @@ export default function StockPanel() {
       </div>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('admin.stock.search')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-          />
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t('admin.stock.search')}
+          wide
+        />
         <SelectControl
           value={itemType}
           onChange={(event) => setItemType(event.target.value as ItemType | '')}
@@ -299,100 +297,93 @@ function AdjustStockDialog({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('admin.stock.adjustTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    >
-      <div className="w-full max-w-md rounded-sm border border-border bg-popover p-6 text-popover-foreground">
-        <h2 className="text-lg tracking-[0.05em]">{item.title}</h2>
-        <p className="mt-1 text-sm opacity-70">
-          {item.stock === null
-            ? t('admin.stock.notTrackedYet')
-            : t('admin.stock.currentStock', { count: item.stock })}
-        </p>
+    <Modal label={t('admin.stock.adjustTitle')} onClose={onClose} className="max-w-md">
+      <h2 className="text-lg tracking-[0.05em]">{item.title}</h2>
+      <p className="mt-1 text-sm opacity-70">
+        {item.stock === null
+          ? t('admin.stock.notTrackedYet')
+          : t('admin.stock.currentStock', { count: item.stock })}
+      </p>
 
-        <div
-          className="mt-4 grid grid-cols-4 gap-1 rounded-sm border border-border p-1"
-          role="tablist"
-        >
-          {modes.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={mode === item}
-              onClick={() => changeMode(item)}
-              className={cn(
-                'h-8 rounded-sm text-xs transition',
-                mode === item ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
-              )}
-            >
-              {t(`admin.stock.mode.${item}`)}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4">
-          {mode === 'untrack' ? (
-            <p className="mb-4 text-sm opacity-80">{t('admin.stock.untrackExplain')}</p>
-          ) : (
-            <div className="grid gap-x-4 sm:grid-cols-2">
-              <FieldInput
-                id="stock-quantity"
-                type="number"
-                min={String(minimum)}
-                step="1"
-                label={mode === 'set' ? t('admin.stock.newCount') : t('admin.stock.howMany')}
-                value={quantity}
-                onChange={setQuantity}
-                error={
-                  showErrors && quantityInvalid
-                    ? mode === 'remove' && parsed > (item.stock ?? 0)
-                      ? t('admin.stock.tooMany', { count: item.stock ?? 0 })
-                      : t('validation.wholeNumber')
-                    : undefined
-                }
-              />
-              <FieldSelect
-                id="stock-reason"
-                label={t('admin.stock.reason')}
-                value={reason}
-                onChange={(value) => setReason(value as ManualStockReason)}
-              >
-                {MANUAL_STOCK_REASONS.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`admin.stock.reasons.${value}`)}
-                  </option>
-                ))}
-              </FieldSelect>
-            </div>
-          )}
-          <FieldInput
-            id="stock-note"
-            label={t('admin.orders.noteOptional')}
-            value={note}
-            onChange={setNote}
-          />
-          {preview !== null && (
-            <p className="-mt-2 text-sm">
-              {t('admin.stock.after')}: <span className="text-ember">{preview}</span>
-            </p>
-          )}
-        </div>
-
-        {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-        <div className="mt-5 flex gap-3">
-          <Button className="flex-1" loading={adjustStock.isPending} onClick={submit}>
-            {t('admin.stock.save')}
-          </Button>
-          <Button variant="outline" onClick={onClose}>
-            {t('admin.form.cancel')}
-          </Button>
-        </div>
+      <div
+        className="mt-4 grid grid-cols-4 gap-1 rounded-sm border border-border p-1"
+        role="tablist"
+      >
+        {modes.map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={mode === item}
+            onClick={() => changeMode(item)}
+            className={cn(
+              'h-8 rounded-sm text-xs transition',
+              mode === item ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
+            )}
+          >
+            {t(`admin.stock.mode.${item}`)}
+          </button>
+        ))}
       </div>
-    </div>
+
+      <div className="mt-4">
+        {mode === 'untrack' ? (
+          <p className="mb-4 text-sm opacity-80">{t('admin.stock.untrackExplain')}</p>
+        ) : (
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <FieldInput
+              id="stock-quantity"
+              type="number"
+              min={String(minimum)}
+              step="1"
+              label={mode === 'set' ? t('admin.stock.newCount') : t('admin.stock.howMany')}
+              value={quantity}
+              onChange={setQuantity}
+              error={
+                showErrors && quantityInvalid
+                  ? mode === 'remove' && parsed > (item.stock ?? 0)
+                    ? t('admin.stock.tooMany', { count: item.stock ?? 0 })
+                    : t('validation.wholeNumber')
+                  : undefined
+              }
+            />
+            <FieldSelect
+              id="stock-reason"
+              label={t('admin.stock.reason')}
+              value={reason}
+              onChange={(value) => setReason(value as ManualStockReason)}
+            >
+              {MANUAL_STOCK_REASONS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`admin.stock.reasons.${value}`)}
+                </option>
+              ))}
+            </FieldSelect>
+          </div>
+        )}
+        <FieldInput
+          id="stock-note"
+          label={t('admin.orders.noteOptional')}
+          value={note}
+          onChange={setNote}
+        />
+        {preview !== null && (
+          <p className="-mt-2 text-sm">
+            {t('admin.stock.after')}: <span className="text-ember">{preview}</span>
+          </p>
+        )}
+      </div>
+
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+      <div className="mt-5 flex gap-3">
+        <Button className="flex-1" loading={adjustStock.isPending} onClick={submit}>
+          {t('admin.stock.save')}
+        </Button>
+        <Button variant="outline" onClick={onClose}>
+          {t('admin.form.cancel')}
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -402,76 +393,73 @@ function StockHistoryDialog({ item, onClose }: { item: InventoryItem; onClose: (
   const movements = movementsQuery.data ?? [];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('admin.stock.historyTitle')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    <Modal
+      label={t('admin.stock.historyTitle')}
+      onClose={onClose}
+      className="flex max-h-[85vh] max-w-lg flex-col"
     >
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-sm border border-border bg-popover p-6 text-popover-foreground">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg tracking-[0.05em]">{t('admin.stock.historyTitle')}</h2>
-            <p className="text-sm opacity-70">{item.title}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('admin.form.cancel')}
-            className="rounded-sm p-1 hover:bg-secondary"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg tracking-[0.05em]">{t('admin.stock.historyTitle')}</h2>
+          <p className="text-sm opacity-70">{item.title}</p>
         </div>
-
-        <div className="mt-4 overflow-y-auto">
-          {movementsQuery.isPending && <Loader label={t('admin.stock.loading')} />}
-          {movementsQuery.isError && (
-            <StatusMessage tone="error">{getErrorMessage(movementsQuery.error)}</StatusMessage>
-          )}
-          {!movementsQuery.isPending && movements.length === 0 && (
-            <p className="text-sm opacity-70">{t('admin.stock.noHistory')}</p>
-          )}
-          <ul className="divide-y divide-border text-sm">
-            {movements.map((movement) => (
-              <li key={movement._id} className="flex items-start justify-between gap-4 py-2.5">
-                <div>
-                  <div>
-                    {t(`admin.stock.reasons.${movement.reason}`)}
-                    {movement.orderNumber && ` · ${movement.orderNumber}`}
-                  </div>
-                  {movement.note && <div className="text-xs opacity-70">{movement.note}</div>}
-                  <div className="text-xs opacity-65">
-                    {new Date(movement.createdAt).toLocaleString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                    {movement.byEmail && ` · ${movement.byEmail}`}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div
-                    className={cn(
-                      movement.delta > 0 && 'text-emerald-600 dark:text-emerald-400',
-                      movement.delta < 0 && 'text-destructive'
-                    )}
-                  >
-                    {movement.delta > 0 ? `+${movement.delta}` : movement.delta || '—'}
-                  </div>
-                  <div className="text-xs opacity-65">
-                    {movement.stockAfter === null
-                      ? t('admin.stock.notTracked')
-                      : `= ${movement.stockAfter}`}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('admin.form.cancel')}
+          className="rounded-sm p-1 hover:bg-secondary"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
-    </div>
+
+      <div className="mt-4 overflow-y-auto">
+        {movementsQuery.isPending && <Loader label={t('admin.stock.loading')} />}
+        {movementsQuery.isError && (
+          <StatusMessage tone="error">{getErrorMessage(movementsQuery.error)}</StatusMessage>
+        )}
+        {!movementsQuery.isPending && movements.length === 0 && (
+          <p className="text-sm opacity-70">{t('admin.stock.noHistory')}</p>
+        )}
+        <ul className="divide-y divide-border text-sm">
+          {movements.map((movement) => (
+            <li key={movement._id} className="flex items-start justify-between gap-4 py-2.5">
+              <div>
+                <div>
+                  {t(`admin.stock.reasons.${movement.reason}`)}
+                  {movement.orderNumber && ` · ${movement.orderNumber}`}
+                </div>
+                {movement.note && <div className="text-xs opacity-70">{movement.note}</div>}
+                <div className="text-xs opacity-65">
+                  {new Date(movement.createdAt).toLocaleString(undefined, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                  {movement.byEmail && ` · ${movement.byEmail}`}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div
+                  className={cn(
+                    movement.delta > 0 && 'text-emerald-600 dark:text-emerald-400',
+                    movement.delta < 0 && 'text-destructive'
+                  )}
+                >
+                  {movement.delta > 0 ? `+${movement.delta}` : movement.delta || '—'}
+                </div>
+                <div className="text-xs opacity-65">
+                  {movement.stockAfter === null
+                    ? t('admin.stock.notTracked')
+                    : `= ${movement.stockAfter}`}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Modal>
   );
 }

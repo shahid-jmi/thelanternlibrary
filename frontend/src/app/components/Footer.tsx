@@ -10,6 +10,7 @@ import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
 import Divider from '@/app/components/Divider';
 import { useGiftCardsOnSale } from '@/app/queries/orders';
+import GoldRule from '@/app/components/GoldRule';
 
 // Keepsakes first: they're the shop's own, and its main trade. Contact sits
 // under Help, with the policies.
@@ -141,11 +142,7 @@ export default function Footer() {
           bottom padding on phones keeps the floating buttons (back-to-top
           stacked on WhatsApp) off the last line. */}
       <figure className="mx-auto max-w-xl px-4 pb-36 pt-16 text-center sm:pt-20 md:pb-10">
-        <div aria-hidden="true" className="mx-auto mb-6 flex max-w-[12rem] items-center gap-2">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-        </div>
+        <GoldRule className="mb-6 max-w-[12rem]" />
         <p
           lang="ur"
           dir="rtl"

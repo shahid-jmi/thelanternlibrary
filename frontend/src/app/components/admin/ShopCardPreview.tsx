@@ -55,7 +55,7 @@ export default function ShopCardPreview({
         {t('admin.form.preview.heading')}
         <span className="h-px flex-1 bg-gold/40" />
       </p>
-      <div className="rounded-sm border border-border bg-card p-2.5 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_22px_40px_-18px_rgba(46,26,8,0.4)]">
+      <div className="rounded-sm border border-border bg-card p-2.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_22px_40px_-18px_rgb(var(--shadow-ink)/calc(0.4*var(--shadow-k)))]">
         <div>
           <div className={cn('relative overflow-hidden rounded-[2px] bg-background', aspect)}>
             {src ? (

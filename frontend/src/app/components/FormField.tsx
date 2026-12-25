@@ -12,7 +12,7 @@ import TimePicker from '@/app/components/TimePicker';
  */
 export const fieldClass = (hasError: boolean) =>
   cn(
-    'w-full rounded-lg border bg-input-background px-3 text-sm max-sm:text-[16px] shadow-[inset_0_1px_2px_rgba(46,26,8,0.06)] outline-none transition placeholder:italic placeholder:opacity-70 focus:bg-card',
+    'w-full rounded-lg border bg-input-background px-3 text-sm max-sm:text-[16px] shadow-[inset_0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))] outline-none transition placeholder:italic placeholder:opacity-70 focus:bg-card',
     hasError
       ? 'border-destructive/70 focus:ring-2 focus:ring-destructive/20'
       : 'border-border hover:border-[var(--button-border)] focus:border-[color:var(--leaf)] focus:ring-3 focus:ring-[color:color-mix(in_srgb,var(--leaf)_20%,transparent)]'

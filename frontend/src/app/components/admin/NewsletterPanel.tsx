@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Search, Trash2 } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import {
   deleteSubscriber,
@@ -17,6 +17,7 @@ import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
+import SearchField from '@/app/components/admin/SearchField';
 
 const STATUSES: Array<NewsletterStatus | 'all'> = ['subscribed', 'unsubscribed', 'all'];
 
@@ -116,19 +117,16 @@ export default function NewsletterPanel() {
             </button>
           ))}
         </div>
-        <div className="relative w-full max-w-xs sm:ms-auto">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder={t('admin.newsletter.search')}
-            aria-label={t('admin.newsletter.search')}
-            className="h-10 w-full rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-          />
-        </div>
+        <SearchField
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          placeholder={t('admin.newsletter.search')}
+          className="w-full max-w-xs sm:ms-auto"
+          compact
+        />
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}

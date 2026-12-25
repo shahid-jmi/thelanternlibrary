@@ -82,7 +82,7 @@ export default function ContactPage() {
           {/* The letter: aged cream paper, deeper than the desk it rests
                 on, with a dashed inner rule, resting at a slight angle
                 (straight on hover), inked in brown in both themes. */}
-          <div className="mt-2 max-w-xl -rotate-1 rounded-[2px] bg-[#ede0c4] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgba(46,26,8,0.12),0_18px_40px_rgba(46,26,8,0.2)] transition duration-300 hover:rotate-0 motion-reduce:transition-none dark:shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] sm:p-3">
+          <div className="mt-2 max-w-xl -rotate-1 rounded-[2px] bg-[#ede0c4] p-2.5 text-[#3b2a18] shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k))),0_18px_40px_rgb(var(--shadow-ink)/calc(0.2*var(--shadow-k)))] transition duration-300 hover:rotate-0 motion-reduce:transition-none dark:shadow-[0_2px_4px_rgba(0,0,0,0.3),0_18px_40px_rgba(0,0,0,0.4)] sm:p-3">
             <div className="relative rounded-[2px] border border-dashed border-[#b8955a]/60 px-6 pb-7 pt-7 sm:px-9 sm:pb-8 sm:pt-8">
               <Postmark
                 place={t('contact.postmarkCity')}
@@ -194,7 +194,7 @@ function QuickAnswers() {
           <li key={key}>
             <Link
               to={href}
-              className="group block h-full rounded-[2px] border border-border bg-card px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_8px_18px_-8px_rgba(46,26,8,0.18)] transition hover:-translate-y-0.5 hover:border-ember/50 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              className="group block h-full rounded-[2px] border border-border bg-card px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_8px_18px_-8px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] transition hover:-translate-y-0.5 hover:border-ember/50 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <span className="flex items-center gap-2.5">
                 <Icon aria-hidden="true" className="h-[1.1rem] w-[1.1rem] shrink-0 text-accent" />

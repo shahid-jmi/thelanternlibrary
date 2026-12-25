@@ -3,6 +3,7 @@ import { z } from 'zod';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import AdminActivity, { type AdminActivityLean } from './activity.model.js';
+import { pageWindow } from '../../common/utils/paging.js';
 
 const listQuerySchema = z.object({
   admin: z.string().trim().toLowerCase().max(254).optional(),
@@ -26,7 +27,7 @@ export const createAdminActivityRouter = (): Router => {
       const [entries, total, admins, entityTypes] = await Promise.all([
         AdminActivity.find(filter)
           .sort({ createdAt: -1, _id: -1 })
-          .skip((page - 1) * pageSize)
+          .skip(pageWindow({ page, pageSize }).skip)
           .limit(pageSize)
           .lean<AdminActivityLean[]>()
           .exec(),

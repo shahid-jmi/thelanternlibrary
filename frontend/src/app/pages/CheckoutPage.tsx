@@ -152,7 +152,7 @@ export default function CheckoutPage() {
       <PageFrame>
         <div
           ref={successRef}
-          className="relative mx-auto max-w-xl bg-card p-2.5 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)] lg:p-3"
+          className="relative mx-auto max-w-xl bg-card p-2.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_20px_44px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] lg:p-3"
         >
           {/* The sprig-cornered frame of checkout, sign-in and the invitation. */}
           <SprigFrame />

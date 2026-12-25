@@ -35,6 +35,7 @@ import {
   matchesStatus,
   type CatalogStatus,
 } from '@/app/components/admin/CatalogFilters';
+import AddLink from '@/app/components/admin/AddLink';
 
 export default function ProductsPanel() {
   const { t } = useTranslation();
@@ -126,13 +127,7 @@ export default function ProductsPanel() {
               {t('admin.dashboard.addProduct')}
             </Button>
           ) : (
-            <Link
-              to="/admin/products/new"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-            >
-              <Plus className="h-4 w-4" />
-              {t('admin.dashboard.addProduct')}
-            </Link>
+            <AddLink to="/admin/products/new">{t('admin.dashboard.addProduct')}</AddLink>
           )
         }
       />

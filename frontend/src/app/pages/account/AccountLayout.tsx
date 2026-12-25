@@ -89,7 +89,7 @@ export default function AccountLayout() {
         <div className="min-w-0 flex-1 py-10 ps-4 sm:ps-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:p-0">
           {/* Sidebar (desktop) */}
           <aside className="hidden lg:block">
-            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k))),0_8px_24px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]">
               <AccountSidebarContent tab={tab} onSelect={select} />
             </div>
           </aside>
@@ -136,7 +136,7 @@ function AccountSidebarContent({
     <>
       {/* Who's signed in, as the library's reader's card: a ruled heading
           with the card's number, the reader's name, and since when. */}
-      <div className="rounded-[2px] border border-border bg-background/50 px-3 pb-3 pt-2.5 shadow-[inset_0_1px_2px_rgba(46,26,8,0.05)]">
+      <div className="rounded-[2px] border border-border bg-background/50 px-3 pb-3 pt-2.5 shadow-[inset_0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k)))]">
         <div className="flex items-baseline justify-between gap-2 text-xs tracking-caps text-ember [font-variant-caps:all-small-caps]">
           <span>{t('account.readerCard')}</span>
           <span dir="ltr" className="tabular-nums opacity-80">

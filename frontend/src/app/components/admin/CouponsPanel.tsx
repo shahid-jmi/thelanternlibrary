@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, TicketPercent, Trash2 } from 'lucide-react';
+import { TicketPercent, Trash2 } from 'lucide-react';
 import type { AdminCoupon } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useDeleteCoupon } from '@/app/queries/coupons';
@@ -12,6 +11,8 @@ import { formatPrice } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
+import AddLink from '@/app/components/admin/AddLink';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 const STATE_STYLES: Record<CouponState, string> = {
   active: 'bg-ember text-ember-foreground',
@@ -44,23 +45,16 @@ export default function CouponsPanel() {
     <section>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm opacity-70">{t('admin.coupons.hint')}</p>
-        <Link
-          to="/admin/coupons/new"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-        >
-          <Plus className="h-4 w-4" />
-          {t('admin.coupons.add')}
-        </Link>
+        <AddLink to="/admin/coupons/new">{t('admin.coupons.add')}</AddLink>
       </div>
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {couponsQuery.isPending && <Loader label={t('admin.coupons.loading')} />}
 
       {!couponsQuery.isPending && !loadError && coupons.length === 0 && (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <TicketPercent className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.coupons.empty')}</p>
-        </div>
+        <EmptyPanel icon={TicketPercent} className="mt-6">
+          {t('admin.coupons.empty')}
+        </EmptyPanel>
       )}
 
       <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

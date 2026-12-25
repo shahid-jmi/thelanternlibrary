@@ -18,6 +18,7 @@ const envSchema = z.object({
   R2_BUCKET_NAME: z.string().min(1, 'R2_BUCKET_NAME must be set'),
   R2_PUBLIC_URL: z.string().min(1, 'R2_PUBLIC_URL must be set'),
   FRONTEND_URL: z.string().optional(),
+  API_URL: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
   SMTP_USER: z.string().optional(),
@@ -121,6 +122,9 @@ const env = {
   r2BucketName: raw.R2_BUCKET_NAME,
   r2PublicUrl: raw.R2_PUBLIC_URL,
   frontendUrl: raw.FRONTEND_URL ?? 'http://localhost:5173',
+  // The API's own public address, without /api/v1. Mail apps POST to it for
+  // one-click unsubscribe; unset = emails offer only the unsubscribe page.
+  apiUrl: raw.API_URL?.replace(/\/+$/, '') || null,
   smtp,
   // OAuth client ID for "Sign in with Google". Unset = the endpoint is off.
   googleClientId: raw.GOOGLE_CLIENT_ID || null,

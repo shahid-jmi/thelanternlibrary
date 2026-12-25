@@ -18,6 +18,7 @@ import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Button, Toggle } from '@/app/components/ui';
 import { ADMIN_TOASTER_ID, toast } from '@/app/lib/toast';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 const KEY = ['admin', 'gift-cards'] as const;
 
@@ -105,10 +106,7 @@ export default function GiftCardsPanel() {
       {cardsQuery.isPending ? (
         <Loader />
       ) : cards.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <Gift className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.giftCards.empty')}</p>
-        </div>
+        <EmptyPanel icon={Gift}>{t('admin.giftCards.empty')}</EmptyPanel>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => {

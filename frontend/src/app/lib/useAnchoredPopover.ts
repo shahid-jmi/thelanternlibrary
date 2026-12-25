@@ -66,4 +66,4 @@ export function useAnchoredPopover({
 
 /** The sheet the date and time pickers open in. */
 export const POPOVER_SHEET =
-  'fixed z-[60] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-[0_2px_4px_rgba(46,26,8,0.08),0_18px_40px_-8px_rgba(46,26,8,0.3)] animate-in fade-in-0 zoom-in-95 duration-150';
+  'fixed z-[60] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_18px_40px_-8px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] animate-in fade-in-0 zoom-in-95 duration-150';

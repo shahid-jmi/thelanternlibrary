@@ -12,6 +12,10 @@
   --foreground: #2e1a08;
   --card: #fbf5e9;
   --card-foreground: #2e1a08;
+  /* A card for things that float over scrolling content (sticky bars, the
+     back-to-top button): always opaque, so nothing shows through. Same
+     colour a --card shows on the plain page. */
+  --card-solid: #fbf5e9;
   --popover: #fdf8ee;
   --popover-foreground: #2e1a08;
   --primary: #2e1a08;
@@ -46,6 +50,8 @@
   --input: transparent;
   --input-background: rgba(255, 250, 240, 0.75);
   --switch-background: rgba(154, 112, 64, 0.3);
+  /* The switch knob: always opaque, so it reads over the track on either theme. */
+  --switch-knob: #fbf5e9;
   --button-border: rgba(80, 45, 10, 0.65);
   --vignette: rgba(100, 65, 20, 0.16);
   --icon-color: #7a4f1a;
@@ -70,6 +76,14 @@
      themes below — they describe "text on a dark tile", not "foreground". */
   --tile-foreground: #e8d5a8;
   --tile-accent: #c9913a;
+
+  /* Shadow ink: every hand-written shadow is drawn as
+     rgb(var(--shadow-ink) / calc(<alpha> * var(--shadow-k))), so one pair
+     of values retunes them all per theme. Light keeps the warm brown at the
+     alpha written in the class; dark swaps to black and strengthens it,
+     since brown at those alphas vanishes into the dark page. */
+  --shadow-ink: 46 26 8;
+  --shadow-k: 1;
 }
 
 .dark {
@@ -79,7 +93,11 @@
   --foreground: #e8d5a8;
   --card: rgba(255, 220, 140, 0.06);
   --card-foreground: #e8d5a8;
-  --popover: rgba(58, 44, 30, 0.95);
+  --card-solid: #372b1f;
+  /* Solid, so a menu never shows the page through it. Same shade as a card
+     on the page: any lighter and rust text drops under 4.5:1, so popovers
+     lift by their shadow instead. */
+  --popover: #392b1e;
   --popover-foreground: #e8d5a8;
   --primary: #e8d5a8;
   --primary-foreground: #2a2018;
@@ -103,12 +121,14 @@
   --star: #d9a441;
   --tint-lake: rgba(127, 179, 173, 0.07);
   --tint-rose: rgba(181, 82, 47, 0.08);
-  --destructive: #e2754e;
+  /* 5.9:1 on the page, 5.1:1 on cards and popovers. */
+  --destructive: #e8825d;
   --destructive-foreground: #2a2018;
   --border: rgba(200, 160, 80, 0.38);
   --input: transparent;
   --input-background: rgba(255, 220, 140, 0.08);
   --switch-background: rgba(192, 144, 80, 0.3);
+  --switch-knob: #e8d5a8;
   --button-border: rgba(200, 160, 80, 0.6);
   --vignette: rgba(15, 9, 3, 0.34);
   --icon-color: #c09050;
@@ -129,6 +149,9 @@
 
   --tile-foreground: #e8d5a8;
   --tile-accent: #c9913a;
+
+  --shadow-ink: 0 0 0;
+  --shadow-k: 2.5;
 }
 
 @theme inline {
@@ -136,6 +159,7 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-card-solid: var(--card-solid);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
@@ -160,6 +184,7 @@
   --color-input: var(--input);
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
+  --color-switch-knob: var(--switch-knob);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);

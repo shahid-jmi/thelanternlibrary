@@ -1,6 +1,6 @@
 import type { FilterQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import ValidationError from '../../common/errors/ValidationError.js';
+import { fieldError } from '../../common/errors/ValidationError.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import {
   applyImagePlan,
@@ -25,6 +25,7 @@ import { escapeRegex } from '../../common/utils/regex.js';
 import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
 import Product from './product.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
+import { pageWindow } from '../../common/utils/paging.js';
 
 const toAdminDto = async (
   product: Parameters<typeof toAdminProductDto>[0]
@@ -41,15 +42,11 @@ const assertAssignableCategory = async (categoryId: string): Promise<void> => {
   const category = await categoryRepository.findById(categoryId);
 
   if (!category) {
-    throw new ValidationError('Validation failed', [
-      { path: 'category', msg: 'Category does not exist' },
-    ]);
+    throw fieldError('category', 'Category does not exist');
   }
 
   if (!category.isActive) {
-    throw new ValidationError('Validation failed', [
-      { path: 'category', msg: 'Category is inactive; assign an active category' },
-    ]);
+    throw fieldError('category', 'Category is inactive; assign an active category');
   }
 };
 
@@ -99,8 +96,7 @@ export const listPublicProducts = async (
   const [{ products, total }, threshold] = await Promise.all([
     productRepository.findPublicProducts(query, {
       sort,
-      skip: (page - 1) * pageSize,
-      limit: pageSize,
+      ...pageWindow({ page, pageSize }),
     }),
     getDefaultLowStockThreshold(),
   ]);

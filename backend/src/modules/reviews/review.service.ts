@@ -6,7 +6,7 @@ import Product from '../products/product.model.js';
 import Order from '../orders/order.model.js';
 import Customer, { type CustomerLean } from '../customers/customer.model.js';
 import { loadCatalogItem, type ItemRef } from '../catalog/catalog.service.js';
-import Review, { type ReviewLean } from './review.model.js';
+import Review, { type ReviewAttrs, type ReviewLean } from './review.model.js';
 import type {
   ListAdminReviewsQuery,
   ListItemReviewsQuery,
@@ -17,6 +17,7 @@ import env from '../../config/env.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
+import { findPage, pageWindow } from '../../common/utils/paging.js';
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -108,7 +109,7 @@ export const listItemReviews = async (query: ListItemReviewsQuery): Promise<Item
   const [reviews, total, buckets] = await Promise.all([
     Review.find(match)
       .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * pageSize)
+      .skip(pageWindow({ page, pageSize }).skip)
       .limit(pageSize)
       .lean<ReviewLean[]>()
       .exec(),
@@ -257,15 +258,12 @@ export const listAdminReviews = async (query: ListAdminReviewsQuery): Promise<Ad
     hidden: { isHidden: true },
   } as const;
   const filter = FILTERS[query.status];
-  const [reviews, total] = await Promise.all([
-    Review.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((query.page - 1) * query.pageSize)
-      .limit(query.pageSize)
-      .lean<ReviewLean[]>()
-      .exec(),
-    Review.countDocuments(filter).exec(),
-  ]);
+  const { items: reviews, total } = await findPage<ReviewLean, ReviewAttrs>(
+    Review,
+    filter,
+    { createdAt: -1, _id: -1 },
+    query
+  );
   return {
     reviews: reviews.map(toAdminReviewDto),
     total,

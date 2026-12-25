@@ -3,7 +3,9 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 
 // Capture outgoing email instead of logging it.
-const sentMail = vi.hoisted(() => [] as Array<{ to: string; subject: string; text: string }>);
+const sentMail = vi.hoisted(
+  () => [] as Array<{ to: string; subject: string; text: string; headers?: Record<string, string> }>
+);
 vi.mock('../common/services/mail.service.js', () => ({
   sendMail: vi.fn(async (message: { to: string; subject: string; text: string }) => {
     sentMail.push(message);
@@ -12,6 +14,7 @@ vi.mock('../common/services/mail.service.js', () => ({
 }));
 
 import createApp from '../app.js';
+import env from '../config/env.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
@@ -399,6 +402,76 @@ describe('cart reminders', () => {
       .set(auth)
       .send({ name: 'Mehak Shafi', phone: '', cartReminders: false });
     expect(await sendCartReminders()).toBe(0);
+  });
+
+  it('stops with the one-click link in the reminder, without signing in', async () => {
+    await setSettings({ cartReminders: { enabled: true, delayHours: 24 } });
+    const auth = await register();
+    await request(app)
+      .put('/api/v1/customer/cart')
+      .set(auth)
+      .send({ items: [line(2)] });
+    await ageCart(30);
+    sentMail.length = 0;
+    expect(await sendCartReminders()).toBe(1);
+
+    const token = /cart-reminders\/unsubscribe\?token=([\w-]+)/.exec(sentMail[0]!.text)![1]!;
+    // With no API address set, mail apps are pointed at the unsubscribe page.
+    expect(sentMail[0]!.headers).toEqual({
+      'List-Unsubscribe': `<${env.frontendUrl}/cart-reminders/unsubscribe?token=${token}>`,
+    });
+    const left = await request(app)
+      .post('/api/v1/customer/cart-reminders/unsubscribe')
+      .send({ token });
+    expect(left.status).toBe(200);
+    expect((await Customer.findOne().lean())!.cartRemindersOptOut).toBe(true);
+
+    // A new cart gets no reminder, and the token stays the same if they opt back in.
+    await request(app)
+      .put('/api/v1/customer/cart')
+      .set(auth)
+      .send({ items: [line(3)] });
+    await ageCart(30);
+    expect(await sendCartReminders()).toBe(0);
+    expect((await Customer.findOne().lean())!.cartRemindersToken).toBe(token);
+
+    // A made-up token answers the same and changes nothing.
+    const unknown = await request(app)
+      .post('/api/v1/customer/cart-reminders/unsubscribe')
+      .send({ token: 'not-a-real-token' });
+    expect(unknown.status).toBe(200);
+  });
+
+  it("offers mail apps one-click unsubscribe when the API's address is set", async () => {
+    (env as { apiUrl: string | null }).apiUrl = 'https://api.shop.test';
+    try {
+      await setSettings({ cartReminders: { enabled: true, delayHours: 24 } });
+      const auth = await register();
+      await request(app)
+        .put('/api/v1/customer/cart')
+        .set(auth)
+        .send({ items: [line(2)] });
+      await ageCart(30);
+      sentMail.length = 0;
+      expect(await sendCartReminders()).toBe(1);
+
+      const headers = sentMail[0]!.headers!;
+      expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+      const target =
+        /^<https:\/\/api\.shop\.test(\/api\/v1\/customer\/cart-reminders\/one-click\?token=[\w-]+)>$/.exec(
+          headers['List-Unsubscribe']!
+        )![1]!;
+
+      // What Gmail and others send: a form body, the token only in the address.
+      const left = await request(app).post(target).type('form').send('List-Unsubscribe=One-Click');
+      expect(left.status).toBe(200);
+      expect((await Customer.findOne().lean())!.cartRemindersOptOut).toBe(true);
+
+      const missing = await request(app).post('/api/v1/customer/cart-reminders/one-click');
+      expect(missing.status).toBe(400);
+    } finally {
+      (env as { apiUrl: string | null }).apiUrl = null;
+    }
   });
 
   it('waits for the delay', async () => {

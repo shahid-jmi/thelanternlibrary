@@ -91,7 +91,7 @@ function JumpBar() {
   return (
     <nav
       aria-label={t('admin.settings.jump')}
-      className="no-scrollbar sticky top-[calc(var(--header-h,4rem)+0.5rem)] z-20 mb-5 flex gap-1 overflow-x-auto lg:flex-wrap rounded-lg border border-border bg-popover p-1.5 shadow-[0_10px_24px_-12px_rgba(46,26,8,0.35)]"
+      className="no-scrollbar sticky top-[calc(var(--header-h,4rem)+0.5rem)] z-20 mb-5 flex gap-1 overflow-x-auto lg:flex-wrap rounded-lg border border-border bg-popover p-1.5 shadow-[0_10px_24px_-12px_rgb(var(--shadow-ink)/calc(0.35*var(--shadow-k)))]"
     >
       {SECTIONS.map(([id, Icon, titleKey]) => (
         <button

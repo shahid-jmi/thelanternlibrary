@@ -107,7 +107,7 @@ export default function FeelingSection() {
               className="w-[62%] shrink-0 snap-start sm:w-auto"
             >
               <figure
-                className={`rounded-[2px] bg-[#f4ead6] p-2 pb-1 shadow-[0_2px_4px_rgba(0,0,0,0.25),0_14px_30px_rgba(0,0,0,0.35)] transition duration-300 hover:rotate-0 hover:translate-y-0 motion-reduce:transition-none sm:p-2.5 sm:pb-1.5 ${PRINT_POSES[index % PRINT_POSES.length]}`}
+                className={`rounded-[2px] bg-[#f4ead6] p-2 pb-1 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.1*var(--shadow-k))),0_14px_30px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] transition duration-300 hover:rotate-0 hover:translate-y-0 motion-reduce:transition-none sm:p-2.5 sm:pb-1.5 ${PRINT_POSES[index % PRINT_POSES.length]}`}
               >
                 <ImageTile className="aspect-square" src={photo.src} alt={photo.alt} />
                 <figcaption className="truncate px-1 py-1.5 text-center text-sm italic text-[#5a4630]">

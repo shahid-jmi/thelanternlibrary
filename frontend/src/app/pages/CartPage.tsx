@@ -141,7 +141,7 @@ export default function CartPage() {
 
       {/* Phones and tablets: total and Checkout pinned to the bottom of the
           screen. Sticky, so it lets go above the footer. */}
-      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card-solid px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 lg:hidden">
         {quote && !quote.canOrder && (
           <p className="mb-2 text-xs text-destructive">{t('cart.fixProblems')}</p>
         )}

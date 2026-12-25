@@ -180,7 +180,7 @@ export default function WishlistPage() {
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so
           it lets go above the footer. */}
       {addable.length > 0 && (
-        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 md:hidden">
+        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card-solid px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 md:hidden">
           <Button variant="ember" className="h-12 w-full text-base" onClick={addAll}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             {addAllLabel}

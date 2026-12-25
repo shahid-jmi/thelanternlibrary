@@ -12,6 +12,10 @@
   --foreground: #2e1a08;
   --card: #fbf5e9;
   --card-foreground: #2e1a08;
+  /* A card for things that float over scrolling content (sticky bars, the
+     back-to-top button): always opaque, so nothing shows through. Same
+     colour a --card shows on the plain page. */
+  --card-solid: #fbf5e9;
   --popover: #fdf8ee;
   --popover-foreground: #2e1a08;
   --primary: #2e1a08;
@@ -89,6 +93,7 @@
   --foreground: #e8d5a8;
   --card: rgba(255, 220, 140, 0.06);
   --card-foreground: #e8d5a8;
+  --card-solid: #372b1f;
   /* Solid, so a menu never shows the page through it. Same shade as a card
      on the page: any lighter and rust text drops under 4.5:1, so popovers
      lift by their shadow instead. */
@@ -154,6 +159,7 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-card-solid: var(--card-solid);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);

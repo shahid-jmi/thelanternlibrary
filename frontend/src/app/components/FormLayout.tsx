@@ -214,7 +214,7 @@ export function FormActions({
     // it sticks to the bottom of the screen on a strip of the sheet's paper,
     // so paying never needs a scroll to the end, and lets go there.
     return (
-      <div className="sticky bottom-0 z-10 -mx-5 border-t border-border/60 bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:shadow-none">
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-border/60 bg-card-solid px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:shadow-none">
         {error && (
           <p role="alert" className="mb-4 text-center text-sm text-destructive">
             {error}

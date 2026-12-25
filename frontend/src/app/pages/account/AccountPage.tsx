@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,7 @@ import {
   addAddress,
   changeCustomerPassword,
   deleteAddress,
+  deleteMyAccount,
   getMyOrders,
   resendVerification,
   updateAddress,
@@ -968,6 +969,101 @@ function SecurityTab() {
           ))}
         </ul>
       </section>
+
+      <DeleteAccountCard />
     </div>
+  );
+}
+
+/**
+ * Deleting the account, from the account itself (app stores require it). The
+ * customer proves it's them again: the password, or for a Google / Facebook
+ * account with none, the email typed out. Orders in progress hold it back.
+ */
+function DeleteAccountCard() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { customer, logout } = useCustomer();
+  const hasPassword = customer?.hasPassword ?? true;
+  const [open, setOpen] = useState(false);
+  const confirm = useValidatedField(validateRequired);
+  const [deleteReviews, setDeleteReviews] = useState(true);
+  const [error, setError] = useState('');
+  const remove = useMutation({
+    mutationFn: () =>
+      deleteMyAccount({
+        ...(hasPassword ? { password: confirm.value } : { confirmEmail: confirm.value }),
+        deleteReviews,
+      }),
+    onSuccess: () => {
+      navigate('/', { replace: true });
+      logout();
+      toast.success(t('account.deleted'));
+    },
+    onError: (requestError) => setError(getErrorMessage(requestError)),
+  });
+
+  return (
+    <section className={cn(PROFILE_CARD, 'lg:col-span-2')}>
+      <CardHeading framed>{t('account.deleteTitle')}</CardHeading>
+      <p className="-mt-2 text-sm leading-6 opacity-80">{t('account.deleteIntro')}</p>
+      {!open ? (
+        <Button
+          type="button"
+          variant="destructive-outline"
+          className="mt-5"
+          onClick={() => setOpen(true)}
+        >
+          {t('account.deleteStart')}
+        </Button>
+      ) : (
+        <form
+          noValidate
+          className="mt-5 max-w-md"
+          onSubmit={revealErrorsOnSubmit((event) => {
+            event.preventDefault();
+            if (confirm.validateNow()) return;
+            setError('');
+            remove.mutate();
+          })}
+        >
+          <FieldInput
+            id="delete-confirm"
+            type={hasPassword ? 'password' : 'email'}
+            autoComplete={hasPassword ? 'current-password' : 'off'}
+            label={hasPassword ? t('account.deletePassword') : t('account.deleteTypeEmail')}
+            hint={hasPassword ? undefined : customer?.email}
+            value={confirm.value}
+            onChange={confirm.onChange}
+            onBlur={confirm.onBlur}
+            error={confirm.error ? t(confirm.error) : undefined}
+          />
+          <Toggle
+            id="delete-reviews"
+            checked={deleteReviews}
+            onChange={setDeleteReviews}
+            label={t('account.deleteReviews')}
+            description={t('account.deleteReviewsHint')}
+          />
+          {error && <StatusMessage tone="error">{error}</StatusMessage>}
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button variant="destructive-outline" loading={remove.isPending}>
+              {t('account.deleteConfirm')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
+                confirm.set('');
+                setError('');
+              }}
+            >
+              {t('account.deleteCancel')}
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

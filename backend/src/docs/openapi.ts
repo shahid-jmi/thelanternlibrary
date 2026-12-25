@@ -3466,6 +3466,34 @@ const openApiDocument = {
         responses: { 200: jsonResponse('Signed in', 'CustomerSession') },
       },
     },
+    '/customer/delete-account': {
+      post: {
+        tags: ['Customer Account'],
+        summary:
+          'Delete your own account (password, or email for Google/Facebook-only accounts); refused while orders are in progress',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  password: { type: 'string' },
+                  confirmEmail: { type: 'string' },
+                  deleteReviews: { type: 'boolean', default: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Deleted; says whether the confirmation email went out' },
+          400: { description: 'Wrong password or email' },
+          409: { description: 'Orders still in progress' },
+        },
+      },
+    },
     '/customer/addresses': {
       post: {
         tags: ['Customer Account'],

@@ -17,12 +17,14 @@ import {
   type RequestReturnInput,
 } from '../orders/order.validators.js';
 import * as cartService from './customer.cart.js';
+import { deleteMyAccount } from './customer.admin.js';
 import * as wishlistService from './customer.wishlist.js';
 import {
   addressBodySchema,
   addressIdParamsSchema,
   cartBodySchema,
   changePasswordBodySchema,
+  deleteMyAccountBodySchema,
   customerOrderParamsSchema,
   facebookBodySchema,
   facebookCompleteBodySchema,
@@ -38,6 +40,7 @@ import {
   type AddressInput,
   type CartInput,
   type ChangePasswordInput,
+  type DeleteMyAccountInput,
   type ListCustomerOrdersQuery,
   type LoginInput,
   type RegisterInput,
@@ -232,6 +235,15 @@ export const createCustomerRouter = (): Router => {
     asyncHandler(async (req: Request, res: Response) => {
       await customerService.resendVerification(customerId(req));
       res.json({ message: 'Verification email sent.' });
+    })
+  );
+  // Counted with sign-ins: it checks a password.
+  signedIn.post(
+    '/delete-account',
+    loginLimiter,
+    validate({ body: deleteMyAccountBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await deleteMyAccount(customerId(req), req.body as DeleteMyAccountInput));
     })
   );
   signedIn.post(

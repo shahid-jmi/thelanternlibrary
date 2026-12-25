@@ -403,6 +403,68 @@ describe('deleting a customer account', () => {
     expect(await Review.countDocuments()).toBe(0);
     expect((await Book.findById(book._id).lean())?.ratingCount).toBe(0);
   });
+
+  describe('by the customer themselves', () => {
+    const deleteMine = (token: string, body: object) =>
+      request(app)
+        .post('/api/v1/customer/delete-account')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+
+    it('needs the password again, and waits for open orders', async () => {
+      const { token, customer, orderId } = await setUp();
+      const wrong = await deleteMine(token, { password: 'not-my-password' });
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.message).toBe('Password is incorrect');
+
+      const open = await deleteMine(token, { password: 'reader-pass-1' });
+      expect(open.status).toBe(409);
+      expect(open.body.message).toContain('You have orders still in progress');
+      expect(await Customer.exists({ _id: customer })).toBeTruthy();
+
+      await Order.updateOne({ _id: orderId }, { $set: { status: 'delivered' } });
+      const done = await deleteMine(token, { password: 'reader-pass-1' });
+      expect(done.status).toBe(200);
+      // Reviews go too unless the customer chose to keep them.
+      expect(done.body).toMatchObject({ ordersKept: 1, reviewsDeleted: 1, reviewsKept: 0 });
+      expect(await Customer.exists({ _id: customer })).toBeNull();
+      expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+      expect((await Order.findById(orderId).lean())?.customerName).toBe('Mehak');
+
+      const signedIn = await request(app)
+        .get('/api/v1/customer/me')
+        .set('Authorization', `Bearer ${token}`);
+      expect(signedIn.status).toBe(401);
+    });
+
+    it('can keep the reviews', async () => {
+      const { token, orderId } = await setUp();
+      await Order.updateOne({ _id: orderId }, { $set: { status: 'delivered' } });
+      const done = await deleteMine(token, { password: 'reader-pass-1', deleteReviews: false });
+      expect(done.body).toMatchObject({ reviewsDeleted: 0, reviewsKept: 1 });
+      expect(await Review.countDocuments()).toBe(1);
+    });
+
+    it('asks a passwordless account to type its email instead', async () => {
+      const { token, customer, orderId } = await setUp();
+      await Order.updateOne({ _id: orderId }, { $set: { status: 'delivered' } });
+      // As if it had only ever signed in with Google.
+      await Customer.updateOne({ _id: customer }, { $set: { passwordHash: null } });
+
+      const wrong = await deleteMine(token, { confirmEmail: 'someone@test.com' });
+      expect(wrong.status).toBe(400);
+      const done = await deleteMine(token, { confirmEmail: ' Mehak@Test.com ' });
+      expect(done.status).toBe(200);
+      expect(await Customer.exists({ _id: customer })).toBeNull();
+    });
+
+    it('needs a signed-in customer', async () => {
+      const response = await request(app)
+        .post('/api/v1/customer/delete-account')
+        .send({ password: 'reader-pass-1' });
+      expect(response.status).toBe(401);
+    });
+  });
 });
 
 describe('saved cart', () => {

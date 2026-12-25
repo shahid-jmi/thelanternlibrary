@@ -69,6 +69,15 @@ export const resetPasswordBodySchema = z.object({
   newPassword: passwordSchema,
 });
 
+// Deleting your own account: the password again if the account has one,
+// otherwise (Google or Facebook only) the account's email typed out.
+export const deleteMyAccountBodySchema = z.object({
+  password: z.string().max(200).optional(),
+  confirmEmail: z.string().trim().toLowerCase().max(254).optional(),
+  deleteReviews: z.boolean().default(true),
+});
+export type DeleteMyAccountInput = z.infer<typeof deleteMyAccountBodySchema>;
+
 export const changePasswordBodySchema = z
   .object({
     // Optional only for Google accounts setting their first password; the

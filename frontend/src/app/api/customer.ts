@@ -100,6 +100,23 @@ export async function resetCustomerPassword(token: string, newPassword: string):
   await api.post('/customer/reset-password', { token, newPassword });
 }
 
+export interface DeletedAccount {
+  emailed: boolean;
+  ordersKept: number;
+  reviewsDeleted: number;
+  reviewsKept: number;
+}
+
+/** Deletes the signed-in account: its password, or (without one) its email typed out. */
+export async function deleteMyAccount(input: {
+  password?: string;
+  confirmEmail?: string;
+  deleteReviews: boolean;
+}): Promise<DeletedAccount> {
+  const { data } = await api.post<DeletedAccount>('/customer/delete-account', input);
+  return data;
+}
+
 export async function changeCustomerPassword(
   currentPassword: string | undefined,
   newPassword: string

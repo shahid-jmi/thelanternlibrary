@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
@@ -12,12 +12,12 @@ import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
-import FreeDeliveryBanner from '@/app/components/FreeDeliveryBanner';
+import AnnouncementBar from '@/app/components/AnnouncementBar';
+import CurrencySelect from '@/app/components/CurrencySelect';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 import { setLanguage } from '@/i18n';
-import { SiteSearchButton, SiteSearchPanel, useSiteSearch } from '@/app/components/SiteSearch';
 import { useTrackLastShelf } from '@/app/lib/lastShelf';
 
 // Account pages whose main content is a form (sign-in, register, passwords),
@@ -47,8 +47,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, search } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const siteSearch = useSiteSearch();
-  const searchPanelId = useId();
   useTrackLastShelf();
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
@@ -64,20 +62,39 @@ export default function Shell({ children }: { children: ReactNode }) {
     if (itemCount > prevItemCount) setCartBumps((count) => count + 1);
   }
 
-  // Publish the sticky header's height as --header-h, so things that sit just
-  // under it (the toasts) follow the banner and nav as they change size.
+  // Publish the sticky header's height as --header-h, so things that stick
+  // just under it (filter bars) follow the nav as it changes size. Also its
+  // bottom edge on screen as --header-bottom, for the toasts: at the top of
+  // the page the announcement strip sits above the nav and pushes it down;
+  // once the strip has scrolled away the edge is just the header's height.
   const headerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
     const root = document.documentElement;
+    let frame = 0;
+    const publishBottom = () => {
+      frame = 0;
+      root.style.setProperty('--header-bottom', `${header.getBoundingClientRect().bottom}px`);
+    };
+    // Scrolling fires far more often than frames are drawn: one write each.
+    const onScroll = () => {
+      frame ||= requestAnimationFrame(publishBottom);
+    };
     const observer = new ResizeObserver(() => {
       root.style.setProperty('--header-h', `${header.offsetHeight}px`);
+      publishBottom();
     });
     observer.observe(header);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
       observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
       root.style.removeProperty('--header-h');
+      root.style.removeProperty('--header-bottom');
     };
   }, []);
   const isAdmin = pathname.startsWith('/admin');
@@ -136,15 +153,20 @@ export default function Shell({ children }: { children: ReactNode }) {
       />
       <GrainTexture />
       <div className="relative z-10">
+        {/* Outside the sticky header: the strip scrolls away with the page and
+            only the nav stays pinned. */}
+        {!isAdmin && !isComingSoon && <AnnouncementBar />}
         <div ref={headerRef} className="sticky top-0 z-40">
           <OfflineBanner />
-          {!isAdmin && !isComingSoon && <FreeDeliveryBanner />}
           <nav className="border-b border-border/80 bg-background/95 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:h-20 px-3 sm:px-6 lg:px-8">
-              <Link to="/" className="min-w-0" onClick={closeMenu}>
+            {/* Wide screens: logo, links centred, then the controls, as three
+                columns (the outer two equal, so the links sit in the true
+                middle). Narrower, the links move into the menu. */}
+            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-3 sm:px-6 lg:grid lg:h-20 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+              <Link to="/" className="min-w-0 lg:justify-self-start" onClick={closeMenu}>
                 <Logo />
               </Link>
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-5">
+              <div className="hidden items-center gap-8 lg:flex">
                 {!isComingSoon && (
                   <>
                     <Link
@@ -171,6 +193,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </Link>
                   </>
                 )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end lg:gap-3">
+                {/* Prices in the shopper's currency (only while delivery abroad is
+                    on). Below md it moves into the menu, where there is room. */}
+                {showShopIcons && <CurrencySelect className="hidden md:flex" />}
                 {/* Phones: language and theme move into the menu, so the bar keeps
                     just the shopping icons. (The coming-soon page has no menu.) */}
                 <div
@@ -207,16 +234,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                   )}
                 </button>
-                {showShopIcons && (
-                  <SiteSearchButton
-                    open={siteSearch.open}
-                    panelId={searchPanelId}
-                    onToggle={() => {
-                      closeMenu();
-                      siteSearch.setOpen(!siteSearch.open);
-                    }}
-                  />
-                )}
                 {showShopIcons && <AccountLink onNavigate={closeMenu} />}
                 {showShopIcons && (
                   <Link
@@ -268,10 +285,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
                 {!isComingSoon && (
                   <button
-                    onClick={() => {
-                      siteSearch.setOpen(false);
-                      setIsMenuOpen((open) => !open);
-                    }}
+                    onClick={() => setIsMenuOpen((open) => !open)}
                     className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
                     aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
@@ -281,9 +295,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                 )}
               </div>
             </div>
-            {showShopIcons && siteSearch.open && (
-              <SiteSearchPanel id={searchPanelId} onClose={() => siteSearch.setOpen(false)} />
-            )}
             {!isComingSoon && isMenuOpen && (
               <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
                 <div className="flex flex-col gap-1">
@@ -350,6 +361,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                     {theme === 'dark' ? t('theme.lightMode') : t('theme.darkMode')}
                   </button>
                 </div>
+                <CurrencySelect
+                  size="large"
+                  showLabel
+                  className="mt-3 border-t border-border/70 pt-3 md:hidden"
+                />
               </div>
             )}
           </nav>

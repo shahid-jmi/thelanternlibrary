@@ -6,6 +6,7 @@ import FeelingSection from './home/FeelingSection';
 import TestimonialsSection from './home/TestimonialsSection';
 import ChaiKhanaSection from './home/ChaiKhanaSection';
 import DeliverySection from './home/DeliverySection';
+import AbroadSection from './home/AbroadSection';
 import InstagramSection from './home/InstagramSection';
 import Divider from '@/app/components/Divider';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -29,6 +30,8 @@ export default function HomePage() {
       {/* Both sit on the plain paper, so the ornament marks where one ends. */}
       <Divider />
       <DeliverySection />
+      {/* Only while delivery abroad is switched on. */}
+      <AbroadSection />
       <InstagramSection />
     </main>
   );

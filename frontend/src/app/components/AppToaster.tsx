@@ -4,8 +4,10 @@ import { Toaster, type ToasterProps } from 'sonner';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { ADMIN_TOASTER_ID } from '@/app/lib/toast';
 
-// Just under the sticky header (its height is kept in --header-h by Shell).
-const TOP = 'calc(var(--header-h, 6rem) + 0.75rem)';
+// Just under the header's bottom edge on screen, kept in --header-bottom by
+// Shell: below the announcement strip and nav at the top of the page, below
+// the nav alone once the strip has scrolled away.
+const TOP = 'calc(var(--header-bottom, var(--header-h, 6rem)) + 0.75rem)';
 // Line up with the header's edges (max-w-7xl, lg:px-8).
 const EDGE = 'max(1rem, calc((100% - 80rem) / 2 + 2rem))';
 

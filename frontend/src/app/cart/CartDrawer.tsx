@@ -9,6 +9,7 @@ import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
 import { getErrorMessage } from '@/app/api/client';
 import RetryMessage from '@/app/components/RetryMessage';
 import { formatPrice } from '@/app/lib/format';
+import ApproxPrice from '@/app/components/ApproxPrice';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
@@ -189,7 +190,10 @@ export default function CartDrawer() {
             <footer className="space-y-3 border-t border-border/80 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm opacity-75">{t('cart.subtotal')}</span>
-                <span className="text-lg">{formatPrice(subtotal)}</span>
+                <span className="flex items-baseline gap-2">
+                  <ApproxPrice inr={subtotal} className="text-xs" />
+                  <span className="text-lg">{formatPrice(subtotal)}</span>
+                </span>
               </div>
               {quote && quote.deliveryCharge !== null && (
                 <div className="flex items-baseline justify-between text-sm">

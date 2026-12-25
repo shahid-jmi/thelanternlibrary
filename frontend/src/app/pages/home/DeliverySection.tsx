@@ -1,16 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, MapPin, Package, RotateCcw } from 'lucide-react';
+import { CreditCard, MapPin, MessageCircle, Package, RotateCcw } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
 import { formatPrice } from '@/app/lib/format';
 import { usePublicSettings } from '@/app/queries/orders';
 import { buildRows, type FactRow } from '@/app/components/DeliveryFactsCard';
 import { DAMAGE_REPORT_HOURS } from '@/app/pages/policies/policyContent';
 import GoldRule from '@/app/components/GoldRule';
+import { WHATSAPP_NUMBER, WHATSAPP_URL } from '@/app/lib/site';
 
-/** Delivery estimates, nearest first: the first is the tile's headline. */
-const DELIVERY_KEYS = ['local', 'domestic', 'abroad'];
+/** Delivery estimates within India, nearest first: the first is the tile's headline. */
+const DELIVERY_KEYS = ['local', 'domestic'];
 
 type Tile = {
   key: string;
@@ -32,6 +33,14 @@ type Tile = {
  * Every answer comes from the admin Settings (see buildRows), so it always
  * matches checkout and the policy pages. Hidden until the settings load:
  * better no answers than wrong ones.
+ *
+ * TODO(client): wording to be agreed with the client before launch: the
+ * payment tile ("Secure online payment", "UPI, cards and netbanking via
+ * Razorpay", "Gift cards accepted"), the returns headline ("Damaged or wrong
+ * item? We'll put it right"), the abroad link and the WhatsApp line (the
+ * delivery.* keys used below, in locales/en.json and ur.json). The free-
+ * delivery amount on the dispatch tile is also undecided: it comes from admin
+ * Settings → Delivery.
  */
 export default function DeliverySection() {
   const { t } = useTranslation();
@@ -44,6 +53,9 @@ export default function DeliverySection() {
   const payment = find('payment');
   const returns = find('returns');
   const [nearest, ...further] = rows.filter((row) => DELIVERY_KEYS.includes(row.key));
+  // Abroad has its own section just below (home/AbroadSection), with zones,
+  // prices and times: the tag just points there.
+  const abroad = find('abroad');
 
   const tiles: Tile[] = [];
   if (dispatch) {
@@ -70,16 +82,32 @@ export default function DeliverySection() {
           {nearest.label}
         </span>,
         ...further.map((row) => <Estimate key={row.key} row={row} />),
+        ...(abroad
+          ? [
+              <a
+                key="abroad"
+                href="#abroad"
+                className="underline decoration-current/40 underline-offset-4 transition hover:decoration-current"
+              >
+                <span className="italic">{abroad.label}</span>: {t('delivery.abroadSeeBelow')}
+              </a>,
+            ]
+          : []),
       ],
     });
   }
   if (payment) {
+    // Lead with trust when paying online is on; the methods and any cash on
+    // delivery follow. Without online payment, cash on delivery leads.
+    const giftCards = settings.giftCards.sellOnline ? [t('delivery.giftCardsAccepted')] : [];
     tiles.push({
       key: 'payment',
       icon: <CreditCard />,
       label: payment.label,
-      value: payment.values[0],
-      notes: payment.values.slice(1),
+      value: settings.onlinePayments ? t('delivery.securePayment') : payment.values[0],
+      notes: settings.onlinePayments
+        ? [t('delivery.payOnlineMethods'), ...payment.values.slice(1), ...giftCards]
+        : [...payment.values.slice(1), ...giftCards],
     });
   }
   if (returns) {
@@ -87,7 +115,8 @@ export default function DeliverySection() {
       key: 'returns',
       icon: <RotateCcw />,
       label: returns.label,
-      value: returns.values[0],
+      // No change-of-mind returns: say what the shop does do, not what it doesn't.
+      value: settings.returns.enabled ? returns.values[0] : t('delivery.returnsPutRight'),
       notes: [t('refundCard.damageValue', { hours: DAMAGE_REPORT_HOURS })],
     });
   }
@@ -118,6 +147,21 @@ export default function DeliverySection() {
         <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-gold/70" />
         <PolicyLink to="/refund-policy">{t('delivery.refundPolicy')}</PolicyLink>
       </nav>
+      {WHATSAPP_NUMBER && (
+        <p className="mt-3 text-center text-sm">
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 opacity-75 transition hover:text-ember hover:opacity-100"
+          >
+            <MessageCircle aria-hidden="true" className="h-4 w-4" />
+            <span className="underline decoration-border underline-offset-[6px]">
+              {t('delivery.askOnWhatsApp')}
+            </span>
+          </a>
+        </p>
+      )}
     </section>
   );
 }

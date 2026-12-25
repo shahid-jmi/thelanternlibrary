@@ -101,7 +101,7 @@ export default function ShopCardPreview({
             )}
             {/* The shop card's footer: price, then the action, under a hairline. */}
             <CardFooter
-              price={hasPrice ? <PriceTag {...pricing} /> : '₹ —'}
+              price={hasPrice ? <PriceTag {...pricing} approx={false} /> : '₹ —'}
               action={
                 isAvailable ? (
                   <span className="inline-flex h-9 items-center gap-2 text-sm">

@@ -218,6 +218,7 @@ const openApiDocument = {
     { name: 'Categories', description: 'Public product categories for storefront navigation' },
     { name: 'Orders', description: 'Public order placement' },
     { name: 'Instagram', description: "Recent posts from the shop's Instagram account" },
+    { name: 'Currency', description: 'Exchange rates for showing approximate prices abroad' },
     { name: 'Gallery', description: 'Event photos shown on the About page' },
     { name: 'Testimonials', description: 'Published reader notes shown on the homepage' },
     { name: 'Gatherings', description: 'The live Chai Khana gathering and guest registration' },
@@ -1416,7 +1417,8 @@ const openApiDocument = {
               },
               zones: {
                 type: 'object',
-                description: 'Per zone: { enabled, estimate, freeDeliveryThreshold }',
+                description:
+                  'Per zone: { enabled, estimate, freeDeliveryThreshold, startingRate } (startingRate: the cheapest delivery charge to the zone, ₹)',
               },
             },
           },
@@ -1924,6 +1926,41 @@ const openApiDocument = {
                     posts: { type: 'array', items: { $ref: '#/components/schemas/InstagramPost' } },
                   },
                   required: ['posts'],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/currency/rates': {
+      get: {
+        tags: ['Currency'],
+        summary: 'One rupee in each currency the storefront can show prices in',
+        description:
+          'Display only: checkout always charges INR. Rates come from ExchangeRate-API, refreshed twice a day and kept in MongoDB. Returns empty rates when none have ever been fetched.',
+        responses: {
+          200: {
+            description: 'Rates per rupee',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    base: { type: 'string', enum: ['INR'] },
+                    updatedAt: {
+                      type: 'string',
+                      format: 'date-time',
+                      nullable: true,
+                      description: 'When the provider last updated the rates',
+                    },
+                    rates: {
+                      type: 'object',
+                      additionalProperties: { type: 'number' },
+                      description: 'Currency code → value of ₹1 in it',
+                    },
+                  },
+                  required: ['base', 'updatedAt', 'rates'],
                 },
               },
             },

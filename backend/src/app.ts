@@ -42,6 +42,7 @@ import {
 } from './modules/gift-cards/giftCard.routes.js';
 import { razorpayWebhook } from './modules/payments/razorpay.webhook.js';
 import { createPublicCatalogRouter } from './modules/catalog/catalog.routes.js';
+import { createPublicCurrencyRouter } from './modules/currency/currency.routes.js';
 import {
   createAdminNewsletterRouter,
   createPublicNewsletterRouter,
@@ -110,6 +111,7 @@ const createApp = (): Express => {
     router.use('/gatherings', createPublicGatheringRouter());
     router.use('/seo', createPublicSeoRouter());
     router.use('/catalog', createPublicCatalogRouter());
+    router.use('/currency', createPublicCurrencyRouter());
     router.use('/stock-alerts', createPublicStockAlertRouter());
     router.use('/newsletter', createPublicNewsletterRouter());
     router.use('/reviews', createPublicReviewRouter());

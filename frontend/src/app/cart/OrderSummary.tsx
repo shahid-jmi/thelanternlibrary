@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OrderQuote } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
+import { useCurrency } from '@/app/lib/currency';
 import { cn } from '@/app/lib/cn';
 import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
 import GoldRule from '@/app/components/GoldRule';
@@ -182,6 +183,7 @@ export default function OrderSummary({
             {quote ? formatPrice(quote.total ?? quote.subtotal - quote.discount) : '—'}
           </span>
         </div>
+        {quote && <ApproxTotal inr={quote.total ?? quote.subtotal - quote.discount} />}
         {quote?.deliveryEstimate && (
           <p className="text-xs opacity-70">
             {t('cart.deliveryEstimate', { estimate: quote.deliveryEstimate })}
@@ -206,5 +208,22 @@ export default function OrderSummary({
     </div>
   ) : (
     summary
+  );
+}
+
+/**
+ * "About €151 — you pay ₹15,000; your bank converts." under the total, while
+ * the shopper has picked another currency: the total itself stays in rupees,
+ * as that is what is charged.
+ */
+function ApproxTotal({ inr }: { inr: number }) {
+  const { t } = useTranslation();
+  const { formatApprox } = useCurrency();
+  const approx = formatApprox(inr);
+  if (!approx) return null;
+  return (
+    <p className="text-end text-xs opacity-70">
+      {t('currency.totalNote', { amount: approx, inr: formatPrice(inr) })}
+    </p>
   );
 }

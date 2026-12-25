@@ -27,7 +27,12 @@ export const settings: PublicSettings = {
     zones: {
       neighbours: { enabled: true, estimate: '7–12 business days', freeDeliveryThreshold: 4500 },
       middle_east: { enabled: true, estimate: '7–12 business days', freeDeliveryThreshold: 4500 },
-      europe: { enabled: true, estimate: '10–15 business days', freeDeliveryThreshold: null },
+      europe: {
+        enabled: true,
+        estimate: '10–15 business days',
+        freeDeliveryThreshold: null,
+        startingRate: 1400,
+      },
       north_america: {
         enabled: false,
         estimate: '10–15 business days',

@@ -2,6 +2,7 @@ import type { Transporter } from 'nodemailer';
 import env from '../../config/env.js';
 import logger from '../utils/logger.js';
 import { queueEmail } from '../../modules/jobs/jobs.dispatch.js';
+import { accountLinkEmail } from '../utils/accountEmail.js';
 
 // SMTP is optional in dev/test — if it isn't configured we log the email
 // instead of throwing, so local development and CI never need real
@@ -53,6 +54,21 @@ export const deliverMail = async (message: MailMessage): Promise<void> => {
   await (await smtp).sendMail({ from: env.smtp!.from, ...message });
 };
 
+export const adminPasswordResetEmail = (resetUrl: string) =>
+  accountLinkEmail({
+    subject: 'Reset your password — The Lantern Library',
+    label: 'SHOP ADMIN',
+    headline: 'Reset your password',
+    detail: 'For the admin panel',
+    intro: 'We received a request to reset your admin password.',
+    buttonLabel: 'Choose a new password',
+    url: resetUrl,
+    notes: [
+      'This link expires in 30 minutes.',
+      'If you did not ask for this, you can ignore this email. Your password stays the same.',
+    ],
+  });
+
 export const sendPasswordResetEmail = async (to: string, resetUrl: string): Promise<void> => {
   const smtp = getTransporter();
   if (!smtp) {
@@ -63,13 +79,5 @@ export const sendPasswordResetEmail = async (to: string, resetUrl: string): Prom
     return;
   }
 
-  await (
-    await smtp
-  ).sendMail({
-    from: env.smtp!.from,
-    to,
-    subject: 'Reset your password — The Lantern Library',
-    text: `We received a request to reset your admin password. This link expires in 30 minutes:\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
-    html: `<p>We received a request to reset your admin password. This link expires in 30 minutes.</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
-  });
+  await (await smtp).sendMail({ from: env.smtp!.from, to, ...adminPasswordResetEmail(resetUrl) });
 };

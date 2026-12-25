@@ -213,7 +213,13 @@ export default function OrderDetail({
                 className={cn('w-14 shrink-0 sm:w-16', LEDGER_COVER, thumbAspect(item.itemType))}
               >
                 {item.coverImageUrl ? (
-                  <img src={item.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={item.coverImageUrl}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center opacity-50">
                     {item.itemType === 'book' ? (

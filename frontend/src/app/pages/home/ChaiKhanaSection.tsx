@@ -17,6 +17,7 @@ import Reveal from '@/app/components/Reveal';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
 import GatheringRsvpDialog from './GatheringRsvpDialog';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 // What happens at a gathering, each with a small gold icon.
 const EXPECT: { key: string; icon: LucideIcon }[] = [
@@ -25,12 +26,10 @@ const EXPECT: { key: string; icon: LucideIcon }[] = [
   { key: 'letters', icon: PenLine },
   { key: 'chai', icon: Coffee },
 ];
-// The site's buttons: hero-sized, sentence case. Filled for the main action,
-// outlined (ember) for following along on Instagram.
-const BUTTON =
-  'inline-flex items-center justify-center gap-2.5 rounded-sm px-8 py-4 text-lg transition hover:-translate-y-px';
-const BUTTON_FILLED = `${BUTTON} bg-ember text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] hover:brightness-110`;
-const BUTTON_OUTLINED = `${BUTTON} border border-ember/70 py-[17px] text-ember hover:border-ember hover:bg-ember/[0.06]`;
+// The site's buttons (see ui/Button): filled for the main action, outlined
+// in ember for following along on Instagram.
+const BUTTON_FILLED = buttonClasses();
+const BUTTON_OUTLINED = buttonClasses({ variant: 'ember-outline' });
 const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
 
 /**
@@ -204,7 +203,7 @@ function InvitationCard({ gathering }: { gathering: PublicGathering | null }) {
 
   return (
     <div className="relative mx-auto max-w-md">
-      <div className="chai-card relative overflow-hidden rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.1),0_14px_32px_rgba(46,26,8,0.16)]">
+      <div className="chai-card relative overflow-hidden rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.1*var(--shadow-k))),0_14px_32px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))]">
         {/* Inner rule, as on a letterpress invitation. */}
         <div className="relative border border-accent/50 px-7 pb-9 pt-8 text-center sm:px-10">
           <BotanicalCorner className="pointer-events-none absolute -left-2 -top-2 h-20 w-20 rotate-90 text-accent opacity-35" />

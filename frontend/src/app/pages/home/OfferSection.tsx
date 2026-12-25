@@ -55,7 +55,7 @@ export default function OfferSection() {
           : categories.map((category, index) => (
               <Reveal key={category._id} delay={(index % 5) * 70} className={TILE_WIDTH}>
                 <Link to={`/category/${category.slug}`} className="group block text-center">
-                  <div className="rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.08)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_12px_28px_rgba(46,26,8,0.14)] sm:p-2">
+                  <div className="rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_6px_18px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k)))] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_12px_28px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] sm:p-2">
                     <ImageTile
                       className="aspect-[4/5]"
                       src={category.coverImage.url}

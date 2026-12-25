@@ -13,7 +13,7 @@ import Card from '@/app/components/ui/Card';
  */
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <Card className="overflow-x-auto shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+    <Card className="overflow-x-auto shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k))),0_8px_24px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]">
       <table
         className={cn(
           'w-full text-left text-sm rtl:text-right md:min-w-[720px]',

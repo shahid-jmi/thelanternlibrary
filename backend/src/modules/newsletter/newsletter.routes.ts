@@ -58,6 +58,17 @@ export const createPublicNewsletterRouter = (): Router => {
       res.json({ message: "You've been unsubscribed" });
     })
   );
+  // The List-Unsubscribe-Post target: the mail app POSTs here itself, with
+  // the token in the address (its body is just "List-Unsubscribe=One-Click").
+  router.post(
+    '/one-click',
+    subscribeLimiter,
+    validate({ query: unsubscribeBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      await newsletterService.unsubscribeByToken((req.query as { token: string }).token);
+      res.json({ message: "You've been unsubscribed" });
+    })
+  );
   return router;
 };
 

@@ -27,7 +27,7 @@ export default function BuyBar({
   action?: ReactNode;
 }) {
   return (
-    <div className="sticky bottom-0 z-30 -mx-4 mt-10 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
+    <div className="sticky bottom-0 z-30 -mx-4 mt-10 border-t border-border bg-card-solid/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="leading-tight">

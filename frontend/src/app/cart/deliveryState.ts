@@ -1,8 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { INDIAN_STATES } from '@/app/api/types';
 
-// The Indian state a shopper picked in the cart to see delivery costs. Kept
-// in localStorage and shared by the drawer, the cart page and checkout, so
+// The Indian state last used at checkout. Kept in localStorage, so the next
 // checkout starts with it filled in.
 const STORAGE_KEY = 'lantern-delivery-state';
 const listeners = new Set<() => void>();

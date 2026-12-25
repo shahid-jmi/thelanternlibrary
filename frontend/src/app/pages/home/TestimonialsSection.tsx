@@ -81,7 +81,7 @@ export default function TestimonialsSection() {
               >
                 <Reveal delay={(index % 3) * 80} className="h-full">
                   <figure
-                    className={`group relative h-full rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)] transition duration-300 md:hover:rotate-0 md:hover:translate-y-0 hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_16px_32px_rgba(46,26,8,0.12)] motion-reduce:transition-none ${tilt} ${mobilePose}`}
+                    className={`group relative h-full rounded-sm border border-border bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_10px_24px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k)))] transition duration-300 md:hover:rotate-0 md:hover:translate-y-0 hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_16px_32px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] motion-reduce:transition-none ${tilt} ${mobilePose}`}
                   >
                     <div className="flex h-full flex-col rounded-[2px] border border-dashed border-gold/50 px-6 pb-6 pt-5">
                       <div className="flex items-start justify-between gap-4">

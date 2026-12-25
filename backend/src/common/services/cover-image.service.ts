@@ -1,7 +1,5 @@
 import crypto from 'node:crypto';
-import sharp from 'sharp';
-import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import r2Client from '../../config/r2.js';
+import { r2 } from '../../config/r2.js';
 import env from '../../config/env.js';
 
 const COVER_IMAGE_PREFIX = 'covers';
@@ -35,8 +33,10 @@ export interface UploadedCoverImage {
   key: string;
 }
 
-const processCoverImage = (buffer: Buffer): Promise<Buffer> =>
-  sharp(buffer)
+// sharp (a native library) loads on the first upload, not at cold start.
+const processCoverImage = async (buffer: Buffer): Promise<Buffer> =>
+  (await import('sharp'))
+    .default(buffer)
     .resize({ width: MAX_WIDTH_PX, withoutEnlargement: true })
     .webp({ quality: WEBP_QUALITY })
     .toBuffer();
@@ -48,8 +48,9 @@ export const uploadCoverImageAsset = async (
   const processedBuffer = await processCoverImage(buffer);
   const key = `${prefix}/${crypto.randomUUID()}.webp`;
 
-  await r2Client.send(
-    new PutObjectCommand({
+  const { client, sdk } = await r2();
+  await client.send(
+    new sdk.PutObjectCommand({
       Bucket: env.r2BucketName,
       Key: key,
       Body: processedBuffer,
@@ -61,8 +62,9 @@ export const uploadCoverImageAsset = async (
 };
 
 export const deleteCoverImageAsset = async (key: string): Promise<void> => {
-  await r2Client.send(
-    new DeleteObjectCommand({
+  const { client, sdk } = await r2();
+  await client.send(
+    new sdk.DeleteObjectCommand({
       Bucket: env.r2BucketName,
       Key: key,
     })

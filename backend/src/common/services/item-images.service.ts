@@ -1,11 +1,9 @@
 import crypto from 'node:crypto';
-import sharp from 'sharp';
 import { Types } from 'mongoose';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
-import r2Client from '../../config/r2.js';
+import { r2 } from '../../config/r2.js';
 import env from '../../config/env.js';
 import logger from '../utils/logger.js';
-import ValidationError from '../errors/ValidationError.js';
+import { fieldError } from '../errors/ValidationError.js';
 import { MAX_ITEM_IMAGES, type ItemImage } from '../models/itemImage.js';
 import {
   PLACEHOLDER_COVER_URL,
@@ -75,9 +73,13 @@ export const coverOf = (item: WithImages): CoverDto => {
     : { url: PLACEHOLDER_COVER_URL, thumbUrl: PLACEHOLDER_COVER_URL, key: null };
 };
 
+// sharp (a native library) loads on the first upload, not at cold start.
+const sharpOf = async (buffer: Buffer) => (await import('sharp')).default(buffer);
+
 const putWebp = async (body: Buffer, key: string): Promise<void> => {
-  await r2Client.send(
-    new PutObjectCommand({
+  const { client, sdk } = await r2();
+  await client.send(
+    new sdk.PutObjectCommand({
       Bucket: env.r2BucketName,
       Key: key,
       Body: body,
@@ -89,8 +91,8 @@ const putWebp = async (body: Buffer, key: string): Promise<void> => {
 };
 
 /** Makes the small copy from an image buffer (used by uploads and the migration). */
-export const makeThumb = (buffer: Buffer): Promise<Buffer> =>
-  sharp(buffer)
+export const makeThumb = async (buffer: Buffer): Promise<Buffer> =>
+  (await sharpOf(buffer))
     .rotate()
     .resize({ width: THUMB_WIDTH_PX, withoutEnlargement: true })
     .webp({ quality: THUMB_QUALITY })
@@ -106,7 +108,9 @@ export const uploadThumb = async (buffer: Buffer, prefix: string, id: string) =>
 export const uploadItemImage = async (buffer: Buffer, prefix: string): Promise<ItemImage> => {
   const id = crypto.randomUUID();
   const key = `${prefix}/${id}.webp`;
-  const large = await sharp(buffer)
+  const large = await (
+    await sharpOf(buffer)
+  )
     .rotate()
     .resize({ width: LARGE_WIDTH_PX, withoutEnlargement: true })
     .webp({ quality: LARGE_QUALITY })
@@ -173,16 +177,12 @@ export const planImages = (
       usedFiles.add(Number(value));
       slots.push({ kind: 'new', fileIndex: Number(value) });
     } else {
-      throw new ValidationError('Validation failed', [
-        { path: 'imageOrder', msg: `Unknown or repeated image "${token}"` },
-      ]);
+      throw fieldError('imageOrder', `Unknown or repeated image "${token}"`);
     }
   }
 
   if (slots.length > MAX_ITEM_IMAGES) {
-    throw new ValidationError('Validation failed', [
-      { path: 'images', msg: `At most ${MAX_ITEM_IMAGES} images` },
-    ]);
+    throw fieldError('images', `At most ${MAX_ITEM_IMAGES} images`);
   }
 
   return {

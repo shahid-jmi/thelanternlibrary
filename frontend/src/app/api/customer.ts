@@ -214,3 +214,10 @@ export async function saveWishlist(items: WishlistItemRef[]): Promise<SavedWishl
   const { data } = await api.put<SavedWishlist>('/customer/wishlist', { items });
   return data;
 }
+
+export async function unsubscribeFromCartReminders(token: string): Promise<{ message: string }> {
+  const { data } = await api.post<{ message: string }>('/customer/cart-reminders/unsubscribe', {
+    token,
+  });
+  return data;
+}

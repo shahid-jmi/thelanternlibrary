@@ -9,6 +9,7 @@ import type { UpdateSettingsInput } from './settings.validators.js';
 import { razorpayEnabled } from '../payments/razorpay.client.js';
 import { INTERNATIONAL_COUNTRIES, SHIPPING_ZONES, type ShippingZone } from '../orders/countries.js';
 import { internationalUnavailable } from '../orders/delivery.js';
+import env from '../../config/env.js';
 
 export type StoreSettingsDto = Omit<StoreSettingsAttrs, 'key'>;
 
@@ -76,9 +77,44 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   awayUntil: settings.awayUntil ?? null,
 });
 
-// Returns the stored settings, falling back to the defaults until an admin
-// saves them for the first time — so a fresh database works out of the box.
-const findStored = () => StoreSettings.findOne({ key: 'store' }).lean<StoreSettingsLean>().exec();
+// Reads the stored settings (null until an admin saves them for the first
+// time; callers fall back to the defaults, so a fresh database works).
+// Without _id and __v: nothing here needs them, and the cache below copies
+// what it hands out with structuredClone, which can't copy an ObjectId.
+const readStored = () =>
+  StoreSettings.findOne({ key: 'store' }, { _id: 0, __v: 0 }).lean<StoreSettingsLean>().exec();
+
+// Nearly every catalog request needs the settings (the low-stock threshold),
+// so each container keeps them for a short while instead of asking MongoDB
+// every time. A save clears this container's copy at once; other containers
+// pick it up within CACHE_MS. Off in tests, which write settings directly.
+let cacheMs = env.nodeEnv === 'test' ? 0 : 30_000;
+let cached: { stored: Promise<StoreSettingsLean | null>; until: number } | null = null;
+
+/** Tests only: turn the cache on (ms > 0) or off (0), starting empty. */
+export const setSettingsCacheMsForTests = (ms: number): void => {
+  cacheMs = ms;
+  cached = null;
+};
+
+const clearSettingsCache = (): void => {
+  cached = null;
+};
+
+const findStored = async (): Promise<StoreSettingsLean | null> => {
+  if (cacheMs <= 0) return readStored();
+  let entry = cached;
+  if (!entry || entry.until <= Date.now()) {
+    const fresh = { stored: readStored(), until: Date.now() + cacheMs };
+    entry = cached = fresh;
+    // A failed read isn't kept: the next call asks again.
+    fresh.stored.catch(() => {
+      if (cached === fresh) cached = null;
+    });
+  }
+  // Each caller gets its own copy, so nobody can change the cached one.
+  return structuredClone(await entry.stored);
+};
 
 export const getSettings = async (): Promise<StoreSettingsDto> =>
   toDto((await findStored()) ?? DEFAULT_SETTINGS);
@@ -156,7 +192,8 @@ const stableJson = (value: unknown): string =>
   );
 
 export const updateSettings = async (payload: UpdateSettingsInput): Promise<StoreSettingsDto> => {
-  const before = await getSettings();
+  // Compared against the stored settings, not a cached copy.
+  const before = toDto((await readStored()) ?? DEFAULT_SETTINGS);
   // An older admin build sends delivery without express: keep what's saved.
   const express = payload.delivery.express ?? before.delivery.express;
   const updated = await StoreSettings.findOneAndUpdate(
@@ -172,6 +209,7 @@ export const updateSettings = async (payload: UpdateSettingsInput): Promise<Stor
   if (stableJson(toPublic(before)) !== stableJson(toPublic(after))) {
     await StoreSettings.updateOne({ key: 'store' }, { policiesChangedAt: new Date() }).exec();
   }
+  clearSettingsCache();
   return after;
 };
 

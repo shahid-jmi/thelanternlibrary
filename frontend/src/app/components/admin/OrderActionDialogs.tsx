@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PAYMENT_METHODS, type AdminOrder, type PaymentMethod } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
-import { Button } from '@/app/components/ui';
+import { Button, Modal } from '@/app/components/ui';
 
 function Dialog({
   title,
@@ -26,31 +26,24 @@ function Dialog({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    >
-      <div className="w-full max-w-md rounded-sm border border-border bg-popover p-6 text-popover-foreground">
-        <h2 className="text-lg tracking-[0.05em]">{title}</h2>
-        {intro && <p className="mt-2 text-sm opacity-70">{intro}</p>}
-        {children && <div className="mt-4">{children}</div>}
-        <div className="mt-5 flex gap-3">
-          <Button
-            variant={confirmTone === 'destructive' ? 'destructive-outline' : 'primary'}
-            className="flex-1"
-            loading={submitting}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </Button>
-          <Button variant="outline" onClick={onCancel}>
-            {t('admin.form.cancel')}
-          </Button>
-        </div>
+    <Modal label={title} onClose={onCancel} className="max-w-md">
+      <h2 className="text-lg tracking-[0.05em]">{title}</h2>
+      {intro && <p className="mt-2 text-sm opacity-70">{intro}</p>}
+      {children && <div className="mt-4">{children}</div>}
+      <div className="mt-5 flex gap-3">
+        <Button
+          variant={confirmTone === 'destructive' ? 'destructive-outline' : 'primary'}
+          className="flex-1"
+          loading={submitting}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </Button>
+        <Button variant="outline" onClick={onCancel}>
+          {t('admin.form.cancel')}
+        </Button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

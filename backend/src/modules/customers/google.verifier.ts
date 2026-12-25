@@ -1,4 +1,4 @@
-import { OAuth2Client } from 'google-auth-library';
+import type { OAuth2Client } from 'google-auth-library';
 import env from '../../config/env.js';
 
 export interface GoogleProfile {
@@ -16,7 +16,8 @@ let client: OAuth2Client | null = null;
  */
 export const verifyGoogleIdToken = async (idToken: string): Promise<GoogleProfile | null> => {
   if (!env.googleClientId) return null;
-  client ??= new OAuth2Client(env.googleClientId);
+  // The library loads with the first Google sign-in, not at cold start.
+  client ??= new (await import('google-auth-library')).OAuth2Client(env.googleClientId);
   try {
     const ticket = await client.verifyIdToken({ idToken, audience: env.googleClientId });
     const payload = ticket.getPayload();

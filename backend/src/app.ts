@@ -3,7 +3,6 @@ import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
 import cors from 'cors';
-import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
 import env from './config/env.js';
 import createCorsOptions from './config/cors.js';
@@ -66,7 +65,6 @@ import {
   createAdminGatheringRouter,
   createPublicGatheringRouter,
 } from './modules/gatherings/gathering.routes.js';
-import openApiDocument from './docs/openapi.js';
 
 const createApp = (): Express => {
   const app = express();
@@ -149,10 +147,28 @@ const createApp = (): Express => {
 
     // API_DOCS=false (the prod Lambda stack) leaves these out entirely.
     if (env.apiDocs) {
-      router.get('/docs.json', (req, res) => {
-        res.json(openApiDocument);
-      });
-      router.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+      // Swagger UI and the spec load with the first docs request.
+      let docs: Promise<object> | undefined;
+      let docsUi: Promise<Router> | undefined;
+      const loadDocs = () =>
+        (docs ??= import('./docs/openapi.js').then(({ default: document }) => document));
+      const loadDocsUi = () =>
+        (docsUi ??= Promise.all([import('swagger-ui-express'), loadDocs()]).then(
+          ([{ default: swaggerUi }, document]) =>
+            express.Router().use(swaggerUi.serve, swaggerUi.setup(document))
+        ));
+      router.get(
+        '/docs.json',
+        asyncHandler(async (req, res) => {
+          res.json(await loadDocs());
+        })
+      );
+      router.use(
+        '/docs',
+        asyncHandler(async (req, res, next) => {
+          (await loadDocsUi())(req, res, next);
+        })
+      );
     }
   };
 

@@ -3,7 +3,9 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 
 // Capture outgoing email instead of logging it.
-const sentMail = vi.hoisted(() => [] as Array<{ to: string; subject: string; text: string }>);
+const sentMail = vi.hoisted(
+  () => [] as Array<{ to: string; subject: string; text: string; headers?: Record<string, string> }>
+);
 vi.mock('../common/services/mail.service.js', () => ({
   sendMail: vi.fn(async (message: { to: string; subject: string; text: string }) => {
     sentMail.push(message);
@@ -12,6 +14,7 @@ vi.mock('../common/services/mail.service.js', () => ({
 }));
 
 import createApp from '../app.js';
+import env from '../config/env.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book from '../modules/books/book.model.js';
@@ -77,6 +80,10 @@ describe('signing up', () => {
     expect(sentMail).toHaveLength(0);
 
     const token = /token=([\w-]+)/.exec(welcome.text)![1]!;
+    // With no API address set, mail apps are pointed at the unsubscribe page.
+    expect(welcome.headers).toEqual({
+      'List-Unsubscribe': `<${env.frontendUrl}/newsletter/unsubscribe?token=${token}>`,
+    });
     const left = await request(app).post('/api/v1/newsletter/unsubscribe').send({ token });
     expect(left.status).toBe(200);
     expect((await NewsletterSubscriber.findOne().lean())!.status).toBe('unsubscribed');
@@ -90,6 +97,29 @@ describe('signing up', () => {
     // Signing up again welcomes them back.
     await subscribe('reader@test.com');
     expect((await NewsletterSubscriber.findOne().lean())!.status).toBe('subscribed');
+  });
+
+  it("offers mail apps one-click unsubscribe when the API's address is set", async () => {
+    (env as { apiUrl: string | null }).apiUrl = 'https://api.shop.test';
+    try {
+      await subscribe('reader@test.com');
+      const welcome = await waitForMail((mail) => mail.to === 'reader@test.com');
+      const headers = welcome.headers!;
+      expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+      const target =
+        /^<https:\/\/api\.shop\.test(\/api\/v1\/newsletter\/one-click\?token=[\w-]+)>$/.exec(
+          headers['List-Unsubscribe']!
+        )![1]!;
+
+      // What Gmail and others send: a form body, the token only in the address.
+      const left = await request(app).post(target).type('form').send('List-Unsubscribe=One-Click');
+      expect(left.status).toBe(200);
+      expect((await NewsletterSubscriber.findOne().lean())!.status).toBe('unsubscribed');
+
+      expect((await request(app).post('/api/v1/newsletter/one-click')).status).toBe(400);
+    } finally {
+      (env as { apiUrl: string | null }).apiUrl = null;
+    }
   });
 
   it('rejects a bad email', async () => {

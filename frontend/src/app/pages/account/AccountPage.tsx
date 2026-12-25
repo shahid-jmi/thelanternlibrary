@@ -54,17 +54,15 @@ import RetryMessage from '@/app/components/RetryMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
+import StatusStamp from '@/app/components/StatusStamp';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
-import { FormActions, FormCard, FormPanel, SHEET } from '@/app/components/FormLayout';
-import { orderStatusTone } from '@/app/lib/orderStatus';
+import { FormActions, FormCard, FormPanel } from '@/app/components/FormLayout';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
-import {
-  Avatar,
-  TAB_ICONS,
-  TAB_TONES,
-  accountTabOf,
-  type AccountTab,
-} from '@/app/pages/account/AccountLayout';
+import { Avatar, accountTabOf, type AccountTab } from '@/app/pages/account/AccountLayout';
+import LedgerSheet from '@/app/components/LedgerSheet';
+import SprigFrame from '@/app/components/SprigFrame';
+import Postmark from '@/app/components/Postmark';
+import GoldRule from '@/app/components/GoldRule';
 
 /**
  * The account's sections. The rail / sidebar around it (and the tab links in
@@ -104,20 +102,13 @@ export default function AccountPage() {
   );
 }
 
+/** The section's title with the site's gold diamond rule under it. */
 function SectionHeading({ tab }: { tab: AccountTab }) {
   const { t } = useTranslation();
-  const Icon = TAB_ICONS[tab];
   return (
-    <div className="mb-6 flex items-center gap-4">
-      <div
-        className={cn(
-          'flex h-12 w-12 shrink-0 items-center justify-center rounded-md',
-          TAB_TONES[tab].tile
-        )}
-      >
-        <Icon className="h-6 w-6" />
-      </div>
-      <h1 className="text-3xl leading-none">{t(`account.tab.${tab}`)}</h1>
+    <div className="mb-7">
+      <h1 className="text-3xl leading-tight">{t(`account.tab.${tab}`)}</h1>
+      <GoldRule align="start" className="mt-3 max-w-xs" />
     </div>
   );
 }
@@ -199,7 +190,8 @@ function OrdersTab() {
 
   return (
     <div>
-      <ul className="divide-y divide-border/70 rounded-sm border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+      {/* The orders, written up like a page of the shop's ledger. */}
+      <LedgerSheet>
         {orders.map((order) => (
           <li key={order._id}>
             {/* Phones: a small card — number and status, covers and items,
@@ -207,16 +199,14 @@ function OrdersTab() {
             <Link
               to={`/account/orders/${order._id}`}
               state={{ from: fromList }}
-              className="group block p-4 transition hover:bg-ember/[0.035] sm:hidden"
+              className="group block px-1 py-4 transition hover:bg-ember/[0.035] sm:hidden"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate">{order.orderNumber}</p>
                   <p className="text-xs opacity-70">{formatOrderDate(order.createdAt)}</p>
                 </div>
-                <Badge tone={orderStatusTone(order.status)} className="shrink-0">
-                  {t(`account.orderStatus.${order.status}`)}
-                </Badge>
+                <StatusStamp status={order.status} className="shrink-0" />
               </div>
               <div className="mt-3 flex items-center gap-3">
                 <OrderThumbs items={order.items} />
@@ -241,7 +231,7 @@ function OrdersTab() {
             <Link
               to={`/account/orders/${order._id}`}
               state={{ from: fromList }}
-              className="group hidden items-center justify-between gap-4 p-4 transition hover:bg-ember/[0.035] sm:flex"
+              className="group hidden items-center justify-between gap-4 px-1 py-4 transition hover:bg-ember/[0.035] sm:flex"
             >
               <OrderThumbs items={order.items} />
               <div className="min-w-0 flex-1">
@@ -258,16 +248,14 @@ function OrdersTab() {
               <div className="flex shrink-0 items-center gap-3 text-right">
                 <div>
                   <p className="tabular-nums">{formatPrice(order.total)}</p>
-                  <Badge tone={orderStatusTone(order.status)} className="mt-1.5">
-                    {t(`account.orderStatus.${order.status}`)}
-                  </Badge>
+                  <StatusStamp status={order.status} className="mt-1.5" />
                 </div>
                 <ChevronRight className="h-4 w-4 opacity-50 transition group-hover:translate-x-0.5 group-hover:text-ember group-hover:opacity-100 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
               </div>
             </Link>
           </li>
         ))}
-      </ul>
+      </LedgerSheet>
       {total > pageSize && (
         <div className="mt-4 flex items-center justify-between gap-2 sm:justify-end">
           <span className="text-xs opacity-70 sm:me-2">
@@ -389,55 +377,60 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
       {addresses.length === 0 && <StatusMessage>{t('account.noAddresses')}</StatusMessage>}
       <div className="grid gap-4 md:grid-cols-2">
         {addresses.map((address) => (
+          // A parcel label: a dashed line round it, "Deliver to" in small
+          // capitals, and the default address franked with a postmark.
           <div
             key={address._id}
-            className={cn(
-              'relative overflow-hidden rounded-sm border bg-card p-5 text-sm shadow-[0_1px_2px_rgba(46,26,8,0.05)] transition hover:shadow-[0_2px_4px_rgba(46,26,8,0.06),0_10px_24px_rgba(46,26,8,0.08)]',
-              address.isDefault ? 'border-lake/50' : 'border-border'
-            )}
+            className="relative bg-card p-2 text-sm shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_10px_22px_-8px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))] transition hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_14px_28px_-8px_rgb(var(--shadow-ink)/calc(0.22*var(--shadow-k)))]"
           >
-            {address.isDefault && (
-              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-lake" />
-            )}
-            <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lake/12 text-lake">
-                <MapPin className="h-4 w-4" />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-base">
-                {address.label || address.name}
-              </span>
-              {address.isDefault && <Badge tone="success">{t('account.default')}</Badge>}
-            </div>
-            <p>{address.name}</p>
-            <p className="opacity-80">
-              {address.addressLine}, {address.locality}, {address.city},{' '}
-              {regionLine(address, i18n.language)}
-            </p>
-            <p className="opacity-80">{address.phone}</p>
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
-              <Button variant="outline" size="sm" onClick={() => setEditing(address)}>
-                <Pencil className="h-4 w-4" />
-                {t('account.edit')}
-              </Button>
-              {!address.isDefault && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  loading={makeDefault.isPending && makeDefault.variables?._id === address._id}
-                  onClick={() => makeDefault.mutate(address)}
-                >
-                  {t('account.makeDefault')}
-                </Button>
+            <div className="relative h-full rounded-[2px] border border-dashed border-lake/45 p-4">
+              {address.isDefault && (
+                <Postmark
+                  place={t('account.default')}
+                  className="absolute end-3 top-3 h-14 w-14 text-ember/70"
+                />
               )}
-              <Button
-                variant="destructive-outline"
-                size="sm"
-                loading={remove.isPending && remove.variables?._id === address._id}
-                onClick={() => remove.mutate(address)}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t('cart.remove')}
-              </Button>
+              <p className="text-xs tracking-caps text-lake [font-variant-caps:all-small-caps]">
+                {t('account.deliverToLabel')}
+                {address.isDefault && <span className="sr-only"> · {t('account.default')}</span>}
+              </p>
+              <div className="mb-2 mt-1 flex items-center gap-2 pe-16">
+                <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-lake" />
+                <span className="min-w-0 flex-1 truncate text-base">
+                  {address.label || address.name}
+                </span>
+              </div>
+              <p>{address.name}</p>
+              <p className="opacity-80">
+                {address.addressLine}, {address.locality}, {address.city},{' '}
+                {regionLine(address, i18n.language)}
+              </p>
+              <p className="opacity-80">{address.phone}</p>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
+                <Button variant="outline" size="sm" onClick={() => setEditing(address)}>
+                  <Pencil className="h-4 w-4" />
+                  {t('account.edit')}
+                </Button>
+                {!address.isDefault && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    loading={makeDefault.isPending && makeDefault.variables?._id === address._id}
+                    onClick={() => makeDefault.mutate(address)}
+                  >
+                    {t('account.makeDefault')}
+                  </Button>
+                )}
+                <Button
+                  variant="destructive-outline"
+                  size="sm"
+                  loading={remove.isPending && remove.variables?._id === address._id}
+                  onClick={() => remove.mutate(address)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {t('cart.remove')}
+                </Button>
+              </div>
             </div>
           </div>
         ))}
@@ -554,7 +547,7 @@ function AddressForm({
 
   return (
     <div className="max-w-2xl">
-      <FormCard onSubmit={submit}>
+      <FormCard paper onSubmit={submit}>
         <FormPanel>
           <CardHeading>
             {addressId ? t('account.editAddress') : t('account.addAddress')}
@@ -654,12 +647,19 @@ function AddressForm({
           />
         </FormPanel>
         <FormActions error={error} dirty={leaveGuard.dirty}>
-          <Button variant="ember" loading={save.isPending}>
-            {t('account.save')}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => leaveGuard.confirmLeave(onDone)}>
-            {t('admin.form.cancel')}
-          </Button>
+          <div className="flex w-full flex-wrap justify-center gap-3">
+            <Button variant="ember" size="page" loading={save.isPending}>
+              {t('account.save')}
+            </Button>
+            <Button
+              type="button"
+              variant="ember-outline"
+              size="page"
+              onClick={() => leaveGuard.confirmLeave(onDone)}
+            >
+              {t('admin.form.cancel')}
+            </Button>
+          </div>
         </FormActions>
       </FormCard>
       {leaveGuard.dialog}
@@ -667,12 +667,31 @@ function AddressForm({
   );
 }
 
-// The same paper sheet as the form sections (address form), so the page's
-// cards all match.
-const PROFILE_CARD = cn(SHEET, 'p-6');
+// The profile and security cards: the shop's framed paper (the sprig frame
+// is drawn by CardHeading's `framed`), numbered across the tab I, II, III.
+const PROFILE_CARD =
+  'order-section relative bg-card px-7 pb-8 pt-9 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] sm:px-9';
 
-/** Title row for a card on the account page, with a leaf like the form sections. */
-function CardHeading({ children }: { children: ReactNode }) {
+/**
+ * Title row for a card on the account page: a leaf (the address form), or
+ * for the profile and security cards (`framed`) their number and the sprig
+ * frame round the card.
+ */
+function CardHeading({ children, framed = false }: { children: ReactNode; framed?: boolean }) {
+  if (framed) {
+    return (
+      <>
+        <SprigFrame small className="inset-2" />
+        <div className="relative mb-5 border-b border-border/60 pb-4">
+          <p
+            aria-hidden="true"
+            className="order-numeral text-sm text-accent tracking-caps [font-variant-caps:all-small-caps]"
+          />
+          <h2 className="text-xl">{children}</h2>
+        </div>
+      </>
+    );
+  }
   return (
     <div className="mb-5 flex items-center gap-3 border-b border-border/60 pb-4">
       <AutumnLeaf className="h-7 w-7 -rotate-[18deg]" />
@@ -697,7 +716,7 @@ function ProfileTab() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="order-sheet space-y-6">
       <form
         noValidate
         onSubmit={revealErrorsOnSubmit((event) => {
@@ -709,7 +728,7 @@ function ProfileTab() {
         })}
         className={cn(PROFILE_CARD, 'max-w-xl')}
       >
-        <CardHeading>{t('account.details')}</CardHeading>
+        <CardHeading framed>{t('account.details')}</CardHeading>
         <FieldInput
           id="profile-name"
           autoComplete="name"
@@ -783,7 +802,7 @@ function EmailsCard() {
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
-      <CardHeading>{t('account.emailsHeading')}</CardHeading>
+      <CardHeading framed>{t('account.emailsHeading')}</CardHeading>
       {subscription.isPending ? (
         <Loader />
       ) : (
@@ -863,7 +882,7 @@ function SecurityTab() {
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div className="order-sheet grid gap-6 lg:grid-cols-2 lg:items-start">
       <form
         noValidate
         onSubmit={revealErrorsOnSubmit((event) => {
@@ -879,7 +898,7 @@ function SecurityTab() {
         })}
         className={PROFILE_CARD}
       >
-        <CardHeading>
+        <CardHeading framed>
           {hasPassword ? t('account.changePassword') : t('account.setPassword')}
         </CardHeading>
         {!hasPassword && (
@@ -933,7 +952,7 @@ function SecurityTab() {
       </form>
 
       <section className={PROFILE_CARD}>
-        <CardHeading>{t('account.signInMethods')}</CardHeading>
+        <CardHeading framed>{t('account.signInMethods')}</CardHeading>
         <p className="-mt-2 mb-4 text-sm opacity-70">{t('account.signInMethodsHint')}</p>
         <ul className="divide-y divide-border/70 rounded-sm border border-border/70">
           {methods.map((method) => (

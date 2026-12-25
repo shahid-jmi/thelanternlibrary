@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { AdminCategory } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCategories, useDeleteCategory } from '@/app/queries/categories';
@@ -22,6 +21,8 @@ import {
   Th,
   EditLink,
 } from '@/app/components/ui';
+import AddLink from '@/app/components/admin/AddLink';
+import SearchField from '@/app/components/admin/SearchField';
 
 export default function CategoriesPanel() {
   const { t } = useTranslation();
@@ -54,23 +55,14 @@ export default function CategoriesPanel() {
   return (
     <section>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('admin.dashboard.searchCategories')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-          />
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t('admin.dashboard.searchCategories')}
+          wide
+        />
         {isSuperAdmin && (
-          <Link
-            to="/admin/categories/new"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-          >
-            <Plus className="h-4 w-4" />
-            {t('admin.dashboard.addCategory')}
-          </Link>
+          <AddLink to="/admin/categories/new">{t('admin.dashboard.addCategory')}</AddLink>
         )}
       </div>
       <p className="mb-6 text-sm italic opacity-70">

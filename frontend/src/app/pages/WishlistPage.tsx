@@ -16,6 +16,7 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import ContinueShopping from '@/app/components/ContinueShopping';
 import PriceTag from '@/app/components/PriceTag';
 import { useCurrentWishlist, type CurrentWishlistItem } from '@/app/wishlist/useCurrentWishlist';
+import LedgerSheet, { LEDGER_COVER } from '@/app/components/LedgerSheet';
 
 // The cart keeps its own snapshot; it has no use for addedAt or the sale price.
 const toCartable = ({
@@ -123,18 +124,16 @@ export default function WishlistPage() {
           ))}
         </ul>
 
-        {/* Tablet and up: a list. */}
-        <ul className="hidden divide-y divide-border rounded-sm border border-border bg-card md:block">
+        {/* Tablet and up: a page of the ledger, with a bookmark ribbon for
+            things kept for later. */}
+        <LedgerSheet ribbon className="hidden md:block">
           {items.map((item) => {
             const href = hrefOf(item);
             return (
-              <li key={`${item.itemType}-${item.itemId}`} className="flex gap-4 p-4">
+              <li key={`${item.itemType}-${item.itemId}`} className="flex gap-5 py-5">
                 <Link
                   to={href}
-                  className={cn(
-                    'w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-background',
-                    thumbAspect(item.itemType)
-                  )}
+                  className={cn('w-[4.5rem] shrink-0', LEDGER_COVER, thumbAspect(item.itemType))}
                   tabIndex={-1}
                   aria-hidden="true"
                 >
@@ -173,7 +172,7 @@ export default function WishlistPage() {
               </li>
             );
           })}
-        </ul>
+        </LedgerSheet>
 
         <ContinueShopping className="mt-6 block text-center text-sm opacity-75 hover:opacity-100" />
       </div>
@@ -181,7 +180,7 @@ export default function WishlistPage() {
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so
           it lets go above the footer. */}
       {addable.length > 0 && (
-        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] sm:-mx-6 sm:px-6 md:hidden">
+        <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card-solid px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 md:hidden">
           <Button variant="ember" className="h-12 w-full text-base" onClick={addAll}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             {addAllLabel}
@@ -216,7 +215,7 @@ function WishlistCard({ item }: { item: CurrentWishlistItem }) {
   const muted = !canBuy(item);
 
   return (
-    <div className="flex h-full flex-col rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)]">
+    <div className="flex h-full flex-col rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_6px_18px_rgb(var(--shadow-ink)/calc(0.07*var(--shadow-k)))]">
       {/* The catalogue cards' shapes: 2:3 for a book, 4:5 for a keepsake. */}
       <div
         className={cn(

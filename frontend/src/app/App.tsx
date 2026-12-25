@@ -15,46 +15,91 @@ import { toastMutationSuccess } from '@/app/lib/toast';
 import HomePage from '@/app/pages/HomePage';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import CatalogPage from '@/app/pages/CatalogPage';
-import AboutPage from '@/app/pages/AboutPage';
-import PolicyPage from '@/app/pages/policies/PolicyPage';
-import ContactPage from '@/app/pages/policies/ContactPage';
-import GuestOrderPage from '@/app/pages/GuestOrderPage';
-import NewsletterUnsubscribePage from '@/app/pages/NewsletterUnsubscribePage';
 import CategoryPage from '@/app/pages/CategoryPage';
 import KeepsakesPage from '@/app/pages/KeepsakesPage';
 import BookDetailPage from '@/app/pages/BookDetailPage';
 import ProductDetailPage from '@/app/pages/ProductDetailPage';
-import CartPage from '@/app/pages/CartPage';
-import CheckoutPage from '@/app/pages/CheckoutPage';
-import WishlistPage from '@/app/pages/WishlistPage';
-import GiftCardsPage from '@/app/pages/GiftCardsPage';
 import { CartProvider } from '@/app/cart/CartContext';
 import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 import { CustomerProvider } from '@/app/auth/CustomerContext';
 import RequireCustomer from '@/app/auth/RequireCustomer';
 import ComingSoonPage from '@/app/pages/ComingSoonPage';
 import { COMING_SOON } from '@/app/lib/site';
+import { loadAdminTranslations } from '@/i18n';
+
+// Shop pages a visitor reaches later, if at all (checkout, policies, gift
+// cards…), come in their own chunks so the first page loads faster. The
+// browsing pages above stay in the main bundle. Once the first page has
+// settled, the browser fetches these quietly, so moving on to them doesn't
+// wait on the network.
+const laterPages = {
+  AboutPage: () => import('@/app/pages/AboutPage'),
+  PolicyPage: () => import('@/app/pages/policies/PolicyPage'),
+  ContactPage: () => import('@/app/pages/policies/ContactPage'),
+  GuestOrderPage: () => import('@/app/pages/GuestOrderPage'),
+  NewsletterUnsubscribePage: () => import('@/app/pages/NewsletterUnsubscribePage'),
+  CartPage: () => import('@/app/pages/CartPage'),
+  CheckoutPage: () => import('@/app/pages/CheckoutPage'),
+  WishlistPage: () => import('@/app/pages/WishlistPage'),
+  GiftCardsPage: () => import('@/app/pages/GiftCardsPage'),
+};
+const AboutPage = lazy(laterPages.AboutPage);
+const PolicyPage = lazy(laterPages.PolicyPage);
+const ContactPage = lazy(laterPages.ContactPage);
+const GuestOrderPage = lazy(laterPages.GuestOrderPage);
+const NewsletterUnsubscribePage = lazy(laterPages.NewsletterUnsubscribePage);
+const CartPage = lazy(laterPages.CartPage);
+const CheckoutPage = lazy(laterPages.CheckoutPage);
+const WishlistPage = lazy(laterPages.WishlistPage);
+const GiftCardsPage = lazy(laterPages.GiftCardsPage);
+
+function prefetchLaterPages() {
+  for (const load of Object.values(laterPages)) void load().catch(() => undefined);
+}
 
 // Admin-only pages are lazy-loaded — a public visitor browsing the catalog
-// should never have to download the admin dashboard/forms bundle.
-const AdminLoginPage = lazy(() => import('@/app/pages/AdminLoginPage'));
-const AdminLayout = lazy(() => import('@/app/components/admin/AdminLayout'));
-const AdminForgotPasswordPage = lazy(() => import('@/app/pages/AdminForgotPasswordPage'));
-const AdminResetPasswordPage = lazy(() => import('@/app/pages/AdminResetPasswordPage'));
-const AdminChangePasswordPage = lazy(() => import('@/app/pages/AdminChangePasswordPage'));
-const AdminDashboardPage = lazy(() => import('@/app/pages/AdminDashboardPage'));
-const AdminManagementPage = lazy(() => import('@/app/pages/AdminManagementPage'));
-const AdminCreateAdminPage = lazy(() => import('@/app/pages/AdminCreateAdminPage'));
-const AdminBookFormPage = lazy(() => import('@/app/pages/AdminBookFormPage'));
-const AdminProductFormPage = lazy(() => import('@/app/pages/AdminProductFormPage'));
-const AdminCategoryFormPage = lazy(() => import('@/app/pages/AdminCategoryFormPage'));
-const AdminGalleryFormPage = lazy(() => import('@/app/pages/AdminGalleryFormPage'));
-const AdminTestimonialFormPage = lazy(() => import('@/app/pages/AdminTestimonialFormPage'));
-const AdminGatheringFormPage = lazy(() => import('@/app/pages/AdminGatheringFormPage'));
-const AdminCouponFormPage = lazy(() => import('@/app/pages/AdminCouponFormPage'));
-const AdminBookImportPage = lazy(() => import('@/app/pages/AdminBookImportPage'));
-const AdminGatheringRegistrationsPage = lazy(
-  () => import('@/app/pages/AdminGatheringRegistrationsPage')
+// should never have to download the admin dashboard/forms bundle. Each one
+// also waits for the admin strings, which live outside the main bundle.
+function adminPage<T>(load: () => Promise<T>): Promise<T> {
+  return Promise.all([load(), loadAdminTranslations()]).then(([module]) => module);
+}
+
+const AdminLoginPage = lazy(() => adminPage(() => import('@/app/pages/AdminLoginPage')));
+const AdminLayout = lazy(() => adminPage(() => import('@/app/components/admin/AdminLayout')));
+const AdminForgotPasswordPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminForgotPasswordPage'))
+);
+const AdminResetPasswordPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminResetPasswordPage'))
+);
+const AdminChangePasswordPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminChangePasswordPage'))
+);
+const AdminDashboardPage = lazy(() => adminPage(() => import('@/app/pages/AdminDashboardPage')));
+const AdminManagementPage = lazy(() => adminPage(() => import('@/app/pages/AdminManagementPage')));
+const AdminCreateAdminPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminCreateAdminPage'))
+);
+const AdminBookFormPage = lazy(() => adminPage(() => import('@/app/pages/AdminBookFormPage')));
+const AdminProductFormPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminProductFormPage'))
+);
+const AdminCategoryFormPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminCategoryFormPage'))
+);
+const AdminGalleryFormPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminGalleryFormPage'))
+);
+const AdminTestimonialFormPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminTestimonialFormPage'))
+);
+const AdminGatheringFormPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminGatheringFormPage'))
+);
+const AdminCouponFormPage = lazy(() => adminPage(() => import('@/app/pages/AdminCouponFormPage')));
+const AdminBookImportPage = lazy(() => adminPage(() => import('@/app/pages/AdminBookImportPage')));
+const AdminGatheringRegistrationsPage = lazy(() =>
+  adminPage(() => import('@/app/pages/AdminGatheringRegistrationsPage'))
 );
 
 const accountAuth = () => import('@/app/pages/account/AccountAuthPages');
@@ -94,6 +139,19 @@ const queryClient = new QueryClient({
 
 export default function App() {
   const { i18n } = useTranslation();
+
+  useEffect(() => {
+    // The holding page links nowhere, so there is nothing to fetch ahead.
+    if (COMING_SOON) return;
+    // After load and when the browser is idle; Safari has no requestIdleCallback.
+    const start = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(prefetchLaterPages);
+      else setTimeout(prefetchLaterPages, 2000);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => window.removeEventListener('load', start);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = i18n.language;
@@ -139,6 +197,10 @@ export default function App() {
                               <Route
                                 path="/newsletter/unsubscribe"
                                 element={<NewsletterUnsubscribePage />}
+                              />
+                              <Route
+                                path="/cart-reminders/unsubscribe"
+                                element={<NewsletterUnsubscribePage list="cartReminders" />}
                               />
                               <Route path="/keepsakes" element={<KeepsakesPage />} />
                               <Route path="/category/:slug" element={<CategoryPage />} />

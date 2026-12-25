@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/app/lib/cn';
 import PageFrame from '@/app/components/PageFrame';
+import ChinarLeaf from '@/app/components/ChinarLeaf';
+import { BotanicalCorner } from '@/app/components/Botanicals';
 import PolicyNav from './PolicyNav';
 
 export type ContentsEntry = { id: string; heading: string };
@@ -31,7 +33,10 @@ export default function PolicyLayout({
   const { t } = useTranslation();
   return (
     <PageFrame>
-      <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+      <div className="relative isolate mx-auto max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+        {/* The Chinar leaf watermark, as on the homepage and About page,
+            drifting off the page's edge beside the sheet. */}
+        <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[120px] -z-10 w-[420px] -rotate-[16deg] text-gold opacity-20 lg:-end-[240px] lg:top-[60px] lg:w-[680px] lg:opacity-30 rtl:rotate-[16deg]" />
         <aside className="mb-8 lg:sticky lg:top-[calc(var(--header-h,8rem)+2rem)] lg:mb-0 lg:max-h-[calc(100vh-var(--header-h,8rem)-4rem)] lg:self-start lg:overflow-y-auto lg:pt-3">
           <p className={cn(EYEBROW, 'mb-3 hidden lg:block')}>{t('policies.navLabel')}</p>
           <PolicyNav />
@@ -55,15 +60,84 @@ export default function PolicyLayout({
  * A sheet of the shop's paper, holding the body of every policy page and the
  * contact page, so they read as pages of one handbook.
  */
-export function PaperSheet({ className, ...props }: ComponentProps<'div'>) {
-  return (
+export function PaperSheet({
+  className,
+  stacked = false,
+  ...props
+}: ComponentProps<'div'> & {
+  /** Show the edges of two more sheets under this one, like a short pile of pages. */
+  stacked?: boolean;
+}) {
+  const sheet = (
     <div
       {...props}
       className={cn(
-        'rounded-sm border border-border bg-card px-6 py-8 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-8px_rgba(46,26,8,0.14)] sm:px-10 sm:py-12 lg:px-14',
+        'relative rounded-sm border border-border bg-card px-7 py-9 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-8px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] sm:px-10 sm:py-12 lg:px-14',
         className
       )}
     />
+  );
+  if (!stacked) return sheet;
+  // The sheets underneath show only below the top one, never behind it: in
+  // dark mode the paper is see-through, and their outlines would show.
+  return (
+    <div className="relative mb-3">
+      {sheet}
+      <PrintedFrame />
+      {/* Paper aged at its edges, as an old page darkens from the outside in. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-sm shadow-[inset_0_0_90px_rgba(184,134,43,0.12)]"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-1.5 top-full h-1.5 rounded-b-sm border border-t-0 border-border bg-card shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-3.5 top-full mt-1.5 h-1.5 rounded-b-sm border border-t-0 border-border/80 bg-card shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]"
+      />
+    </div>
+  );
+}
+
+/**
+ * The frame of the login forms and the Chai Khana invitation: a hairline
+ * rule set in from the paper's edge, with botanical sprigs in its four corners.
+ */
+function PrintedFrame() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-2.5 border border-accent/50 lg:inset-3"
+    >
+      <BotanicalCorner className="absolute -left-2 -top-2 h-20 w-20 rotate-90 text-accent opacity-35" />
+      <BotanicalCorner
+        flip
+        className="absolute -right-2 -top-2 h-20 w-20 -rotate-90 text-accent opacity-35"
+      />
+      <BotanicalCorner
+        flip
+        className="absolute -bottom-2 -left-2 h-20 w-20 rotate-90 text-accent opacity-35"
+      />
+      <BotanicalCorner className="absolute -bottom-2 -right-2 h-20 w-20 -rotate-90 text-accent opacity-35" />
+    </span>
+  );
+}
+
+/**
+ * A note taped to the top of a sheet, tilted a little, as if pinned there by
+ * hand: the policy's key facts, read before the full text.
+ */
+export function TapedNote({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative mx-1 -rotate-[0.6deg] sm:mx-2">
+      <span
+        aria-hidden="true"
+        className="absolute -top-3 left-1/2 z-10 h-6 w-20 -translate-x-1/2 -rotate-3 bg-accent/30"
+      />
+      {children}
+    </div>
   );
 }
 
@@ -91,7 +165,7 @@ function SidebarContents({ entries }: { entries: ContentsEntry[] }) {
               to={{ hash: entry.id }}
               aria-current={active === entry.id ? 'location' : undefined}
               className={cn(
-                'flex items-center gap-2 py-1 transition hover:text-ember',
+                'flex items-center gap-2 py-1 transition hover:text-ember focus-visible:-outline-offset-2',
                 active === entry.id ? 'text-ember' : 'opacity-65 hover:opacity-100'
               )}
             >

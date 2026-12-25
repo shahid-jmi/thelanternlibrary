@@ -68,6 +68,9 @@ export interface CustomerAttrs {
   cartUpdatedAt: Date | null;
   cartReminderSentAt: Date | null;
   cartRemindersOptOut: boolean;
+  // For the one-click "stop these reminders" link, so it works without
+  // signing in. Given out with the first reminder.
+  cartRemindersToken: string | null;
 }
 
 export interface CustomerLean extends CustomerAttrs {
@@ -135,6 +138,7 @@ const customerSchema = new Schema<CustomerAttrs>(
     cartUpdatedAt: { type: Date, default: null },
     cartReminderSentAt: { type: Date, default: null },
     cartRemindersOptOut: { type: Boolean, default: false },
+    cartRemindersToken: { type: String, default: null },
   },
   { timestamps: true, versionKey: false }
 );
@@ -143,6 +147,10 @@ customerSchema.index({ emailVerificationTokenHash: 1 });
 customerSchema.index({ passwordResetTokenHash: 1 });
 customerSchema.index({ createdAt: -1 });
 customerSchema.index({ cartReminderSentAt: 1, cartUpdatedAt: 1 });
+customerSchema.index(
+  { cartRemindersToken: 1 },
+  { unique: true, partialFilterExpression: { cartRemindersToken: { $type: 'string' } } }
+);
 customerSchema.index(
   { googleId: 1 },
   { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } }

@@ -18,9 +18,7 @@ import {
   PersonalizationSnippet,
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
-import DeliveryStatePicker from '@/app/cart/DeliveryStatePicker';
 import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
-import { useDeliveryState } from '@/app/cart/deliveryState';
 
 /**
  * Slide-out cart. Opens when something is added (or from the navbar bag) so
@@ -47,11 +45,8 @@ export default function CartDrawer() {
   }, [open]);
 
   // Only price the cart while the drawer is showing.
-  const [deliveryState] = useDeliveryState();
-  const { quoteQuery, quote, quoteLine } = useCartQuote({
-    enabled: open,
-    state: deliveryState || undefined,
-  });
+  // Delivery is priced at checkout, from the address (in India or abroad).
+  const { quoteQuery, quote, quoteLine } = useCartQuote({ enabled: open });
 
   // Close when the page changes (e.g. "View cart" or a product link).
   useEffect(() => closeDrawer(), [pathname, closeDrawer]);
@@ -196,7 +191,6 @@ export default function CartDrawer() {
                 <span className="text-sm opacity-75">{t('cart.subtotal')}</span>
                 <span className="text-lg">{formatPrice(subtotal)}</span>
               </div>
-              <DeliveryStatePicker className="text-sm" />
               {quote && quote.deliveryCharge !== null && (
                 <div className="flex items-baseline justify-between text-sm">
                   <span className="opacity-75">{t('cart.delivery')}</span>
@@ -229,7 +223,6 @@ export default function CartDrawer() {
               <CheckoutButton
                 canOrder={Boolean(quote?.canOrder)}
                 checking={!quote && quoteQuery.isFetching}
-                className="h-12 sm:h-11"
               />
               <div className="flex items-center justify-between text-sm">
                 <Link

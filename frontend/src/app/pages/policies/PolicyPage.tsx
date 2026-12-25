@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { cn } from '@/app/lib/cn';
 import { useTranslation } from 'react-i18next';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -9,7 +10,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import DeliveryFactsCard from '@/app/components/DeliveryFactsCard';
 import ContactText from './ContactText';
 import RefundFactsCard from './RefundFactsCard';
-import PolicyLayout, { PaperSheet } from './PolicyLayout';
+import PolicyLayout, { PaperSheet, TapedNote } from './PolicyLayout';
 import {
   CONTENTS_LABEL,
   policiesUpdated,
@@ -28,6 +29,41 @@ const HAS_FACTS_CARD: PolicyKey[] = ['shipping', 'refunds'];
 
 /** Policies with a translated summary of their main points, shown in Urdu. */
 const HAS_URDU_SUMMARY: PolicyKey[] = ['terms', 'privacy'];
+
+const SMALL_CAPS = '[font-variant-caps:all-small-caps] tracking-caps';
+
+/** Section numbers as a printed book sets them: I, II, III… */
+function toRoman(value: number): string {
+  const numerals: [number, string][] = [
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ];
+  let rest = value;
+  let out = '';
+  for (const [amount, numeral] of numerals) {
+    while (rest >= amount) {
+      out += numeral;
+      rest -= amount;
+    }
+  }
+  return out;
+}
+
+/** The site's diamond ornament, small, between sections as a printer's flourish. */
+function Ornament({ className }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn('flex items-center justify-center gap-2.5', className)}>
+      <span className="h-px w-10 bg-gradient-to-l from-gold/60 to-transparent" />
+      <span className="h-1 w-1 rotate-45 bg-gold/80" />
+      <span className="h-2 w-2 rotate-45 border border-gold/80 bg-gold/20" />
+      <span className="h-1 w-1 rotate-45 bg-gold/80" />
+      <span className="h-px w-10 bg-gradient-to-r from-gold/60 to-transparent" />
+    </div>
+  );
+}
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
@@ -89,7 +125,9 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           : undefined
       }
     >
-      <article>
+      {/* As wide as a comfortable line of text plus the sheet's margins, so
+          the sheet fits its words with no empty strip down one side. */}
+      <article className="lg:max-w-[calc(65ch+7rem)]">
         {i18n.language === 'ur' && (
           <p className="mb-6 rounded-sm border border-border bg-card/60 p-3 text-sm">
             {t('policies.englishOnly')}
@@ -116,84 +154,115 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
           </section>
         )}
 
-        {/* Shipping and refunds: the key facts at a glance, before the full
-            text (which then needs no intro). */}
-        {policy === 'shipping' && settings && (
-          <div className="mb-10">
-            <DeliveryFactsCard settings={settings} />
-          </div>
-        )}
-        {policy === 'refunds' && settings && (
-          <div className="mb-10">
-            <RefundFactsCard settings={settings} />
-          </div>
-        )}
-
-        {/* The full text on a sheet of the shop's paper. It is English and
-            binding, so it reads left to right even in Urdu. */}
-        <PaperSheet lang="en" dir="ltr" className="text-start leading-7">
+        {/* The full text set as a page of an old printed book, on the top
+            sheet of a short pile of the shop's paper. */}
+        <PaperSheet stacked className="leading-7">
           <div className="max-w-[65ch] space-y-10">
-            {/* The opening line, with an ember drop cap like a printed chapter. */}
-            {!HAS_FACTS_CARD.includes(policy) && (
-              <p className="text-lg opacity-90 first-letter:float-left first-letter:me-2 first-letter:mt-1 first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-ember">
-                {linked(content.intro)}
-              </p>
+            {/* The running head, as printed across the top of a book's page:
+                the book's name on one side, the chapter's on the other. */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'flex items-baseline justify-between gap-4 border-b border-border/70 pb-2 text-sm italic opacity-70',
+                SMALL_CAPS
+              )}
+            >
+              <span>{t('policies.runningHead')}</span>
+              <span>{title}</span>
+            </div>
+
+            {/* Shipping and refunds: the key facts at a glance, taped to the
+                top of the sheet, before the full text (which then needs no
+                intro). The note follows the site's language. */}
+            {policy === 'shipping' && settings && (
+              <TapedNote>
+                <DeliveryFactsCard settings={settings} />
+              </TapedNote>
+            )}
+            {policy === 'refunds' && settings && (
+              <TapedNote>
+                <RefundFactsCard settings={settings} />
+              </TapedNote>
             )}
 
-            {/* Contents, set like a book's contents page: each heading, a dotted
+            {/* The text is English and binding, so it reads left to right even in Urdu. */}
+            <div lang="en" dir="ltr" className="space-y-10 text-start">
+              {/* The opening line, with an ember drop cap like a printed chapter. */}
+              {!HAS_FACTS_CARD.includes(policy) && (
+                <p className="text-lg opacity-90 first-letter:float-left first-letter:me-2 first-letter:mt-1 first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-ember">
+                  {linked(content.intro)}
+                </p>
+              )}
+
+              {/* Contents, set like a book's contents page: each heading, a dotted
                 leader, and its section number. On wide screens the sidebar
                 lists them instead. */}
-            {content.sections.length >= CONTENTS_MIN_SECTIONS && (
-              <nav aria-label={CONTENTS_LABEL} className="border-y border-border/70 py-5 lg:hidden">
-                <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps">
-                  {CONTENTS_LABEL}
-                </p>
-                <ol className="mt-3 space-y-1.5">
-                  {content.sections.map((section, index) => (
-                    <li key={section.heading}>
-                      <Link
-                        to={{ hash: sectionAnchor(section) }}
-                        className="group flex items-baseline gap-3"
-                      >
-                        <span className="transition group-hover:text-ember">{section.heading}</span>
-                        <span
-                          aria-hidden="true"
-                          className="min-w-6 flex-1 border-b border-dotted border-border transition group-hover:border-ember/50"
-                        />
-                        <span className="text-sm tabular-nums text-accent">{index + 1}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            )}
-
-            {content.sections.map((section, index) => (
-              <section
-                key={section.heading}
-                id={sectionAnchor(section)}
-                className="scroll-mt-[calc(var(--header-h,8rem)+2rem)] border-t border-border/60 pt-10 first:border-t-0 first:pt-0"
-              >
-                <h2 className="mb-3 flex items-baseline gap-3 text-2xl">
-                  <span className="text-base italic tabular-nums text-accent">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  {section.heading}
-                </h2>
-                {section.paragraphs?.map((paragraph) => (
-                  <p key={paragraph} className="mb-3 opacity-85">
-                    {linked(paragraph)}
+              {content.sections.length >= CONTENTS_MIN_SECTIONS && (
+                <nav
+                  aria-label={CONTENTS_LABEL}
+                  className="border-y border-border/70 py-5 lg:hidden"
+                >
+                  <p className="text-sm text-accent [font-variant-caps:all-small-caps] tracking-caps">
+                    {CONTENTS_LABEL}
                   </p>
-                ))}
-                {section.bullets && section.bullets.length > 0 && (
-                  <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>{linked(bullet)}</li>
+                  <ol className="mt-3 space-y-1.5">
+                    {content.sections.map((section, index) => (
+                      <li key={section.heading}>
+                        <Link
+                          to={{ hash: sectionAnchor(section) }}
+                          className="group flex items-baseline gap-3"
+                        >
+                          <span className="transition group-hover:text-ember">
+                            {section.heading}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="min-w-6 flex-1 border-b border-dotted border-border transition group-hover:border-ember/50"
+                          />
+                          <span className="text-sm text-accent">{toRoman(index + 1)}</span>
+                        </Link>
+                      </li>
                     ))}
-                  </ul>
-                )}
-              </section>
-            ))}
+                  </ol>
+                </nav>
+              )}
+
+              {content.sections.map((section, index) => (
+                <section
+                  key={section.heading}
+                  id={sectionAnchor(section)}
+                  className="scroll-mt-[calc(var(--header-h,8rem)+2rem)]"
+                >
+                  {/* An ornament between sections, and under the intro; with
+                      no intro, nothing above the first section to divide. */}
+                  {!(index === 0 && HAS_FACTS_CARD.includes(policy)) && (
+                    <Ornament className="mb-10" />
+                  )}
+                  <p
+                    aria-hidden="true"
+                    className={cn('text-center text-sm text-accent', SMALL_CAPS)}
+                  >
+                    {toRoman(index + 1)}
+                  </p>
+                  <h2 className="mb-5 mt-1 text-balance text-center text-2xl">{section.heading}</h2>
+                  {section.paragraphs?.map((paragraph) => (
+                    <p key={paragraph} className="mb-3 hyphens-auto opacity-85 sm:text-justify">
+                      {linked(paragraph)}
+                    </p>
+                  ))}
+                  {section.bullets && section.bullets.length > 0 && (
+                    <ul className="mb-3 list-disc space-y-1.5 ps-5 opacity-85 marker:text-accent">
+                      {section.bullets.map((bullet) => (
+                        <li key={bullet}>{linked(bullet)}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+
+              {/* The tailpiece that closes a printed chapter. */}
+              <Ornament className="pt-2" />
+            </div>
           </div>
         </PaperSheet>
       </article>

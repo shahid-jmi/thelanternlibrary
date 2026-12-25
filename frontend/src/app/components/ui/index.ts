@@ -13,3 +13,4 @@ export { default as ItemThumb } from '@/app/components/ui/ItemThumb';
 export { default as RowActions } from '@/app/components/ui/RowActions';
 export { default as StarToggle } from '@/app/components/ui/StarToggle';
 export { default as ChoiceCard, CHOICE_ON, CHOICE_OFF } from '@/app/components/ui/ChoiceCard';
+export { default as Modal } from '@/app/components/ui/Modal';

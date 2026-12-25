@@ -10,7 +10,6 @@ import RetryMessage from '@/app/components/RetryMessage';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart } from '@/app/cart/CartContext';
 import OrderSummary from '@/app/cart/OrderSummary';
 import PaymentNote from '@/app/cart/PaymentNote';
-import { useDeliveryState } from '@/app/cart/deliveryState';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
   CartLineThumb,
@@ -21,12 +20,13 @@ import {
 } from '@/app/cart/CartLineParts';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import ContinueShopping from '@/app/components/ContinueShopping';
+import LedgerSheet from '@/app/components/LedgerSheet';
 
 export default function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
-  const [deliveryState] = useDeliveryState();
-  const { quoteQuery, quote, quoteLine } = useCartQuote({ state: deliveryState || undefined });
+  // No state or country yet: delivery is priced at checkout, from the address.
+  const { quoteQuery, quote, quoteLine } = useCartQuote();
   usePageMeta({ title: t('cart.title'), noindex: true });
   const settingsQuery = usePublicSettings();
 
@@ -62,7 +62,8 @@ export default function CartPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
-        <ul className="divide-y divide-border rounded-sm border border-border bg-card">
+        {/* The cart, written up like a page of the shop's ledger. */}
+        <LedgerSheet>
           {cart.lines.map((line) => {
             const priced = quoteLine(line);
             const maxQuantity = Math.min(MAX_LINE_QUANTITY, priced?.available ?? MAX_LINE_QUANTITY);
@@ -71,11 +72,12 @@ export default function CartPage() {
             const href = `/${line.itemType}/${line.itemId}`;
 
             return (
-              <li key={cartLineKey(line)} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+              <li key={cartLineKey(line)} className="flex gap-3 py-4 sm:gap-5 sm:py-5">
                 <Link to={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
                   <CartLineThumb
                     line={line}
-                    className="w-16 bg-background"
+                    framed
+                    className="w-16 sm:w-[4.5rem]"
                     iconClassName="h-5 w-5"
                   />
                 </Link>
@@ -115,14 +117,14 @@ export default function CartPage() {
               </li>
             );
           })}
-        </ul>
+        </LedgerSheet>
 
         <div className="space-y-4 lg:sticky lg:top-24">
           <OrderSummary
             quote={quote}
             loading={quoteQuery.isFetching}
             processingTime={settingsQuery.data?.processingTime}
-            deliveryPicker
+            inCart
             receipt
           />
           {/* Desktop: checkout under the summary. Phones use the bar below. */}
@@ -130,11 +132,7 @@ export default function CartPage() {
             {quote && !quote.canOrder && (
               <p className="text-sm text-destructive">{t('cart.fixProblems')}</p>
             )}
-            <CheckoutButton
-              canOrder={canOrder}
-              checking={!quote && quoteQuery.isFetching}
-              className="h-12"
-            />
+            <CheckoutButton canOrder={canOrder} checking={!quote && quoteQuery.isFetching} />
             <PaymentNote />
           </div>
           <ContinueShopping className="block text-center text-sm opacity-75 hover:opacity-100" />
@@ -143,7 +141,7 @@ export default function CartPage() {
 
       {/* Phones and tablets: total and Checkout pinned to the bottom of the
           screen. Sticky, so it lets go above the footer. */}
-      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-border bg-card-solid px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:-mx-6 sm:px-6 lg:hidden">
         {quote && !quote.canOrder && (
           <p className="mb-2 text-xs text-destructive">{t('cart.fixProblems')}</p>
         )}
@@ -160,7 +158,7 @@ export default function CartPage() {
           <CheckoutButton
             canOrder={canOrder}
             checking={!quote && quoteQuery.isFetching}
-            className="h-12 flex-1"
+            className="flex-1"
           />
         </div>
         <PaymentNote className="mt-2" />

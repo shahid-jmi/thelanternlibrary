@@ -26,6 +26,8 @@ export default function PolicyNav() {
               className={({ isActive }) =>
                 cn(
                   'block whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition',
+                  // The list scrolls, which would cut off a focus ring drawn outside the link.
+                  'focus-visible:-outline-offset-2',
                   'lg:-ms-px lg:rounded-none lg:border-0 lg:border-s-2 lg:px-4 lg:py-2 lg:text-base',
                   isActive
                     ? 'border-primary bg-primary text-primary-foreground lg:border-ember lg:bg-transparent lg:text-ember'

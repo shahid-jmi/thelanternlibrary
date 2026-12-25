@@ -3,6 +3,7 @@ import AutumnLeaf from '@/app/components/AutumnLeaf';
 import PageFrame from '@/app/components/PageFrame';
 import { Logo } from '@/app/components/Logo';
 import { BotanicalCorner } from '@/app/components/Botanicals';
+import SprigFrame from '@/app/components/SprigFrame';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 
 export interface AuthPanelContent {
@@ -34,32 +35,46 @@ export default function AuthSplitFrame({
   usePageMeta({ title, noindex: true });
   return (
     <PageFrame compact>
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-border shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)] lg:grid-cols-[1fr_1.1fr]">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-border shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_20px_44px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] lg:grid-cols-[1fr_1.1fr]">
         {/* Welcome panel (desktop) */}
-        <aside className="dark relative hidden flex-col overflow-hidden bg-background p-10 text-foreground lg:flex">
+        <aside className="dark relative hidden flex-col overflow-hidden bg-background p-12 text-foreground lg:flex xl:p-14">
+          {/* The same sprig-cornered frame as the form beside it, in the
+              dark panel's own gold, so the two halves read as one card. */}
+          <SprigFrame />
+          {/* Set like an invitation: the logo, heading and list centred in
+              the frame, clear of the corner sprigs; the note at the foot. */}
           <div className="relative flex flex-1 flex-col">
-            {/* Masked logo: takes the panel's cream foreground in this dark panel. */}
-            <Logo variant="mark" />
-            <h2 className="mt-8 text-3xl leading-snug">{panel.title}</h2>
-            <ul className="mt-6 space-y-3">
-              {panel.points.map((text) => (
-                <li key={text} className="flex items-start gap-3 leading-7 opacity-85">
-                  <span
-                    aria-hidden="true"
-                    className="mt-3 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"
-                  />
-                  {text}
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              {/* Masked logo: takes the panel's cream foreground in this dark panel. */}
+              <Logo variant="mark" />
+              <h2 className="mt-8 text-balance text-3xl leading-snug">{panel.title}</h2>
+              <div aria-hidden="true" className="mt-5 flex w-40 items-center gap-2">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-accent/70" />
+                <span className="h-1.5 w-1.5 rotate-45 border border-accent/80" />
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-accent/70" />
+              </div>
+              <ul className="mt-6 space-y-3 text-start">
+                {panel.points.map((text) => (
+                  <li key={text} className="flex items-start gap-3 leading-7 opacity-85">
+                    <span
+                      aria-hidden="true"
+                      className="mt-3 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"
+                    />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
             {panel.note && (
-              <p className="mt-auto border-t border-border pt-6 text-sm opacity-70">{panel.note}</p>
+              <p className="mt-8 border-t border-border pt-6 text-center text-sm opacity-70">
+                {panel.note}
+              </p>
             )}
           </div>
         </aside>
 
         {/* Form panel, framed like a letterpress invitation (the Chai Khana
-            card): an inner hairline rule with botanical sprigs in the top corners.
+            card): an inner hairline rule with botanical sprigs in its four corners.
             Small screens, where the welcome panel is hidden, also get a
             rule with a Chinar leaf under the heading. */}
         <div className="flex flex-col bg-card p-2.5 lg:p-3">
@@ -69,6 +84,11 @@ export default function AuthSplitFrame({
               flip
               className="pointer-events-none absolute -right-2 -top-2 h-20 w-20 -rotate-90 text-accent opacity-35"
             />
+            <BotanicalCorner
+              flip
+              className="pointer-events-none absolute -bottom-2 -left-2 h-20 w-20 rotate-90 text-accent opacity-35"
+            />
+            <BotanicalCorner className="pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 -rotate-90 text-accent opacity-35" />
 
             <div className="relative flex flex-1 flex-col">
               <Logo variant="mark" className="mx-auto mb-6 h-20! lg:hidden" />

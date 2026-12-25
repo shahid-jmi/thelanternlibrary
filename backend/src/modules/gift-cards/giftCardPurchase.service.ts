@@ -2,7 +2,7 @@ import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import ValidationError from '../../common/errors/ValidationError.js';
+import { fieldError } from '../../common/errors/ValidationError.js';
 import { nextSequence } from '../../common/models/counter.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
@@ -85,17 +85,13 @@ export const startGiftCardPurchase = async (
     throw new AppError('Online payment is not available right now. Please try again later.', 503);
   }
   if (input.amount < giftCards.minAmount || input.amount > giftCards.maxAmount) {
-    throw new ValidationError('Validation failed', [
-      {
-        path: 'amount',
-        msg: `Choose an amount from ${rupees(giftCards.minAmount)} to ${rupees(giftCards.maxAmount)}`,
-      },
-    ]);
+    throw fieldError(
+      'amount',
+      `Choose an amount from ${rupees(giftCards.minAmount)} to ${rupees(giftCards.maxAmount)}`
+    );
   }
   if (input.deliverTo === 'recipient' && !input.recipientEmail) {
-    throw new ValidationError('Validation failed', [
-      { path: 'recipientEmail', msg: 'Enter the email address to send the gift card to' },
-    ]);
+    throw fieldError('recipientEmail', 'Enter the email address to send the gift card to');
   }
 
   const reference = `GC-${1000 + (await nextSequence('giftCardPurchase'))}`;
@@ -258,12 +254,10 @@ export const confirmGiftCardPurchase = async (
       proof.razorpay_signature
     )
   ) {
-    throw new ValidationError('Validation failed', [
-      {
-        path: 'payment',
-        msg: 'We could not verify this payment. If money left your account, message us.',
-      },
-    ]);
+    throw fieldError(
+      'payment',
+      'We could not verify this payment. If money left your account, message us.'
+    );
   }
   await fulfil(purchaseId, proof.razorpay_payment_id);
   return completedView(purchaseId);

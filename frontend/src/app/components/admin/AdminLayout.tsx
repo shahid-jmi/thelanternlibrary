@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyRound, LogOut, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/app/auth/AuthContext';
 import { useAdminDashboard } from '@/app/queries/orders';
-import LanternMark from '@/app/components/LanternMark';
+import { Logo } from '@/app/components/Logo';
 import { InsideLayoutFrame } from '@/app/components/PageFrame';
 import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
 import {
@@ -102,7 +102,7 @@ export default function AdminLayout() {
 
         {/* Sidebar (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+          <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-md border border-border bg-card p-3 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k))),0_8px_24px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]">
             {sidebar}
           </div>
         </aside>
@@ -136,15 +136,13 @@ function SidebarContent({
     <>
       <Link
         to={dashboardTabUrl('books')}
-        className="mb-4 flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2"
+        className="mb-4 flex flex-col items-start gap-2 border-b border-border/70 px-3 pb-4 pt-2"
       >
-        <LanternMark className="h-9 w-auto shrink-0 text-ember" />
-        <div className="min-w-0">
-          <p className="truncate text-sm leading-tight">{t('admin.nav.brand')}</p>
-          <p className="text-[12px] uppercase tracking-[0.18em] opacity-65">
-            {t('admin.nav.adminPanel')}
-          </p>
-        </div>
+        {/* The shop's own logo, big enough to read, with "Admin panel" under it. */}
+        <Logo className="h-16! sm:h-16! lg:h-16!" />
+        <p className="text-[12px] uppercase leading-tight tracking-[0.18em] opacity-65">
+          {t('admin.nav.adminPanel')}
+        </p>
       </Link>
       <nav aria-label={t('admin.nav.adminPanel')} className="flex flex-col gap-5">
         {NAV_GROUPS.map((group) => (

@@ -25,6 +25,7 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import { ShelfCount, ShelfTitle, shelfPillClass } from '@/app/components/ShelfLayout';
 import CategoryTabs from '@/app/components/CategoryTabs';
 import { WHATSAPP_URL } from '@/app/lib/site';
+import ShelfGrid from '@/app/components/ShelfGrid';
 
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
@@ -210,13 +211,13 @@ export default function KeepsakesPage() {
 
         {/* Four across at most: keepsakes are bought by their photo, so the
             photos get room. */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
+        <ShelfGrid>
           {loading
             ? Array.from({ length: 8 }).map((_, index) => (
                 <CardSkeleton key={index} aspect="aspect-[4/5]" print />
               ))
             : products.map((product) => <ProductCard key={product._id} product={product} />)}
-        </div>
+        </ShelfGrid>
 
         {!loading && !error && productsQuery.hasNextPage && (
           <div className="mt-12 flex flex-col items-center gap-3">

@@ -36,7 +36,7 @@ function StatCard({
   return (
     <Link
       to={to}
-      className={`group relative flex flex-col items-start gap-3 overflow-hidden rounded-sm border border-border bg-card bg-gradient-to-br ${style.glow} to-transparent to-60% p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 shadow-[0_1px_2px_rgba(46,26,8,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-ember/40 hover:shadow-[0_2px_4px_rgba(46,26,8,0.06),0_12px_26px_rgba(46,26,8,0.1)]`}
+      className={`group relative flex flex-col items-start gap-3 overflow-hidden rounded-sm border border-border bg-card bg-gradient-to-br ${style.glow} to-transparent to-60% p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k)))] transition duration-200 hover:-translate-y-0.5 hover:border-ember/40 hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_12px_26px_rgb(var(--shadow-ink)/calc(0.1*var(--shadow-k)))]`}
     >
       <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${style.bar}`} />
       <div

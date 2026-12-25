@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CheckCircle2, ChevronDown, Copy, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Copy, ShoppingBag, Truck } from 'lucide-react';
 import type { DeliverySpeed, OrderQuote, PaymentPlan, PublicOrder } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -30,6 +30,10 @@ import {
 } from '@/app/lib/placedOrder';
 import { toast } from '@/app/lib/toast';
 import ContinueShopping from '@/app/components/ContinueShopping';
+import SprigFrame from '@/app/components/SprigFrame';
+import Postmark from '@/app/components/Postmark';
+import { cn } from '@/app/lib/cn';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
@@ -148,12 +152,19 @@ export default function CheckoutPage() {
       <PageFrame>
         <div
           ref={successRef}
-          className="mx-auto max-w-xl rounded-sm border border-border bg-card p-2.5 shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)]"
+          className="relative mx-auto max-w-xl bg-card p-2.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_20px_44px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] lg:p-3"
         >
-          {/* Inner hairline, like the invitation and sign-in cards. */}
-          <div className="rounded-[2px] border border-accent/40 px-5 pb-7 pt-8 text-center sm:px-10">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ember/10 text-ember ring-8 ring-ember/5">
-              <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
+          {/* The sprig-cornered frame of checkout, sign-in and the invitation. */}
+          <SprigFrame />
+          <div className="relative px-6 pb-9 pt-10 text-center sm:px-12">
+            {/* The order, just posted: a Srinagar postmark stamped onto the
+                card as it opens (once; not again when the page is restored,
+                and not at all with reduced motion). */}
+            <span className={cn('mx-auto block w-fit', !restored && 'postmark-stamp')}>
+              <Postmark
+                place={t('contact.postmarkCity')}
+                className="h-24 w-24 text-ember/80 sm:h-28 sm:w-28"
+              />
             </span>
             <h1 className="mt-5 text-2xl sm:text-3xl">
               {t('checkout.placedTitle', { number: order.orderNumber })}
@@ -203,7 +214,7 @@ export default function CheckoutPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 space-y-1.5 border-t border-border/70 pt-3">
+              <div className="mt-4 space-y-1.5 border-t border-dashed border-border pt-3">
                 <div className="flex justify-between">
                   <span className="opacity-70">{t('cart.subtotal')}</span>
                   <span className="tabular-nums">{formatPrice(order.subtotal)}</span>
@@ -248,9 +259,10 @@ export default function CheckoutPage() {
                     <span className="tabular-nums">−{formatPrice(order.giftCardAmount)}</span>
                   </div>
                 )}
-                <div className="flex items-baseline justify-between pt-1 text-lg text-ember">
+                {/* The receipt's double rule above the total, as in the cart. */}
+                <div className="mt-3! flex items-baseline justify-between border-t-[3px] border-double border-border pt-3 text-lg">
                   <span>{t('cart.total')}</span>
-                  <span className="tabular-nums">{formatPrice(order.total)}</span>
+                  <span className="text-ember tabular-nums">{formatPrice(order.total)}</span>
                 </div>
               </div>
             </div>
@@ -269,7 +281,7 @@ export default function CheckoutPage() {
                       ? `/account/orders/${order._id}`
                       : `/order/${order._id}?token=${encodeURIComponent(order.accessToken!)}`
                   }
-                  className="inline-flex h-12 items-center justify-center rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+                  className={buttonClasses({ variant: 'ember-outline' })}
                 >
                   {t('checkout.viewOrder')}
                 </Link>
@@ -500,7 +512,7 @@ function CopyOrderLink({ order }: { order: PublicOrder }) {
     <button
       type="button"
       onClick={() => void copy()}
-      className="inline-flex h-12 items-center justify-center gap-2 rounded-sm border border-[var(--button-border)] px-6 transition hover:border-ember hover:text-ember"
+      className={buttonClasses({ variant: 'ember-outline' })}
     >
       <Copy aria-hidden="true" className="h-4 w-4" />
       {t('guestOrder.copyLink')}

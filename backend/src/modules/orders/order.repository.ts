@@ -2,6 +2,7 @@ import type { FilterQuery, SortOrder, Types, UpdateQuery } from 'mongoose';
 import Order, { type OrderAttrs, type OrderLean, type OrderStatus } from './order.model.js';
 import type { OrderView } from './order.validators.js';
 import { escapeRegex } from '../../common/utils/regex.js';
+import { findPage } from '../../common/utils/paging.js';
 
 export type CreateOrderPayload = Omit<
   OrderAttrs,
@@ -94,15 +95,12 @@ export const findAdminOrders = async (
   }
 
   const sort: Record<string, SortOrder> = { createdAt: filters.sort === 'oldest' ? 1 : -1 };
-  const [orders, total] = await Promise.all([
-    Order.find(query)
-      .sort(sort)
-      .skip((filters.page - 1) * filters.pageSize)
-      .limit(filters.pageSize)
-      .lean<OrderLean[]>()
-      .exec(),
-    Order.countDocuments(query).exec(),
-  ]);
+  const { items: orders, total } = await findPage<OrderLean, OrderAttrs>(
+    Order,
+    query,
+    sort,
+    filters
+  );
   return { orders, total };
 };
 
@@ -111,16 +109,12 @@ export const findCustomerOrders = async (
   page: number,
   pageSize: number
 ): Promise<{ orders: OrderLean[]; total: number }> => {
-  const query = { customer: customerId };
-  const [orders, total] = await Promise.all([
-    Order.find(query)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * pageSize)
-      .limit(pageSize)
-      .lean<OrderLean[]>()
-      .exec(),
-    Order.countDocuments(query).exec(),
-  ]);
+  const { items: orders, total } = await findPage<OrderLean, OrderAttrs>(
+    Order,
+    { customer: customerId },
+    { createdAt: -1 },
+    { page, pageSize }
+  );
   return { orders, total };
 };
 

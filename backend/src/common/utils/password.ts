@@ -30,7 +30,12 @@ const shuffle = (chars: string[]): string[] => {
  * digit, and symbol so it always satisfies the password policy.
  */
 export const generateTemporaryPassword = (): string => {
-  const required = [randomChar(UPPERCASE), randomChar(LOWERCASE), randomChar(DIGITS), randomChar(SYMBOLS)];
+  const required = [
+    randomChar(UPPERCASE),
+    randomChar(LOWERCASE),
+    randomChar(DIGITS),
+    randomChar(SYMBOLS),
+  ];
   const remaining = Array.from({ length: TEMP_PASSWORD_LENGTH - required.length }, () =>
     randomChar(ALL_CHARS)
   );

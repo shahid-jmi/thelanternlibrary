@@ -6,6 +6,7 @@ import ChinarLeaf from '@/app/components/ChinarLeaf';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { usePublicSettings } from '@/app/queries/orders';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 type ShopFact = { key: string; icon: LucideIcon; label: string };
 
@@ -103,7 +104,9 @@ export default function HeroSection() {
     >
       <ChinarLeaf className="pointer-events-none absolute -end-[190px] top-[72%] -z-10 w-[520px] -translate-y-1/2 -rotate-[16deg] text-gold opacity-15 lg:-end-[250px] lg:top-[46%] lg:w-[760px] lg:opacity-25 rtl:rotate-[16deg]" />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
+      {/* Wide screens: the arch's tip and the headline's top on one line
+          (start-aligned), the arch sized to stand about as tall as the text. */}
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 lg:items-start pb-12 pt-5 sm:gap-14 sm:px-6 sm:pb-16 sm:pt-14 md:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
         {/* The text: below the photo on phones, beside it (right) on lg+. */}
         <div className="lg:order-2">
           <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-start">
@@ -154,13 +157,17 @@ export default function HeroSection() {
             >
               <Link
                 to="/catalog"
-                className="w-full rounded-sm bg-ember px-10 py-4 text-center text-lg text-ember-foreground shadow-[0_10px_24px_-12px_var(--ember)] transition hover:-translate-y-px hover:brightness-110 sm:w-auto"
+                className={buttonClasses({ size: 'hero', className: 'w-full sm:w-auto' })}
               >
                 {t('hero.cta')}
               </Link>
               <Link
                 to="/keepsakes"
-                className="w-full rounded-sm border border-ember/70 px-10 py-[17px] text-center text-lg text-ember transition hover:-translate-y-px hover:border-ember hover:bg-ember/[0.06] sm:w-auto"
+                className={buttonClasses({
+                  variant: 'ember-outline',
+                  size: 'hero',
+                  className: 'w-full sm:w-auto',
+                })}
               >
                 {t('hero.secondaryCta')}
               </Link>
@@ -187,8 +194,8 @@ export default function HeroSection() {
         {/* The photo, seen through a Kashmiri window arch: first and smaller on
             phones (the arch is the shop's signature, so it's never cropped to a
             strip), beside the text on lg+. */}
-        <div className="order-first lg:order-1">
-          <div className="hero-lamp mx-auto w-full max-w-[13.5rem] sm:max-w-sm lg:max-w-md">
+        <div className="order-first lg:order-1 lg:pt-2">
+          <div className="hero-lamp mx-auto w-full max-w-[16rem] sm:max-w-[26rem] lg:max-w-[30rem] xl:max-w-[32rem]">
             <ArchedPhoto
               src={heroPhoto}
               alt={t('hero.imageAlt')}

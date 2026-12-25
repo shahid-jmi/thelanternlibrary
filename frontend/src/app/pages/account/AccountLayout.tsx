@@ -89,7 +89,7 @@ export default function AccountLayout() {
         <div className="min-w-0 flex-1 py-10 ps-4 sm:ps-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:p-0">
           {/* Sidebar (desktop) */}
           <aside className="hidden lg:block">
-            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgba(46,26,8,0.05),0_8px_24px_rgba(46,26,8,0.06)]">
+            <div className="sticky top-24 flex flex-col rounded-sm border border-border bg-card p-3 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k))),0_8px_24px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]">
               <AccountSidebarContent tab={tab} onSelect={select} />
             </div>
           </aside>
@@ -128,18 +128,40 @@ function AccountSidebarContent({
   tab: AccountTab;
   onSelect: (tab: AccountTab) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { customer, logout } = useCustomer();
   const { count: wishlistCount } = useWishlist();
   if (!customer) return null;
   return (
     <>
-      <div className="flex items-center gap-3 border-b border-border/70 px-3 pb-4 pt-2">
-        <Avatar name={customer.name} />
-        <div className="min-w-0">
-          <p className="truncate">{customer.name}</p>
-          <p className="truncate text-xs opacity-70">{customer.email}</p>
+      {/* Who's signed in, as the library's reader's card: a ruled heading
+          with the card's number, the reader's name, and since when. */}
+      <div className="rounded-[2px] border border-border bg-background/50 px-3 pb-3 pt-2.5 shadow-[inset_0_1px_2px_rgb(var(--shadow-ink)/calc(0.05*var(--shadow-k)))]">
+        <div className="flex items-baseline justify-between gap-2 text-xs tracking-caps text-ember [font-variant-caps:all-small-caps]">
+          <span>{t('account.readerCard')}</span>
+          <span dir="ltr" className="tabular-nums opacity-80">
+            № {customer._id.slice(-4).toUpperCase()}
+          </span>
         </div>
+        <div aria-hidden="true" className="mt-1.5 space-y-[2px]">
+          <div className="h-px bg-ember/50" />
+          <div className="h-px bg-ember/50" />
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <Avatar name={customer.name} />
+          <div className="min-w-0">
+            <p className="truncate">{customer.name}</p>
+            <p className="truncate text-xs opacity-70">{customer.email}</p>
+          </div>
+        </div>
+        <p className="mt-2.5 border-t border-dotted border-border pt-2 text-xs italic opacity-70">
+          {t('account.readerSince', {
+            date: new Date(customer.createdAt).toLocaleDateString(
+              i18n.language === 'ur' ? 'ur-IN' : 'en-IN',
+              { month: 'long', year: 'numeric' }
+            ),
+          })}
+        </p>
       </div>
       <nav aria-label={t('account.title')} className="flex flex-col gap-0.5 pt-3">
         {TABS.map((item) => {
@@ -189,11 +211,11 @@ function AccountSidebarContent({
 }
 
 // One brand colour per section, like the admin sidebar groups.
-export const TAB_TONES: Record<AccountTab, { text: string; tile: string }> = {
-  orders: { text: 'text-ember', tile: 'bg-ember/10 text-ember' },
-  addresses: { text: 'text-lake', tile: 'bg-lake/12 text-lake' },
-  profile: { text: 'text-accent', tile: 'bg-gold/15 text-accent' },
-  security: { text: 'text-[var(--icon-color)]', tile: 'bg-primary/10 text-primary' },
+export const TAB_TONES: Record<AccountTab, { text: string }> = {
+  orders: { text: 'text-ember' },
+  addresses: { text: 'text-lake' },
+  profile: { text: 'text-accent' },
+  security: { text: 'text-[var(--icon-color)]' },
 };
 
 /** Initials in an ember disc — a little warmth beside the customer's name. */

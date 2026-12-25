@@ -16,6 +16,7 @@ import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 type Stage =
   | { kind: 'working' }
@@ -194,10 +195,7 @@ function EmailStep({
         error={email.error ? t(email.error) : undefined}
       />
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      <button
-        disabled={submitting}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-sm text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
-      >
+      <button disabled={submitting} className={buttonClasses({ className: 'w-full' })}>
         {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
         {t('account.finishSignUp')}
       </button>

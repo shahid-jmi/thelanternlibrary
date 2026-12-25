@@ -42,7 +42,7 @@ export function SideRail({
     <nav
       aria-label={label}
       className={cn(
-        'no-scrollbar z-30 flex w-14 flex-col items-center overflow-y-auto border-e border-border bg-card/95 py-2 shadow-[1px_0_12px_rgba(46,26,8,0.06)] backdrop-blur-md lg:hidden',
+        'no-scrollbar z-30 flex w-14 flex-col items-center overflow-y-auto border-e border-border bg-card/95 py-2 shadow-[1px_0_12px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))] backdrop-blur-md lg:hidden',
         className
       )}
     >

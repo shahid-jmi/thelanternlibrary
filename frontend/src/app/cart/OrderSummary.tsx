@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { OrderQuote } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
-import DeliveryStatePicker from '@/app/cart/DeliveryStatePicker';
 import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
+import GoldRule from '@/app/components/GoldRule';
 
 /**
  * One figure: its label and amount. On the receipt a dotted leader runs
@@ -48,7 +48,7 @@ export default function OrderSummary({
   showItems = false,
   processingTime,
   bare = false,
-  deliveryPicker = false,
+  inCart = false,
   receipt = false,
 }: {
   quote: OrderQuote | undefined;
@@ -57,8 +57,10 @@ export default function OrderSummary({
   processingTime?: string;
   /** Just the figures, no box or heading (inside another panel). */
   bare?: boolean;
-  /** The cart: a "Deliver to" state picker and the free-delivery bar. */
-  deliveryPicker?: boolean;
+  /** The cart: the free-delivery bar, and delivery "calculated at checkout"
+   *  (it's priced there, once the address in India or abroad is known). At
+   *  checkout itself, delivery is "added once you enter your address". */
+  inCart?: boolean;
   /** Set as a printed shop receipt (cart and checkout). */
   receipt?: boolean;
 }) {
@@ -84,18 +86,12 @@ export default function OrderSummary({
             {t('cart.receiptShop')}
           </p>
           <p className="text-xs italic opacity-65">{t('site.location')}</p>
-          <div aria-hidden="true" className="mx-auto my-3 flex max-w-[8rem] items-center gap-2">
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-            <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-          </div>
+          <GoldRule className="my-3 max-w-[8rem]" />
           <h2 className="text-lg">{t('cart.summary')}</h2>
         </div>
       ) : (
         !bare && <h2 className="mb-4 text-lg">{t('cart.summary')}</h2>
       )}
-
-      {deliveryPicker && <DeliveryStatePicker className={cn('mb-4 border-b pb-4', rule)} />}
 
       {showItems && quote && (
         <ul className={cn('mb-4 space-y-2 border-b pb-4', rule)}>
@@ -142,7 +138,7 @@ export default function OrderSummary({
           label={t(quote?.deliverySpeed === 'express' ? 'cart.deliveryExpress' : 'cart.delivery')}
           value={
             quote?.deliveryCharge === null || quote?.deliveryCharge === undefined
-              ? t(deliveryPicker ? 'cart.deliveryChooseState' : 'cart.deliveryAtCheckout')
+              ? t(inCart ? 'cart.deliveryAtCheckout' : 'cart.deliveryAfterAddress')
               : quote.deliveryCharge === 0
                 ? t('cart.free')
                 : formatPrice(quote.deliveryCharge)
@@ -162,7 +158,7 @@ export default function OrderSummary({
         {quote && quote.codFee > 0 && (
           <Row receipt={receipt} label={t('cart.codFee')} value={formatPrice(quote.codFee)} />
         )}
-        {deliveryPicker && quote ? (
+        {inCart && quote ? (
           <FreeDeliveryProgress
             subtotal={quote.subtotal}
             remaining={quote.freeDeliveryRemaining}
@@ -205,7 +201,9 @@ export default function OrderSummary({
   // The torn edge is a mask, which would cut off a box-shadow, so the
   // receipt's shadow is a drop-shadow on a wrapper that follows the teeth.
   return slip ? (
-    <div className="drop-shadow-[0_6px_14px_rgba(46,26,8,0.14)]">{summary}</div>
+    <div className="drop-shadow-[0_6px_14px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))]">
+      {summary}
+    </div>
   ) : (
     summary
   );

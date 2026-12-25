@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '@/app/api/client';
@@ -12,7 +12,8 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import { lastShelf } from '@/app/lib/lastShelf';
 import { WHATSAPP_URL } from '@/app/lib/site';
 import PageFrame from '@/app/components/PageFrame';
-import StatusMessage from '@/app/components/StatusMessage';
+import SwingingLantern from '@/app/components/SwingingLantern';
+import { buttonClasses } from '@/app/components/ui/Button';
 import Loader from '@/app/components/Loader';
 import OrderDetail, { type OrderAccess } from '@/app/pages/account/OrderDetail';
 
@@ -34,15 +35,7 @@ export default function GuestOrderPage() {
     retry: false,
   });
 
-  if (!token) {
-    return (
-      <PageFrame compact>
-        <StatusMessage tone="error">
-          {t('guestOrder.badLink')} <MessageUs />
-        </StatusMessage>
-      </PageFrame>
-    );
-  }
+  if (!token) return <LostOrderLink />;
   if (orderQuery.isPending) {
     return (
       <PageFrame compact>
@@ -50,15 +43,7 @@ export default function GuestOrderPage() {
       </PageFrame>
     );
   }
-  if (orderQuery.isError) {
-    return (
-      <PageFrame compact>
-        <StatusMessage tone="error">
-          {getErrorMessage(orderQuery.error) || t('guestOrder.badLink')} <MessageUs />
-        </StatusMessage>
-      </PageFrame>
-    );
-  }
+  if (orderQuery.isError) return <LostOrderLink detail={getErrorMessage(orderQuery.error)} />;
 
   const access: OrderAccess = {
     queryKey,
@@ -71,17 +56,31 @@ export default function GuestOrderPage() {
   return <OrderDetail order={orderQuery.data} access={access} />;
 }
 
-/** A way out of a broken order link: the shop's WhatsApp. */
-function MessageUs() {
+/**
+ * A broken order link (no code, out of date, or mistyped), set like the
+ * 404 page rather than an error box: the swinging lantern, a calm heading,
+ * what may have happened, and the way out (the shop's WhatsApp, where an
+ * order number is enough, or back to the books). The server's own reason,
+ * when it gives one, follows in small print.
+ */
+function LostOrderLink({ detail }: { detail?: string }) {
   const { t } = useTranslation();
   return (
-    <a
-      href={WHATSAPP_URL}
-      target="_blank"
-      rel="noreferrer"
-      className="underline underline-offset-4"
-    >
-      {t('guestOrder.messageUs')}
-    </a>
+    <PageFrame compact>
+      <div className="mx-auto max-w-lg text-center">
+        <SwingingLantern />
+        <h1 className="mt-8 text-3xl leading-tight sm:text-4xl">{t('guestOrder.lostTitle')}</h1>
+        <p className="mt-4 leading-7 opacity-75">{t('guestOrder.badLink')}</p>
+        {detail && <p className="mt-2 text-sm italic opacity-65">{detail}</p>}
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className={buttonClasses()}>
+            {t('guestOrder.messageUs')}
+          </a>
+          <Link to="/catalog" className={buttonClasses({ variant: 'ember-outline' })}>
+            {t('cart.browse')}
+          </Link>
+        </div>
+      </div>
+    </PageFrame>
   );
 }

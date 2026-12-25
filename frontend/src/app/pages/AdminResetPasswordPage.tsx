@@ -11,6 +11,7 @@ import { useAdminAuthPanel } from '@/app/components/admin/useAdminAuthPanel';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import { buttonClasses } from '@/app/components/ui/Button';
 
 export default function AdminResetPasswordPage() {
   const { t } = useTranslation();
@@ -106,10 +107,7 @@ export default function AdminResetPasswordPage() {
               </div>
             )}
 
-            <button
-              disabled={submitting}
-              className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-ember text-xs uppercase tracking-label text-ember-foreground transition hover:brightness-110 disabled:opacity-60"
-            >
+            <button disabled={submitting} className={buttonClasses({ className: 'mt-5 w-full' })}>
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('admin.resetPassword.submit')}
             </button>

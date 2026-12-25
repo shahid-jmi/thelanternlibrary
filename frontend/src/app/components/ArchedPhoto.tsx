@@ -6,7 +6,7 @@ const ARCH =
   'C.455,.045 .487,.025 .5,0C.513,.025 .545,.045 .59,.05C.66,.045 .745,.065 .765,.112' +
   'C.835,.105 .905,.14 .9,.195C.96,.205 1,.235 1,.3V1Z';
 
-/** A photo seen through a scalloped Kashmiri window arch, with a gold-lined mount. */
+/** A photo seen through a scalloped Kashmiri window arch, in a double gold frame. */
 export default function ArchedPhoto({
   src,
   alt,
@@ -28,11 +28,11 @@ export default function ArchedPhoto({
           <path d={ARCH} />
         </clipPath>
       </svg>
-      {/* Gold line, mount, inner gold line, then the photo. The mount is opaque
-          in both themes: dark mode's --card would let the gold show through. */}
-      <div className="absolute inset-0 bg-gold" style={{ clipPath }} />
-      <div className="absolute inset-[2px] bg-[#fbf5e9] dark:bg-[#3a2c1e]" style={{ clipPath }} />
-      <div className="absolute inset-[13px] bg-gold" style={{ clipPath }} />
+      {/* An outer gold line, a margin of the page's own paper showing
+          through (the lines are drawn as outlines, not filled shapes, so
+          nothing covers it), an inner gold line, then the photo. */}
+      <ArchLine className="inset-px" width={2} />
+      <ArchLine className="inset-[13.5px]" width={1} />
       <div className="absolute inset-[14px]" style={{ clipPath }}>
         <img
           src={src}
@@ -44,6 +44,32 @@ export default function ArchedPhoto({
           style={objectPosition ? { objectPosition } : undefined}
         />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The arch's outline in gold, stretched to its box. The stroke keeps its
+ * width however the box stretches (non-scaling), and the box sits half a
+ * stroke inside the frame so the line isn't clipped at the edges.
+ */
+function ArchLine({ className, width }: { className: string; width: number }) {
+  return (
+    <div className={`absolute ${className}`}>
+      <svg
+        viewBox="0 0 1 1"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="h-full w-full overflow-visible text-gold"
+      >
+        <path
+          d={ARCH}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={width}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
     </div>
   );
 }

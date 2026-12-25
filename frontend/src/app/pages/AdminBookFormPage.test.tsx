@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import i18n from '@/i18n';
+import i18n, { loadAdminTranslations } from '@/i18n';
 import { MAX_UPLOAD_TOTAL_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from '@/app/lib/uploadLimit';
 
 // The browser-side resize needs a real canvas; here the picked file is used as-is.
@@ -39,6 +39,7 @@ const renderForm = () =>
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+  await loadAdminTranslations();
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
 });

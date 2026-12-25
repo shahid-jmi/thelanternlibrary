@@ -15,6 +15,8 @@ import { formatEventDate } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
+import AddLink from '@/app/components/admin/AddLink';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 /**
  * Chai Khana gatherings. One can be live at a time: it replaces the homepage
@@ -66,13 +68,9 @@ export default function GatheringsPanel() {
             ? t('admin.gatherings.liveNow', { title: live.title.en })
             : t('admin.gatherings.noneLive')}
         </p>
-        <Link
-          to="/admin/gatherings/new"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-        >
-          <CalendarPlus className="h-4 w-4" />
+        <AddLink to="/admin/gatherings/new" icon={CalendarPlus}>
           {t('admin.gatherings.add')}
-        </Link>
+        </AddLink>
       </div>
       <p className="mb-6 text-sm italic opacity-70">{t('admin.gatherings.hint')}</p>
 
@@ -80,10 +78,7 @@ export default function GatheringsPanel() {
       {gatheringsQuery.isPending && <Loader label={t('admin.gatherings.loading')} />}
 
       {!gatheringsQuery.isPending && !loadError && gatherings.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <CalendarPlus className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.gatherings.empty')}</p>
-        </div>
+        <EmptyPanel icon={CalendarPlus}>{t('admin.gatherings.empty')}</EmptyPanel>
       )}
 
       <ul className="space-y-4">

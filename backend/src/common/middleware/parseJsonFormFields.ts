@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import ValidationError from '../errors/ValidationError.js';
+import { fieldError } from '../errors/ValidationError.js';
 
 const parseJsonFormFields =
   (fields: string[]) =>
@@ -16,11 +16,7 @@ const parseJsonFormFields =
       try {
         body![field] = JSON.parse(value);
       } catch {
-        next(
-          new ValidationError('Validation failed', [
-            { path: field, msg: `${field} must be valid JSON` },
-          ])
-        );
+        next(fieldError(field, `${field} must be valid JSON`));
         return;
       }
     }

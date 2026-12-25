@@ -3,34 +3,46 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import { getErrorMessage } from '@/app/api/client';
 import { unsubscribeFromNewsletter } from '@/app/api/newsletter';
+import { unsubscribeFromCartReminders } from '@/app/api/customer';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { Button } from '@/app/components/ui';
 
+const LISTS = {
+  newsletter: { keys: 'newsletter', unsubscribe: unsubscribeFromNewsletter },
+  cartReminders: { keys: 'cartReminders', unsubscribe: unsubscribeFromCartReminders },
+} as const;
+
 /**
- * The link in the welcome email. It asks for a click rather than
- * unsubscribing on load, because email scanners open links on their own.
+ * The unsubscribe link in the newsletter welcome email, or in a cart
+ * reminder. It asks for a click rather than unsubscribing on load, because
+ * email scanners open links on their own.
  */
-export default function NewsletterUnsubscribePage() {
+export default function NewsletterUnsubscribePage({
+  list = 'newsletter',
+}: {
+  list?: keyof typeof LISTS;
+}) {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const leave = useMutation({ mutationFn: () => unsubscribeFromNewsletter(token) });
-  usePageMeta({ title: t('newsletter.unsubscribeTitle'), noindex: true });
+  const { keys, unsubscribe } = LISTS[list];
+  const leave = useMutation({ mutationFn: () => unsubscribe(token) });
+  usePageMeta({ title: t(`${keys}.unsubscribeTitle`), noindex: true });
 
   return (
     <PageFrame compact>
       <div className="mx-auto max-w-md rounded-sm border border-border bg-card p-6 text-center sm:p-8">
         <SealedLetter className="mx-auto h-10 w-auto text-accent" />
-        <h1 className="mt-4 text-2xl tracking-tight">{t('newsletter.unsubscribeTitle')}</h1>
+        <h1 className="mt-4 text-2xl tracking-tight">{t(`${keys}.unsubscribeTitle`)}</h1>
         {!token ? (
           <StatusMessage tone="error">{t('newsletter.badLink')}</StatusMessage>
         ) : leave.isSuccess ? (
-          <p className="mt-3 leading-7 opacity-80">{t('newsletter.unsubscribed')}</p>
+          <p className="mt-3 leading-7 opacity-80">{t(`${keys}.unsubscribed`)}</p>
         ) : (
           <>
-            <p className="mt-3 leading-7 opacity-80">{t('newsletter.unsubscribeAsk')}</p>
+            <p className="mt-3 leading-7 opacity-80">{t(`${keys}.unsubscribeAsk`)}</p>
             {leave.isError && (
               <StatusMessage tone="error">{getErrorMessage(leave.error)}</StatusMessage>
             )}
@@ -40,7 +52,7 @@ export default function NewsletterUnsubscribePage() {
               loading={leave.isPending}
               onClick={() => leave.mutate()}
             >
-              {t('newsletter.unsubscribeButton')}
+              {t(`${keys}.unsubscribeButton`)}
             </Button>
           </>
         )}

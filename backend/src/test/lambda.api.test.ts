@@ -318,6 +318,7 @@ describe('binary requests and responses', () => {
         items: [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }],
         customerName: 'Mehak',
         customerPhone: '+91-9876543210',
+        customerEmail: 'reader@test.com',
         addressLine: 'House 12',
         locality: 'Rajbagh',
         city: 'Srinagar',

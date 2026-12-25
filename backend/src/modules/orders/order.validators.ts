@@ -85,13 +85,15 @@ export const createOrderBodySchema = z.preprocess(
         .min(1, 'Phone number is required')
         .max(30, 'Phone number is too long'),
       customerAltPhone: optionalText(30, 'Alternate phone number'),
+      // Required: it carries the confirmation, receipt and shipping emails,
+      // and for guests the link back to their order.
       customerEmail: z
-        .union([
-          z.literal(''),
-          z.string().trim().toLowerCase().email('Enter a valid email address'),
-        ])
-        .optional()
-        .transform((value) => (value ? value : undefined)),
+        .string({ message: 'Email is required' })
+        .trim()
+        .toLowerCase()
+        .min(1, 'Email is required')
+        .email('Enter a valid email address')
+        .max(254, 'Email is too long'),
       addressLine: z.string().trim().min(1, 'Address is required').max(500, 'Address is too long'),
       locality: z
         .string()
@@ -104,7 +106,7 @@ export const createOrderBodySchema = z.preprocess(
       couponCode: couponCodeInput,
       paymentPlan: paymentPlanInput,
       deliverySpeed: deliverySpeedInput,
-      // "Email me about new arrivals and gatherings" at checkout (needs an email).
+      // "Email me about new arrivals and gatherings" at checkout.
       newsletter: z.boolean().optional(),
       giftWrap: z.boolean().default(false),
       giftNote: optionalText(GIFT_NOTE_MAX_LENGTH, 'Gift note'),

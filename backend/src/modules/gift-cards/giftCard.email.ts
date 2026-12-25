@@ -70,6 +70,7 @@ export const giftCardEmail = (
       headline: amount,
       headlineSize: 46,
       detail: card.recipientName ? `For ${card.recipientName}` : 'For you',
+      art: 'ribbon',
     })}
     ${note}
     <tr><td style="padding:28px 4px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};text-align:center;">
@@ -85,4 +86,76 @@ export const giftCardEmail = (
   });
 
   return { subject: `A ${amount} gift card for you${from}`, text, html };
+};
+
+/** Where the bought card went, for the buyer's receipt. */
+export type ReceiptDelivery =
+  | { to: 'recipient'; name: string; email: string }
+  | { to: 'buyer' }
+  /** Paid, but the card couldn't be issued automatically yet. */
+  | { to: 'pending' };
+
+/**
+ * The buyer's payment receipt for a gift card bought online. The card itself
+ * travels in its own email (giftCardEmail), so this one carries no code.
+ */
+export const giftCardReceiptEmail = (
+  purchase: { buyerName: string; amount: number; reference: string },
+  delivery: ReceiptDelivery,
+  storeName: string
+): Pick<MailMessage, 'subject' | 'text' | 'html'> => {
+  const amount = rupees(purchase.amount);
+  const greeting = `Hi ${purchase.buyerName},`;
+  const intro = `Thank you for buying a ${amount} ${storeName} gift card.`;
+  const where =
+    delivery.to === 'recipient'
+      ? `We've emailed it to ${delivery.name || delivery.email} at ${delivery.email}.`
+      : delivery.to === 'buyer'
+        ? 'We have emailed the gift card to you separately, ready to print or pass on.'
+        : "We're preparing the gift card and will email it shortly.";
+  const subject = `Your ${storeName} gift card receipt (${purchase.reference})`;
+
+  const text = [
+    greeting,
+    '',
+    intro,
+    '',
+    `Amount paid: ${amount}`,
+    `Reference: ${purchase.reference}`,
+    '',
+    where,
+    '',
+    `Happy reading, ${storeName}`,
+  ].join('\n');
+
+  const row = (label: string, value: string) =>
+    `<tr>
+              <td style="padding:4px 0;font-size:16px;line-height:24px;color:${EMAIL.muted};">${escapeHtml(label)}</td>
+              <td align="right" style="padding:4px 0;font-size:16px;line-height:24px;">${escapeHtml(value)}</td>
+            </tr>`;
+
+  const html = emailPage({
+    title: subject,
+    preview: `${intro} ${where}`,
+    rows: `${emailIntro(greeting, intro)}
+    ${emailCard({
+      storeName,
+      label: 'RECEIPT',
+      headline: amount,
+      headlineSize: 46,
+      detail: 'Gift card, paid',
+      art: 'ribbon',
+    })}
+    ${emailPaper(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            ${row('Amount paid', amount)}
+            ${row('Reference', purchase.reference)}
+            </table>
+            <p dir="auto" style="margin:16px 0 0;padding-top:14px;border-top:1px solid ${EMAIL.line};font-size:17px;line-height:28px;">${escapeHtml(where)}</p>`)}
+    <tr><td style="padding:4px 4px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};text-align:center;">
+      ${emailButton('Visit the shop', env.frontendUrl)}
+      ${emailSignOff(`Happy reading, ${storeName}`)}
+    </td></tr>`,
+  });
+
+  return { subject, text, html };
 };

@@ -3,7 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { setCustomerUnauthorizedHandler } from '@/app/api/client';
 import { getMe, loginCustomer, registerCustomer, signInWithGoogle } from '@/app/api/customer';
 import type { Customer, CustomerSession, SignInIntent, SocialSignInResult } from '@/app/api/types';
-import { clearCustomerToken, getCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
+import {
+  CUSTOMER_TOKEN_KEY,
+  clearCustomerToken,
+  getCustomerToken,
+  setCustomerToken,
+} from '@/app/auth/customerStorage';
+import { clearCheckoutDraft } from '@/app/cart/checkoutDraft';
 
 export const customerKeys = {
   all: ['customer'] as const,
@@ -56,6 +62,28 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     return () => setCustomerUnauthorizedHandler(null);
   }, [queryClient]);
 
+  // Every tab shares one sign-in: signing out, or in as someone else, in one
+  // tab does the same in the others. Otherwise a tab left open keeps acting
+  // for the old account (and its cart) after the browser has moved on.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      // A null key: storage was cleared altogether.
+      if (event.key !== CUSTOMER_TOKEN_KEY && event.key !== null) return;
+      const token = event.key === null ? null : event.newValue;
+      if (token) {
+        setCustomerToken(token);
+        setHasToken(true);
+        void queryClient.invalidateQueries({ queryKey: customerKeys.all });
+      } else {
+        clearCustomerToken();
+        setHasToken(false);
+        queryClient.removeQueries({ queryKey: customerKeys.all });
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [queryClient]);
+
   const value = useMemo<CustomerContextValue>(() => {
     const applySession = (session: CustomerSession) => {
       setCustomerToken(session.token);
@@ -85,6 +113,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       },
       logout() {
         clearCustomerToken();
+        // The checkout form's saved name, phone and address go too.
+        clearCheckoutDraft();
         setHasToken(false);
         queryClient.removeQueries({ queryKey: customerKeys.all });
       },

@@ -127,4 +127,18 @@ describe('signed-in cart', () => {
     await waitFor(() => expect(result.current.lines).toHaveLength(0));
     expect(localStorage.getItem('lantern-cart-owner')).toBeNull();
   });
+
+  it('does not claim a guest cart for an account signed out in another tab', async () => {
+    api.getSavedCart.mockResolvedValue({ items: [] });
+    signIn();
+    const { result } = renderHook(() => useCart(), { wrapper });
+    await waitFor(() => expect(localStorage.getItem('lantern-cart-owner')).toContain('c1'));
+
+    // The sign-in is gone from the browser, but this tab hasn't caught up yet.
+    session.token = null;
+    act(() => result.current.add(bookA));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(api.saveCart).not.toHaveBeenCalled();
+    expect(localStorage.getItem('lantern-cart-owner')).not.toContain('"pending":true');
+  });
 });

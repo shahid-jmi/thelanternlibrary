@@ -31,6 +31,7 @@ const admin = () => ({ Authorization: `Bearer ${adminToken}` });
 const shopper = {
   customerName: 'Mehak',
   customerPhone: '+91-9876543210',
+  customerEmail: 'reader@test.com',
   addressLine: 'House 12, Lane 3',
   locality: 'Rajbagh',
   city: 'Srinagar',
@@ -280,11 +281,13 @@ describe('coupons', () => {
     const first = await placeOrder([lineFor(item)], {
       couponCode: 'LIMIT1',
       customerPhone: '+91-1111111111',
+      customerEmail: 'reader@test.com',
     });
     expect(first.status).toBe(201);
     const second = await placeOrder([lineFor(item)], {
       couponCode: 'LIMIT1',
       customerPhone: '+91-2222222222',
+      customerEmail: 'reader@test.com',
     });
     expect(second.status).toBe(400);
 
@@ -299,6 +302,7 @@ describe('coupons', () => {
         await placeOrder([lineFor(item)], {
           couponCode: 'LIMIT1',
           customerPhone: '+91-2222222222',
+          customerEmail: 'reader@test.com',
         })
       ).status
     ).toBe(201);

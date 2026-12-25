@@ -50,6 +50,7 @@ export const accountLinkEmail = (email: {
       label: email.label,
       headline: email.headline,
       headlineSize: 32,
+      art: 'lanterns',
       detail: email.detail,
     })}
     ${emailPaper(paragraphs(email.notes))}
@@ -85,6 +86,7 @@ export const accountNoticeEmail = (email: {
       label: email.label,
       headline: email.headline,
       headlineSize: 32,
+      art: 'lanterns',
       detail: email.detail,
     })}
     ${emailPaper(paragraphs(email.body))}

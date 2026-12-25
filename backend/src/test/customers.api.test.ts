@@ -41,7 +41,7 @@ const placeOrder = (token?: string, email?: string) => {
     items: [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }],
     customerName: 'Mehak',
     customerPhone: '9876543210',
-    customerEmail: email,
+    customerEmail: email ?? 'guest@test.com',
     addressLine: address.addressLine,
     locality: address.locality,
     city: address.city,

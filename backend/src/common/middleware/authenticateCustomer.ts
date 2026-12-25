@@ -13,6 +13,9 @@ const resolveCustomer = async (token: string): Promise<CustomerLean | null> => {
     const payload = verifyCustomerToken(token);
     const customer = await Customer.findById(payload.sub).lean<CustomerLean>().exec();
     if (!customer || !customer.isActive || customer.tokenVersion !== payload.tv) return null;
+    // Sessions from before codes, on accounts whose email was never
+    // confirmed: signed out, to confirm with a code at the next sign-in.
+    if (!customer.emailVerifiedAt) return null;
     return customer;
   } catch {
     return null;

@@ -97,3 +97,50 @@ export const accountNoticeEmail = (email: {
   });
   return { subject: email.subject, text, html };
 };
+
+/**
+ * A one-time code to type into the site: big and easy to copy, with the code
+ * in the subject too so it shows in the notification on a phone.
+ */
+export const accountCodeEmail = (email: {
+  code: string;
+  intro: string;
+  /** Minutes the code stays valid. */
+  minutes: number;
+  ignoreNote: string;
+}): Pick<MailMessage, 'subject' | 'text' | 'html'> => {
+  const subject = `${email.code} is your ${ACCOUNT_EMAIL_STORE} code`;
+  const greeting = 'Hello,';
+  const valid = `It works for ${email.minutes} minutes, once.`;
+  const text = [
+    greeting,
+    '',
+    email.intro,
+    '',
+    `Your code: ${email.code}`,
+    '',
+    valid,
+    email.ignoreNote,
+  ].join('\n');
+  const html = emailPage({
+    title: subject,
+    preview: `${email.code}: ${email.intro}`,
+    rows: `${emailIntro(greeting, email.intro)}
+    ${emailCard({
+      storeName: ACCOUNT_EMAIL_STORE,
+      label: 'YOUR ACCOUNT',
+      headline: 'Your code',
+      headlineSize: 32,
+      art: 'lanterns',
+      detail: `Valid for ${email.minutes} minutes`,
+    })}
+    ${emailPaper(paragraphs([valid, email.ignoreNote]))}
+    <tr><td style="padding:24px 4px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};text-align:center;">
+      <table role="presentation" align="center" cellpadding="0" cellspacing="0"><tr>
+        <td style="border:1px dashed ${EMAIL.maroon};background:${EMAIL.paper};padding:14px 26px;font-family:'Courier New',Courier,monospace;font-size:30px;line-height:36px;font-weight:bold;letter-spacing:8px;color:${EMAIL.maroon};white-space:nowrap;">${escapeHtml(email.code)}</td>
+      </tr></table>
+      ${emailSignOff(`Thank you, ${ACCOUNT_EMAIL_STORE}`)}
+    </td></tr>`,
+  });
+  return { subject, text, html };
+};

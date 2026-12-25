@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -16,8 +16,11 @@ import { formatEventDate } from '@/app/lib/format';
 import Reveal from '@/app/components/Reveal';
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/site';
-import GatheringRsvpDialog from './GatheringRsvpDialog';
 import { buttonClasses } from '@/app/components/ui/Button';
+
+// Loaded when opened: its phone field brings the world's numbering rules,
+// which the homepage itself doesn't need.
+const GatheringRsvpDialog = lazy(() => import('./GatheringRsvpDialog'));
 
 // What happens at a gathering, each with a small gold icon.
 const EXPECT: { key: string; icon: LucideIcon }[] = [
@@ -160,7 +163,9 @@ export default function ChaiKhanaSection() {
       </div>
 
       {gathering && rsvpOpen && (
-        <GatheringRsvpDialog gathering={gathering} onClose={() => setRsvpOpen(false)} />
+        <Suspense fallback={null}>
+          <GatheringRsvpDialog gathering={gathering} onClose={() => setRsvpOpen(false)} />
+        </Suspense>
       )}
     </section>
   );

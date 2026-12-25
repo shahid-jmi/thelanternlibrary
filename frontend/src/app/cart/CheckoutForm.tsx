@@ -17,12 +17,13 @@ import { getErrorMessage } from '@/app/api/client';
 import { useCreateOrder } from '@/app/queries/orders';
 import {
   validateEmail,
-  validatePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
 } from '@/app/lib/validation';
 import AddressRegionFields from '@/app/components/AddressRegionFields';
+import PhoneField from '@/app/components/PhoneField';
+import { validatePhoneNumber } from '@/app/lib/phone';
 import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
@@ -91,8 +92,8 @@ export default function CheckoutForm({
   // What was typed here earlier in this tab (back from the cart, a reload).
   const [draft] = useState(() => readCheckoutDraft<CheckoutDraft>());
   const name = useValidatedField(validateRequired, draft?.name);
-  // Digits a courier can dial (10 in India), checked when the box is left.
-  const phone = useValidatedField(validatePhone(country), draft?.phone);
+  // A number the courier can ring, with its country code, checked when the box is left.
+  const phone = useValidatedField(validatePhoneNumber, draft?.phone);
   // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState(draft?.altPhone ?? '');
   // Optional, but a mistyped address is caught here, not by the server later.
@@ -107,7 +108,6 @@ export default function CheckoutForm({
   // Starts with the state picked in the cart; a saved address replaces it.
   const state = useValidatedField(validateRegion(country), draft?.state || initialState);
   const pincode = useValidatedField(validatePostalCode(country), draft?.pincode);
-  const abroad = country !== HOME_COUNTRY;
   const [note, setNote] = useState(draft?.note ?? '');
   const [noteOpen, setNoteOpen] = useState(Boolean(draft?.note));
   // Open already if gift wrap was switched on earlier (it lives in the parent).
@@ -343,8 +343,6 @@ export default function CheckoutForm({
     if (selectedAddressId) setAddressEdited(true);
     state.set('');
     pincode.set('');
-    // An error for the old country's phone rule would be stale.
-    phone.set(phone.value);
     onStateChange('');
     onCountryChange(next);
   };
@@ -389,12 +387,10 @@ export default function CheckoutForm({
         {/* No alternate phone box: one number is enough to reach someone. A
             saved address that has one still sends it (see fillAddress). */}
         <div>
-          <FieldInput
+          <PhoneField
             id="order-phone"
-            type="tel"
-            autoComplete="tel"
             label={t('order.phone')}
-            hint={abroad ? t('order.phoneAbroadHint') : undefined}
+            defaultCountry={country}
             value={phone.value}
             onChange={phone.onChange}
             onBlur={phone.onBlur}

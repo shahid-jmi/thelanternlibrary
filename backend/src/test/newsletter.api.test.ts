@@ -16,6 +16,7 @@ vi.mock('../common/services/mail.service.js', () => ({
 import createApp from '../app.js';
 import env from '../config/env.js';
 import { listenForTests } from './server.js';
+import { signUpConfirmed } from './customerSession.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book from '../modules/books/book.model.js';
 import Customer from '../modules/customers/customer.model.js';
@@ -165,9 +166,11 @@ describe('checkout and account', () => {
   });
 
   it('lets a signed-in customer switch it on and off', async () => {
-    const session = await request(app)
-      .post('/api/v1/customer/register')
-      .send({ email: 'mehak@test.com', password: 'reader-pass-1', name: 'Mehak Shafi' });
+    const session = await signUpConfirmed(app, {
+      email: 'mehak@test.com',
+      password: 'reader-pass-1',
+      name: 'Mehak Shafi',
+    });
     const auth = { Authorization: `Bearer ${session.body.token as string}` };
 
     expect((await request(app).get('/api/v1/customer/newsletter').set(auth)).body).toEqual({

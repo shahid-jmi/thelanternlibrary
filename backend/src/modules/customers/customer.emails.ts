@@ -1,7 +1,12 @@
 import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import { sendMail, type MailMessage } from '../../common/services/mail.service.js';
-import { accountLinkEmail, accountNoticeEmail } from '../../common/utils/accountEmail.js';
+import {
+  accountCodeEmail,
+  accountLinkEmail,
+  accountNoticeEmail,
+} from '../../common/utils/accountEmail.js';
+import { CODE_TTL_MS } from '../../common/oneTimeCodes/oneTimeCode.service.js';
 
 const send = async (
   to: string,
@@ -17,19 +22,12 @@ const send = async (
   await sendMail({ to, ...email });
 };
 
-export const verificationEmail = (url: string) =>
-  accountLinkEmail({
-    subject: 'Confirm your email — The Lantern Library',
-    label: 'YOUR ACCOUNT',
-    headline: 'Confirm your email',
-    detail: 'One click and you are all set',
-    intro: 'Welcome to The Lantern Library! Please confirm your email address.',
-    buttonLabel: 'Confirm my email',
-    url,
-    notes: [
-      'This link expires in 48 hours.',
-      'If you did not create an account, you can ignore this email.',
-    ],
+export const verificationCodeEmail = (code: string) =>
+  accountCodeEmail({
+    code,
+    intro: 'Here is the code to confirm your email for The Lantern Library.',
+    minutes: CODE_TTL_MS / 60_000,
+    ignoreNote: "If you didn't try to create an account or sign in, you can ignore this email.",
   });
 
 export const customerPasswordResetEmail = (url: string) =>
@@ -47,9 +45,15 @@ export const customerPasswordResetEmail = (url: string) =>
     ],
   });
 
-export const sendVerificationEmail = (to: string, rawToken: string): Promise<void> => {
-  const url = `${env.frontendUrl}/account/verify-email?token=${rawToken}`;
-  return send(to, url, verificationEmail(url));
+/** The code that confirms the email: at sign-up, or signing in before confirming. */
+export const sendVerificationCodeEmail = async (to: string, code: string): Promise<void> => {
+  // Without SMTP (local development) the code is logged so sign-up can
+  // still be tested by hand.
+  if (!env.smtp) {
+    logger.warn({ to, code }, 'SMTP is not configured; email confirmation code');
+    return;
+  }
+  await sendMail({ to, ...verificationCodeEmail(code) });
 };
 
 export const sendCustomerPasswordResetEmail = (to: string, rawToken: string): Promise<void> => {

@@ -1,18 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
 import { useTranslation } from 'react-i18next';
-import {
-  BookOpen,
-  ChevronRight,
-  MailWarning,
-  MapPin,
-  Package,
-  Pencil,
-  Trash2,
-  Plus,
-} from 'lucide-react';
+import { BookOpen, ChevronRight, MapPin, Package, Pencil, Trash2, Plus } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { toast } from '@/app/lib/toast';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
@@ -20,8 +11,8 @@ import {
   addAddress,
   changeCustomerPassword,
   deleteAddress,
+  deleteMyAccount,
   getMyOrders,
-  resendVerification,
   updateAddress,
   updateProfile,
 } from '@/app/api/customer';
@@ -39,15 +30,14 @@ import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
   validatePassword,
-  validateOptionalPhone,
-  validatePhone,
-  validateProfilePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
 } from '@/app/lib/validation';
 import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries';
 import AddressRegionFields from '@/app/components/AddressRegionFields';
+import PhoneField from '@/app/components/PhoneField';
+import { validateOptionalPhoneNumber, validatePhoneNumber } from '@/app/lib/phone';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
 import RetryMessage from '@/app/components/RetryMessage';
@@ -92,8 +82,6 @@ export default function AccountPage() {
 
       <SectionHeading tab={tab} />
 
-      {!customer.emailVerified && <VerifyBanner />}
-
       {tab === 'orders' && <OrdersTab />}
       {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
       {tab === 'profile' && <ProfileTab />}
@@ -109,31 +97,6 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
     <div className="mb-7">
       <h1 className="text-3xl leading-tight">{t(`account.tab.${tab}`)}</h1>
       <GoldRule align="start" className="mt-3 max-w-xs" />
-    </div>
-  );
-}
-
-function VerifyBanner() {
-  const { t } = useTranslation();
-  const resend = useMutation({ mutationFn: resendVerification });
-  return (
-    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-ember/35 bg-ember/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-      <span className="flex items-center gap-2">
-        <MailWarning className="h-4 w-4 shrink-0 text-ember" />
-        {t('account.verifyBanner')}
-      </span>
-      {resend.isSuccess ? (
-        <span className="opacity-80">{t('account.verificationSent')}</span>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          loading={resend.isPending}
-          onClick={() => resend.mutate()}
-        >
-          {t('account.resendVerification')}
-        </Button>
-      )}
     </div>
   );
 }
@@ -468,10 +431,9 @@ function AddressForm({
   const locality = useValidatedField(validateRequired, initial.locality);
   const city = useValidatedField(validateRequired, initial.city);
   const [country, setCountry] = useState(initial.country || HOME_COUNTRY);
-  // A number the courier can dial (10 digits in India), as at checkout.
-  const phone = useValidatedField(validatePhone(country), initial.phone);
-  const altPhone = useValidatedField(validateOptionalPhone(country), initial.altPhone);
-  const abroad = country !== HOME_COUNTRY;
+  // Numbers with their country code, real for that country, as at checkout.
+  const phone = useValidatedField(validatePhoneNumber, initial.phone);
+  const altPhone = useValidatedField(validateOptionalPhoneNumber, initial.altPhone);
   const countries = useCountryOptions(country);
   const state = useValidatedField(validateRegion(country), initial.state);
   const pincode = useValidatedField(validatePostalCode(country), initial.pincode);
@@ -480,9 +442,6 @@ function AddressForm({
     setCountry(next);
     state.set('');
     pincode.set('');
-    // An error for the old country's rule would be stale: check again on save.
-    phone.set(phone.value);
-    altPhone.set(altPhone.value);
   };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
@@ -562,22 +521,20 @@ function AddressForm({
               onBlur={name.onBlur}
               error={name.error ? t(name.error) : undefined}
             />
-            <FieldInput
+            <PhoneField
               id="address-phone"
-              type="tel"
-              autoComplete="tel"
               label={t('order.phone')}
-              hint={abroad ? t('order.phoneAbroadHint') : undefined}
+              defaultCountry={country}
               value={phone.value}
               onChange={phone.onChange}
               onBlur={phone.onBlur}
               error={phone.error ? t(phone.error) : undefined}
             />
           </div>
-          <FieldInput
+          <PhoneField
             id="address-alt-phone"
-            type="tel"
             label={t('order.altPhone')}
+            defaultCountry={country}
             value={altPhone.value}
             onChange={altPhone.onChange}
             onBlur={altPhone.onBlur}
@@ -705,8 +662,8 @@ function ProfileTab() {
   const { t } = useTranslation();
   const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
-  // Optional; India's 10 digits, or another country's code (+971…).
-  const phone = useValidatedField(validateProfilePhone, customer?.phone ?? '');
+  // Optional; with its country code, real for that country.
+  const phone = useValidatedField(validateOptionalPhoneNumber, customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
     meta: { toast: 'account.saved' },
@@ -738,10 +695,8 @@ function ProfileTab() {
           onBlur={name.onBlur}
           error={name.error ? t(name.error) : undefined}
         />
-        <FieldInput
+        <PhoneField
           id="profile-phone"
-          type="tel"
-          autoComplete="tel"
           label={t('account.phoneOptional')}
           value={phone.value}
           onChange={phone.onChange}
@@ -968,6 +923,101 @@ function SecurityTab() {
           ))}
         </ul>
       </section>
+
+      <DeleteAccountCard />
     </div>
+  );
+}
+
+/**
+ * Deleting the account, from the account itself (app stores require it). The
+ * customer proves it's them again: the password, or for a Google / Facebook
+ * account with none, the email typed out. Orders in progress hold it back.
+ */
+function DeleteAccountCard() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { customer, logout } = useCustomer();
+  const hasPassword = customer?.hasPassword ?? true;
+  const [open, setOpen] = useState(false);
+  const confirm = useValidatedField(validateRequired);
+  const [deleteReviews, setDeleteReviews] = useState(true);
+  const [error, setError] = useState('');
+  const remove = useMutation({
+    mutationFn: () =>
+      deleteMyAccount({
+        ...(hasPassword ? { password: confirm.value } : { confirmEmail: confirm.value }),
+        deleteReviews,
+      }),
+    onSuccess: () => {
+      navigate('/', { replace: true });
+      logout();
+      toast.success(t('account.deleted'));
+    },
+    onError: (requestError) => setError(getErrorMessage(requestError)),
+  });
+
+  return (
+    <section className={cn(PROFILE_CARD, 'lg:col-span-2')}>
+      <CardHeading framed>{t('account.deleteTitle')}</CardHeading>
+      <p className="-mt-2 text-sm leading-6 opacity-80">{t('account.deleteIntro')}</p>
+      {!open ? (
+        <Button
+          type="button"
+          variant="destructive-outline"
+          className="mt-5"
+          onClick={() => setOpen(true)}
+        >
+          {t('account.deleteStart')}
+        </Button>
+      ) : (
+        <form
+          noValidate
+          className="mt-5 max-w-md"
+          onSubmit={revealErrorsOnSubmit((event) => {
+            event.preventDefault();
+            if (confirm.validateNow()) return;
+            setError('');
+            remove.mutate();
+          })}
+        >
+          <FieldInput
+            id="delete-confirm"
+            type={hasPassword ? 'password' : 'email'}
+            autoComplete={hasPassword ? 'current-password' : 'off'}
+            label={hasPassword ? t('account.deletePassword') : t('account.deleteTypeEmail')}
+            hint={hasPassword ? undefined : customer?.email}
+            value={confirm.value}
+            onChange={confirm.onChange}
+            onBlur={confirm.onBlur}
+            error={confirm.error ? t(confirm.error) : undefined}
+          />
+          <Toggle
+            id="delete-reviews"
+            checked={deleteReviews}
+            onChange={setDeleteReviews}
+            label={t('account.deleteReviews')}
+            description={t('account.deleteReviewsHint')}
+          />
+          {error && <StatusMessage tone="error">{error}</StatusMessage>}
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button variant="destructive-outline" loading={remove.isPending}>
+              {t('account.deleteConfirm')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
+                confirm.set('');
+                setError('');
+              }}
+            >
+              {t('account.deleteCancel')}
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

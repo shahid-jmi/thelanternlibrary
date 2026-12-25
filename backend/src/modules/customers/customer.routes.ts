@@ -17,12 +17,16 @@ import {
   type RequestReturnInput,
 } from '../orders/order.validators.js';
 import * as cartService from './customer.cart.js';
+import { deleteMyAccount } from './customer.admin.js';
 import * as wishlistService from './customer.wishlist.js';
 import {
   addressBodySchema,
   addressIdParamsSchema,
   cartBodySchema,
   changePasswordBodySchema,
+  emailCodeBodySchema,
+  resendCodeBodySchema,
+  deleteMyAccountBodySchema,
   customerOrderParamsSchema,
   facebookBodySchema,
   facebookCompleteBodySchema,
@@ -38,6 +42,7 @@ import {
   type AddressInput,
   type CartInput,
   type ChangePasswordInput,
+  type DeleteMyAccountInput,
   type ListCustomerOrdersQuery,
   type LoginInput,
   type RegisterInput,
@@ -149,6 +154,27 @@ export const createCustomerRouter = (): Router => {
       res.json(await customerService.completeFacebookSignup(pendingToken, email));
     })
   );
+  // The code from a confirmation email: confirms the email and signs in.
+  router.post(
+    '/verify-code',
+    tokenLimiter,
+    validate({ body: emailCodeBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { email, code } = req.body as { email: string; code: string };
+      res.json(await customerService.verifyEmailCode(email, code));
+    })
+  );
+  router.post(
+    '/resend-code',
+    emailLimiter,
+    validate({ body: resendCodeBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      await customerService.resendEmailCode((req.body as { email: string }).email);
+      // Same answer whether or not the account exists.
+      res.json({ message: 'If that account is waiting for a code, a new one is on its way.' });
+    })
+  );
+  // Confirmation links from before codes: still honoured while they last.
   router.post(
     '/verify-email',
     tokenLimiter,
@@ -226,12 +252,13 @@ export const createCustomerRouter = (): Router => {
       res.json(await customerService.connectFacebook(customerId(req), code, redirectUri));
     })
   );
+  // Counted with sign-ins: it checks a password.
   signedIn.post(
-    '/resend-verification',
-    emailLimiter,
+    '/delete-account',
+    loginLimiter,
+    validate({ body: deleteMyAccountBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
-      await customerService.resendVerification(customerId(req));
-      res.json({ message: 'Verification email sent.' });
+      res.json(await deleteMyAccount(customerId(req), req.body as DeleteMyAccountInput));
     })
   );
   signedIn.post(

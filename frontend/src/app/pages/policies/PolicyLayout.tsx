@@ -72,7 +72,7 @@ export function PaperSheet({
     <div
       {...props}
       className={cn(
-        'relative rounded-sm border border-border bg-card px-7 py-9 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-8px_rgba(46,26,8,0.14)] sm:px-10 sm:py-12 lg:px-14',
+        'relative rounded-sm border border-border bg-card px-7 py-9 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-8px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] sm:px-10 sm:py-12 lg:px-14',
         className
       )}
     />
@@ -91,11 +91,11 @@ export function PaperSheet({
       />
       <span
         aria-hidden="true"
-        className="absolute inset-x-1.5 top-full h-1.5 rounded-b-sm border border-t-0 border-border bg-card shadow-[0_2px_4px_rgba(46,26,8,0.06)]"
+        className="absolute inset-x-1.5 top-full h-1.5 rounded-b-sm border border-t-0 border-border bg-card shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]"
       />
       <span
         aria-hidden="true"
-        className="absolute inset-x-3.5 top-full mt-1.5 h-1.5 rounded-b-sm border border-t-0 border-border/80 bg-card shadow-[0_2px_4px_rgba(46,26,8,0.06)]"
+        className="absolute inset-x-3.5 top-full mt-1.5 h-1.5 rounded-b-sm border border-t-0 border-border/80 bg-card shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k)))]"
       />
     </div>
   );

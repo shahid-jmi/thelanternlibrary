@@ -13,7 +13,7 @@ export default function CardSkeleton({
   return (
     <div
       aria-hidden="true"
-      className="flex h-full flex-col rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_6px_18px_rgba(46,26,8,0.07)] sm:p-2.5"
+      className="flex h-full flex-col rounded-sm border border-border/70 bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_6px_18px_rgb(var(--shadow-ink)/calc(0.07*var(--shadow-k)))] sm:p-2.5"
     >
       <div className={`shimmer rounded-[2px] ${aspect}`} />
       {/* The card's lines: label, title, (author), then the footer's

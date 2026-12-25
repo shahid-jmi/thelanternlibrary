@@ -35,7 +35,7 @@ export default function AuthSplitFrame({
   usePageMeta({ title, noindex: true });
   return (
     <PageFrame compact>
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-border shadow-[0_2px_4px_rgba(46,26,8,0.06),0_20px_44px_rgba(46,26,8,0.12)] lg:grid-cols-[1fr_1.1fr]">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-border shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_20px_44px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] lg:grid-cols-[1fr_1.1fr]">
         {/* Welcome panel (desktop) */}
         <aside className="dark relative hidden flex-col overflow-hidden bg-background p-12 text-foreground lg:flex xl:p-14">
           {/* The same sprig-cornered frame as the form beside it, in the

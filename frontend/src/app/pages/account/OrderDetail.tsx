@@ -117,7 +117,7 @@ export default function OrderDetail({
           reached franked with a postmark and its date, the rest still faint
           dashed rings. A cancelled, returned or expired order shows its
           stamp instead. */}
-      <div className="mb-6 bg-card p-5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.16)] sm:mb-8 sm:p-7">
+      <div className="mb-6 bg-card p-5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))] sm:mb-8 sm:p-7">
         {stoppedEarly ? (
           <StatusStamp status={order.status} className="text-base" />
         ) : (
@@ -256,7 +256,7 @@ export default function OrderDetail({
           <OrderSelfService order={order} access={access} />
           {/* The bill as the shop's receipt, torn at the foot like the cart's.
               The torn edge is a mask, so the shadow sits on a wrapper. */}
-          <div className="drop-shadow-[0_6px_14px_rgba(46,26,8,0.14)]">
+          <div className="drop-shadow-[0_6px_14px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))]">
             <div className="receipt-slip bg-card px-6 pb-9 pt-6 text-sm">
               <div className="mb-5 text-center">
                 <p className="text-base tracking-caps [font-variant-caps:all-small-caps]">
@@ -321,7 +321,7 @@ export default function OrderDetail({
             </div>
           </div>
           {/* Where it's going, as the parcel's label (as on saved addresses). */}
-          <div className="bg-card p-2 text-sm shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_22px_-8px_rgba(46,26,8,0.16)]">
+          <div className="bg-card p-2 text-sm shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_10px_22px_-8px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))]">
             <div className="rounded-[2px] border border-dashed border-lake/45 p-4">
               <h2 className="flex items-center gap-2 text-xs tracking-caps text-lake [font-variant-caps:all-small-caps]">
                 <MapPin aria-hidden="true" className="h-4 w-4" />

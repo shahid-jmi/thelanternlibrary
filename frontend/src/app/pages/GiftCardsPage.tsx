@@ -188,7 +188,7 @@ export default function GiftCardsPage() {
                     above the message box and push the form down mid-typing. */}
                   <div
                     aria-hidden="true"
-                    className="mx-5 hidden rounded-b-sm border border-t-0 border-border bg-[#fbf5e9] px-6 pb-5 pt-6 lg:block dark:bg-[#3a2c1e]"
+                    className="mx-5 hidden rounded-b-sm border border-t-0 border-border bg-card px-6 pb-5 pt-6 lg:block"
                   >
                     <p
                       className={cn(

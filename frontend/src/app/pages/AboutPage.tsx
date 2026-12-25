@@ -213,7 +213,7 @@ function Principles() {
           return (
             <li key={key}>
               <Reveal delay={index * 90} className="h-full">
-                <div className="h-full bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)]">
+                <div className="h-full bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))]">
                   <div className="relative flex h-full flex-col items-center border border-accent/50 px-6 pb-9 pt-8 text-center sm:px-7">
                     <BotanicalCorner className="pointer-events-none absolute -left-1.5 -top-1.5 h-14 w-14 rotate-90 text-accent opacity-35" />
                     <BotanicalCorner

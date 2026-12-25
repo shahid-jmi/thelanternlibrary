@@ -201,7 +201,9 @@ export default function OrderSummary({
   // The torn edge is a mask, which would cut off a box-shadow, so the
   // receipt's shadow is a drop-shadow on a wrapper that follows the teeth.
   return slip ? (
-    <div className="drop-shadow-[0_6px_14px_rgba(46,26,8,0.14)]">{summary}</div>
+    <div className="drop-shadow-[0_6px_14px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))]">
+      {summary}
+    </div>
   ) : (
     summary
   );

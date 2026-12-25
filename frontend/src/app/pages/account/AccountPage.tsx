@@ -381,7 +381,7 @@ function AddressesTab({ addresses }: { addresses: CustomerAddress[] }) {
           // capitals, and the default address franked with a postmark.
           <div
             key={address._id}
-            className="relative bg-card p-2 text-sm shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_22px_-8px_rgba(46,26,8,0.16)] transition hover:shadow-[0_2px_4px_rgba(46,26,8,0.08),0_14px_28px_-8px_rgba(46,26,8,0.22)]"
+            className="relative bg-card p-2 text-sm shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_10px_22px_-8px_rgb(var(--shadow-ink)/calc(0.16*var(--shadow-k)))] transition hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_14px_28px_-8px_rgb(var(--shadow-ink)/calc(0.22*var(--shadow-k)))]"
           >
             <div className="relative h-full rounded-[2px] border border-dashed border-lake/45 p-4">
               {address.isDefault && (
@@ -670,7 +670,7 @@ function AddressForm({
 // The profile and security cards: the shop's framed paper (the sprig frame
 // is drawn by CardHeading's `framed`), numbered across the tab I, II, III.
 const PROFILE_CARD =
-  'order-section relative bg-card px-7 pb-8 pt-9 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)] sm:px-9';
+  'order-section relative bg-card px-7 pb-8 pt-9 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] sm:px-9';
 
 /**
  * Title row for a card on the account page: a leaf (the address form), or

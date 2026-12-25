@@ -44,7 +44,7 @@ export default function ImageGallery({
   return (
     <div>
       <div
-        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card shadow-[0_2px_4px_rgba(46,26,8,0.06),0_14px_30px_rgba(46,26,8,0.12)] ${
+        className={`relative ${aspect} w-full overflow-hidden rounded-sm border border-border/70 bg-card shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_30px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] ${
           mat ? 'p-4 sm:p-6' : 'p-2 backdrop-blur-md sm:p-3'
         }`}
         onKeyDown={(event) => {

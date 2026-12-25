@@ -21,7 +21,7 @@ export default function GiftCardPreview({
   return (
     <div
       aria-hidden="true"
-      className="relative isolate aspect-[8/5] w-full overflow-hidden rounded-lg p-2.5 text-start text-[#fbf3e4] shadow-[0_2px_4px_var(--vignette),0_22px_44px_-16px_rgba(46,26,8,0.5)]"
+      className="relative isolate aspect-[8/5] w-full overflow-hidden rounded-lg p-2.5 text-start text-[#fbf3e4] shadow-[0_2px_4px_var(--vignette),0_22px_44px_-16px_rgb(var(--shadow-ink)/calc(0.5*var(--shadow-k)))]"
       // Fixed card colours (the light theme's rust and cream), so the card
       // looks the same printed object in both themes: the dark theme's rust
       // is lighter and takes dark text, which this gradient can't carry.

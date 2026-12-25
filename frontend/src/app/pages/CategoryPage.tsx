@@ -147,7 +147,7 @@ export default function CategoryPage() {
           without scrolling. */}
       <Reveal>
         <header className="mb-4 flex items-start gap-5 border-b border-border/60 pb-6 sm:items-center sm:gap-8 md:mb-8">
-          <div className="w-24 shrink-0 -rotate-1 rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgba(46,26,8,0.08),0_8px_22px_rgba(46,26,8,0.12)] sm:w-36 sm:p-2 lg:w-44">
+          <div className="w-24 shrink-0 -rotate-1 rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_8px_22px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] sm:w-36 sm:p-2 lg:w-44">
             <ImageTile
               className="aspect-[4/5]"
               src={category.coverImage.url}

@@ -60,11 +60,11 @@ export default function Toggle({
         />
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full bg-foreground/15 shadow-[inset_0_1px_2px_rgba(46,26,8,0.18)] transition-colors group-hover/toggle:bg-foreground/22 peer-checked:bg-[var(--leaf)] peer-checked:group-hover/toggle:brightness-110 peer-focus-visible:ring-3 peer-focus-visible:ring-[color:var(--leaf)]/30"
+          className="absolute inset-0 rounded-full bg-foreground/15 shadow-[inset_0_1px_2px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] transition-colors group-hover/toggle:bg-foreground/22 peer-checked:bg-[var(--leaf)] peer-checked:group-hover/toggle:brightness-110 peer-focus-visible:ring-3 peer-focus-visible:ring-[color:var(--leaf)]/30"
         />
         <span
           aria-hidden
-          className="absolute start-0.5 h-5 w-5 rounded-full bg-[#fbf5e9] dark:bg-foreground shadow-[0_1px_3px_rgba(46,26,8,0.35)] transition-transform peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5"
+          className="absolute start-0.5 h-5 w-5 rounded-full bg-switch-knob shadow-[0_1px_3px_rgb(var(--shadow-ink)/calc(0.35*var(--shadow-k)))] transition-transform peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5"
         />
       </span>
     </label>

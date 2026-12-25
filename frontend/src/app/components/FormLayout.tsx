@@ -14,7 +14,7 @@ import SprigFrame from '@/app/components/SprigFrame';
 
 /** One sheet of paper: the look of every form section and account card. */
 export const SHEET =
-  'rounded-lg border border-border bg-card shadow-[0_1px_2px_rgba(46,26,8,0.06),0_10px_26px_-8px_rgba(46,26,8,0.14)]';
+  'rounded-lg border border-border bg-card shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_10px_26px_-8px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))]';
 
 export function AdminFormHeader({ title, intro }: { title: string; intro?: ReactNode }) {
   return (
@@ -68,7 +68,7 @@ export function FormCard({
       <form
         onSubmit={revealErrorsOnSubmit(onSubmit)}
         noValidate
-        className="form-sheet relative bg-card p-2.5 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)] lg:p-3"
+        className="form-sheet relative bg-card p-2.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] lg:p-3"
       >
         <SprigFrame />
         <div className="order-sheet relative flex flex-col gap-10 px-5 py-9 sm:gap-12 sm:px-10 sm:py-12">
@@ -214,7 +214,7 @@ export function FormActions({
     // it sticks to the bottom of the screen on a strip of the sheet's paper,
     // so paying never needs a scroll to the end, and lets go there.
     return (
-      <div className="sticky bottom-0 z-10 -mx-5 border-t border-border/60 bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgba(46,26,8,0.3)] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:shadow-none">
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-border/60 bg-card px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_20px_-12px_rgb(var(--shadow-ink)/calc(0.3*var(--shadow-k)))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-10 sm:shadow-none">
         {error && (
           <p role="alert" className="mb-4 text-center text-sm text-destructive">
             {error}
@@ -227,7 +227,7 @@ export function FormActions({
 
   if (align === 'start') {
     return (
-      <div className="sticky bottom-0 z-10 rounded-lg border border-border bg-popover px-4 py-3 shadow-[0_-2px_10px_rgba(46,26,8,0.06),0_14px_30px_-10px_rgba(46,26,8,0.32)] sm:bottom-4 sm:px-6 sm:py-4">
+      <div className="sticky bottom-0 z-10 rounded-lg border border-border bg-popover px-4 py-3 shadow-[0_-2px_10px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_30px_-10px_rgb(var(--shadow-ink)/calc(0.32*var(--shadow-k)))] sm:bottom-4 sm:px-6 sm:py-4">
         {error && (
           <p role="alert" className="mb-3 text-sm text-destructive">
             {error}
@@ -244,7 +244,7 @@ export function FormActions({
   // it never floats over a field: the unsaved note (and any error) at its
   // start, the buttons at its end. It lets go at the end of the form.
   return (
-    <div className="sticky bottom-0 z-10 rounded-t-lg border border-b-0 border-border bg-popover px-3 py-2.5 shadow-[0_-2px_10px_rgba(46,26,8,0.06),0_-14px_30px_-14px_rgba(46,26,8,0.28)] sm:px-5 sm:py-3">
+    <div className="sticky bottom-0 z-10 rounded-t-lg border border-b-0 border-border bg-popover px-3 py-2.5 shadow-[0_-2px_10px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_-14px_30px_-14px_rgb(var(--shadow-ink)/calc(0.28*var(--shadow-k)))] sm:px-5 sm:py-3">
       {error && (
         <p role="alert" className="mb-2.5 text-sm text-destructive">
           {error}

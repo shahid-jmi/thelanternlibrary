@@ -21,7 +21,7 @@ export default function LedgerSheet({
   return (
     <div
       className={cn(
-        'relative bg-card p-2 shadow-[0_1px_2px_rgba(46,26,8,0.06),0_14px_32px_-10px_rgba(46,26,8,0.18)] sm:p-2.5',
+        'relative bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_14px_32px_-10px_rgb(var(--shadow-ink)/calc(0.18*var(--shadow-k)))] sm:p-2.5',
         className
       )}
     >
@@ -31,7 +31,7 @@ export default function LedgerSheet({
         // short enough to end above the first row.
         <span
           aria-hidden="true"
-          className="absolute -top-1.5 end-10 z-10 h-10 w-5 bg-ember shadow-[0_3px_6px_rgba(46,26,8,0.25)] [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)] sm:end-14"
+          className="absolute -top-1.5 end-10 z-10 h-10 w-5 bg-ember shadow-[0_3px_6px_rgb(var(--shadow-ink)/calc(0.25*var(--shadow-k)))] [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)] sm:end-14"
         />
       )}
       <ul className="relative divide-y divide-dotted divide-border px-3 py-4 sm:px-6 sm:py-5">
@@ -43,4 +43,4 @@ export default function LedgerSheet({
 
 /** A cover in the ledger: a small print with a fine gold edge and a soft shadow. */
 export const LEDGER_COVER =
-  'overflow-hidden rounded-[2px] border border-gold/50 bg-background shadow-[0_2px_6px_-1px_rgba(46,26,8,0.25)]';
+  'overflow-hidden rounded-[2px] border border-gold/50 bg-background shadow-[0_2px_6px_-1px_rgb(var(--shadow-ink)/calc(0.25*var(--shadow-k)))]';

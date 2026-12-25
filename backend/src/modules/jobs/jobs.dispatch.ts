@@ -2,7 +2,7 @@ import type { LambdaClient } from '@aws-sdk/client-lambda';
 import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
-import type { JobEvent, PasswordResetAudience } from './jobs.types.js';
+import type { JobEvent, PasswordResetAudience, QueuedMail } from './jobs.types.js';
 
 type Invoke = (event: JobEvent) => Promise<void>;
 
@@ -51,5 +51,29 @@ export const dispatchPasswordReset = async (
   } catch (error) {
     // Same response regardless: a failed hand-off is logged, never revealed.
     logger.error({ err: error, audience }, 'Failed to queue password reset');
+  }
+};
+
+// Lambda's limit for an async invocation payload is 256 KB; anything near it
+// is sent from the API instead.
+const MAX_QUEUED_MAIL_BYTES = 240_000;
+
+/**
+ * Hands a ready-made email to the jobs function, so the request that caused
+ * it (placing an order, a status change…) answers without waiting on SMTP.
+ * Returns false when there is no jobs function (local dev, tests), the email
+ * is too big to queue, or the hand-off failed: the caller then sends it itself.
+ */
+export const queueEmail = async (message: QueuedMail): Promise<boolean> => {
+  if (!env.jobsFunctionName) return false;
+  const event: JobEvent = { job: 'send-email', message };
+  if (Buffer.byteLength(JSON.stringify(event)) > MAX_QUEUED_MAIL_BYTES) return false;
+  try {
+    await invoke(event);
+    return true;
+  } catch (error) {
+    // Nothing about the email is logged (its subject can carry a name).
+    logger.error({ err: error }, 'Failed to queue email; sending it here');
+    return false;
   }
 };

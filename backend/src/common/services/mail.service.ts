@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import env from '../../config/env.js';
 import logger from '../utils/logger.js';
+import { queueEmail } from '../../modules/jobs/jobs.dispatch.js';
 
 // SMTP is optional in dev/test — if it isn't configured we log the email
 // instead of throwing, so local development and CI never need real
@@ -21,7 +22,18 @@ export interface MailMessage {
   html: string;
 }
 
+/**
+ * Sends an email. On Lambda the jobs function does the sending (see
+ * queueEmail), so the request answers without waiting on SMTP; anywhere else,
+ * or if it can't be queued, it is sent from here.
+ */
 export const sendMail = async (message: MailMessage): Promise<void> => {
+  if (await queueEmail(message)) return;
+  await deliverMail(message);
+};
+
+/** Sends an email over SMTP now: the jobs function's half of sendMail. */
+export const deliverMail = async (message: MailMessage): Promise<void> => {
   if (!transporter) {
     logger.warn(
       { to: message.to, subject: message.subject },

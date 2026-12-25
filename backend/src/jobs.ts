@@ -8,12 +8,13 @@ import { expireUnpaidOrders } from './modules/orders/order.service.js';
 import { sendCartReminders } from './modules/customers/cartReminder.service.js';
 import { issuePasswordReset as issueAdminPasswordReset } from './modules/admin-auth/auth.service.js';
 import { issuePasswordReset as issueCustomerPasswordReset } from './modules/customers/customer.service.js';
+import { deliverMail } from './common/services/mail.service.js';
 import type { JobEvent } from './modules/jobs/jobs.types.js';
 
 // The Lambda for work outside a request: scheduled order expiry and cart
-// reminders (EventBridge), and password resets async-invoked by the API. Each
-// job claims every record atomically before touching it, so a repeated or
-// overlapping run never expires or emails twice.
+// reminders (EventBridge), and password resets and emails async-invoked by
+// the API. Each job claims every record atomically before touching it, so a
+// repeated or overlapping run never expires or emails twice.
 export const runJob = async (event: JobEvent): Promise<number> => {
   switch (event.job) {
     case 'order-expiry':
@@ -25,6 +26,16 @@ export const runJob = async (event: JobEvent): Promise<number> => {
       if (event.audience === 'admin') await issueAdminPasswordReset(event.email);
       else await issueCustomerPasswordReset(event.email);
       return 0;
+    case 'send-email':
+      try {
+        await deliverMail(event.message);
+      } catch (error) {
+        // Nothing about the email is logged (its subject can carry a name).
+        // No retry: a resend could reach the customer twice.
+        logger.error({ err: error }, 'Failed to send email');
+        throw error;
+      }
+      return 1;
     default:
       throw new Error(`Unknown job: ${JSON.stringify((event as { job?: unknown }).job)}`);
   }

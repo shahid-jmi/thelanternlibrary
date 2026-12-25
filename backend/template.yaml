@@ -189,7 +189,8 @@ Resources:
         LogGroup: !Ref ApiLogGroup
       Environment:
         Variables:
-          # Password resets are handed to the jobs function (async invoke).
+          # Password resets and outgoing emails are handed to the jobs
+          # function (async invoke), so requests don't wait on SMTP.
           JOBS_FUNCTION_NAME: !Ref JobsFunction
           IN_PROCESS_JOBS: 'false'
       Policies:
@@ -209,8 +210,8 @@ Resources:
             Path: /
             Method: ANY
 
-  # Order expiry, cart reminders (scheduled) and password resets (invoked by
-  # the API). Every job claims each record atomically, so a repeated or
+  # Order expiry, cart reminders (scheduled), password resets and emails
+  # (invoked by the API). Every job claims each record atomically, so a repeated or
   # overlapping run never expires or emails twice.
   JobsFunction:
     Type: AWS::Serverless::Function
@@ -228,7 +229,7 @@ Resources:
         Variables:
           IN_PROCESS_JOBS: 'false'
       # The next scheduled run picks up anything a failed run left; a retried
-      # password reset would send a second email.
+      # password reset or email could reach the customer twice.
       EventInvokeConfig:
         MaximumRetryAttempts: 0
       Events:

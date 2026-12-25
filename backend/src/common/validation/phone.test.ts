@@ -79,3 +79,24 @@ describe('sign-up phone rule', () => {
     expect(short.error?.issues[0]?.path).toEqual(['phone']);
   });
 });
+
+describe('country codes', () => {
+  it("checks a number against its own country's rules", () => {
+    expect(isDialablePhone('+44 7400 123456', 'IN')).toBe(true);
+    expect(isDialablePhone('+971 50 123 4567', 'IN')).toBe(true);
+    // Indian mobiles start with 6–9; this many digits isn't a UAE number.
+    expect(isDialablePhone('+91 11111 11111')).toBe(false);
+    expect(isDialablePhone('+971 50 12')).toBe(false);
+  });
+
+  it('reads a number without a code as the given country (India by default)', () => {
+    expect(isDialablePhone('9876543210')).toBe(true);
+    expect(isDialablePhone('7400 123456', 'GB')).toBe(true);
+    expect(isDialablePhone('9876543210', 'GB')).toBe(false);
+  });
+
+  it('lets an optional profile phone be blank', () => {
+    expect(isDialableProfilePhone('')).toBe(true);
+    expect(isDialableProfilePhone('+91 98765')).toBe(false);
+  });
+});

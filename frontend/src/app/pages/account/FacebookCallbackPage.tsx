@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/app/api/client';
 import { completeFacebookSignup, connectFacebook, signInWithFacebook } from '@/app/api/customer';
 import type { SocialSignInResult } from '@/app/api/types';
 import CreateAccountPrompt from '@/app/auth/CreateAccountPrompt';
+import EmailCodeStep from '@/app/auth/EmailCodeStep';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { safeNext } from '@/app/auth/RequireCustomer';
 import { facebookRedirectUri, takePendingLogin } from '@/app/auth/facebookLogin';
@@ -29,6 +30,8 @@ type Stage =
       email: string | null;
       next: string;
     }
+  // The account's email still needs its code typed in.
+  | { kind: 'verify_email'; email: string; next: string }
   | { kind: 'failed'; message: string; backTo: string };
 
 /** Where Facebook's login page sends the customer back to. */
@@ -67,6 +70,10 @@ export default function FacebookCallbackPage() {
     }
 
     const finish = (result: SocialSignInResult, next: string) => {
+      if (result.status === 'verify_email') {
+        setStage({ kind: 'verify_email', email: result.email, next });
+        return;
+      }
       if (result.status === 'no_account' && result.pendingToken) {
         setStage({
           kind: 'no_account',
@@ -110,6 +117,16 @@ export default function FacebookCallbackPage() {
     );
   }, [params, applySession, setCustomer, navigate, t]);
 
+  // Finishing sign-up: signed in, or (a new account) the code step.
+  const afterSignup = (result: SocialSignInResult, next: string) => {
+    if (result.status === 'verify_email') {
+      setStage({ kind: 'verify_email', email: result.email, next });
+    } else if (result.status === 'signed_in') {
+      applySession(result);
+      navigate(next, { replace: true });
+    }
+  };
+
   return (
     <PageFrame compact>
       <div className="mx-auto max-w-md rounded-sm border border-border bg-card p-8">
@@ -131,10 +148,7 @@ export default function FacebookCallbackPage() {
             onCancel={() => navigate('/account/login', { replace: true })}
             onConfirm={async (typedEmail) => {
               const result = await completeFacebookSignup(stage.pendingToken, typedEmail);
-              if (result.status === 'signed_in') {
-                applySession(result);
-                navigate(stage.next, { replace: true });
-              }
+              afterSignup(result, stage.next);
             }}
           />
         )}
@@ -143,11 +157,14 @@ export default function FacebookCallbackPage() {
             name={stage.name}
             onSubmit={async (email) => {
               const result = await completeFacebookSignup(stage.pendingToken, email);
-              if (result.status === 'signed_in') {
-                applySession(result);
-                navigate(stage.next, { replace: true });
-              }
+              afterSignup(result, stage.next);
             }}
+          />
+        )}
+        {stage.kind === 'verify_email' && (
+          <EmailCodeStep
+            email={stage.email}
+            onVerified={() => navigate(stage.next, { replace: true })}
           />
         )}
       </div>

@@ -16,6 +16,7 @@ vi.mock('../common/services/mail.service.js', () => ({
 import createApp from '../app.js';
 import env from '../config/env.js';
 import { listenForTests } from './server.js';
+import { signUpConfirmed } from './customerSession.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Order from '../modules/orders/order.model.js';
@@ -48,9 +49,11 @@ let book: BookLean;
 const line = (quantity = 1) => ({ itemType: 'book', itemId: book._id.toString(), quantity });
 
 const register = async () => {
-  const response = await request(app)
-    .post('/api/v1/customer/register')
-    .send({ email: 'mehak@test.com', password: 'reader-pass-1', name: 'Mehak Shafi' });
+  const response = await signUpConfirmed(app, {
+    email: 'mehak@test.com',
+    password: 'reader-pass-1',
+    name: 'Mehak Shafi',
+  });
   return { Authorization: `Bearer ${response.body.token as string}` };
 };
 

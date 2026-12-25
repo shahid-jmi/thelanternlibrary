@@ -11,18 +11,11 @@ import { lockPageScroll } from '@/app/lib/scrollLock';
 import { formatEventDate } from '@/app/lib/format';
 import { FieldInput, FieldSelect, FieldTextArea } from '@/app/components/FormField';
 import { revealErrorsOnSubmit } from '@/app/lib/scroll';
+import PhoneField from '@/app/components/PhoneField';
+import { validatePhoneNumber } from '@/app/lib/phone';
 import { buttonClasses } from '@/app/components/ui/Button';
 
-type PhoneErrorKey = 'validation.required' | 'chaiKhana.rsvp.phoneInvalid';
 type EmailErrorKey = 'validation.emailInvalid';
-
-const validatePhone = (value: string): PhoneErrorKey | undefined => {
-  if (!value.trim()) return 'validation.required';
-  const digits = value.replace(/\D/g, '').length;
-  return /^\+?[\d\s\-()]+$/.test(value.trim()) && digits >= 7 && digits <= 15
-    ? undefined
-    : 'chaiKhana.rsvp.phoneInvalid';
-};
 
 const validateOptionalEmail = (value: string): EmailErrorKey | undefined =>
   !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
@@ -47,7 +40,7 @@ export default function GatheringRsvpDialog({
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const name = useValidatedField(validateRequired);
-  const phone = useValidatedField(validatePhone);
+  const phone = useValidatedField(validatePhoneNumber);
   const email = useValidatedField(validateOptionalEmail);
   const [seats, setSeats] = useState('1');
   const [note, setNote] = useState('');
@@ -163,14 +156,10 @@ export default function GatheringRsvpDialog({
                 error={name.error ? t(name.error) : undefined}
               />
             </div>
-            <FieldInput
+            <PhoneField
               id="rsvp-phone"
-              type="tel"
-              dir="ltr"
               label={t('chaiKhana.rsvp.phone')}
               hint={t('chaiKhana.rsvp.phoneHint')}
-              autoComplete="tel"
-              placeholder="+91 98765 43210"
               value={phone.value}
               onChange={phone.onChange}
               onBlur={phone.onBlur}

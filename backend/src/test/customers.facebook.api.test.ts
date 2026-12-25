@@ -2,6 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import request from 'supertest';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
+import { signUpConfirmed } from './customerSession.js';
+import { drainBackgroundTasks } from '../common/utils/backgroundTasks.js';
+import OneTimeCode from '../common/oneTimeCodes/oneTimeCode.model.js';
 import Customer from '../modules/customers/customer.model.js';
 import type { FacebookProfile } from '../modules/customers/facebook.client.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
@@ -12,12 +15,28 @@ const profiles = new Map<string, FacebookProfile>();
 vi.mock('../modules/customers/facebook.client.js', () => ({
   exchangeFacebookCode: async (code: string) => profiles.get(code) ?? null,
 }));
+// The confirmation codes emailed, by address.
+const codes = vi.hoisted(() => new Map<string, string>());
+vi.mock('../modules/customers/customer.emails.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  sendVerificationCodeEmail: vi.fn(async (to: string, code: string) => {
+    codes.set(to, code);
+  }),
+}));
 
 const app = await listenForTests(createApp());
 const REDIRECT = 'http://localhost:5173/account/facebook/callback';
 
 const facebook = (code: string, redirectUri = REDIRECT, intent?: 'signin' | 'signup') =>
   request(app).post('/api/v1/customer/facebook').send({ code, redirectUri, intent });
+
+// Types in the code emailed to the address, as the customer would.
+const confirm = async (email: string) => {
+  await drainBackgroundTasks();
+  return request(app)
+    .post('/api/v1/customer/verify-code')
+    .send({ email, code: codes.get(email) });
+};
 
 beforeAll(async () => {
   await startTestDatabase();
@@ -31,17 +50,26 @@ beforeEach(async () => {
   profiles.clear();
   profiles.set('with-email', { facebookId: 'fb-1', name: 'Mehak Shah', email: 'mehak@fb.test' });
   profiles.set('no-email', { facebookId: 'fb-2', name: 'Bilal', email: null });
-  await Customer.deleteMany({});
+  codes.clear();
+  await Promise.all([Customer.deleteMany({}), OneTimeCode.deleteMany({})]);
 });
 
 describe('POST /api/v1/customer/facebook', () => {
-  it('creates an account whose email still needs confirming', async () => {
+  it('creates an account that is used only once its email is confirmed with a code', async () => {
     const response = await facebook('with-email');
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ status: 'signed_in', isNewAccount: true });
-    expect(response.body.customer).toMatchObject({
+    // Facebook doesn't promise the email is confirmed: no session yet.
+    expect(response.body).toEqual({ status: 'verify_email', email: 'mehak@fb.test' });
+    expect(await Customer.findOne({}).lean()).toMatchObject({
+      facebookId: 'fb-1',
+      emailVerifiedAt: null,
+    });
+
+    const confirmed = await confirm('mehak@fb.test');
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.customer).toMatchObject({
       email: 'mehak@fb.test',
-      emailVerified: false,
+      emailVerified: true,
       facebookLinked: true,
       hasPassword: false,
     });
@@ -77,9 +105,15 @@ describe('POST /api/v1/customer/facebook', () => {
       .post('/api/v1/customer/facebook/complete')
       .send({ pendingToken: first.body.pendingToken, email: 'bilal@example.test' });
     expect(done.status).toBe(200);
-    expect(done.body.customer).toMatchObject({ email: 'bilal@example.test', name: 'Bilal' });
+    expect(done.body).toEqual({ status: 'verify_email', email: 'bilal@example.test' });
 
-    // Next time Facebook signs straight in.
+    // Until the typed email is confirmed, Facebook asks for the code again.
+    expect((await facebook('no-email')).body.status).toBe('verify_email');
+    expect((await confirm('bilal@example.test')).body.customer).toMatchObject({
+      email: 'bilal@example.test',
+      name: 'Bilal',
+    });
+    // Then it signs straight in.
     expect((await facebook('no-email')).body.status).toBe('signed_in');
   });
 
@@ -113,8 +147,7 @@ describe('Facebook from the sign-in page', () => {
     const confirmed = await request(app)
       .post('/api/v1/customer/facebook/complete')
       .send({ pendingToken: first.body.pendingToken });
-    expect(confirmed.body).toMatchObject({ status: 'signed_in', isNewAccount: true });
-    expect(confirmed.body.customer.email).toBe('mehak@fb.test');
+    expect(confirmed.body).toEqual({ status: 'verify_email', email: 'mehak@fb.test' });
   });
 
   it('asks for an email on confirmation when Facebook gave none', async () => {
@@ -129,11 +162,12 @@ describe('Facebook from the sign-in page', () => {
     const done = await request(app)
       .post('/api/v1/customer/facebook/complete')
       .send({ pendingToken: first.body.pendingToken, email: 'bilal@example.test' });
-    expect(done.body.customer.email).toBe('bilal@example.test');
+    expect(done.body).toEqual({ status: 'verify_email', email: 'bilal@example.test' });
   });
 
   it('signs a known Facebook account straight in', async () => {
     await facebook('with-email');
+    await confirm('mehak@fb.test');
     const again = await facebook('with-email', REDIRECT, 'signin');
     expect(again.body).toMatchObject({ status: 'signed_in', isNewAccount: false });
   });
@@ -141,9 +175,11 @@ describe('Facebook from the sign-in page', () => {
 
 describe('POST /api/v1/customer/facebook/connect', () => {
   it('connects Facebook to a signed-in account so it can sign in later', async () => {
-    const registered = await request(app)
-      .post('/api/v1/customer/register')
-      .send({ email: 'mehak@fb.test', password: 'reader-pass-1', name: 'Mehak' });
+    const registered = await signUpConfirmed(app, {
+      email: 'mehak@fb.test',
+      password: 'reader-pass-1',
+      name: 'Mehak',
+    });
 
     const connected = await request(app)
       .post('/api/v1/customer/facebook/connect')
@@ -159,9 +195,11 @@ describe('POST /api/v1/customer/facebook/connect', () => {
 
   it('refuses a Facebook account already connected elsewhere', async () => {
     await facebook('with-email');
-    const other = await request(app)
-      .post('/api/v1/customer/register')
-      .send({ email: 'other@example.test', password: 'reader-pass-1', name: 'Other' });
+    const other = await signUpConfirmed(app, {
+      email: 'other@example.test',
+      password: 'reader-pass-1',
+      name: 'Other',
+    });
 
     const response = await request(app)
       .post('/api/v1/customer/facebook/connect')

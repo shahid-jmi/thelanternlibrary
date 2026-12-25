@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accountDeletedEmail,
   customerPasswordResetEmail,
-  verificationEmail,
+  verificationCodeEmail,
 } from './customer.emails.js';
 import { adminPasswordResetEmail } from '../../common/services/mail.service.js';
 
@@ -10,7 +10,6 @@ const url = 'https://shop.test/account/verify-email?token=abc123';
 
 describe('account emails', () => {
   it.each([
-    ['verification', verificationEmail, 'Confirm my email', '48 hours'],
     ['customer reset', customerPasswordResetEmail, 'Choose a new password', '30 minutes'],
     ['admin reset', adminPasswordResetEmail, 'Choose a new password', '30 minutes'],
   ])('%s: branded, with a button and the link written out', (_name, build, button, expiry) => {
@@ -24,6 +23,15 @@ describe('account emails', () => {
     expect(html).toContain(expiry);
     expect(text).toContain(url);
     expect(text).toContain(expiry);
+  });
+
+  it('confirmation code: the code in the subject, and big in the email', () => {
+    const { subject, html, text } = verificationCodeEmail('042137');
+    expect(subject).toBe('042137 is your The Lantern Library code');
+    expect(html).toContain('/email/lanterns.png');
+    expect(html).toContain('>042137</td>');
+    expect(html).toContain('10 minutes');
+    expect(text).toContain('Your code: 042137');
   });
 
   it('account deleted: branded, and the name is text, never markup', () => {

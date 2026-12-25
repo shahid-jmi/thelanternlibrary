@@ -41,7 +41,7 @@ const TYPE_ICONS: Partial<Record<string, ReactNode>> = {
   password: <Lock className="h-4 w-4" />,
 };
 
-function FieldShell({
+export function FieldShell({
   id,
   label,
   hint,

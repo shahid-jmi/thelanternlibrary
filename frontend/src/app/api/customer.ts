@@ -8,6 +8,7 @@ import type {
   CustomerOrder,
   CustomerOrderPage,
   CustomerSession,
+  EmailCodeRequired,
   OrderLineInput,
   SavedCart,
   SavedWishlist,
@@ -22,14 +23,30 @@ export async function registerCustomer(payload: {
   password: string;
   name: string;
   phone?: string;
-}): Promise<CustomerSession> {
-  const { data } = await api.post<CustomerSession>('/customer/register', payload);
+}): Promise<EmailCodeRequired> {
+  const { data } = await api.post<EmailCodeRequired>('/customer/register', payload);
   return data;
 }
 
-export async function loginCustomer(email: string, password: string): Promise<CustomerSession> {
-  const { data } = await api.post<CustomerSession>('/customer/login', { email, password });
+export async function loginCustomer(
+  email: string,
+  password: string
+): Promise<CustomerSession | EmailCodeRequired> {
+  const { data } = await api.post<CustomerSession | EmailCodeRequired>('/customer/login', {
+    email,
+    password,
+  });
   return data;
+}
+
+/** The 6-digit code from the confirmation email: confirms the email and signs in. */
+export async function verifyEmailCode(email: string, code: string): Promise<CustomerSession> {
+  const { data } = await api.post<CustomerSession>('/customer/verify-code', { email, code });
+  return data;
+}
+
+export async function resendEmailCode(email: string): Promise<void> {
+  await api.post('/customer/resend-code', { email });
 }
 
 export async function signInWithGoogle(
@@ -88,16 +105,29 @@ export async function verifyEmail(token: string): Promise<Customer> {
   return data;
 }
 
-export async function resendVerification(): Promise<void> {
-  await api.post('/customer/resend-verification');
-}
-
 export async function requestCustomerPasswordReset(email: string): Promise<void> {
   await api.post('/customer/forgot-password', { email });
 }
 
 export async function resetCustomerPassword(token: string, newPassword: string): Promise<void> {
   await api.post('/customer/reset-password', { token, newPassword });
+}
+
+export interface DeletedAccount {
+  emailed: boolean;
+  ordersKept: number;
+  reviewsDeleted: number;
+  reviewsKept: number;
+}
+
+/** Deletes the signed-in account: its password, or (without one) its email typed out. */
+export async function deleteMyAccount(input: {
+  password?: string;
+  confirmEmail?: string;
+  deleteReviews: boolean;
+}): Promise<DeletedAccount> {
+  const { data } = await api.post<DeletedAccount>('/customer/delete-account', input);
+  return data;
 }
 
 export async function changeCustomerPassword(

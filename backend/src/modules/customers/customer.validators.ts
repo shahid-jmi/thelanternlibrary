@@ -16,10 +16,10 @@ const email = z
 
 const name = z.string().trim().min(1, 'Name is required').max(120, 'Name is too long');
 const phone = z.string().trim().max(30, 'Phone number is too long');
-// The account's own phone (no country beside it): optional, India's rule,
-// or another country's code (+971…). Sign-up and the profile share it.
+// The account's own phone: optional, and a real number for its country code
+// (+91 98765 43210, +971 50 123 4567). Sign-up and the profile share it.
 const profilePhone = phone.refine(isDialableProfilePhone, {
-  message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
+  message: 'Enter a valid phone number for the country code chosen',
 });
 
 export const registerBodySchema = z.object({
@@ -64,10 +64,30 @@ export type SignInIntent = (typeof SIGN_IN_INTENTS)[number];
 
 export const forgotPasswordBodySchema = z.object({ email });
 
+// The six-digit code from a confirmation email. Spaces are ignored, as
+// people often type or paste it as "123 456".
+export const emailCodeBodySchema = z.object({
+  email,
+  code: z.preprocess(
+    (value) => (typeof value === 'string' ? value.replace(/\s/g, '') : value),
+    z.string({ message: 'Enter the 6-digit code' }).regex(/^\d{6}$/, 'Enter the 6-digit code')
+  ),
+});
+export const resendCodeBodySchema = z.object({ email });
+
 export const resetPasswordBodySchema = z.object({
   token: z.string({ message: 'The link is invalid' }).min(1, 'The link is invalid'),
   newPassword: passwordSchema,
 });
+
+// Deleting your own account: the password again if the account has one,
+// otherwise (Google or Facebook only) the account's email typed out.
+export const deleteMyAccountBodySchema = z.object({
+  password: z.string().max(200).optional(),
+  confirmEmail: z.string().trim().toLowerCase().max(254).optional(),
+  deleteReviews: z.boolean().default(true),
+});
+export type DeleteMyAccountInput = z.infer<typeof deleteMyAccountBodySchema>;
 
 export const changePasswordBodySchema = z
   .object({

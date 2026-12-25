@@ -3245,7 +3245,8 @@ const openApiDocument = {
     '/customer/register': {
       post: {
         tags: ['Customer Account'],
-        summary: 'Create an account (sends a verification email)',
+        summary:
+          'Create an account; no session until the emailed 6-digit code is confirmed (POST /customer/verify-code)',
         requestBody: {
           required: true,
           content: {
@@ -3264,8 +3265,8 @@ const openApiDocument = {
           },
         },
         responses: {
-          201: jsonResponse('Signed in', 'CustomerSession'),
-          409: errorResponse('Email already registered'),
+          201: { description: '{ status: "verify_email", email }: a code has been emailed' },
+          409: errorResponse('Email already registered and confirmed'),
         },
       },
     },
@@ -3274,7 +3275,10 @@ const openApiDocument = {
         tags: ['Customer Account'],
         summary: 'Sign in',
         responses: {
-          200: jsonResponse('Signed in', 'CustomerSession'),
+          200: {
+            description:
+              'A CustomerSession, or { status: "verify_email", email } when the email is not confirmed yet (a code has been emailed)',
+          },
           401: errorResponse('Incorrect email or password'),
         },
       },
@@ -3409,7 +3413,7 @@ const openApiDocument = {
     '/customer/verify-email': {
       post: {
         tags: ['Customer Account'],
-        summary: 'Confirm the email (links earlier guest orders placed with it)',
+        summary: 'Confirm the email with a link sent before codes (links earlier guest orders)',
         responses: {
           200: jsonResponse('Verified', 'Customer'),
           401: errorResponse('Invalid or expired link'),
@@ -3450,12 +3454,46 @@ const openApiDocument = {
         responses: { 200: jsonResponse('Customer', 'Customer') },
       },
     },
-    '/customer/resend-verification': {
+    '/customer/verify-code': {
       post: {
         tags: ['Customer Account'],
-        summary: 'Send the verification email again',
-        security: bearer,
-        responses: { 200: { description: 'Sent' } },
+        summary:
+          'Confirm the email with the 6-digit code and sign in (links earlier guest orders placed with it)',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'code'],
+                properties: { email: { type: 'string' }, code: { type: 'string' } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: jsonResponse('Signed in', 'CustomerSession'),
+          400: errorResponse('Wrong, expired or used-up code'),
+        },
+      },
+    },
+    '/customer/resend-code': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Email a new code (at most one a minute, five an hour); same answer for any email',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: { email: { type: 'string' } },
+              },
+            },
+          },
+        },
+        responses: { 200: jsonResponse('Accepted', 'MessageResponse') },
       },
     },
     '/customer/change-password': {
@@ -3464,6 +3502,34 @@ const openApiDocument = {
         summary: 'Change password; returns a fresh session and signs out other devices',
         security: bearer,
         responses: { 200: jsonResponse('Signed in', 'CustomerSession') },
+      },
+    },
+    '/customer/delete-account': {
+      post: {
+        tags: ['Customer Account'],
+        summary:
+          'Delete your own account (password, or email for Google/Facebook-only accounts); refused while orders are in progress',
+        security: bearer,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  password: { type: 'string' },
+                  confirmEmail: { type: 'string' },
+                  deleteReviews: { type: 'boolean', default: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Deleted; says whether the confirmation email went out' },
+          400: { description: 'Wrong password or email' },
+          409: { description: 'Orders still in progress' },
+        },
       },
     },
     '/customer/addresses': {

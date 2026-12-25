@@ -859,6 +859,15 @@ export interface Customer {
   createdAt: string;
 }
 
+/**
+ * The account's email isn't confirmed yet: a 6-digit code has been emailed,
+ * and typing it in (verifyEmailCode) signs in. No session until then.
+ */
+export interface EmailCodeRequired {
+  status: 'verify_email';
+  email: string;
+}
+
 export interface CustomerSession {
   token: string;
   customer: Customer;
@@ -1000,6 +1009,7 @@ export type SignInIntent = 'signin' | 'signup';
  */
 export type SocialSignInResult =
   | ({ status: 'signed_in'; isNewAccount: boolean } & CustomerSession)
+  | EmailCodeRequired
   | { status: 'no_account'; email: string | null; name: string; pendingToken?: string }
   | { status: 'needs_email'; pendingToken: string; name: string };
 

@@ -394,13 +394,13 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
         {
           heading: 'How long we keep it',
           paragraphs: [
-            'Order records are kept for as long as tax and accounting law requires. Account details are kept until you ask us to delete your account.',
+            'Order records are kept for as long as tax and accounting law requires. Account details are kept until you delete your account, or ask us to.',
           ],
         },
         {
           heading: 'Your rights',
           paragraphs: [
-            `You can ask to see the personal data we hold about you, correct it, or delete your account. Write to ${f.email}; we reply within 30 days.`,
+            `You can ask to see the personal data we hold about you, correct it, or delete your account. Write to ${f.email}; we reply within 30 days. You can also delete your account yourself, from Account → Security.`,
           ],
         },
         {
@@ -412,8 +412,9 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           ],
           bullets: [
             `To stop Facebook sharing your details with us: on Facebook, go to Settings & privacy → Settings → Apps and websites, find ${f.storeName} and remove it.`,
-            `To have us delete your data: email ${f.email} from the address on your account, with the subject “Delete my data”. Within 30 days we delete your account, saved addresses, cart, wishlist and your Facebook or Google sign-in link, and email you to confirm.`,
-            'We keep order records (what was bought, the amount paid and the delivery address) for as long as tax and accounting law requires, even after your account is deleted. Reviews you wrote stay up under your first name and last initial unless you ask us to remove them too.',
+            'To delete your account yourself: sign in, open Account → Security and choose “Delete my account”. It is deleted straight away and we email you to confirm. Orders still on their way need to be delivered or cancelled first.',
+            `Or, to have us delete your data: email ${f.email} from the address on your account, with the subject “Delete my data”. Within 30 days we delete your account, saved addresses, cart, wishlist and your Facebook or Google sign-in link, and email you to confirm.`,
+            'We keep order records (what was bought, the amount paid and the delivery address) for as long as tax and accounting law requires, even after your account is deleted. Reviews you wrote stay up under your first name and last initial, unless you choose to delete them too when deleting your account, or ask us to.',
           ],
         },
         {

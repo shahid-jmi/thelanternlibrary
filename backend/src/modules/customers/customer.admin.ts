@@ -13,6 +13,8 @@ import { refreshItemRating } from '../reviews/review.service.js';
 import StockAlert from '../stock-alerts/stockAlert.model.js';
 import NewsletterSubscriber from '../newsletter/newsletter.model.js';
 import logger from '../../common/utils/logger.js';
+import bcrypt from 'bcryptjs';
+import AppError from '../../common/errors/AppError.js';
 import Customer, { type CustomerAttrs, type CustomerLean } from './customer.model.js';
 import { sendAccountDeletedEmail } from './customer.emails.js';
 import { toCustomerDto, type CustomerDto } from './customer.service.js';
@@ -21,6 +23,7 @@ import {
   deleteAdminCustomerQuerySchema,
   listAdminCustomersQuerySchema,
   type DeleteAdminCustomerQuery,
+  type DeleteMyAccountInput,
   type ListAdminCustomersQuery,
 } from './customer.validators.js';
 import { findPage } from '../../common/utils/paging.js';
@@ -134,7 +137,8 @@ export interface DeletedCustomerResult {
  */
 export const deleteCustomer = async (
   id: string,
-  { deleteReviews }: DeleteAdminCustomerQuery
+  { deleteReviews }: DeleteAdminCustomerQuery,
+  by: 'admin' | 'customer' = 'admin'
 ): Promise<DeletedCustomerResult> => {
   const customer = await Customer.findById(id).lean<CustomerLean>().exec();
   if (!customer) throw new NotFoundError('Customer not found');
@@ -144,8 +148,11 @@ export const deleteCustomer = async (
     .lean<Array<Pick<OrderLean, 'orderNumber'>>>()
     .exec();
   if (open.length > 0) {
+    const numbers = open.map((o) => o.orderNumber).join(', ');
     throw new ConflictError(
-      `This customer has orders still in progress (${open.map((o) => o.orderNumber).join(', ')}). Finish or cancel them first.`
+      by === 'customer'
+        ? `You have orders still in progress (${numbers}). You can delete your account once they are delivered or cancelled.`
+        : `This customer has orders still in progress (${numbers}). Finish or cancel them first.`
     );
   }
 
@@ -182,6 +189,27 @@ export const deleteCustomer = async (
     reviewsDeleted: deleteReviews ? reviews.length : 0,
     reviewsKept: deleteReviews ? 0 : reviews.length,
   };
+};
+
+/**
+ * A customer deleting their own account, from the account page: the same as
+ * the shop deleting it (open orders block it; order records stay), after the
+ * customer proves it's them again. A sign-in token alone isn't enough.
+ */
+export const deleteMyAccount = async (
+  customerId: string,
+  input: DeleteMyAccountInput
+): Promise<DeletedCustomerResult> => {
+  const customer = await Customer.findById(customerId).lean<CustomerLean>().exec();
+  if (!customer) throw new NotFoundError('Customer not found');
+  if (customer.passwordHash) {
+    if (!(await bcrypt.compare(input.password ?? '', customer.passwordHash))) {
+      throw new AppError('Password is incorrect', 400);
+    }
+  } else if (input.confirmEmail !== customer.email) {
+    throw new AppError('Type your email address exactly as it is on your account', 400);
+  }
+  return deleteCustomer(customerId, { deleteReviews: input.deleteReviews }, 'customer');
 };
 
 // Customers manage their own details; the shop looks them up, and a super

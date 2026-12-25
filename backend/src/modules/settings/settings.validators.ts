@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDialableProfilePhone } from '../../common/validation/phone.js';
 import { INDIAN_STATES } from '../orders/order.constants.js';
 import { INTERNATIONAL_COUNTRIES, SHIPPING_ZONES, ZONE_LABELS } from '../orders/countries.js';
 
@@ -44,7 +45,11 @@ export const updateSettingsBodySchema = z.object({
   store: z.object({
     name: z.string().trim().min(1, 'Store name is required').max(120, 'Store name is too long'),
     address: z.string().trim().max(300, 'Store address is too long'),
-    phone: z.string().trim().max(30, 'Store phone is too long'),
+    phone: z
+      .string()
+      .trim()
+      .max(30, 'Store phone is too long')
+      .refine(isDialableProfilePhone, 'Enter a valid phone number for the country code chosen'),
     email: optionalEmail,
   }),
   notificationEmail: optionalEmail,

@@ -4,7 +4,7 @@ import AppError from '../../common/errors/AppError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import UnauthorizedError from '../../common/errors/UnauthorizedError.js';
-import ValidationError from '../../common/errors/ValidationError.js';
+import { fieldError } from '../../common/errors/ValidationError.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import Order from '../orders/order.model.js';
@@ -312,9 +312,7 @@ const findAddress = (customer: CustomerDocument, addressId: string): CustomerAdd
 export const addAddress = async (customerId: string, input: AddressInput): Promise<CustomerDto> => {
   const customer = await loadCustomer(customerId);
   if (customer.addresses.length >= MAX_ADDRESSES) {
-    throw new ValidationError('Validation failed', [
-      { path: 'addresses', msg: `You can save up to ${MAX_ADDRESSES} addresses` },
-    ]);
+    throw fieldError('addresses', `You can save up to ${MAX_ADDRESSES} addresses`);
   }
   const _id = new Types.ObjectId();
   customer.addresses.push({ ...input, _id, isDefault: false });
@@ -442,15 +440,11 @@ const assertCallbackUrl = (redirectUri: string): void => {
   try {
     url = new URL(redirectUri);
   } catch {
-    throw new ValidationError('Validation failed', [
-      { path: 'redirectUri', msg: 'Invalid redirect URI' },
-    ]);
+    throw fieldError('redirectUri', 'Invalid redirect URI');
   }
   const allowedOrigins = new Set([...env.corsOrigins, new URL(env.frontendUrl).origin]);
   if (!allowedOrigins.has(url.origin) || url.pathname !== FACEBOOK_CALLBACK_PATH || url.search) {
-    throw new ValidationError('Validation failed', [
-      { path: 'redirectUri', msg: 'Invalid redirect URI' },
-    ]);
+    throw fieldError('redirectUri', 'Invalid redirect URI');
   }
 };
 
@@ -542,9 +536,7 @@ export const completeFacebookSignup = async (
   if (existing) return signInExisting(existing);
   const email = pending.email ?? typedEmail;
   if (!email) {
-    throw new ValidationError('Validation failed', [
-      { path: 'email', msg: 'A valid email is required' },
-    ]);
+    throw fieldError('email', 'A valid email is required');
   }
   return createFacebookCustomer(pending.fid, pending.name, email);
 };

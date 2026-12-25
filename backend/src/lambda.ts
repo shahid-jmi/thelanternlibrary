@@ -32,7 +32,8 @@ export const handler = async (
   event: APIGatewayProxyEventV2,
   context: Context
 ): Promise<APIGatewayProxyResultV2> => {
-  await connectDatabase();
+  // Indexes are the jobs function's job (see ConnectDatabaseOptions).
+  await connectDatabase({ manageIndexes: false });
   try {
     return (await serve(event, context)) as APIGatewayProxyResultV2;
   } finally {

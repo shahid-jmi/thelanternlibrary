@@ -13,6 +13,7 @@ import NewsletterSubscriber, {
   type NewsletterStatus,
   type NewsletterSubscriberLean,
 } from './newsletter.model.js';
+import { pageWindow } from '../../common/utils/paging.js';
 
 export interface AdminSubscriberDto {
   _id: Types.ObjectId;
@@ -143,7 +144,7 @@ export const listSubscribers = async (query: {
   const [subscribers, total, subscribed, unsubscribed] = await Promise.all([
     NewsletterSubscriber.find(filter)
       .sort({ subscribedAt: -1, _id: -1 })
-      .skip((query.page - 1) * query.pageSize)
+      .skip(pageWindow(query).skip)
       .limit(query.pageSize)
       .lean<NewsletterSubscriberLean[]>()
       .exec(),

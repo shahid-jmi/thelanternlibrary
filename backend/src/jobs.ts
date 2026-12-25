@@ -2,6 +2,8 @@ import './instrument.js';
 import * as Sentry from '@sentry/node';
 import env from './config/env.js';
 import { connectDatabase } from './config/db.js';
+// Every model, so connecting builds every collection's indexes.
+import './common/models/allModels.js';
 import logger from './common/utils/logger.js';
 import { drainBackgroundTasks } from './common/utils/backgroundTasks.js';
 import { expireUnpaidOrders } from './modules/orders/order.service.js';

@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import PDFDocument from 'pdfkit';
 import env from '../../config/env.js';
 import type { StoreDetails } from '../settings/settings.model.js';
 import type { AdminOrderDto } from './order.mapper.js';
@@ -114,8 +113,13 @@ const sectionLabel = (doc: Doc, text: string, x: number, y: number, width: numbe
 
 // A receipt for a paid order. The shop isn't GST-registered, so this is
 // deliberately not labelled a tax invoice and shows no tax lines.
-export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Promise<Buffer> =>
-  new Promise((resolve, reject) => {
+export const buildReceiptPdf = async (
+  order: AdminOrderDto,
+  store: StoreDetails
+): Promise<Buffer> => {
+  // pdfkit loads with the first receipt, not at cold start.
+  const { default: PDFDocument } = await import('pdfkit');
+  return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
       margin: LEFT,
@@ -405,3 +409,4 @@ export const buildReceiptPdf = (order: AdminOrderDto, store: StoreDetails): Prom
 
     doc.end();
   });
+};

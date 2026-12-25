@@ -23,6 +23,7 @@ import { escapeRegex } from '../../common/utils/regex.js';
 import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
 import Book from './book.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
+import { pageWindow } from '../../common/utils/paging.js';
 
 interface UploadedFile {
   buffer: Buffer;
@@ -81,8 +82,7 @@ export const listPublicBooks = async (filters: ListPublicBooksQuery): Promise<Pu
   const query = buildPublicBookQuery(filters);
   const [{ books, total }, threshold] = await Promise.all([
     bookRepository.findPublicBooks(query, {
-      skip: (page - 1) * pageSize,
-      limit: pageSize,
+      ...pageWindow({ page, pageSize }),
       sort,
     }),
     getDefaultLowStockThreshold(),

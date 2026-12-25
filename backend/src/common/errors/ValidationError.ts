@@ -5,3 +5,7 @@ export default class ValidationError extends AppError {
     super(message, 400, details);
   }
 }
+
+/** A validation error about one field: `throw fieldError('email', 'Enter an email')`. */
+export const fieldError = (path: string, msg: string): ValidationError =>
+  new ValidationError('Validation failed', [{ path, msg }]);

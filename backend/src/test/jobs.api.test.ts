@@ -25,6 +25,7 @@ import createApp from '../app.js';
 import env from '../config/env.js';
 import logger from '../common/utils/logger.js';
 import { listenForTests } from './server.js';
+import { signUpConfirmed } from './customerSession.js';
 import { drainBackgroundTasks } from '../common/utils/backgroundTasks.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book from '../modules/books/book.model.js';
@@ -189,9 +190,11 @@ describe('order expiry job', () => {
 
 describe('cart reminder job', () => {
   it('emails each abandoned cart once, however many runs overlap', async () => {
-    const registered = await request(app)
-      .post('/api/v1/customer/register')
-      .send({ email: 'mehak@test.com', password: 'reader-pass-1', name: 'Mehak Shafi' });
+    const registered = await signUpConfirmed(app, {
+      email: 'mehak@test.com',
+      password: 'reader-pass-1',
+      name: 'Mehak Shafi',
+    });
     await request(app)
       .put('/api/v1/customer/cart')
       .set('Authorization', `Bearer ${registered.body.token as string}`)

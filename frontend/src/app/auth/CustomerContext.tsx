@@ -1,8 +1,20 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { setCustomerUnauthorizedHandler } from '@/app/api/client';
-import { getMe, loginCustomer, registerCustomer, signInWithGoogle } from '@/app/api/customer';
-import type { Customer, CustomerSession, SignInIntent, SocialSignInResult } from '@/app/api/types';
+import {
+  getMe,
+  loginCustomer,
+  registerCustomer,
+  signInWithGoogle,
+  verifyEmailCode,
+} from '@/app/api/customer';
+import type {
+  Customer,
+  CustomerSession,
+  EmailCodeRequired,
+  SignInIntent,
+  SocialSignInResult,
+} from '@/app/api/types';
 import {
   CUSTOMER_TOKEN_KEY,
   clearCustomerToken,
@@ -23,7 +35,11 @@ interface CustomerContextValue {
   isSignedIn: boolean;
   /** True while a stored session is being checked on page load. */
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<Customer>;
+  /**
+   * Signs in, or, for an account whose email isn't confirmed yet, comes back
+   * with "verify_email": a code has been emailed for verifyCode.
+   */
+  login: (email: string, password: string) => Promise<Customer | EmailCodeRequired>;
   /**
    * Google sign-in. Signs in when it can; from the sign-in page an unknown
    * account comes back as "no_account" for the customer to confirm.
@@ -34,7 +50,9 @@ interface CustomerContextValue {
     password: string;
     name: string;
     phone?: string;
-  }) => Promise<Customer>;
+  }) => Promise<EmailCodeRequired>;
+  /** The code from the confirmation email: confirms it and signs in. */
+  verifyCode: (email: string, code: string) => Promise<Customer>;
   logout: () => void;
   /** Store a fresh session (after a password change) or updated profile. */
   applySession: (session: CustomerSession) => void;
@@ -97,17 +115,19 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       isSignedIn: customer !== null,
       isLoading: hasToken && meQuery.isPending,
       async login(email, password) {
-        const session = await loginCustomer(email, password);
-        applySession(session);
-        return session.customer;
+        const result = await loginCustomer(email, password);
+        if ('status' in result) return result;
+        applySession(result);
+        return result.customer;
       },
       async loginWithGoogle(credential, intent) {
         const result = await signInWithGoogle(credential, intent);
         if (result.status === 'signed_in') applySession(result);
         return result;
       },
-      async register(payload) {
-        const session = await registerCustomer(payload);
+      register: registerCustomer,
+      async verifyCode(email, code) {
+        const session = await verifyEmailCode(email, code);
         applySession(session);
         return session.customer;
       },

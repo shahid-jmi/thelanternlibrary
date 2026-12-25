@@ -64,6 +64,17 @@ export type SignInIntent = (typeof SIGN_IN_INTENTS)[number];
 
 export const forgotPasswordBodySchema = z.object({ email });
 
+// The six-digit code from a confirmation email. Spaces are ignored, as
+// people often type or paste it as "123 456".
+export const emailCodeBodySchema = z.object({
+  email,
+  code: z.preprocess(
+    (value) => (typeof value === 'string' ? value.replace(/\s/g, '') : value),
+    z.string({ message: 'Enter the 6-digit code' }).regex(/^\d{6}$/, 'Enter the 6-digit code')
+  ),
+});
+export const resendCodeBodySchema = z.object({ email });
+
 export const resetPasswordBodySchema = z.object({
   token: z.string({ message: 'The link is invalid' }).min(1, 'The link is invalid'),
   newPassword: passwordSchema,

@@ -11,6 +11,7 @@ import {
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { safeNext } from '@/app/auth/RequireCustomer';
 import SocialSignIn from '@/app/auth/SocialSignIn';
+import EmailCodeStep from '@/app/auth/EmailCodeStep';
 import {
   validateConfirmPassword,
   validateEmail,
@@ -98,6 +99,8 @@ export function CustomerLoginPage() {
   const password = useValidatedField(validateRequired);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // The email to confirm, when the account never confirmed it.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const checkingSession = useRedirectIfSignedIn(next);
 
   const submit = async (event: FormEvent) => {
@@ -106,7 +109,11 @@ export function CustomerLoginPage() {
     setSubmitting(true);
     setError('');
     try {
-      await login(email.value.trim(), password.value);
+      const result = await login(email.value.trim(), password.value);
+      if ('status' in result) {
+        setConfirming(result.email);
+        return;
+      }
       navigate(next, { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -117,7 +124,20 @@ export function CustomerLoginPage() {
 
   const nextQuery = next !== '/account' ? `?next=${encodeURIComponent(next)}` : '';
 
-  if (checkingSession) return <CheckingSession />;
+  if (checkingSession && !confirming) return <CheckingSession />;
+
+  if (confirming) {
+    return (
+      <AuthCard title={t('account.confirmEmailTitle')}>
+        <EmailCodeStep
+          email={confirming}
+          onVerified={() => navigate(next, { replace: true })}
+          onBack={() => setConfirming(null)}
+          backLabel={t('account.codeBackToSignIn')}
+        />
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard
@@ -184,6 +204,8 @@ export function CustomerRegisterPage() {
   const password = useValidatedField(validatePassword);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // Signed up: the email the code went to, waiting for it to be typed in.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const checkingSession = useRedirectIfSignedIn(next);
 
   const submit = async (event: FormEvent) => {
@@ -198,13 +220,13 @@ export function CustomerRegisterPage() {
     setSubmitting(true);
     setError('');
     try {
-      await register({
+      const pending = await register({
         name: name.value.trim(),
         email: email.value.trim(),
         phone: phone.value.trim(),
         password: password.value,
       });
-      navigate(next, { replace: true });
+      setConfirming(pending.email);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -214,7 +236,21 @@ export function CustomerRegisterPage() {
 
   const nextQuery = next !== '/account' ? `?next=${encodeURIComponent(next)}` : '';
 
-  if (checkingSession) return <CheckingSession />;
+  if (checkingSession && !confirming) return <CheckingSession />;
+
+  if (confirming) {
+    return (
+      <AuthCard title={t('account.confirmEmailTitle')}>
+        <EmailCodeStep
+          email={confirming}
+          onVerified={() => navigate(next, { replace: true })}
+          // Back to the form, filled in, to fix a mistyped email.
+          onBack={() => setConfirming(null)}
+          backLabel={t('account.codeChangeEmail')}
+        />
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard

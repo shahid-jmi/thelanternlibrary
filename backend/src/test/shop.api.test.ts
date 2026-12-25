@@ -3,6 +3,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
+import { signUpConfirmed } from './customerSession.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
 import Category from '../modules/categories/category.model.js';
@@ -71,9 +72,7 @@ const createCoupon = (body: Record<string, unknown>) =>
     .send({ discountType: 'percent', value: 10, ...body });
 
 const registerCustomer = async (name = 'Mehak Shafi', email = 'mehak@test.com') => {
-  const response = await request(app)
-    .post('/api/v1/customer/register')
-    .send({ email, password: 'reader-pass-1', name });
+  const response = await signUpConfirmed(app, { email, password: 'reader-pass-1', name });
   return response.body.token as string;
 };
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import createApp from '../app.js';
@@ -12,6 +12,17 @@ import StockAlert from '../modules/stock-alerts/stockAlert.model.js';
 import NewsletterSubscriber from '../modules/newsletter/newsletter.model.js';
 import { hashOneTimeToken } from '../modules/customers/customer.tokens.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
+import { drainBackgroundTasks } from '../common/utils/backgroundTasks.js';
+import OneTimeCode from '../common/oneTimeCodes/oneTimeCode.model.js';
+
+// The confirmation codes emailed, by address.
+const codes = vi.hoisted(() => new Map<string, string>());
+vi.mock('../modules/customers/customer.emails.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  sendVerificationCodeEmail: vi.fn(async (to: string, code: string) => {
+    codes.set(to, code);
+  }),
+}));
 
 const app = await listenForTests(createApp());
 
@@ -21,8 +32,23 @@ let adminToken = '';
 let superToken = '';
 let book: BookLean;
 
-const register = (email = 'mehak@test.com', password = 'reader-pass-1') =>
-  request(app).post('/api/v1/customer/register').send({ email, password, name: 'Mehak' });
+// Just the sign-up form: no session until the emailed code is typed in.
+const signUp = (email = 'mehak@test.com', password = 'reader-pass-1', name = 'Mehak') =>
+  request(app).post('/api/v1/customer/register').send({ email, password, name });
+
+const codeFor = async (email: string) => {
+  await drainBackgroundTasks();
+  return codes.get(email.toLowerCase());
+};
+const verifyCode = (email: string, code: string | undefined) =>
+  request(app).post('/api/v1/customer/verify-code').send({ email, code });
+
+// Signs up and types in the code: a confirmed, signed-in customer.
+const register = async (email = 'mehak@test.com', password = 'reader-pass-1') => {
+  const signedUp = await signUp(email, password);
+  if (signedUp.status !== 201) return signedUp;
+  return verifyCode(email, await codeFor(email));
+};
 
 const address = {
   name: 'Mehak',
@@ -75,7 +101,13 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([Customer.deleteMany({}), Order.deleteMany({}), Book.deleteMany({})]);
+  codes.clear();
+  await Promise.all([
+    Customer.deleteMany({}),
+    Order.deleteMany({}),
+    Book.deleteMany({}),
+    OneTimeCode.deleteMany({}),
+  ]);
   book = (
     await Book.create({
       title: { en: 'The Alchemist' },
@@ -90,20 +122,117 @@ beforeEach(async () => {
 });
 
 describe('sign up and sign in', () => {
-  it('registers, returns a session, and starts unverified', async () => {
-    const response = await register();
+  it('signs up without signing in, and emails a code instead', async () => {
+    const response = await signUp();
     expect(response.status).toBe(201);
-    expect(response.body.token).toBeTruthy();
-    expect(response.body.customer).toMatchObject({ email: 'mehak@test.com', emailVerified: false });
+    expect(response.body).toEqual({ status: 'verify_email', email: 'mehak@test.com' });
+    expect(await codeFor('mehak@test.com')).toMatch(/^\d{6}$/);
     const stored = await Customer.findOne({}).lean();
     expect(stored?.passwordHash).not.toBe('reader-pass-1');
-    expect(stored?.emailVerificationTokenHash).toBeTruthy();
+    expect(stored?.emailVerifiedAt).toBeNull();
   });
 
-  it('rejects a duplicate email', async () => {
+  it('confirms the email with the code, signs in, and links earlier guest orders', async () => {
+    await placeOrder(undefined, 'mehak@test.com');
+    await placeOrder(undefined, 'someone-else@test.com');
+    await signUp();
+    const code = (await codeFor('mehak@test.com'))!;
+
+    const wrong = await verifyCode('mehak@test.com', code === '000000' ? '111111' : '000000');
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.message).toContain("That code isn't right");
+
+    // Typed with a space, as people do.
+    const right = await verifyCode('mehak@test.com', `${code.slice(0, 3)} ${code.slice(3)}`);
+    expect(right.status).toBe(200);
+    expect(right.body.token).toBeTruthy();
+    expect(right.body.customer).toMatchObject({ email: 'mehak@test.com', emailVerified: true });
+    const customer = await Customer.findOne({}).lean();
+    expect(await Order.countDocuments({ customer: customer!._id })).toBe(1);
+
+    // A code works once.
+    expect((await verifyCode('mehak@test.com', code)).status).toBe(400);
+  });
+
+  it('uses a code up after five wrong tries', async () => {
+    await signUp();
+    const code = (await codeFor('mehak@test.com'))!;
+    const wrongCode = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) await verifyCode('mehak@test.com', wrongCode);
+    const late = await verifyCode('mehak@test.com', code);
+    expect(late.status).toBe(400);
+    expect(late.body.message).toContain('Too many tries');
+  });
+
+  it('rejects a duplicate of a confirmed email', async () => {
     await register();
-    const response = await register('MEHAK@test.com');
+    const response = await signUp('MEHAK@test.com');
     expect(response.status).toBe(409);
+  });
+
+  it('lets the real owner take over a sign-up that never confirmed the email', async () => {
+    await signUp('mehak@test.com', 'squatter-pass-1', 'Someone Else');
+    await Customer.updateOne({}, { $set: { facebookId: 'fb-squatter' } });
+    codes.clear();
+    // A minute later (codes go out at most once a minute).
+    await OneTimeCode.updateMany({}, { $set: { lastSentAt: new Date(Date.now() - 61_000) } });
+
+    const again = await signUp('mehak@test.com', 'reader-pass-1', 'Mehak');
+    expect(again.status).toBe(201);
+    const confirmed = await verifyCode('mehak@test.com', await codeFor('mehak@test.com'));
+    expect(confirmed.body.customer).toMatchObject({ name: 'Mehak', facebookLinked: false });
+    expect(await Customer.countDocuments()).toBe(1);
+
+    const oldPassword = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'squatter-pass-1' });
+    expect(oldPassword.status).toBe(401);
+  });
+
+  it('asks for a code when an account that never confirmed signs in', async () => {
+    await signUp();
+    const response = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'reader-pass-1' });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'verify_email', email: 'mehak@test.com' });
+    // The wrong password still gets nowhere, and says nothing of the code.
+    const wrong = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'nope-nope-1' });
+    expect(wrong.status).toBe(401);
+  });
+
+  it('sends a new code at most once a minute, and answers the same for anyone', async () => {
+    await signUp();
+    const first = await codeFor('mehak@test.com');
+    const tooSoon = await request(app)
+      .post('/api/v1/customer/resend-code')
+      .send({ email: 'mehak@test.com' });
+    expect(tooSoon.status).toBe(200);
+    expect(await codeFor('mehak@test.com')).toBe(first);
+
+    await OneTimeCode.updateMany({}, { $set: { lastSentAt: new Date(Date.now() - 61_000) } });
+    await request(app).post('/api/v1/customer/resend-code').send({ email: 'mehak@test.com' });
+    const second = await codeFor('mehak@test.com');
+    expect(second).not.toBe(first);
+    // Only the newest code works.
+    expect((await verifyCode('mehak@test.com', first)).status).toBe(400);
+    expect((await verifyCode('mehak@test.com', second)).status).toBe(200);
+
+    const nobody = await request(app)
+      .post('/api/v1/customer/resend-code')
+      .send({ email: 'nobody@test.com' });
+    expect(nobody.status).toBe(200);
+  });
+
+  it('signs out sessions of an account whose email is not confirmed', async () => {
+    const { body } = await register();
+    await Customer.updateOne({}, { $set: { emailVerifiedAt: null } });
+    const me = await request(app)
+      .get('/api/v1/customer/me')
+      .set('Authorization', `Bearer ${body.token}`);
+    expect(me.status).toBe(401);
   });
 
   it('signs in with the right password only', async () => {
@@ -157,10 +286,10 @@ describe('sign up and sign in', () => {
 });
 
 describe('email verification and password reset', () => {
-  it('verifies the email and links earlier guest orders placed with it', async () => {
+  it('still honours a confirmation link sent before codes, and links guest orders', async () => {
     await placeOrder(undefined, 'mehak@test.com');
     await placeOrder(undefined, 'someone-else@test.com');
-    await register();
+    await signUp();
     await Customer.updateOne(
       {},
       {
@@ -214,6 +343,29 @@ describe('email verification and password reset', () => {
       .post('/api/v1/customer/login')
       .send({ email: 'mehak@test.com', password: 'brand-new-pass' });
     expect(login.status).toBe(200);
+  });
+
+  it('counts a reset as confirming the email, and drops a Facebook link it never proved', async () => {
+    await signUp();
+    await Customer.updateOne(
+      {},
+      {
+        facebookId: 'fb-squatter',
+        passwordResetTokenHash: hashOneTimeToken('reset-me'),
+        passwordResetExpiresAt: new Date(Date.now() + 60_000),
+      }
+    );
+    await request(app)
+      .post('/api/v1/customer/reset-password')
+      .send({ token: 'reset-me', newPassword: 'brand-new-pass' });
+    const stored = await Customer.findOne({}).lean();
+    expect(stored?.emailVerifiedAt).toBeTruthy();
+    expect(stored?.facebookId).toBeNull();
+
+    const login = await request(app)
+      .post('/api/v1/customer/login')
+      .send({ email: 'mehak@test.com', password: 'brand-new-pass' });
+    expect(login.body.token).toBeTruthy();
   });
 });
 

@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronRight,
-  MailWarning,
   MapPin,
   Package,
   Pencil,
@@ -22,7 +21,6 @@ import {
   deleteAddress,
   deleteMyAccount,
   getMyOrders,
-  resendVerification,
   updateAddress,
   updateProfile,
 } from '@/app/api/customer';
@@ -93,8 +91,6 @@ export default function AccountPage() {
 
       <SectionHeading tab={tab} />
 
-      {!customer.emailVerified && <VerifyBanner />}
-
       {tab === 'orders' && <OrdersTab />}
       {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
       {tab === 'profile' && <ProfileTab />}
@@ -110,31 +106,6 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
     <div className="mb-7">
       <h1 className="text-3xl leading-tight">{t(`account.tab.${tab}`)}</h1>
       <GoldRule align="start" className="mt-3 max-w-xs" />
-    </div>
-  );
-}
-
-function VerifyBanner() {
-  const { t } = useTranslation();
-  const resend = useMutation({ mutationFn: resendVerification });
-  return (
-    <div className="mb-6 flex flex-col gap-3 rounded-sm border border-ember/35 bg-ember/[0.06] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-      <span className="flex items-center gap-2">
-        <MailWarning className="h-4 w-4 shrink-0 text-ember" />
-        {t('account.verifyBanner')}
-      </span>
-      {resend.isSuccess ? (
-        <span className="opacity-80">{t('account.verificationSent')}</span>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          loading={resend.isPending}
-          onClick={() => resend.mutate()}
-        >
-          {t('account.resendVerification')}
-        </Button>
-      )}
     </div>
   );
 }

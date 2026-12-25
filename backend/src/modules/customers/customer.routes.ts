@@ -24,6 +24,8 @@ import {
   addressIdParamsSchema,
   cartBodySchema,
   changePasswordBodySchema,
+  emailCodeBodySchema,
+  resendCodeBodySchema,
   deleteMyAccountBodySchema,
   customerOrderParamsSchema,
   facebookBodySchema,
@@ -152,6 +154,27 @@ export const createCustomerRouter = (): Router => {
       res.json(await customerService.completeFacebookSignup(pendingToken, email));
     })
   );
+  // The code from a confirmation email: confirms the email and signs in.
+  router.post(
+    '/verify-code',
+    tokenLimiter,
+    validate({ body: emailCodeBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { email, code } = req.body as { email: string; code: string };
+      res.json(await customerService.verifyEmailCode(email, code));
+    })
+  );
+  router.post(
+    '/resend-code',
+    emailLimiter,
+    validate({ body: resendCodeBodySchema }),
+    asyncHandler(async (req: Request, res: Response) => {
+      await customerService.resendEmailCode((req.body as { email: string }).email);
+      // Same answer whether or not the account exists.
+      res.json({ message: 'If that account is waiting for a code, a new one is on its way.' });
+    })
+  );
+  // Confirmation links from before codes: still honoured while they last.
   router.post(
     '/verify-email',
     tokenLimiter,
@@ -227,14 +250,6 @@ export const createCustomerRouter = (): Router => {
     asyncHandler(async (req: Request, res: Response) => {
       const { code, redirectUri } = req.body as { code: string; redirectUri: string };
       res.json(await customerService.connectFacebook(customerId(req), code, redirectUri));
-    })
-  );
-  signedIn.post(
-    '/resend-verification',
-    emailLimiter,
-    asyncHandler(async (req: Request, res: Response) => {
-      await customerService.resendVerification(customerId(req));
-      res.json({ message: 'Verification email sent.' });
     })
   );
   // Counted with sign-ins: it checks a password.

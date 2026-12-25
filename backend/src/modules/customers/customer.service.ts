@@ -23,7 +23,8 @@ import {
 } from './customer.tokens.js';
 import { exchangeFacebookCode } from './facebook.client.js';
 import env from '../../config/env.js';
-import { sendCustomerPasswordResetEmail, sendVerificationEmail } from './customer.emails.js';
+import { sendCustomerPasswordResetEmail, sendVerificationCodeEmail } from './customer.emails.js';
+import { checkCode, issueCode } from '../../common/oneTimeCodes/oneTimeCode.service.js';
 import { verifyGoogleIdToken } from './google.verifier.js';
 import type {
   AddressInput,
@@ -34,7 +35,6 @@ import type {
 } from './customer.validators.js';
 
 const SALT_ROUNDS = 10;
-const VERIFY_TTL_MS = 48 * 60 * 60 * 1000;
 const RESET_TTL_MS = 30 * 60 * 1000;
 
 export interface CustomerAddressDto {
@@ -72,6 +72,16 @@ export interface CustomerDto {
 export interface SessionDto {
   token: string;
   customer: CustomerDto;
+}
+
+/**
+ * The account exists but its email isn't confirmed yet: a code has gone to
+ * it (or one sent in the last minute still works), and the customer types it
+ * in to be signed in. No session until then.
+ */
+export interface EmailCodeRequired {
+  status: 'verify_email';
+  email: string;
 }
 
 const toAddressDto = (address: CustomerAddress): CustomerAddressDto => ({
@@ -116,9 +126,9 @@ const loadCustomer = async (id: string): Promise<CustomerDocument> => {
   return customer;
 };
 
-// Once a customer has proven they own an email (verification link or
-// Google), orders they placed with it as a guest can safely show up in
-// their account.
+// Once a customer has proven they own an email (the emailed code, a
+// password-reset link, or Google), orders they placed with it as a guest can
+// safely show up in their account.
 const linkGuestOrders = async (customerId: Types.ObjectId, email: string): Promise<void> => {
   await Order.updateMany(
     { customer: null, customerEmail: email },
@@ -128,17 +138,40 @@ const linkGuestOrders = async (customerId: Types.ObjectId, email: string): Promi
 
 // ── Sign up / sign in ───────────────────────────────────────────────────────
 
-const issueVerification = async (customer: CustomerDocument): Promise<void> => {
-  const { raw, hash } = createOneTimeToken();
-  customer.emailVerificationTokenHash = hash;
-  customer.emailVerificationExpiresAt = new Date(Date.now() + VERIFY_TTL_MS);
-  await customer.save();
-  background(sendVerificationEmail(customer.email, raw), 'Failed to send verification email');
+// Sends a code to confirm the account's email. Inside the minute after the
+// last one (or past five an hour) nothing new goes out: the earlier code
+// still works, and the page offers to resend once the minute is up.
+const sendEmailCode = async (email: string): Promise<void> => {
+  const issued = await issueCode({ purpose: 'verify-email', channel: 'email', destination: email });
+  if ('code' in issued) {
+    background(sendVerificationCodeEmail(email, issued.code), 'Failed to send confirmation code');
+  }
 };
 
-export const register = async (input: RegisterInput): Promise<SessionDto> => {
-  if (await Customer.exists({ email: input.email })) {
+const codeRequired = async (customer: CustomerDocument): Promise<EmailCodeRequired> => {
+  await sendEmailCode(customer.email);
+  return { status: 'verify_email', email: customer.email };
+};
+
+/**
+ * Creates an account that can't be used until its email is confirmed with a
+ * code. An earlier sign-up that never confirmed the email is taken over: no
+ * one proved it was theirs, and the real owner mustn't be locked out of it.
+ */
+export const register = async (input: RegisterInput): Promise<EmailCodeRequired> => {
+  const existing = await Customer.findOne({ email: input.email }).exec();
+  if (existing?.emailVerifiedAt) {
     throw new ConflictError('An account with this email already exists. Try signing in.');
+  }
+  if (existing) {
+    existing.name = input.name;
+    existing.phone = input.phone;
+    existing.passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+    // Whoever started that sign-up (with Facebook, say) loses their way in.
+    existing.facebookId = null;
+    existing.tokenVersion += 1;
+    await existing.save();
+    return codeRequired(existing);
   }
 
   let customer: CustomerDocument;
@@ -148,7 +181,6 @@ export const register = async (input: RegisterInput): Promise<SessionDto> => {
       name: input.name,
       phone: input.phone,
       passwordHash: await bcrypt.hash(input.password, SALT_ROUNDS),
-      lastLoginAt: new Date(),
     });
   } catch (error) {
     // Two sign-ups with the same email at the same moment.
@@ -157,9 +189,42 @@ export const register = async (input: RegisterInput): Promise<SessionDto> => {
     }
     throw error;
   }
+  return codeRequired(customer);
+};
 
-  await issueVerification(customer);
+/**
+ * The code from the email, typed in: confirms the email and signs in. Used
+ * after signing up, and when an account that never confirmed signs in.
+ */
+export const verifyEmailCode = async (email: string, code: string): Promise<SessionDto> => {
+  const result = await checkCode({ purpose: 'verify-email', destination: email, code });
+  if (result === 'wrong') {
+    throw new AppError("That code isn't right. Check the email and try again.", 400);
+  }
+  if (result === 'too_many') {
+    throw new AppError('Too many tries with that code. Ask for a new one.', 400);
+  }
+  if (result === 'expired') {
+    throw new AppError('This code has expired or was already used. Ask for a new one.', 400);
+  }
+  const customer = await Customer.findOne({ email }).exec();
+  if (!customer || !customer.isActive) {
+    throw new AppError('This code has expired or was already used. Ask for a new one.', 400);
+  }
+  customer.emailVerifiedAt ??= new Date();
+  customer.emailVerificationTokenHash = null;
+  customer.emailVerificationExpiresAt = null;
+  customer.lastLoginAt = new Date();
+  await customer.save();
+  await linkGuestOrders(customer._id, customer.email);
   return sessionFor(customer);
+};
+
+/** "Send a new code". The same quiet answer whether or not there's an account. */
+export const resendEmailCode = async (email: string): Promise<void> => {
+  const customer = await Customer.findOne({ email }).exec();
+  if (!customer || !customer.isActive || customer.emailVerifiedAt) return;
+  await sendEmailCode(customer.email);
 };
 
 const socialOnlyMessage = (customer: CustomerDocument): string => {
@@ -174,7 +239,10 @@ const socialOnlyMessage = (customer: CustomerDocument): string => {
   return `This account signs in with ${names}. Use ${buttons}, or reset your password to add one.`;
 };
 
-export const login = async (email: string, password: string): Promise<SessionDto> => {
+export const login = async (
+  email: string,
+  password: string
+): Promise<SessionDto | EmailCodeRequired> => {
   const customer = await Customer.findOne({ email }).exec();
   // No password yet: the account was made with Google and/or Facebook. Name
   // the way(s) it actually signs in, and point to adding a password.
@@ -189,6 +257,8 @@ export const login = async (email: string, password: string): Promise<SessionDto
   ) {
     throw new UnauthorizedError('Incorrect email or password');
   }
+  // The right password, but the email was never confirmed: a code first.
+  if (!customer.emailVerifiedAt) return codeRequired(customer);
   customer.lastLoginAt = new Date();
   await customer.save();
   return sessionFor(customer);
@@ -198,12 +268,6 @@ export const getMe = async (customerId: string): Promise<CustomerDto> =>
   toCustomerDto(await loadCustomer(customerId));
 
 // ── Email verification ──────────────────────────────────────────────────────
-
-export const resendVerification = async (customerId: string): Promise<void> => {
-  const customer = await loadCustomer(customerId);
-  if (customer.emailVerifiedAt) return;
-  await issueVerification(customer);
-};
 
 export const verifyEmail = async (rawToken: string): Promise<CustomerDto> => {
   const customer = await Customer.findOneAndUpdate(
@@ -260,6 +324,16 @@ export const resetPassword = async (rawToken: string, newPassword: string): Prom
     { new: true }
   ).exec();
   if (!customer) throw new UnauthorizedError('This reset link is invalid or has expired');
+  // The link came to the inbox, so this also confirms the email. If it was
+  // never confirmed, whoever set up the account (with Facebook, say) may not
+  // be its owner: their Facebook link goes.
+  if (!customer.emailVerifiedAt) {
+    await Customer.updateOne(
+      { _id: customer._id },
+      { $set: { emailVerifiedAt: new Date(), facebookId: null } }
+    ).exec();
+    await linkGuestOrders(customer._id, customer.email);
+  }
 };
 
 export const changePassword = async (
@@ -356,6 +430,7 @@ export const deleteAddress = async (
 // intent "signup" (and, for Google, the same credential).
 export type SocialSignInResult =
   | ({ status: 'signed_in'; isNewAccount: boolean } & SessionDto)
+  | EmailCodeRequired
   | { status: 'no_account'; email: string | null; name: string; pendingToken?: string }
   | { status: 'needs_email'; pendingToken: string; name: string };
 
@@ -462,7 +537,7 @@ const emailTaken = (email: string) =>
 
 // Facebook doesn't promise the email is confirmed, so a Facebook account is
 // never merged into an existing account by email, and a new account's email
-// still needs the usual confirmation link.
+// is confirmed with a code before it can be used.
 const createFacebookCustomer = async (
   facebookId: string,
   name: string,
@@ -482,12 +557,12 @@ const createFacebookCustomer = async (
     if ((error as { code?: number }).code === 11000) throw emailTaken(email);
     throw error;
   }
-  await issueVerification(customer);
-  return { status: 'signed_in', isNewAccount: true, ...sessionFor(customer) };
+  return codeRequired(customer);
 };
 
 const signInExisting = async (customer: CustomerDocument): Promise<FacebookResult> => {
   if (!customer.isActive) throw new UnauthorizedError('This account has been disabled.');
+  if (!customer.emailVerifiedAt) return codeRequired(customer);
   customer.lastLoginAt = new Date();
   await customer.save();
   return { status: 'signed_in', isNewAccount: false, ...sessionFor(customer) };

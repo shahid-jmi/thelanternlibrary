@@ -5,6 +5,7 @@ import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { escapeRegex } from '../../common/utils/regex.js';
 import { toCsv } from '../../common/utils/csv.js';
+import { listUnsubscribeHeaders } from '../../common/utils/listUnsubscribe.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { newsletterWelcomeEmail } from './newsletterWelcome.email.js';
@@ -40,10 +41,18 @@ const newToken = () => randomBytes(24).toString('base64url');
 export const unsubscribeUrl = (token: string): string =>
   `${env.frontendUrl}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
 
+// RFC 8058 one-click unsubscribe; see listUnsubscribeHeaders.
+export const unsubscribeHeaders = (token: string): Record<string, string> =>
+  listUnsubscribeHeaders(
+    unsubscribeUrl(token),
+    `/newsletter/one-click?token=${encodeURIComponent(token)}`
+  );
+
 const sendWelcomeEmail = async (subscriber: NewsletterSubscriberLean): Promise<void> => {
   const { store } = await getSettings();
   await sendMail({
     to: subscriber.email,
+    headers: unsubscribeHeaders(subscriber.unsubscribeToken),
     ...newsletterWelcomeEmail(
       subscriber.name,
       store.name,

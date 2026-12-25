@@ -198,6 +198,10 @@ export default function App() {
                                 path="/newsletter/unsubscribe"
                                 element={<NewsletterUnsubscribePage />}
                               />
+                              <Route
+                                path="/cart-reminders/unsubscribe"
+                                element={<NewsletterUnsubscribePage list="cartReminders" />}
+                              />
                               <Route path="/keepsakes" element={<KeepsakesPage />} />
                               <Route path="/category/:slug" element={<CategoryPage />} />
                               <Route path="/book/:id" element={<BookDetailPage />} />

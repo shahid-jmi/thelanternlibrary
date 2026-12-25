@@ -9,6 +9,7 @@ export interface QueuedMail {
   subject: string;
   text: string;
   html: string;
+  headers?: Record<string, string>;
 }
 
 export type JobEvent =

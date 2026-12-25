@@ -3958,6 +3958,41 @@ const openApiDocument = {
         responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
       },
     },
+    '/customer/cart-reminders/unsubscribe': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'Stop cart reminder emails with the token from a reminder',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['token'],
+                properties: { token: { type: 'string' } },
+              },
+            },
+          },
+        },
+        responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
+      },
+    },
+    '/newsletter/one-click': {
+      post: {
+        tags: ['Newsletter'],
+        summary: 'One-click unsubscribe (RFC 8058) from the newsletter, called by mail apps',
+        parameters: [{ name: 'token', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
+      },
+    },
+    '/customer/cart-reminders/one-click': {
+      post: {
+        tags: ['Customer Account'],
+        summary: 'One-click unsubscribe (RFC 8058) from a cart reminder, called by mail apps',
+        parameters: [{ name: 'token', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
+      },
+    },
     '/customer/newsletter': {
       get: {
         tags: ['Customer Account'],

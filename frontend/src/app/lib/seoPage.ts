@@ -52,7 +52,7 @@ const KEEPSAKES: Crumb = { name: 'Keepsakes', path: '/keepsakes' };
 // the middleware keeps them out of search results.
 // Keep in step with the routes in App.tsx; seoPage.test.ts checks.
 const PRIVATE_PAGE =
-  /^\/(cart|checkout|wishlist|reset-password|newsletter\/unsubscribe|order\/[^/]+|book\/[^/]+\/order|account(\/.*)?|admin(\/.*)?)$/;
+  /^\/(cart|checkout|wishlist|reset-password|newsletter\/unsubscribe|cart-reminders\/unsubscribe|order\/[^/]+|book\/[^/]+\/order|account(\/.*)?|admin(\/.*)?)$/;
 const ITEM_PAGE = /^\/(book|product|category)\/([^/]+)$/;
 const SAFE_SEGMENT = /^[A-Za-z0-9-]{1,100}$/;
 

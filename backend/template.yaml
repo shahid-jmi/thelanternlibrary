@@ -117,6 +117,8 @@ Globals:
         API_DOCS: !If [IsProd, 'false', 'true']
         CORS_ORIGIN: !Ref CorsOrigin
         FRONTEND_URL: !Ref FrontendUrl
+        # For one-click unsubscribe links in emails.
+        API_URL: !If [HasCustomDomain, !Sub 'https://${ApiDomainName}', '']
         LOG_LEVEL: !Ref LogLevel
         # req.ip comes from API Gateway's sourceIp; no forwarded header is trusted.
         TRUST_PROXY: '0'

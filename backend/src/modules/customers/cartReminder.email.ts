@@ -25,10 +25,10 @@ export interface ReminderItem {
 export const cartReminderEmail = (
   customerName: string,
   items: ReminderItem[],
-  storeName: string
+  storeName: string,
+  unsubscribeUrl: string
 ): Pick<MailMessage, 'subject' | 'text' | 'html'> => {
   const cartUrl = `${env.frontendUrl}/cart`;
-  const accountUrl = `${env.frontendUrl}/account`;
   const greeting = `Hi ${customerName},`;
   const intro = 'You left a few things in your cart. They are still waiting for you:';
   const subject = `Still thinking it over? Your cart at ${storeName}`;
@@ -46,7 +46,7 @@ export const cartReminderEmail = (
     '',
     `Thank you, ${storeName}`,
     '',
-    `Don't want these reminders? Switch them off in your account: ${accountUrl}`,
+    `Don't want these reminders? Unsubscribe: ${unsubscribeUrl}`,
   ].join('\n');
 
   const rows = items.map((item) =>
@@ -78,7 +78,7 @@ export const cartReminderEmail = (
     <tr><td style="padding:4px 4px 0;font-family:${EMAIL.serif};color:${EMAIL.ink};text-align:center;">
       ${emailButton('Finish your order', cartUrl)}
       ${emailSignOff(`Thank you, ${storeName}`)}
-      ${emailSmallPrint("Don't want these reminders?", { label: 'Switch them off in your account', url: accountUrl })}
+      ${emailSmallPrint("Don't want these reminders?", { label: 'Unsubscribe', url: unsubscribeUrl })}
     </td></tr>`,
   });
 

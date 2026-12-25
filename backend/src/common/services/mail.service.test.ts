@@ -41,4 +41,11 @@ describe('sendMail', () => {
     await sendMail(message);
     expect(smtpSend).toHaveBeenCalledWith({ from: 'shop@test.com', ...message });
   });
+
+  it('passes extra headers, such as List-Unsubscribe, on to SMTP', async () => {
+    vi.mocked(queueEmail).mockResolvedValue(false);
+    const headers = { 'List-Unsubscribe': '<https://shop.test/stop>' };
+    await sendMail({ ...message, headers });
+    expect(smtpSend).toHaveBeenCalledWith(expect.objectContaining({ headers }));
+  });
 });

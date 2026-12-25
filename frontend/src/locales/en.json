@@ -963,5 +963,9 @@
   "abroadBanner.text": "See delivery times and charges for your country, and roughly what prices come to in your currency.",
   "abroadBanner.cta": "Delivery abroad",
   "delivery.abroadSeeMore": "see delivery abroad",
-  "policies.abroadLink": "Ordering from outside India? See delivery abroad: charges by region and prices in your currency."
+  "policies.abroadLink": "Ordering from outside India? See delivery abroad: charges by region and prices in your currency.",
+  "abroad.postmark": "Srinagar",
+  "abroadBanner.byAirMail": "By air mail",
+  "abroad.rateCardEyebrow": "Postage rates from Srinagar",
+  "abroad.moneyOrder": "Money order"
 }

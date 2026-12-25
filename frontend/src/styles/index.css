@@ -752,3 +752,51 @@ html:has(.form-sheet) {
     animation: none;
   }
 }
+
+/* ── Airmail (homepage abroad banner, /delivery-abroad) ─────────────────── */
+/* The red-and-blue diagonal stripes round the edge of an airmail envelope,
+   in the shop's ember and lake. The stripes are the border; the card's own
+   colour fills the inside, laid on the page colour because the dark theme's
+   card colour is see-through and would show the stripes beneath. */
+.airmail-edge {
+  border: 7px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(var(--background), var(--background)) padding-box,
+    repeating-linear-gradient(
+        -45deg,
+        var(--ember) 0 14px,
+        var(--background) 14px 21px,
+        var(--lake) 21px 35px,
+        var(--background) 35px 42px
+      )
+      border-box;
+}
+
+/* The same stripes as a band, under a page title. */
+.airmail-rule {
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--ember) 0 14px,
+    transparent 14px 21px,
+    var(--lake) 21px 35px,
+    transparent 35px 42px
+  );
+}
+
+/* A postage stamp's perforated edge: holes punched round the margin, the
+   middle kept whole. Masks the element, so give it a background; a shadow
+   has to sit on a wrapper (filter: drop-shadow). */
+.stamp-perf {
+  --perf: 3px;
+  padding: calc(var(--perf) * 2);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle var(--perf), #0000 96%, #000) calc(var(--perf) * -2)
+      calc(var(--perf) * -2) / calc(var(--perf) * 4) calc(var(--perf) * 4) round;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle var(--perf), #0000 96%, #000) calc(var(--perf) * -2)
+      calc(var(--perf) * -2) / calc(var(--perf) * 4) calc(var(--perf) * 4) round;
+}

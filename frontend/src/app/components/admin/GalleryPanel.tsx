@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { GALLERY_MAX_PHOTOS, type AdminGalleryPhoto } from '@/app/api/types';
@@ -10,6 +9,8 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
+import AddLink from '@/app/components/admin/AddLink';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 /**
  * Event photos for the About page. Shown as a grid of thumbnails rather than
@@ -44,13 +45,7 @@ export default function GalleryPanel() {
             {t('admin.gallery.add')}
           </Button>
         ) : (
-          <Link
-            to="/admin/gallery/new"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-          >
-            <Plus className="h-4 w-4" />
-            {t('admin.gallery.add')}
-          </Link>
+          <AddLink to="/admin/gallery/new">{t('admin.gallery.add')}</AddLink>
         )}
       </div>
       <p className="mb-6 text-sm italic opacity-70">
@@ -61,10 +56,7 @@ export default function GalleryPanel() {
       {photosQuery.isPending && <Loader label={t('admin.gallery.loading')} />}
 
       {!photosQuery.isPending && !loadError && photos.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <ImagePlus className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.gallery.empty')}</p>
-        </div>
+        <EmptyPanel icon={ImagePlus}>{t('admin.gallery.empty')}</EmptyPanel>
       )}
 
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

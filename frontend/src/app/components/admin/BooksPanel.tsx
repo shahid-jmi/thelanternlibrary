@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileUp, Plus } from 'lucide-react';
+import { BookOpen, FileUp } from 'lucide-react';
 import { BOOK_GENRES, type AdminBook } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -33,6 +33,7 @@ import {
   matchesStatus,
   type CatalogStatus,
 } from '@/app/components/admin/CatalogFilters';
+import AddLink from '@/app/components/admin/AddLink';
 
 export default function BooksPanel() {
   const { t } = useTranslation();
@@ -112,13 +113,7 @@ export default function BooksPanel() {
               <FileUp className="h-4 w-4" />
               {t('admin.import.button')}
             </Link>
-            <Link
-              to="/admin/books/new"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-            >
-              <Plus className="h-4 w-4" />
-              {t('admin.dashboard.addBook')}
-            </Link>
+            <AddLink to="/admin/books/new">{t('admin.dashboard.addBook')}</AddLink>
           </>
         }
       />

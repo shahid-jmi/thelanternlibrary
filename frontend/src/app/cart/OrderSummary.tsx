@@ -4,6 +4,7 @@ import type { OrderQuote } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
+import GoldRule from '@/app/components/GoldRule';
 
 /**
  * One figure: its label and amount. On the receipt a dotted leader runs
@@ -85,11 +86,7 @@ export default function OrderSummary({
             {t('cart.receiptShop')}
           </p>
           <p className="text-xs italic opacity-65">{t('site.location')}</p>
-          <div aria-hidden="true" className="mx-auto my-3 flex max-w-[8rem] items-center gap-2">
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-            <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-          </div>
+          <GoldRule className="my-3 max-w-[8rem]" />
           <h2 className="text-lg">{t('cart.summary')}</h2>
         </div>
       ) : (

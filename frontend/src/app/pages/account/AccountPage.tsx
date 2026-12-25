@@ -62,6 +62,7 @@ import { Avatar, accountTabOf, type AccountTab } from '@/app/pages/account/Accou
 import LedgerSheet from '@/app/components/LedgerSheet';
 import SprigFrame from '@/app/components/SprigFrame';
 import Postmark from '@/app/components/Postmark';
+import GoldRule from '@/app/components/GoldRule';
 
 /**
  * The account's sections. The rail / sidebar around it (and the tab links in
@@ -107,10 +108,7 @@ function SectionHeading({ tab }: { tab: AccountTab }) {
   return (
     <div className="mb-7">
       <h1 className="text-3xl leading-tight">{t(`account.tab.${tab}`)}</h1>
-      <div aria-hidden="true" className="mt-3 flex max-w-xs items-center gap-2">
-        <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-        <span className="h-px flex-1 bg-gradient-to-r from-gold/70 to-transparent rtl:bg-gradient-to-l" />
-      </div>
+      <GoldRule align="start" className="mt-3 max-w-xs" />
     </div>
   );
 }

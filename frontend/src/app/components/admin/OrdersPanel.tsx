@@ -10,7 +10,6 @@ import {
   Gift,
   Globe,
   PenLine,
-  Search,
   Zap,
 } from 'lucide-react';
 import { ORDER_VIEWS, type AdminOrder, type OrderView, type PaymentMethod } from '@/app/api/types';
@@ -40,6 +39,7 @@ import {
 } from '@/app/components/admin/OrderActionDialogs';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import OrderPersonalization from '@/app/components/OrderPersonalization';
+import SearchField from '@/app/components/admin/SearchField';
 
 const PAGE_SIZE = 25;
 
@@ -332,18 +332,15 @@ export default function OrdersPanel() {
       </div>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder={t('admin.orders.search')}
-            className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-          />
-        </div>
+        <SearchField
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          placeholder={t('admin.orders.search')}
+          wide
+        />
         <SelectControl
           value={sort}
           onChange={(event) => setSort(event.target.value as 'newest' | 'oldest')}

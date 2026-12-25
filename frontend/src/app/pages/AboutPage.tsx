@@ -13,6 +13,7 @@ import GallerySection from './about/GallerySection';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import shopPhoto from '@/assets/images/hero/lantern-corner.webp';
 import { buttonClasses } from '@/app/components/ui/Button';
+import GoldRule from '@/app/components/GoldRule';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
 /** A gold line icon beside each principle, in the site's icon style. */
@@ -203,11 +204,7 @@ function Principles() {
         <h2 className="text-center text-3xl leading-tight tracking-snug sm:text-5xl">
           {t('aboutPage.principles.title')}
         </h2>
-        <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[10rem] items-center gap-2">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-          <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-        </div>
+        <GoldRule className="mt-4 max-w-[10rem]" />
       </Reveal>
 
       <ul className="mt-10 grid gap-6 sm:mt-14 md:grid-cols-3 lg:gap-8">

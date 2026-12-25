@@ -18,6 +18,7 @@ import StatusStamp from '@/app/components/StatusStamp';
 import OrderSelfService from './OrderSelfService';
 import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useQueryClient } from '@tanstack/react-query';
+import GoldRule from '@/app/components/GoldRule';
 
 const PROGRESS: OrderStatus[] = ['placed', 'packed', 'shipped', 'delivered'];
 
@@ -101,10 +102,7 @@ export default function OrderDetail({
           <p className="mt-1 text-sm opacity-70">
             {t('account.placedOn', { date: formatDate(order.createdAt) })}
           </p>
-          <div aria-hidden="true" className="mt-3 flex max-w-xs items-center gap-2">
-            <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-            <span className="h-px flex-1 bg-gradient-to-r from-gold/70 to-transparent rtl:bg-gradient-to-l" />
-          </div>
+          <GoldRule align="start" className="mt-3 max-w-xs" />
         </div>
         {order.receiptAvailable && (
           <Button variant="outline" loading={downloading} onClick={getReceipt}>
@@ -259,14 +257,7 @@ export default function OrderDetail({
                   {t('cart.receiptShop')}
                 </p>
                 <p className="text-xs italic opacity-65">{t('site.location')}</p>
-                <div
-                  aria-hidden="true"
-                  className="mx-auto my-3 flex max-w-[8rem] items-center gap-2"
-                >
-                  <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-                  <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-                  <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-                </div>
+                <GoldRule className="my-3 max-w-[8rem]" />
                 <h2 className="text-lg">{t('cart.summary')}</h2>
               </div>
               <div className="flex justify-between">

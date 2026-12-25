@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { cn } from '@/app/lib/cn';
 import ShelfArrow from '@/app/components/ShelfArrow';
 import { useCarousel } from '@/app/pages/home/useCarousel';
+import GoldRule from '@/app/components/GoldRule';
 
 // The pieces the two browse pages share (/catalog for books, /keepsakes for
 // everything else), so they read as one shop: a centred title page, a row of
@@ -14,11 +15,7 @@ export function ShelfTitle({ title, intro }: { title: string; intro: string }) {
   return (
     <header className="mx-auto mb-5 max-w-2xl text-center sm:mb-7">
       <h1 className="text-4xl tracking-snug sm:text-6xl">{title}</h1>
-      <div aria-hidden="true" className="mx-auto mt-3 flex max-w-[10rem] items-center gap-2">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/70" />
-        <span className="h-1.5 w-1.5 rotate-45 border border-gold/80" />
-        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/70" />
-      </div>
+      <GoldRule className="mt-3 max-w-[10rem]" />
       <p className="mt-3 text-pretty text-lg italic leading-8 opacity-75 sm:text-xl">{intro}</p>
     </header>
   );

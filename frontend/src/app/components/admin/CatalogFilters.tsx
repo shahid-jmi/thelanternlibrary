@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
 import { cn } from '@/app/lib/cn';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import SearchField from '@/app/components/admin/SearchField';
 
 /** The quick filters shared by the Books and Products tables. */
 export const CATALOG_STATUSES = ['all', 'available', 'unavailable', 'featured'] as const;
@@ -66,16 +66,7 @@ export function CatalogToolbar({
     <div className="mb-6 flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 rtl:left-auto rtl:right-3" />
-            <input
-              value={search}
-              onChange={(event) => onSearch(event.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className="h-11 w-full sm:min-w-64 rounded-sm border border-border bg-input-background px-9 text-sm max-sm:text-[16px] outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/25"
-            />
-          </div>
+          <SearchField value={search} onChange={onSearch} placeholder={searchPlaceholder} wide />
           {select && (
             <SelectControl
               value={select.value}

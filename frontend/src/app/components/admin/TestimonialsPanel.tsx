@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, MessageSquareQuote, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, MessageSquareQuote, Trash2 } from 'lucide-react';
 import { TESTIMONIALS_MIN_TO_SHOW, type AdminTestimonial } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import {
@@ -14,6 +13,8 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
+import AddLink from '@/app/components/admin/AddLink';
+import EmptyPanel from '@/app/components/admin/EmptyPanel';
 
 /**
  * Reader notes for the homepage "From Our Readers" section. Drafts stay
@@ -63,13 +64,7 @@ export default function TestimonialsPanel() {
             drafts: testimonials.length - publishedCount,
           })}
         </p>
-        <Link
-          to="/admin/testimonials/new"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm text-primary-foreground transition hover:opacity-90 sm:h-10"
-        >
-          <Plus className="h-4 w-4" />
-          {t('admin.testimonials.add')}
-        </Link>
+        <AddLink to="/admin/testimonials/new">{t('admin.testimonials.add')}</AddLink>
       </div>
       <p className="mb-6 text-sm italic opacity-70">
         {publishedCount < TESTIMONIALS_MIN_TO_SHOW
@@ -81,10 +76,7 @@ export default function TestimonialsPanel() {
       {testimonialsQuery.isPending && <Loader label={t('admin.testimonials.loading')} />}
 
       {!testimonialsQuery.isPending && !loadError && testimonials.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border px-6 py-14 text-center">
-          <MessageSquareQuote className="h-8 w-8 text-accent" strokeWidth={1.25} />
-          <p className="max-w-sm text-sm italic opacity-70">{t('admin.testimonials.empty')}</p>
-        </div>
+        <EmptyPanel icon={MessageSquareQuote}>{t('admin.testimonials.empty')}</EmptyPanel>
       )}
 
       <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

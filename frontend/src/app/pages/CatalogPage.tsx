@@ -22,6 +22,7 @@ import { SelectControl } from '@/app/components/FormField';
 import { cn } from '@/app/lib/cn';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { WHATSAPP_URL } from '@/app/lib/site';
+import ShelfGrid from '@/app/components/ShelfGrid';
 
 /**
  * The book catalogue, laid out as the twin of /keepsakes (see ShelfLayout):
@@ -201,11 +202,11 @@ export default function CatalogPage() {
 
         {/* The same width, columns and spacing as /keepsakes, so the two
             shelves read as twins: four across at most, with room to breathe. */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
+        <ShelfGrid>
           {loading
             ? Array.from({ length: 8 }).map((_, index) => <CardSkeleton key={index} />)
             : books.map((book) => <BookCard key={book._id} book={book} />)}
-        </div>
+        </ShelfGrid>
 
         {!loading && !error && booksQuery.hasNextPage && (
           <div className="mt-12 flex flex-col items-center gap-3">

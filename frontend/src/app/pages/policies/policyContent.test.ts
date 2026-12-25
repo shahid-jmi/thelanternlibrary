@@ -119,20 +119,45 @@ describe('policy pages', () => {
     expect(abroad).toContain('checkout lists the countries we deliver to');
     expect(abroad).toContain('Gulf and Middle East: usually 7–12 business days');
     expect(abroad).toContain('Gulf and Middle East: free on orders of ₹4,500 or more');
-    expect(abroad).toContain('Europe and UK: charged by parcel size');
+    expect(abroad).toContain(
+      'Europe and UK: charged by parcel size from ₹1,400, shown at checkout.'
+    );
     expect(abroad).not.toContain('USA and Canada');
     expect(abroad).toContain('Import duties, taxes and customs fees');
   });
 
+  it('cover address changes, delivery, lost parcels and who to ask', () => {
+    const shipping = buildPolicies(policyFacts(settings, fallback)).shipping;
+    const headings = shipping.sections.map((section) => section.heading);
+    expect(headings).toEqual(
+      expect.arrayContaining([
+        'Changing your address',
+        'When an order counts as delivered',
+        'Lost or delayed parcels',
+        'Damaged parcels',
+        'Questions',
+      ])
+    );
+    // Questions closes the page, like the refund policy.
+    expect(headings[headings.length - 1]).toBe('Questions');
+    const body = text(shipping);
+    expect(body).toContain('7 business days after the end of its delivery estimate');
+    expect(body).toContain('15 business days for orders abroad');
+    expect(body).toContain('photograph it before opening it');
+    expect(body).toContain(
+      'For anything about delivery, email shop@example.com, or call or WhatsApp +91 98765 43210.'
+    );
+  });
+
   it('date themselves by the later of the wording and the settings they quote', () => {
-    expect(POLICY_TEXT_UPDATED).toBe('2026-12-24');
-    expect(policiesUpdated(undefined)).toBe('24 December 2026');
-    expect(policiesUpdated(null)).toBe('24 December 2026');
+    expect(POLICY_TEXT_UPDATED).toBe('2026-12-25');
+    expect(policiesUpdated(undefined)).toBe('25 December 2026');
+    expect(policiesUpdated(null)).toBe('25 December 2026');
     // A settings change before the wording's date doesn't move it back.
-    expect(policiesUpdated('2026-12-01T10:00:00.000Z')).toBe('24 December 2026');
+    expect(policiesUpdated('2026-12-01T10:00:00.000Z')).toBe('25 December 2026');
     // A later one moves it forward, by India's calendar (21:00 UTC is the next day there).
     expect(policiesUpdated('2027-01-05T21:00:00.000Z')).toBe('6 January 2027');
-    expect(policiesUpdated('not a date')).toBe('24 December 2026');
+    expect(policiesUpdated('not a date')).toBe('25 December 2026');
   });
 
   it('give complaint routes and the time limits for answering them', () => {

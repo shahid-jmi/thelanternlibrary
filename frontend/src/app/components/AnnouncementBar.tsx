@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Banknote, CreditCard, MessageCircle, Pause, Play, RotateCcw, Truck } from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
@@ -14,8 +15,10 @@ interface Announcement {
   key: string;
   icon: ReactNode;
   text: string;
-  /** Optional link (WhatsApp). */
+  /** Optional link outside the site (WhatsApp). */
   href?: string;
+  /** Optional page on the site. */
+  to?: string;
 }
 
 // TODO(client): the strip's messages are placeholders until agreed with the
@@ -40,6 +43,7 @@ function buildAnnouncements(settings: PublicSettings | undefined, t: TFunction):
     key: 'reach',
     icon: <Truck />,
     text: settings.international.enabled ? t('banner.worldwide') : t('banner.india'),
+    ...(settings.international.enabled ? { to: '/delivery-abroad' } : {}),
   });
   if (settings.onlinePayments) {
     list.push({ key: 'online', icon: <CreditCard />, text: t('banner.payOnline') });
@@ -121,7 +125,11 @@ export default function AnnouncementBar() {
           <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
             {current.icon}
           </span>
-          {current.href ? (
+          {current.to ? (
+            <Link to={current.to} className="truncate underline-offset-4 hover:underline">
+              {current.text}
+            </Link>
+          ) : current.href ? (
             <a
               href={current.href}
               target="_blank"

@@ -53,8 +53,8 @@ export default function DeliverySection() {
   const payment = find('payment');
   const returns = find('returns');
   const [nearest, ...further] = rows.filter((row) => DELIVERY_KEYS.includes(row.key));
-  // Abroad has its own section just below (home/AbroadSection), with zones,
-  // prices and times: the tag just points there.
+  // Abroad has its own page (/delivery-abroad), with zones, prices and
+  // times: the tag just points there.
   const abroad = find('abroad');
 
   const tiles: Tile[] = [];
@@ -84,13 +84,13 @@ export default function DeliverySection() {
         ...further.map((row) => <Estimate key={row.key} row={row} />),
         ...(abroad
           ? [
-              <a
+              <Link
                 key="abroad"
-                href="#abroad"
+                to="/delivery-abroad"
                 className="underline decoration-current/40 underline-offset-4 transition hover:decoration-current"
               >
-                <span className="italic">{abroad.label}</span>: {t('delivery.abroadSeeBelow')}
-              </a>,
+                <span className="italic">{abroad.label}</span>: {t('delivery.abroadSeeMore')}
+              </Link>,
             ]
           : []),
       ],

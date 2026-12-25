@@ -9,7 +9,7 @@ import { formatPrice } from '@/app/lib/format';
 // Change the wording here; change the numbers in admin Settings.
 
 /** When the wording below last changed. Bump it with any edit to the text. */
-export const POLICY_TEXT_UPDATED = '2026-12-24';
+export const POLICY_TEXT_UPDATED = '2026-12-25';
 
 /**
  * The policies' "Last updated" date: the later of the wording's date and the
@@ -201,6 +201,14 @@ function sendingReturnSection(returns: PolicyFacts['returns']): PolicySection {
 // Fixed rules the refund policy and its summary card both quote.
 export const REFUND_BUSINESS_DAYS = 7;
 export const DAMAGE_REPORT_HOURS = 48;
+
+// TODO(client): placeholders until agreed with the client. How long past the
+// delivery estimate (or with no tracking movement) a parcel counts as lost,
+// in business days, within India and abroad; and what the shop does then
+// (the "Lost or delayed parcels" section below promises a replacement, or a
+// full refund when the item is out of stock).
+export const LOST_PARCEL_DAYS_INDIA = 7;
+export const LOST_PARCEL_DAYS_ABROAD = 15;
 
 // The response times the Consumer Protection (E-Commerce) Rules, 2020 set
 // for a grievance officer. Shown on the terms, privacy and contact pages.
@@ -513,10 +521,12 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
             ...(cod ? [cod] : []),
           ],
           bullets: openZones(f).map((zone) => {
-            const threshold = f.international.zones[zone].freeDeliveryThreshold;
+            const { freeDeliveryThreshold: threshold, startingRate } = f.international.zones[zone];
+            // The zone's cheapest charge, as the Delivery abroad page shows it.
+            const from = startingRate !== undefined ? ` from ${formatPrice(startingRate)}` : '';
             return threshold === null
-              ? `${ZONE_NAMES[zone]}: charged by parcel size, shown at checkout.`
-              : `${ZONE_NAMES[zone]}: free on orders of ${formatPrice(threshold)} or more; otherwise charged by parcel size, shown at checkout.`;
+              ? `${ZONE_NAMES[zone]}: charged by parcel size${from}, shown at checkout.`
+              : `${ZONE_NAMES[zone]}: free on orders of ${formatPrice(threshold)} or more; otherwise charged by parcel size${from}, shown at checkout.`;
           }),
         },
         {
@@ -534,16 +544,39 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
           ],
         },
         {
+          heading: 'Changing your address',
+          paragraphs: [
+            `If you spot a mistake in the address or phone number, ${contactLine(f)} as soon as you can. We can change it until your order is packed. Once it has shipped the courier may not be able to redirect it, and any charge they make for doing so is added to your order.`,
+          ],
+        },
+        {
           heading: 'Failed deliveries',
           paragraphs: [
             'Please make sure the address and phone number are right; the courier may call before delivering. If a parcel comes back to us because no one could receive it, we will contact you to send it again; the extra delivery may be charged.',
           ],
         },
         {
+          heading: 'When an order counts as delivered',
+          paragraphs: [
+            `An order is delivered when the courier's tracking shows it delivered to the address given at checkout. If tracking says delivered but you don't have it, check with neighbours and anyone at the address, then tell us within ${DAMAGE_REPORT_HOURS} hours and we will take it up with the courier.`,
+          ],
+        },
+        {
+          heading: 'Lost or delayed parcels',
+          paragraphs: [
+            `If your parcel hasn't arrived ${LOST_PARCEL_DAYS_INDIA} business days after the end of its delivery estimate (${LOST_PARCEL_DAYS_ABROAD} business days for orders abroad), or its tracking has stopped moving for that long, tell us and we will chase the courier.`,
+            "If the courier confirms the parcel is lost, we send a replacement at no cost to you; if an item is no longer in stock, we refund it in full, including its share of delivery. Delays caused by customs, strikes, weather or public holidays aren't losses, but we will still help you follow them up.",
+          ],
+        },
+        {
           heading: 'Damaged parcels',
           paragraphs: [
-            `If your parcel arrives damaged, tell us within ${DAMAGE_REPORT_HOURS} hours with photos and we will make it right. See our refund policy for details.`,
+            `If the parcel looks damaged when it arrives, photograph it before opening it if you can. If anything inside arrives damaged, tell us within ${DAMAGE_REPORT_HOURS} hours with photos of the item and its packaging and we will make it right. See our refund policy for details.`,
           ],
+        },
+        {
+          heading: 'Questions',
+          paragraphs: [`For anything about delivery, ${contactLine(f)}.`],
         },
       ],
     },

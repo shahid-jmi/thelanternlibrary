@@ -952,11 +952,16 @@
   "banner.returnsWithin_other": "{{count}} دن کے اندر آسان واپسی",
   "banner.returnsProblems": "خراب یا غلط چیز ملی؟ ہم ٹھیک کریں گے",
   "banner.whatsapp": "کوئی سوال؟ واٹس ایپ پر ہم سے بات کریں",
-  "delivery.abroadSeeBelow": "نیچے دیکھیں",
   "delivery.securePayment": "محفوظ آن لائن ادائیگی",
   "delivery.payOnlineMethods": "Razorpay کے ذریعے UPI، کارڈ اور نیٹ بینکنگ",
   "delivery.giftCardsAccepted": "گفٹ کارڈ قبول کیے جاتے ہیں",
   "delivery.returnsPutRight": "خراب یا غلط چیز ملی؟ ہم ٹھیک کریں گے",
   "delivery.askOnWhatsApp": "آرڈر سے پہلے کوئی سوال؟ واٹس ایپ پر ہم سے بات کریں",
-  "abroad.freeAbroad": "{{amount}} سے زیادہ کے آرڈر پر بیرونِ ملک مفت ترسیل"
+  "abroad.freeAbroad": "{{amount}} سے زیادہ کے آرڈر پر بیرونِ ملک مفت ترسیل",
+  "abroad.pageTitle": "بیرونِ ملک ترسیل",
+  "abroadBanner.title": "بیرونِ ملک سے آرڈر؟",
+  "abroadBanner.text": "اپنے ملک کے لیے ترسیل کا وقت اور خرچ دیکھیں، اور یہ بھی کہ قیمتیں آپ کی کرنسی میں تقریباً کتنی بنتی ہیں۔",
+  "abroadBanner.cta": "بیرونِ ملک ترسیل",
+  "delivery.abroadSeeMore": "بیرونِ ملک ترسیل دیکھیں",
+  "policies.abroadLink": "ہندوستان سے باہر سے آرڈر؟ بیرونِ ملک ترسیل دیکھیں: علاقے کے حساب سے خرچ اور آپ کی کرنسی میں قیمتیں۔"
 }

@@ -952,11 +952,16 @@
   "banner.returnsWithin_other": "Easy returns within {{count}} days",
   "banner.returnsProblems": "Damaged or wrong item? We'll put it right",
   "banner.whatsapp": "Questions? Chat with us on WhatsApp",
-  "delivery.abroadSeeBelow": "see below",
   "delivery.securePayment": "Secure online payment",
   "delivery.payOnlineMethods": "UPI, cards and netbanking via Razorpay",
   "delivery.giftCardsAccepted": "Gift cards accepted",
   "delivery.returnsPutRight": "Damaged or wrong item? We'll put it right",
   "delivery.askOnWhatsApp": "Questions before you order? Chat with us on WhatsApp",
-  "abroad.freeAbroad": "Free delivery abroad on orders over {{amount}}"
+  "abroad.freeAbroad": "Free delivery abroad on orders over {{amount}}",
+  "abroad.pageTitle": "Delivery abroad",
+  "abroadBanner.title": "Ordering from abroad?",
+  "abroadBanner.text": "See delivery times and charges for your country, and roughly what prices come to in your currency.",
+  "abroadBanner.cta": "Delivery abroad",
+  "delivery.abroadSeeMore": "see delivery abroad",
+  "policies.abroadLink": "Ordering from outside India? See delivery abroad: charges by region and prices in your currency."
 }

@@ -4,6 +4,9 @@ import { Link } from 'react-router';
 import { BookHeart, ChevronDown, CreditCard, MessageCircle, PackageSearch } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
 import GoldRule from '@/app/components/GoldRule';
+import PageFrame from '@/app/components/PageFrame';
+import Loader from '@/app/components/Loader';
+import { usePageMeta } from '@/app/lib/usePageMeta';
 import ApproxPrice from '@/app/components/ApproxPrice';
 import { usePublicSettings } from '@/app/queries/orders';
 import { formatPrice } from '@/app/lib/format';
@@ -28,31 +31,61 @@ const ZONE_ORDER: ShippingZone[] = [
 const RATES_CREDIT_URL = 'https://www.exchangerate-api.com';
 
 /**
- * "Ordering from abroad?": for readers outside India. What delivery costs
- * and how long it takes per zone, that prices are in rupees (and roughly
- * what they come to), and a quick way to ask on WhatsApp. Every figure comes
- * from admin Settings, and the whole section shows only while delivery
- * abroad is switched on.
+ * /delivery-abroad: for readers outside India. What delivery costs and how
+ * long it takes per zone, that prices are in rupees (and roughly what they
+ * come to), and a quick way to ask on WhatsApp. Every figure comes from
+ * admin Settings. The homepage links here with a slim banner
+ * (home/AbroadBanner), as do the delivery tags, the top strip, the footer and
+ * the shipping policy, all only while delivery abroad is switched on.
  */
-export default function AbroadSection() {
+export default function DeliveryAbroadPage() {
   const { t, i18n } = useTranslation();
-  const { data: settings } = usePublicSettings();
-  if (!settings?.international.enabled) return null;
+  const settingsQuery = usePublicSettings();
+  const settings = settingsQuery.data;
+
+  usePageMeta({
+    title: t('abroad.pageTitle'),
+    description: t('abroad.lead'),
+    path: '/delivery-abroad',
+  });
+
+  if (settingsQuery.isPending) {
+    return (
+      <PageFrame loading>
+        <Loader />
+      </PageFrame>
+    );
+  }
+
+  // Switched off in admin Settings (or settings failed to load): say so
+  // plainly, with the ways to ask, rather than a page of rates that don't apply.
+  if (!settings?.international.enabled) {
+    return (
+      <PageFrame>
+        <div className="mx-auto max-w-2xl">
+          <h1 className="text-3xl tracking-snug sm:text-5xl">{t('abroad.pageTitle')}</h1>
+          <p className="mt-4 text-lg leading-8 opacity-80">{t('order.countryIndiaOnly')}</p>
+          <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+            <Link to="/shipping-policy" className="underline underline-offset-4 hover:text-ember">
+              {t('delivery.shippingPolicy')}
+            </Link>
+            <Link to="/contact" className="underline underline-offset-4 hover:text-ember">
+              {t('nav.contact')}
+            </Link>
+          </p>
+        </div>
+      </PageFrame>
+    );
+  }
 
   const offered = new Set(settings.international.countries);
   const countries = POPULAR_COUNTRIES.filter((code) => offered.has(code));
 
   return (
-    <section
-      id="abroad"
-      aria-labelledby="abroad-title"
-      className="scroll-mt-[calc(var(--header-h,4rem)+1rem)] mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
-    >
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
+    <PageFrame>
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
         <Reveal>
-          <h2 id="abroad-title" className="text-balance text-3xl tracking-tight sm:text-4xl">
-            {t('abroad.title')}
-          </h2>
+          <h1 className="text-balance text-3xl tracking-snug sm:text-5xl">{t('abroad.title')}</h1>
           <GoldRule align="start" className="mt-4 max-w-[10rem]" />
           <p className="mt-6 max-w-prose text-pretty text-lg leading-8 opacity-80">
             {t('abroad.lead')}
@@ -80,7 +113,7 @@ export default function AbroadSection() {
           <DeliveryCard settings={settings} />
         </Reveal>
       </div>
-    </section>
+    </PageFrame>
   );
 }
 

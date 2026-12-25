@@ -43,6 +43,7 @@ const laterPages = {
   CheckoutPage: () => import('@/app/pages/CheckoutPage'),
   WishlistPage: () => import('@/app/pages/WishlistPage'),
   GiftCardsPage: () => import('@/app/pages/GiftCardsPage'),
+  DeliveryAbroadPage: () => import('@/app/pages/DeliveryAbroadPage'),
 };
 const AboutPage = lazy(laterPages.AboutPage);
 const PolicyPage = lazy(laterPages.PolicyPage);
@@ -53,6 +54,7 @@ const CartPage = lazy(laterPages.CartPage);
 const CheckoutPage = lazy(laterPages.CheckoutPage);
 const WishlistPage = lazy(laterPages.WishlistPage);
 const GiftCardsPage = lazy(laterPages.GiftCardsPage);
+const DeliveryAbroadPage = lazy(laterPages.DeliveryAbroadPage);
 
 function prefetchLaterPages() {
   for (const load of Object.values(laterPages)) void load().catch(() => undefined);
@@ -217,6 +219,7 @@ export default function App() {
                                 <Route path="/checkout" element={<CheckoutPage />} />
                                 <Route path="/wishlist" element={<WishlistPage />} />
                                 <Route path="/gift-cards" element={<GiftCardsPage />} />
+                                <Route path="/delivery-abroad" element={<DeliveryAbroadPage />} />
                                 <Route path="/account/login" element={<CustomerLoginPage />} />
                                 <Route
                                   path="/account/register"

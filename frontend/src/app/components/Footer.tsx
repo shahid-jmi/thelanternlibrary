@@ -9,7 +9,7 @@ import { useContactEmail } from '@/app/lib/contact';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
 import Divider from '@/app/components/Divider';
-import { useGiftCardsOnSale } from '@/app/queries/orders';
+import { useGiftCardsOnSale, usePublicSettings } from '@/app/queries/orders';
 import GoldRule from '@/app/components/GoldRule';
 
 // Keepsakes first: they're the shop's own, and its main trade. Contact sits
@@ -37,6 +37,8 @@ export default function Footer() {
   const contactEmail = useContactEmail();
   // The gift card link shows only while they're sold on the site.
   const giftCardsOnSale = useGiftCardsOnSale();
+  // Delivery abroad heads the help list while it is switched on.
+  const abroad = usePublicSettings().data?.international.enabled ?? false;
 
   return (
     <footer className="site-footer relative mt-12 overflow-hidden border-t border-border sm:mt-20">
@@ -86,6 +88,13 @@ export default function Footer() {
           <nav aria-label={t('footer.help')}>
             <h3 className={HEADING}>{t('footer.help')}</h3>
             <ul className={LIST}>
+              {abroad && (
+                <li>
+                  <Link to="/delivery-abroad" className={LINK}>
+                    {t('abroad.pageTitle')}
+                  </Link>
+                </li>
+              )}
               {POLICY_LINKS.map((link) => (
                 <li key={link.key}>
                   <Link to={link.href} className={LINK}>

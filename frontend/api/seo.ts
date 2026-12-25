@@ -96,6 +96,11 @@ export const STATIC_PAGES: Record<string, StaticPage> = {
     description:
       'The Lantern Library: a small bookshop and keepsake studio in Srinagar, Kashmir. Urdu and English books and Kashmiri keepsakes, delivered across India.',
   },
+  '/delivery-abroad': {
+    title: 'Delivery abroad',
+    description:
+      'Books and keepsakes from Kashmir, posted worldwide: delivery times and charges by region, prices in your currency, and customs.',
+  },
   '/gift-cards': {
     title: 'Give a gift card',
     description:

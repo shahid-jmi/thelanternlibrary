@@ -31,6 +31,7 @@ const auth = (token = adminToken) => ({ Authorization: `Bearer ${token}` });
 const customer = {
   customerName: 'Mehak',
   customerPhone: '+91-9876543210',
+  customerEmail: 'reader@test.com',
   addressLine: 'House 12, Lane 3, Near the Shiva Temple',
   locality: 'Rajbagh',
   city: 'Srinagar',
@@ -217,6 +218,16 @@ describe('POST /api/v1/orders', () => {
     const response = await placeOrder([bookLine(alchemist)], { pincode: '1900' });
     expect(response.status).toBe(400);
     expect(response.body.details[0].msg).toBe('Pincode must be a 6-digit number');
+  });
+
+  it('requires an email, for guests too', async () => {
+    for (const customerEmail of [undefined, '']) {
+      const response = await placeOrder([bookLine(alchemist)], { customerEmail });
+      expect(response.status).toBe(400);
+      expect(response.body.details[0].msg).toBe('Email is required');
+    }
+    const bad = await placeOrder([bookLine(alchemist)], { customerEmail: 'reader@test' });
+    expect(bad.status).toBe(400);
   });
 });
 
@@ -715,6 +726,7 @@ describe('settings and dashboard', () => {
       pincode: '',
       city: 'Dubai',
       customerPhone: '+971 50 123 4567',
+      customerEmail: 'reader@test.com',
     };
     const quoteAbroad = (country: string, items = [bookLine(alchemist, 1)]) =>
       request(app).post('/api/v1/orders/quote').send({ items, country });

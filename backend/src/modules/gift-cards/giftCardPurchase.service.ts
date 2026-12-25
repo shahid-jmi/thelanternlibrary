@@ -18,6 +18,7 @@ import GiftCardPurchase, {
   type GiftCardPurchaseLean,
 } from './giftCardPurchase.model.js';
 import { issueGiftCard } from './giftCard.service.js';
+import { giftCardReceiptEmail, type ReceiptDelivery } from './giftCard.email.js';
 
 // Gift cards bought on the site: the customer fills in who it's for, pays
 // through Razorpay, and the card is issued and emailed once the payment is
@@ -132,23 +133,14 @@ const sendSaleEmails = async (
 
   // The buyer's receipt. (When the card goes to the buyer, its own email
   // carries the code; this is the payment receipt.)
-  const receipt = [
-    `Hi ${purchase.buyerName},`,
-    '',
-    `Thank you for buying a ${rupees(purchase.amount)} ${store.name} gift card (${purchase.reference}).`,
-    card
-      ? toRecipient
-        ? `We've emailed it to ${purchase.recipientName || purchase.recipientEmail} at ${purchase.recipientEmail}.`
-        : 'We have emailed the gift card to you separately, ready to print or pass on.'
-      : "We're preparing the gift card and will email it shortly.",
-    '',
-    `${store.name}`,
-  ];
+  const delivery: ReceiptDelivery = !card
+    ? { to: 'pending' }
+    : toRecipient
+      ? { to: 'recipient', name: purchase.recipientName, email: purchase.recipientEmail! }
+      : { to: 'buyer' };
   await sendMail({
     to: purchase.buyerEmail,
-    subject: `Your ${store.name} gift card receipt (${purchase.reference})`,
-    text: receipt.join('\n'),
-    html: receipt.map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '')).join(''),
+    ...giftCardReceiptEmail(purchase, delivery, store.name),
   }).catch((error: unknown) => logger.error({ err: error }, 'Failed to send gift card receipt'));
 
   if (notificationEmail) {

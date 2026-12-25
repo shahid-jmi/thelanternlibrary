@@ -17,6 +17,7 @@ describe('account emails', () => {
     const { html, text } = build(url);
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('/email/logo.png');
+    expect(html).toContain('/email/lanterns.png');
     expect(html).toContain(`>${button}</a>`);
     // Once as the button, once written out for apps that hide buttons.
     expect(html.split(`href="${url}"`)).toHaveLength(3);
@@ -28,6 +29,7 @@ describe('account emails', () => {
   it('account deleted: branded, and the name is text, never markup', () => {
     const { html, text } = accountDeletedEmail('<img src=x>');
     expect(html).toContain('/email/logo.png');
+    expect(html).toContain('/email/lanterns.png');
     expect(html).toContain('Account deleted');
     expect(html).not.toContain('<img src=x>');
     expect(text).toContain('Hello <img src=x>,');

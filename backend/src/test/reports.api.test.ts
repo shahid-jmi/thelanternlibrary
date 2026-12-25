@@ -20,6 +20,7 @@ const today = periodOf(new Date(), 'day');
 const customer = {
   customerName: 'Mehak',
   customerPhone: '+91-9876543210',
+  customerEmail: 'reader@test.com',
   addressLine: 'House 12',
   locality: 'Rajbagh',
   city: 'Srinagar',

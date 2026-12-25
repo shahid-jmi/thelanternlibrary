@@ -27,7 +27,8 @@ vi.mock('@/app/queries/orders', async (importOriginal) => ({
   usePublicSettings: () => ({ data: undefined }),
 }));
 
-import CheckoutForm, { CHECKOUT_DRAFT_KEY } from '@/app/cart/CheckoutForm';
+import CheckoutForm from '@/app/cart/CheckoutForm';
+import { CHECKOUT_DRAFT_KEY } from '@/app/cart/checkoutDraft';
 
 const renderForm = () =>
   render(

@@ -16,7 +16,7 @@ import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
 import { useCreateOrder } from '@/app/queries/orders';
 import {
-  validateOptionalEmail,
+  validateEmail,
   validatePhone,
   validatePostalCode,
   validateRegion,
@@ -31,6 +31,11 @@ import { FormActions, FormCard, FormPanel, FormSection } from '@/app/components/
 import { Button, ChoiceCard, CHOICE_OFF, CHOICE_ON, Toggle } from '@/app/components/ui';
 import { formatPrice } from '@/app/lib/format';
 import { useCart } from '@/app/cart/CartContext';
+import {
+  clearCheckoutDraft,
+  readCheckoutDraft,
+  writeCheckoutDraft,
+} from '@/app/cart/checkoutDraft';
 
 /**
  * Collects delivery details and places the order for everything in the cart;
@@ -84,14 +89,14 @@ export default function CheckoutForm({
   const { t, i18n } = useTranslation();
   const cart = useCart();
   // What was typed here earlier in this tab (back from the cart, a reload).
-  const [draft] = useState(readDraft);
+  const [draft] = useState(() => readCheckoutDraft<CheckoutDraft>());
   const name = useValidatedField(validateRequired, draft?.name);
   // Digits a courier can dial (10 in India), checked when the box is left.
   const phone = useValidatedField(validatePhone(country), draft?.phone);
   // Only ever filled from a saved address; checkout has no box for it.
   const [altPhone, setAltPhone] = useState(draft?.altPhone ?? '');
   // Optional, but a mistyped address is caught here, not by the server later.
-  const emailField = useValidatedField(validateOptionalEmail, draft?.email);
+  const emailField = useValidatedField(validateEmail, draft?.email);
   const email = emailField.value;
   const setEmail = emailField.set;
   const [newsletter, setNewsletter] = useState(draft?.newsletter ?? false);
@@ -159,7 +164,7 @@ export default function CheckoutForm({
   };
   const draftText = JSON.stringify(draftNow);
   useEffect(() => {
-    writeDraft(draftText);
+    writeCheckoutDraft(JSON.parse(draftText) as CheckoutDraft);
   }, [draftText]);
 
   const fillAddress = (address: CustomerAddress) => {
@@ -260,7 +265,7 @@ export default function CheckoutForm({
         customerName: name.value,
         customerPhone: phone.value,
         customerAltPhone: altPhone.trim() || undefined,
-        customerEmail: email.trim() || undefined,
+        customerEmail: email.trim(),
         addressLine: addressLine.value,
         locality: locality.value,
         city: city.value,
@@ -307,7 +312,7 @@ export default function CheckoutForm({
           .then(setCustomer)
           .catch(() => undefined);
       }
-      clearDraft();
+      clearCheckoutDraft();
       cart.clear();
       onPlaced(order);
     } catch (requestError) {
@@ -848,33 +853,6 @@ interface CheckoutDraft {
   addressEdited: boolean;
   updateSaved: boolean;
   saveAddress: boolean;
-}
-
-export const CHECKOUT_DRAFT_KEY = 'checkout-draft';
-
-function readDraft(): Partial<CheckoutDraft> | null {
-  try {
-    const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as Partial<CheckoutDraft>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(text: string) {
-  try {
-    sessionStorage.setItem(CHECKOUT_DRAFT_KEY, text);
-  } catch {
-    // Storage full or blocked (private mode): the form still works.
-  }
-}
-
-function clearDraft() {
-  try {
-    sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-  } catch {
-    // Nothing to clear.
-  }
 }
 
 /** A policy page, opened beside checkout. Trans fills in the link text. */

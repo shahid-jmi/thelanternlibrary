@@ -360,7 +360,7 @@ export interface CreateOrderPayload {
   customerName: string;
   customerPhone: string;
   customerAltPhone?: string;
-  customerEmail?: string;
+  customerEmail: string;
   addressLine: string;
   locality: string;
   city: string;

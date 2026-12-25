@@ -279,13 +279,13 @@ describe('coupons', () => {
 
     const first = await placeOrder([lineFor(item)], {
       couponCode: 'LIMIT1',
-      customerPhone: '+91-1111111111',
+      customerPhone: '+91-9111111111',
       customerEmail: 'reader@test.com',
     });
     expect(first.status).toBe(201);
     const second = await placeOrder([lineFor(item)], {
       couponCode: 'LIMIT1',
-      customerPhone: '+91-2222222222',
+      customerPhone: '+91-9222222222',
       customerEmail: 'reader@test.com',
     });
     expect(second.status).toBe(400);
@@ -300,7 +300,7 @@ describe('coupons', () => {
       (
         await placeOrder([lineFor(item)], {
           couponCode: 'LIMIT1',
-          customerPhone: '+91-2222222222',
+          customerPhone: '+91-9222222222',
           customerEmail: 'reader@test.com',
         })
       ).status

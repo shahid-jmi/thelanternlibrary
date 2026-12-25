@@ -407,7 +407,15 @@ describe('addresses', () => {
     const response = await request(app)
       .post('/api/v1/customer/addresses')
       .set('Authorization', `Bearer ${body.token}`)
-      .send({ ...address, country: 'GB', city: 'London', state: '', pincode: 'SW1A 1AA' });
+      .send({
+        ...address,
+        // An Indian number for a London address: the country code says whose.
+        phone: '+91 98765 43210',
+        country: 'GB',
+        city: 'London',
+        state: '',
+        pincode: 'SW1A 1AA',
+      });
     expect(response.status).toBe(201);
     expect(response.body.addresses[0]).toMatchObject({
       country: 'GB',

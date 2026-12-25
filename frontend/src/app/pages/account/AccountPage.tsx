@@ -3,15 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
 import { useTranslation } from 'react-i18next';
-import {
-  BookOpen,
-  ChevronRight,
-  MapPin,
-  Package,
-  Pencil,
-  Trash2,
-  Plus,
-} from 'lucide-react';
+import { BookOpen, ChevronRight, MapPin, Package, Pencil, Trash2, Plus } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { toast } from '@/app/lib/toast';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
@@ -38,15 +30,14 @@ import { cn } from '@/app/lib/cn';
 import {
   validateConfirmPassword,
   validatePassword,
-  validateOptionalPhone,
-  validatePhone,
-  validateProfilePhone,
   validatePostalCode,
   validateRegion,
   validateRequired,
 } from '@/app/lib/validation';
 import { HOME_COUNTRY, regionLine, useCountryOptions } from '@/app/lib/countries';
 import AddressRegionFields from '@/app/components/AddressRegionFields';
+import PhoneField from '@/app/components/PhoneField';
+import { validateOptionalPhoneNumber, validatePhoneNumber } from '@/app/lib/phone';
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
 import RetryMessage from '@/app/components/RetryMessage';
@@ -440,10 +431,9 @@ function AddressForm({
   const locality = useValidatedField(validateRequired, initial.locality);
   const city = useValidatedField(validateRequired, initial.city);
   const [country, setCountry] = useState(initial.country || HOME_COUNTRY);
-  // A number the courier can dial (10 digits in India), as at checkout.
-  const phone = useValidatedField(validatePhone(country), initial.phone);
-  const altPhone = useValidatedField(validateOptionalPhone(country), initial.altPhone);
-  const abroad = country !== HOME_COUNTRY;
+  // Numbers with their country code, real for that country, as at checkout.
+  const phone = useValidatedField(validatePhoneNumber, initial.phone);
+  const altPhone = useValidatedField(validateOptionalPhoneNumber, initial.altPhone);
   const countries = useCountryOptions(country);
   const state = useValidatedField(validateRegion(country), initial.state);
   const pincode = useValidatedField(validatePostalCode(country), initial.pincode);
@@ -452,9 +442,6 @@ function AddressForm({
     setCountry(next);
     state.set('');
     pincode.set('');
-    // An error for the old country's rule would be stale: check again on save.
-    phone.set(phone.value);
-    altPhone.set(altPhone.value);
   };
   const [isDefault, setIsDefault] = useState(initial.isDefault);
   const [error, setError] = useState('');
@@ -534,22 +521,20 @@ function AddressForm({
               onBlur={name.onBlur}
               error={name.error ? t(name.error) : undefined}
             />
-            <FieldInput
+            <PhoneField
               id="address-phone"
-              type="tel"
-              autoComplete="tel"
               label={t('order.phone')}
-              hint={abroad ? t('order.phoneAbroadHint') : undefined}
+              defaultCountry={country}
               value={phone.value}
               onChange={phone.onChange}
               onBlur={phone.onBlur}
               error={phone.error ? t(phone.error) : undefined}
             />
           </div>
-          <FieldInput
+          <PhoneField
             id="address-alt-phone"
-            type="tel"
             label={t('order.altPhone')}
+            defaultCountry={country}
             value={altPhone.value}
             onChange={altPhone.onChange}
             onBlur={altPhone.onBlur}
@@ -677,8 +662,8 @@ function ProfileTab() {
   const { t } = useTranslation();
   const { customer, setCustomer } = useCustomer();
   const name = useValidatedField(validateRequired, customer?.name ?? '');
-  // Optional; India's 10 digits, or another country's code (+971…).
-  const phone = useValidatedField(validateProfilePhone, customer?.phone ?? '');
+  // Optional; with its country code, real for that country.
+  const phone = useValidatedField(validateOptionalPhoneNumber, customer?.phone ?? '');
   const [profileMessage, setProfileMessage] = useState('');
   const saveProfile = useMutation({
     meta: { toast: 'account.saved' },
@@ -710,10 +695,8 @@ function ProfileTab() {
           onBlur={name.onBlur}
           error={name.error ? t(name.error) : undefined}
         />
-        <FieldInput
+        <PhoneField
           id="profile-phone"
-          type="tel"
-          autoComplete="tel"
           label={t('account.phoneOptional')}
           value={phone.value}
           onChange={phone.onChange}

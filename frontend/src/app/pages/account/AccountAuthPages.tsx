@@ -12,11 +12,12 @@ import { useCustomer } from '@/app/auth/CustomerContext';
 import { safeNext } from '@/app/auth/RequireCustomer';
 import SocialSignIn from '@/app/auth/SocialSignIn';
 import EmailCodeStep from '@/app/auth/EmailCodeStep';
+import PhoneField from '@/app/components/PhoneField';
+import { validateOptionalPhoneNumber } from '@/app/lib/phone';
 import {
   validateConfirmPassword,
   validateEmail,
   validatePassword,
-  validateProfilePhone,
   validateRequired,
 } from '@/app/lib/validation';
 import { useValidatedField } from '@/app/lib/useValidatedField';
@@ -200,7 +201,7 @@ export function CustomerRegisterPage() {
   const name = useValidatedField(validateRequired);
   const email = useValidatedField(validateEmail);
   // Optional; the same rule as the profile's phone, which it becomes.
-  const phone = useValidatedField(validateProfilePhone);
+  const phone = useValidatedField(validateOptionalPhoneNumber);
   const password = useValidatedField(validatePassword);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -285,10 +286,8 @@ export function CustomerRegisterPage() {
           onBlur={email.onBlur}
           error={email.error ? t(email.error) : undefined}
         />
-        <FieldInput
+        <PhoneField
           id="register-phone"
-          type="tel"
-          autoComplete="tel"
           label={t('account.phoneOptional')}
           value={phone.value}
           onChange={phone.onChange}

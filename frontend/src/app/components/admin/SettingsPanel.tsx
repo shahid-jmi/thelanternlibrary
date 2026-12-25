@@ -35,6 +35,8 @@ import { useAuth } from '@/app/auth/AuthContext';
 import StatusMessage from '@/app/components/StatusMessage';
 import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
+import PhoneField from '@/app/components/PhoneField';
+import { validateOptionalPhoneNumber } from '@/app/lib/phone';
 import { Button } from '@/app/components/ui';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
@@ -332,6 +334,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
   const invalid =
     !draft.storeName.trim() ||
+    validateOptionalPhoneNumber(draft.storePhone) !== undefined ||
     !isWhole(draft.defaultLowStockThreshold) ||
     !isWhole(draft.codFee) ||
     !isWhole(draft.giftWrapFee) ||
@@ -644,12 +647,16 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
               onChange={(value) => update('storeName', value)}
               error={showErrors && !draft.storeName.trim() ? t('validation.required') : undefined}
             />
-            <FieldInput
+            <PhoneField
               id="store-phone"
-              type="tel"
               label={t('order.phone')}
               value={draft.storePhone}
               onChange={(value) => update('storePhone', value)}
+              error={
+                showErrors && validateOptionalPhoneNumber(draft.storePhone)
+                  ? t(validateOptionalPhoneNumber(draft.storePhone)!)
+                  : undefined
+              }
             />
             <div className="md:col-span-2">
               <FieldInput

@@ -16,10 +16,10 @@ const email = z
 
 const name = z.string().trim().min(1, 'Name is required').max(120, 'Name is too long');
 const phone = z.string().trim().max(30, 'Phone number is too long');
-// The account's own phone (no country beside it): optional, India's rule,
-// or another country's code (+971…). Sign-up and the profile share it.
+// The account's own phone: optional, and a real number for its country code
+// (+91 98765 43210, +971 50 123 4567). Sign-up and the profile share it.
 const profilePhone = phone.refine(isDialableProfilePhone, {
-  message: 'Enter a 10-digit mobile number, or include the country code (e.g. +971 50 123 4567)',
+  message: 'Enter a valid phone number for the country code chosen',
 });
 
 export const registerBodySchema = z.object({

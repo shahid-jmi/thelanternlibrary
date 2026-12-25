@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectId } from '../../common/validation/objectId.js';
+import { isDialablePhone } from '../../common/validation/phone.js';
 import { TRANSLATION_LANGUAGES } from '../../common/constants/languages.js';
 import {
   GATHERING_DESCRIPTION_MAX_LENGTH,
@@ -56,23 +57,19 @@ export const setLiveBodySchema = z.object({
   isLive: z.boolean({ message: 'isLive must be true or false' }),
 });
 
-// 7–15 digits, optionally starting with +; spaces, dashes and brackets allowed.
-const PHONE_PATTERN = /^\+?[\d\s\-()]{7,20}$/;
-
 export const registerBodySchema = z.object({
   name: z
     .string({ message: 'Name is required' })
     .trim()
     .min(1, 'Name is required')
     .max(REGISTRATION_NAME_MAX_LENGTH, 'Name is too long'),
+  // A real number for its country code (Indian when it has none).
   phone: z
     .string({ message: 'Phone number is required' })
     .trim()
-    .regex(PHONE_PATTERN, 'Enter a valid phone number')
-    .refine((value) => {
-      const digits = value.replace(/\D/g, '').length;
-      return digits >= 7 && digits <= 15;
-    }, 'Enter a valid phone number'),
+    .min(1, 'Phone number is required')
+    .max(30, 'Phone number is too long')
+    .refine((value) => isDialablePhone(value), 'Enter a valid phone number'),
   email: z
     .union([z.literal(''), z.string().trim().toLowerCase().email('Enter a valid email address')])
     .optional()

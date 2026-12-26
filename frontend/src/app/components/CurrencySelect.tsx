@@ -36,8 +36,12 @@ export default function CurrencySelect({
           value={currency}
           onChange={(event) => setCurrency(event.target.value)}
           className={cn(
-            'w-full appearance-none rounded-sm border border-border bg-card pe-7 ps-2 transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/50',
-            size === 'compact' ? 'h-8 text-xs sm:h-9' : 'h-11 text-base'
+            'w-full cursor-pointer appearance-none rounded-sm pe-7 ps-2 transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember/50',
+            // In the header it is plain text, like the icons beside it; in
+            // the phone menu and the converter it stays a boxed field.
+            size === 'compact'
+              ? 'h-8 bg-transparent text-[13px] tracking-wider opacity-80 hover:opacity-100 sm:h-9'
+              : 'h-11 border border-border bg-card text-base'
           )}
         >
           {currencies.map((code) => (

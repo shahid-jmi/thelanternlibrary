@@ -14,6 +14,7 @@ import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
 import AnnouncementBar from '@/app/components/AnnouncementBar';
 import CurrencySelect from '@/app/components/CurrencySelect';
+import { useCurrency } from '@/app/lib/currency';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
@@ -53,6 +54,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
   const { count: wishlistCount } = useWishlist();
+  const { enabled: currencyShown } = useCurrency();
   // Bump the cart icon whenever the count goes up, so the eye goes to where
   // the cart lives. Tracked during render (not in an effect) per React's
   // "storing information from previous renders" pattern.
@@ -240,23 +242,33 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <div
                   role="group"
                   aria-label={t('nav.language')}
-                  className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} rounded-sm border border-border bg-card p-0.5`}
+                  // Two words split by a short rule, not a filled block: the
+                  // one in use is in ink with a gold hairline under it, the
+                  // other faded, as the nav links mark the current page.
+                  className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} items-center ${showShopIcons && currencyShown ? 'md:border-s md:border-border/70 md:ps-2' : ''}`}
                 >
-                  {(['en', 'ur'] as const).map((language) => (
-                    <button
-                      key={language}
-                      type="button"
-                      aria-pressed={i18n.language === language}
-                      onClick={() => void setLanguage(language)}
-                      className={`h-8 px-2 text-xs transition sm:px-3 ${
-                        i18n.language === language
-                          ? 'bg-primary text-primary-foreground'
-                          : 'opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      {language === 'en' ? 'EN' : 'اردو'}
-                    </button>
-                  ))}
+                  {(['en', 'ur'] as const).map((language, index) => {
+                    const active = i18n.language === language;
+                    return (
+                      <span key={language} className="flex items-center">
+                        {index > 0 && <span aria-hidden="true" className="h-3.5 w-px bg-border" />}
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => void setLanguage(language)}
+                          className={`relative h-8 px-2 transition after:absolute after:inset-x-2 after:bottom-1 after:h-px after:bg-gold after:transition-transform after:duration-300 after:content-[''] hover:text-ember motion-reduce:after:transition-none sm:h-9 ${
+                            language === 'en' ? 'text-[13px] tracking-wider' : 'text-sm'
+                          } ${
+                            active
+                              ? 'text-foreground after:scale-x-100'
+                              : 'opacity-60 after:scale-x-0 hover:opacity-100'
+                          }`}
+                        >
+                          {language === 'en' ? 'EN' : 'اردو'}
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
                 {/* Display settings (language, theme), then account and cart
                     last — the far corner is where shoppers look for the cart. */}

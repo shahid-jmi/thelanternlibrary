@@ -485,7 +485,7 @@
   "admin.admins.sectionAccount": "Account",
   "admin.admins.sectionAccountHint": "The email they sign in with, and what they can manage.",
   "admin.admins.sectionPassword": "First password",
-  "admin.admins.sectionPasswordHint": "They'll be asked to change it when they first sign in.",
+  "admin.admins.sectionPasswordHint": "They'll be asked to change it when they first sign in. It stops working after 72 hours.",
   "admin.dashboard.tab.coupons": "Coupons",
   "admin.dashboard.tab.reviews": "Reviews",
   "admin.coupons.hint": "Codes customers type at checkout for a discount.",

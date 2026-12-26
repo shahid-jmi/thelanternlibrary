@@ -1,7 +1,7 @@
 import express, { type Router } from 'express';
 import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
 import validate from '../../common/middleware/validate.js';
-import authenticateAdmin from '../../common/middleware/authenticateAdmin.js';
+import { authenticateAdminForPasswordChange } from '../../common/middleware/authenticateAdmin.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import { changePassword, forgotPassword, login, resetPassword } from './auth.controller.js';
 import {
@@ -42,7 +42,7 @@ router.post('/login', loginRateLimiter, validate({ body: loginBodySchema }), asy
 
 router.post(
   '/change-password',
-  authenticateAdmin,
+  authenticateAdminForPasswordChange,
   validate({ body: changePasswordBodySchema }),
   asyncHandler(changePassword)
 );

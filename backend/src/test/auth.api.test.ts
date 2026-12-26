@@ -5,6 +5,7 @@ import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
+import RateLimitHit from '../common/rateLimit/rateLimitHit.model.js';
 import { sendPasswordResetEmail } from '../common/services/mail.service.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
@@ -167,6 +168,77 @@ describe('newly created admins must change their password', () => {
 
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.body.mustChangePassword).toBe(true);
+  });
+
+  it('blocks every admin route until the temporary password is replaced', async () => {
+    const { body: superLogin } = await login(SUPER_ADMIN.email, SUPER_ADMIN.password);
+    await request(app)
+      .post('/api/v1/admin/admins')
+      .set('Authorization', `Bearer ${superLogin.token}`)
+      .send({ email: 'gated@test.com', password: 'temp-password-2', role: 'admin' })
+      .expect(201);
+
+    const { body: tempLogin } = await login('gated@test.com', 'temp-password-2');
+    const blocked = await request(app)
+      .get('/api/v1/admin/orders')
+      .set('Authorization', `Bearer ${tempLogin.token}`);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
+
+    const changed = await request(app)
+      .post('/api/v1/admin/auth/change-password')
+      .set('Authorization', `Bearer ${tempLogin.token}`)
+      .send({ currentPassword: 'temp-password-2', newPassword: 'my-own-password-2' });
+    expect(changed.status).toBe(200);
+
+    const allowed = await request(app)
+      .get('/api/v1/admin/orders')
+      .set('Authorization', `Bearer ${changed.body.token}`);
+    expect(allowed.status).toBe(200);
+  });
+
+  it('stops a temporary password working after 72 hours', async () => {
+    const stale = new Date(Date.now() - 73 * 60 * 60 * 1000);
+    await Admin.create({
+      email: 'expired-temp@test.com',
+      passwordHash: await hashPassword('temp-password-3'),
+      role: 'admin',
+      isActive: true,
+      mustChangePassword: true,
+      passwordChangedAt: stale,
+    });
+
+    const response = await login('expired-temp@test.com', 'temp-password-3');
+    expect(response.status).toBe(401);
+    expect(response.body.message).toMatch(/temporary password has expired/);
+
+    // A wrong password still gets the generic answer, so expiry leaks nothing.
+    const wrong = await login('expired-temp@test.com', 'not-the-password');
+    expect(wrong.body.message).toBe('Invalid credentials');
+
+    // Give the shared login limit back its two failures for the later tests.
+    await RateLimitHit.deleteMany({});
+  });
+
+  it('ends a session held on a temporary password once it expires', async () => {
+    const admin = await Admin.create({
+      email: 'expiring-session@test.com',
+      passwordHash: await hashPassword('temp-password-4'),
+      role: 'admin',
+      isActive: true,
+      mustChangePassword: true,
+    });
+    const { body } = await login('expiring-session@test.com', 'temp-password-4');
+    await Admin.updateOne(
+      { _id: admin._id },
+      { passwordChangedAt: new Date(Date.now() - 73 * 60 * 60 * 1000) }
+    );
+
+    const response = await request(app)
+      .post('/api/v1/admin/auth/change-password')
+      .set('Authorization', `Bearer ${body.token}`)
+      .send({ currentPassword: 'temp-password-4', newPassword: 'too-late-password-4' });
+    expect(response.status).toBe(401);
   });
 });
 

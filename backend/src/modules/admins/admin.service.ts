@@ -39,8 +39,10 @@ export const createAdmin = async (
     role,
     createdBy: requestingAdminId,
     // The password a super admin sets here is a temporary one — the new
-    // admin must set their own on first login.
+    // admin must set their own on first login, within 72 hours (see
+    // admin-auth/temporaryPassword.ts, which times it from passwordChangedAt).
     mustChangePassword: true,
+    passwordChangedAt: new Date(),
   });
 
   return toAdminDto(admin);

@@ -1,7 +1,7 @@
 import type { AxiosError } from 'axios';
 import axios from 'axios';
 import i18n from '@/i18n';
-import { clearToken, getToken } from '@/app/auth/authStorage';
+import { clearToken, getToken, setMustChangePassword } from '@/app/auth/authStorage';
 import { clearCustomerToken, getCustomerToken } from '@/app/auth/customerStorage';
 import { isUploadTooLarge, UPLOAD_TOO_LARGE_MESSAGE } from '@/app/lib/uploadLimit';
 
@@ -55,6 +55,26 @@ export function isSessionExpired(error: AxiosError): boolean {
   return !AUTH_ENDPOINT.test(url);
 }
 
+let onPasswordChangeRequired: UnauthorizedHandler | null = null;
+
+export function setPasswordChangeRequiredHandler(handler: UnauthorizedHandler | null): void {
+  onPasswordChangeRequired = handler;
+}
+
+// The API refuses every admin request except change-password while the
+// admin is still on a temporary password (e.g. after a forced reset, even if
+// this browser never saw the login that flagged it).
+export function isPasswordChangeRequired(error: AxiosError): boolean {
+  const url = error.config?.url ?? '';
+  const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+  return (
+    error.response?.status === 403 &&
+    code === 'PASSWORD_CHANGE_REQUIRED' &&
+    Boolean(getToken()) &&
+    ADMIN_URL.test(url)
+  );
+}
+
 let onCustomerUnauthorized: UnauthorizedHandler | null = null;
 
 export function setCustomerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
@@ -78,6 +98,10 @@ api.interceptors.response.use(
     if (isSessionExpired(error)) {
       clearToken();
       onUnauthorized?.();
+    }
+    if (isPasswordChangeRequired(error)) {
+      setMustChangePassword(true);
+      onPasswordChangeRequired?.();
     }
     if (isCustomerSessionExpired(error)) {
       clearCustomerToken();

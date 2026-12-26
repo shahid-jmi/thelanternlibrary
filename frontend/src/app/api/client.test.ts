@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { getErrorMessage, isCustomerSessionExpired, isSessionExpired } from '@/app/api/client';
+import {
+  getErrorMessage,
+  isCustomerSessionExpired,
+  isPasswordChangeRequired,
+  isSessionExpired,
+} from '@/app/api/client';
 import { clearToken, setToken } from '@/app/auth/authStorage';
 import { clearCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
 
@@ -41,6 +46,26 @@ describe('isSessionExpired', () => {
       expect(isSessionExpired(makeAxiosError(401, {}, url))).toBe(false);
     }
   );
+});
+
+describe('isPasswordChangeRequired', () => {
+  afterEach(() => clearToken());
+
+  it('spots the API asking a signed-in admin to set a new password', () => {
+    setToken('some-token');
+    expect(
+      isPasswordChangeRequired(makeAxiosError(403, { code: 'PASSWORD_CHANGE_REQUIRED' }))
+    ).toBe(true);
+  });
+
+  it('ignores other 403s and requests without an admin session', () => {
+    setToken('some-token');
+    expect(isPasswordChangeRequired(makeAxiosError(403, { message: 'Super admin' }))).toBe(false);
+    clearToken();
+    expect(
+      isPasswordChangeRequired(makeAxiosError(403, { code: 'PASSWORD_CHANGE_REQUIRED' }))
+    ).toBe(false);
+  });
 });
 
 describe('isCustomerSessionExpired', () => {

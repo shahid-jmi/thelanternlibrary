@@ -8,6 +8,7 @@ export interface CreateAdminRecord {
   role: AdminRole;
   createdBy: string | null;
   mustChangePassword?: boolean;
+  passwordChangedAt?: Date;
 }
 
 export const findByEmail = async (email: string): Promise<AdminDocument | null> =>

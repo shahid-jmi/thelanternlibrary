@@ -13,6 +13,10 @@ import { sendPasswordResetEmail } from '../../common/services/mail.service.js';
 import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminRole } from '../admins/admin.constants.js';
+import {
+  isTemporaryPasswordExpired,
+  TEMPORARY_PASSWORD_EXPIRED_MESSAGE,
+} from './temporaryPassword.js';
 
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -56,6 +60,12 @@ export const loginAdmin = async (email: string, password: string): Promise<Login
 
   if (!isMatch) {
     throw new UnauthorizedError('Invalid credentials');
+  }
+
+  // Checked only after the password matched, so it reveals nothing to
+  // someone guessing.
+  if (isTemporaryPasswordExpired(admin)) {
+    throw new UnauthorizedError(TEMPORARY_PASSWORD_EXPIRED_MESSAGE);
   }
 
   await upgradeHashIfNeeded(

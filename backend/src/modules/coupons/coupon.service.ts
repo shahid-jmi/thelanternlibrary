@@ -1,8 +1,15 @@
 import type { Types } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
-import Coupon, { type CouponLean, type DiscountType } from './coupon.model.js';
+import Coupon, { type CouponAttrs, type CouponLean, type DiscountType } from './coupon.model.js';
+import {
+  contains,
+  type AdminListQuery,
+  type AdminPage,
+} from '../../common/validation/adminList.js';
+import { findPage } from '../../common/utils/paging.js';
 import type { UpsertCouponInput } from './coupon.validators.js';
+import { rupees } from '../../common/utils/emailLayout.js';
 
 export interface AdminCouponDto {
   _id: Types.ObjectId;
@@ -44,8 +51,6 @@ const toAdminCouponDto = (coupon: CouponLean): AdminCouponDto => ({
 
 export type CouponCheck =
   { ok: true; coupon: CouponLean; discount: number } | { ok: false; error: string };
-
-const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
 export const discountFor = (
   coupon: Pick<CouponLean, 'discountType' | 'value' | 'maxDiscount'>,
@@ -118,9 +123,25 @@ const duplicate = (code: string) =>
     { path: 'code', msg: `${code} is already used by another coupon` },
   ]);
 
-export const listCoupons = async (): Promise<AdminCouponDto[]> => {
-  const coupons = await Coupon.find().sort({ createdAt: -1 }).lean<CouponLean[]>().exec();
-  return coupons.map(toAdminCouponDto);
+/** One page of coupons; the search (code or description) covers them all. */
+export const listCoupons = async (query: AdminListQuery): Promise<AdminPage<AdminCouponDto>> => {
+  const filter = query.search
+    ? { $or: [{ code: contains(query.search) }, { description: contains(query.search) }] }
+    : {};
+  const { items, total } = await findPage<CouponLean, CouponAttrs>(
+    Coupon,
+    filter,
+    { createdAt: -1, _id: -1 },
+    query
+  );
+  return { items: items.map(toAdminCouponDto), total, page: query.page, pageSize: query.pageSize };
+};
+
+/** One coupon for the admin's edit form. */
+export const getCoupon = async (id: string): Promise<AdminCouponDto> => {
+  const coupon = await Coupon.findById(id).lean<CouponLean>().exec();
+  if (!coupon) throw new NotFoundError('Coupon not found');
+  return toAdminCouponDto(coupon);
 };
 
 // Checked up front for a clear error; the unique index still catches two

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import ValidationError from '../errors/ValidationError.js';
-import { checkUploadTotal } from './uploadLimits.js';
+import { checkUploadTotal, formFieldError, formFieldLimits } from './uploadLimits.js';
 import { MAX_ITEM_IMAGES } from '../models/itemImage.js';
 
 // Same per-file limit as uploadCoverImage; the admin form shrinks photos in
@@ -11,7 +11,11 @@ const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: MAX_ITEM_IMAGES },
+  limits: {
+    fileSize: MAX_FILE_SIZE_BYTES,
+    files: MAX_ITEM_IMAGES,
+    ...formFieldLimits(MAX_ITEM_IMAGES),
+  },
   fileFilter: (req, file, cb) => {
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       cb(new ValidationError('Only JPG, PNG, or WEBP images are allowed'));
@@ -33,6 +37,11 @@ const uploadItemImages = (req: Request, res: Response, next: NextFunction): void
   upload(req, res, (err: unknown) => {
     if (!err) {
       next();
+      return;
+    }
+    const fieldError = formFieldError(err);
+    if (fieldError) {
+      next(fieldError);
       return;
     }
     if (err instanceof multer.MulterError) {

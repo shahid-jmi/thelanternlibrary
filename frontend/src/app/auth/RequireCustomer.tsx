@@ -1,18 +1,13 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { PageSkeleton } from '@/app/components/Skeletons';
 import { useCustomer } from '@/app/auth/CustomerContext';
-import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 
 export default function RequireCustomer() {
   const { isSignedIn, isLoading } = useCustomer();
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <PageFrame compact>
-        <Loader />
-      </PageFrame>
-    );
+    return <PageSkeleton compact />;
   }
 
   if (!isSignedIn) {

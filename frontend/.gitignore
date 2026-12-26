@@ -1,5 +1,14 @@
 node_modules
 dist
 .env
-.env.local
-.env.*.local
+# Every .env.* file (.env.production, .env.development, .env.local…) can hold
+# secrets; only the examples are meant for git.
+.env.*
+!.env.example
+
+# Playwright output (npm run e2e)
+test-results/
+playwright-report/
+
+# TypeScript's incremental build cache
+*.tsbuildinfo

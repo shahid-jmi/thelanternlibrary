@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Bar, OrderListSkeleton } from '@/app/components/Skeletons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
@@ -41,7 +42,6 @@ import { validateOptionalPhoneNumber, validatePhoneNumber } from '@/app/lib/phon
 import { useValidatedField } from '@/app/lib/useValidatedField';
 import StatusMessage from '@/app/components/StatusMessage';
 import RetryMessage from '@/app/components/RetryMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Badge, Button, ItemThumb, Toggle } from '@/app/components/ui';
 import StatusStamp from '@/app/components/StatusStamp';
@@ -126,7 +126,7 @@ function OrdersTab() {
     placeholderData: keepPreviousData,
   });
 
-  if (ordersQuery.isPending) return <Loader />;
+  if (ordersQuery.isPending) return <OrderListSkeleton />;
   if (ordersQuery.isError) {
     return (
       <RetryMessage
@@ -759,7 +759,11 @@ function EmailsCard() {
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
       <CardHeading framed>{t('account.emailsHeading')}</CardHeading>
       {subscription.isPending ? (
-        <Loader />
+        <div role="status" className="space-y-4">
+          <span className="sr-only">{t('common.loading')}</span>
+          <Bar className="h-6 w-3/4" />
+          <Bar className="h-6 w-2/3" />
+        </div>
       ) : (
         <>
           <Toggle

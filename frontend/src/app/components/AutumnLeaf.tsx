@@ -8,8 +8,7 @@ import {
 import { cn } from '@/app/lib/cn';
 
 /**
- * A real, coloured Chinar leaf lying still: the same shape and autumn colours
- * as the ones falling on the homepage (paintLeaf in lib/leafRenderer).
+ * A real, coloured Chinar leaf lying still, in autumn colours.
  * ChinarLeaf is the line-drawn watermark version.
  */
 export default function AutumnLeaf({

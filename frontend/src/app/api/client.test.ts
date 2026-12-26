@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { getErrorMessage, isCustomerSessionExpired, isSessionExpired } from '@/app/api/client';
+import {
+  readBlobErrorBody,
+  getErrorMessage,
+  isCustomerSessionExpired,
+  isPasswordChangeRequired,
+  isSessionExpired,
+  storeRenewedCustomerToken,
+} from '@/app/api/client';
 import { clearToken, setToken } from '@/app/auth/authStorage';
-import { clearCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
+import { clearCustomerToken, getCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
 
 function makeAxiosError(status: number, data: unknown, url = '/admin/books'): AxiosError {
   const error = new AxiosError('Request failed', String(status));
@@ -41,6 +48,26 @@ describe('isSessionExpired', () => {
       expect(isSessionExpired(makeAxiosError(401, {}, url))).toBe(false);
     }
   );
+});
+
+describe('isPasswordChangeRequired', () => {
+  afterEach(() => clearToken());
+
+  it('spots the API asking a signed-in admin to set a new password', () => {
+    setToken('some-token');
+    expect(
+      isPasswordChangeRequired(makeAxiosError(403, { code: 'PASSWORD_CHANGE_REQUIRED' }))
+    ).toBe(true);
+  });
+
+  it('ignores other 403s and requests without an admin session', () => {
+    setToken('some-token');
+    expect(isPasswordChangeRequired(makeAxiosError(403, { message: 'Super admin' }))).toBe(false);
+    clearToken();
+    expect(
+      isPasswordChangeRequired(makeAxiosError(403, { code: 'PASSWORD_CHANGE_REQUIRED' }))
+    ).toBe(false);
+  });
 });
 
 describe('isCustomerSessionExpired', () => {
@@ -103,5 +130,41 @@ describe('getErrorMessage', () => {
   it('falls back to a generic message', () => {
     const error = makeAxiosError(500, {});
     expect(getErrorMessage(error)).toBe('Something went wrong. Please try again.');
+  });
+});
+
+describe('storeRenewedCustomerToken', () => {
+  afterEach(() => clearCustomerToken());
+
+  it('swaps in the fresh week the API sends on a customer request', () => {
+    setCustomerToken('old-token');
+    expect(storeRenewedCustomerToken('/customer/me', 'new-token')).toBe(true);
+    expect(getCustomerToken()).toBe('new-token');
+  });
+
+  it('ignores it when signed out, on other endpoints, or when absent', () => {
+    expect(storeRenewedCustomerToken('/customer/me', 'new-token')).toBe(false);
+    expect(getCustomerToken()).toBeNull();
+    setCustomerToken('old-token');
+    expect(storeRenewedCustomerToken('/admin/books', 'new-token')).toBe(false);
+    expect(storeRenewedCustomerToken('/customer/me', undefined)).toBe(false);
+    expect(getCustomerToken()).toBe('old-token');
+  });
+});
+
+describe('readBlobErrorBody', () => {
+  it("turns a download's JSON error back into a message", async () => {
+    const body = new Blob([JSON.stringify({ message: 'Pick a shorter range.' })], {
+      type: 'application/json; charset=utf-8',
+    });
+    const error = new AxiosError('fail', '413', undefined, undefined, {
+      status: 413,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: body,
+    });
+    await readBlobErrorBody(error);
+    expect(getErrorMessage(error)).toBe('Pick a shorter range.');
   });
 });

@@ -1,6 +1,5 @@
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import {
@@ -25,12 +24,11 @@ import {
 
 // Plenty for a family booking a couple of times, tight enough to stop a
 // script filling the guest list.
-const registerRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const registerRateLimiter = createSharedRateLimiter('gathering-register', {
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many registrations from this connection. Please try again later.' },
 });
 

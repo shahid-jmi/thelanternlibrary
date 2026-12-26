@@ -1,5 +1,7 @@
 import { api } from '@/app/api/client';
 import type {
+  AdminListParams,
+  AdminPage,
   ImageUpload,
   AdminProduct,
   ProductFilters,
@@ -14,9 +16,13 @@ function compactParams(params: ProductFilters) {
   );
 }
 
-export async function getProducts(filters: ProductFilters): Promise<PublicProductPage> {
+export async function getProducts(
+  filters: ProductFilters,
+  signal?: AbortSignal
+): Promise<PublicProductPage> {
   const { data } = await api.get<PublicProductPage>('/products', {
     params: compactParams(filters),
+    signal,
   });
   if (!data || !Array.isArray(data.products)) {
     throw new Error(
@@ -43,13 +49,36 @@ export async function getRelatedProducts(id: string, lang: string): Promise<Publ
   return Array.isArray(data) ? data : [];
 }
 
-export async function getAdminProducts(): Promise<AdminProduct[]> {
-  const { data } = await api.get<AdminProduct[]>('/admin/products');
-  if (!Array.isArray(data)) {
+export interface AdminProductFilters extends AdminListParams {
+  category?: string;
+  status?: string;
+}
+
+/** One page of the admin's products; search and filters cover every product. */
+export async function getAdminProducts(
+  filters: AdminProductFilters,
+  signal?: AbortSignal
+): Promise<AdminPage<AdminProduct>> {
+  const { data } = await api.get<AdminPage<AdminProduct>>('/admin/products', {
+    params: {
+      page: filters.page,
+      search: filters.search || undefined,
+      category: filters.category || undefined,
+      status: filters.status && filters.status !== 'all' ? filters.status : undefined,
+    },
+    signal,
+  });
+  if (!Array.isArray(data?.items)) {
     throw new Error(
       'The admin products API did not return a product list. Check VITE_API_URL or start the backend server.'
     );
   }
+  return data;
+}
+
+/** One product, for its edit form. */
+export async function getAdminProduct(id: string): Promise<AdminProduct> {
+  const { data } = await api.get<AdminProduct>(`/admin/products/${id}`);
   return data;
 }
 

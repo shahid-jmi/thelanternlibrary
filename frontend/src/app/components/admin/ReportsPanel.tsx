@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import DatePicker from '@/app/components/DatePicker';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
@@ -14,8 +15,9 @@ import {
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton } from '@/app/components/Skeletons';
 
 // Dates are the shop's (India), whatever the admin's own time zone.
 const shopToday = () =>
@@ -37,6 +39,7 @@ const rangeFor = (preset: Preset, today: string) =>
 /** Sales by period, best sellers, and the CSV downloads for accounting. */
 export default function ReportsPanel() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const today = shopToday();
   const [preset, setPreset] = useState<Preset>('30');
   const [range, setRange] = useState(() => rangeFor('30', today));
@@ -125,11 +128,16 @@ export default function ReportsPanel() {
         )}
       </div>
 
-      {(error || reportQuery.isError) && (
-        <StatusMessage tone="error">{error || getErrorMessage(reportQuery.error)}</StatusMessage>
+      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {reportQuery.isError && (
+        <RetryMessage
+          message={getErrorMessage(reportQuery.error)}
+          onRetry={() => void reportQuery.refetch()}
+          retrying={reportQuery.isFetching}
+        />
       )}
       {reportQuery.isPending ? (
-        <Loader />
+        <BlockSkeleton rows={3} />
       ) : report ? (
         <div className={cn('space-y-8', reportQuery.isFetching && 'opacity-70')}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -179,14 +187,17 @@ export default function ReportsPanel() {
               <h3 className="mb-1 text-lg tracking-[0.02em]">{t('admin.reports.downloads')}</h3>
               <p className="mb-4 text-sm opacity-70">{t('admin.reports.downloadsHint')}</p>
               <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  loading={ordersCsv.isPending}
-                  onClick={() => ordersCsv.mutate()}
-                >
-                  <Download className="h-4 w-4" />
-                  {t('admin.reports.ordersCsv')}
-                </Button>
+                {/* Customer names, phones and addresses: super admins only. */}
+                {isSuperAdmin && (
+                  <Button
+                    variant="outline"
+                    loading={ordersCsv.isPending}
+                    onClick={() => ordersCsv.mutate()}
+                  >
+                    <Download className="h-4 w-4" />
+                    {t('admin.reports.ordersCsv')}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   loading={stockCsv.isPending}
@@ -307,7 +318,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
         <button
           type="button"
           onClick={() => setAsTable((value) => !value)}
-          className="text-sm opacity-75 underline-offset-2 hover:underline"
+          className="tap-target text-sm opacity-75 underline-offset-2 hover:underline"
         >
           {asTable ? t('admin.reports.showChart') : t('admin.reports.showTable')}
         </button>

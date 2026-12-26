@@ -26,6 +26,7 @@ import { ShelfCount, ShelfTitle, shelfPillClass } from '@/app/components/ShelfLa
 import CategoryTabs from '@/app/components/CategoryTabs';
 import { WHATSAPP_URL } from '@/app/lib/site';
 import ShelfGrid from '@/app/components/ShelfGrid';
+import { FIRST_ROW_PRIORITY } from '@/app/components/ShopCard';
 
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
@@ -216,7 +217,13 @@ export default function KeepsakesPage() {
             ? Array.from({ length: 8 }).map((_, index) => (
                 <CardSkeleton key={index} aspect="aspect-[4/5]" print />
               ))
-            : products.map((product) => <ProductCard key={product._id} product={product} />)}
+            : products.map((product, index) => (
+                <ProductCard
+                  key={product._id}
+                  product={product}
+                  priority={index < FIRST_ROW_PRIORITY}
+                />
+              ))}
         </ShelfGrid>
 
         {!loading && !error && productsQuery.hasNextPage && (

@@ -1,8 +1,8 @@
 import type { AxiosError } from 'axios';
 import axios from 'axios';
 import i18n from '@/i18n';
-import { clearToken, getToken } from '@/app/auth/authStorage';
-import { clearCustomerToken, getCustomerToken } from '@/app/auth/customerStorage';
+import { clearToken, getToken, setMustChangePassword } from '@/app/auth/authStorage';
+import { clearCustomerToken, getCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
 import { isUploadTooLarge, UPLOAD_TOO_LARGE_MESSAGE } from '@/app/lib/uploadLimit';
 
 export const api = axios.create({
@@ -55,6 +55,26 @@ export function isSessionExpired(error: AxiosError): boolean {
   return !AUTH_ENDPOINT.test(url);
 }
 
+let onPasswordChangeRequired: UnauthorizedHandler | null = null;
+
+export function setPasswordChangeRequiredHandler(handler: UnauthorizedHandler | null): void {
+  onPasswordChangeRequired = handler;
+}
+
+// The API refuses every admin request except change-password while the
+// admin is still on a temporary password (e.g. after a forced reset, even if
+// this browser never saw the login that flagged it).
+export function isPasswordChangeRequired(error: AxiosError): boolean {
+  const url = error.config?.url ?? '';
+  const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+  return (
+    error.response?.status === 403 &&
+    code === 'PASSWORD_CHANGE_REQUIRED' &&
+    Boolean(getToken()) &&
+    ADMIN_URL.test(url)
+  );
+}
+
 let onCustomerUnauthorized: UnauthorizedHandler | null = null;
 
 export function setCustomerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
@@ -72,12 +92,61 @@ export function isCustomerSessionExpired(error: AxiosError): boolean {
   return /^\/?customer\//.test(url) && !CUSTOMER_AUTH_ENDPOINT.test(url);
 }
 
+// Customer sessions last a week; a request made with a token over a day old
+// gets a fresh one in this header (backend authenticateCustomer.ts).
+export function storeRenewedCustomerToken(
+  url: string,
+  renewed: unknown,
+  current = getCustomerToken()
+): boolean {
+  if (typeof renewed !== 'string' || !renewed || !current || !CUSTOMER_URL.test(url)) {
+    return false;
+  }
+  setCustomerToken(renewed);
+  return true;
+}
+
+/**
+ * File downloads (CSV exports, receipts) ask for a Blob, so an error answer
+ * arrives as a Blob too. Read it back into the JSON the rest of the app
+ * expects, so the server's message (say, "pick a shorter range") is shown
+ * instead of a generic failure.
+ */
+// Blob.text() where there is one; FileReader in older browsers.
+const blobText = (blob: Blob): Promise<string> =>
+  typeof blob.text === 'function'
+    ? blob.text()
+    : new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob);
+      });
+
+export async function readBlobErrorBody(error: AxiosError): Promise<void> {
+  const data = error.response?.data;
+  if (!(data instanceof Blob) || !data.type.includes('json')) return;
+  try {
+    error.response!.data = JSON.parse(await blobText(data)) as unknown;
+  } catch {
+    // Not JSON after all: leave it.
+  }
+}
+
 api.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError) => {
+  (response) => {
+    storeRenewedCustomerToken(response.config.url ?? '', response.headers['x-session-token']);
+    return response;
+  },
+  async (error: AxiosError) => {
+    await readBlobErrorBody(error);
     if (isSessionExpired(error)) {
       clearToken();
       onUnauthorized?.();
+    }
+    if (isPasswordChangeRequired(error)) {
+      setMustChangePassword(true);
+      onPasswordChangeRequired?.();
     }
     if (isCustomerSessionExpired(error)) {
       clearCustomerToken();

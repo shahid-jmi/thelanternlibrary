@@ -1,10 +1,10 @@
 import readline from 'node:readline/promises';
-import bcrypt from 'bcryptjs';
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import * as adminRepository from '../modules/admin-auth/admin.repository.js';
+import { hashPassword } from '../common/utils/passwordHash.js';
+import { MAX_PASSWORD_LENGTH } from '../common/validation/password.js';
 
-const SALT_ROUNDS = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const promptForCredentials = async (): Promise<{ email: string; password: string }> => {
@@ -30,6 +30,10 @@ const createSuperAdmin = async (): Promise<void> => {
     throw new Error('Password is required');
   }
 
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    throw new Error(`Password must be at most ${MAX_PASSWORD_LENGTH} characters`);
+  }
+
   await connectDatabase();
 
   try {
@@ -39,7 +43,7 @@ const createSuperAdmin = async (): Promise<void> => {
       throw new Error(`An admin with email "${email}" already exists`);
     }
 
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    const passwordHash = await hashPassword(password);
 
     const admin = await Admin.create({
       email,

@@ -14,20 +14,43 @@ import env from './env.js';
 // connection count kept climbing.
 let connecting: Promise<void> | null = null;
 
-const poolOptions = (): ConnectOptions =>
+// Time limits, all well inside the API's 29 seconds:
+// - each query or aggregation is stopped by the server after 10 s (maxTimeMS,
+//   set for every query below);
+// - finding a server, or opening a connection, gives up after 5 s;
+// - a connection that hears nothing for 20 s is closed (a backstop for a
+//   stalled network; the driver throws the connection away, never reuses it).
+// Never set the driver's `timeoutMS`: on driver 6.11–6.21 a timeout from it
+// can hand one request's reply to another (GHSA-77w5-j825-v4qm).
+export const MONGO_TIMEOUTS = {
+  queryMs: 10_000,
+  serverSelectionMs: 5_000,
+  connectMs: 5_000,
+  socketMs: 20_000,
+} as const;
+
+mongoose.set('maxTimeMS', MONGO_TIMEOUTS.queryMs);
+
+const timeoutOptions: ConnectOptions = {
+  serverSelectionTimeoutMS: MONGO_TIMEOUTS.serverSelectionMs,
+  connectTimeoutMS: MONGO_TIMEOUTS.connectMs,
+  socketTimeoutMS: MONGO_TIMEOUTS.socketMs,
+};
+
+export const poolOptions = (): ConnectOptions =>
   env.isLambda
     ? {
+        ...timeoutOptions,
         maxPoolSize: env.mongoMaxPoolSize ?? 3,
         minPoolSize: 0,
         // Close pooled sockets nobody has used for a minute, so a container
         // that wakes after a quiet spell doesn't keep stale ones open.
         maxIdleTimeMS: 60_000,
-        // Fail fast inside the 29s API Gateway window instead of hanging.
-        serverSelectionTimeoutMS: 5_000,
       }
-    : env.mongoMaxPoolSize
-      ? { maxPoolSize: env.mongoMaxPoolSize }
-      : {};
+    : {
+        ...timeoutOptions,
+        ...(env.mongoMaxPoolSize ? { maxPoolSize: env.mongoMaxPoolSize } : {}),
+      };
 
 export interface ConnectDatabaseOptions {
   /**

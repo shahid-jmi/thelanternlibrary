@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 // The Admin model/repository live in admin-auth, not here — there is one
 // Admin entity, and admin-auth owns it since login/session logic needs it
 // too. This module only adds account-management operations on top.
@@ -6,11 +5,10 @@ import * as adminRepository from '../admin-auth/admin.repository.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import AppError from '../../common/errors/AppError.js';
 import { generateTemporaryPassword } from '../../common/utils/password.js';
+import { hashPassword } from '../../common/utils/passwordHash.js';
 import { toAdminDto, type AdminDto } from './admin.mapper.js';
 import type { AdminRole } from './admin.constants.js';
 import type { CreateAdminInput } from './admin.validators.js';
-
-const SALT_ROUNDS = 10;
 
 const assertNotSelf = (targetId: string, requestingAdminId: string, message: string): void => {
   if (targetId === requestingAdminId) {
@@ -33,7 +31,7 @@ export const createAdmin = async (
     throw new AppError('An admin with this email already exists', 409);
   }
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  const passwordHash = await hashPassword(password);
 
   const admin = await adminRepository.createAdmin({
     email,
@@ -41,8 +39,10 @@ export const createAdmin = async (
     role,
     createdBy: requestingAdminId,
     // The password a super admin sets here is a temporary one — the new
-    // admin must set their own on first login.
+    // admin must set their own on first login, within 72 hours (see
+    // admin-auth/temporaryPassword.ts, which times it from passwordChangedAt).
     mustChangePassword: true,
+    passwordChangedAt: new Date(),
   });
 
   return toAdminDto(admin);
@@ -103,7 +103,7 @@ export const forcePasswordReset = async (
   assertNotSelf(id, requestingAdminId, 'You cannot force a password reset on your own account');
 
   const temporaryPassword = generateTemporaryPassword();
-  const passwordHash = await bcrypt.hash(temporaryPassword, SALT_ROUNDS);
+  const passwordHash = await hashPassword(temporaryPassword);
 
   const admin = await adminRepository.forcePasswordResetById(id, passwordHash);
 

@@ -27,12 +27,17 @@ export function validateRequired(value: string): RequiredErrorKey | undefined {
   return value.trim() ? undefined : 'validation.required';
 }
 
-export type PriceErrorKey = 'validation.required' | 'validation.priceInvalid';
+export type PriceErrorKey =
+  'validation.required' | 'validation.priceInvalid' | 'validation.priceTooHigh';
+
+// Same cap as the API (MAX_PRICE in backend common/validation/pricing.ts).
+export const MAX_PRICE = 1_000_000;
 
 export function validatePrice(value: string): PriceErrorKey | undefined {
   if (!value.trim()) return 'validation.required';
   const amount = Number(value);
   if (Number.isNaN(amount) || amount < 0) return 'validation.priceInvalid';
+  if (amount > MAX_PRICE) return 'validation.priceTooHigh';
   return undefined;
 }
 

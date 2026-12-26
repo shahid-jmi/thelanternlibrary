@@ -86,6 +86,3 @@ export const notifyIfBackInStock = async (ref: ItemRef): Promise<number> => {
 export const queueBackInStockCheck = (ref: ItemRef): void => {
   runInBackground(notifyIfBackInStock(ref), 'Back-in-stock check failed');
 };
-
-export const countWaiting = async (ref: ItemRef): Promise<number> =>
-  StockAlert.countDocuments({ itemType: ref.itemType, item: ref.itemId, notifiedAt: null }).exec();

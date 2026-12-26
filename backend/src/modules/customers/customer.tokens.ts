@@ -7,6 +7,18 @@ export interface CustomerTokenPayload {
   tv: number;
 }
 
+// What jwt.verify hands back: the payload plus its timestamps (seconds).
+export interface VerifiedCustomerToken extends CustomerTokenPayload {
+  iat?: number;
+  exp?: number;
+}
+
+// A week, renewed while in use: a token more than a day old gets a fresh
+// week on the next signed-in request (see authenticateCustomer.ts). Someone
+// away for over a week signs in again.
+export const CUSTOMER_SESSION_DAYS = 7;
+export const RENEW_AFTER_SECONDS = 24 * 60 * 60;
+
 // Customer logins are signed with a key derived from JWT_SECRET but distinct
 // from the admin key, so a customer token can never pass as an admin token
 // (or the other way round), with no extra environment variable to manage.
@@ -17,12 +29,20 @@ const customerSecret = crypto
 
 const AUDIENCE = 'customer';
 
-// Customers expect to stay signed in on their own phone.
 export const signCustomerToken = (payload: CustomerTokenPayload): string =>
-  jwt.sign(payload, customerSecret, { expiresIn: '30d', audience: AUDIENCE });
+  jwt.sign({ sub: payload.sub, tv: payload.tv }, customerSecret, {
+    expiresIn: `${CUSTOMER_SESSION_DAYS}d`,
+    audience: AUDIENCE,
+  });
 
-export const verifyCustomerToken = (token: string): CustomerTokenPayload =>
-  jwt.verify(token, customerSecret, { audience: AUDIENCE }) as CustomerTokenPayload;
+export const verifyCustomerToken = (token: string): VerifiedCustomerToken =>
+  jwt.verify(token, customerSecret, { audience: AUDIENCE }) as VerifiedCustomerToken;
+
+/** A token old enough to swap for a fresh week. */
+export const shouldRenewCustomerToken = (
+  { iat }: VerifiedCustomerToken,
+  now = Date.now()
+): boolean => typeof iat !== 'number' || now / 1000 - iat >= RENEW_AFTER_SECONDS;
 
 // One-time tokens (email verification, password reset) are random; only
 // their SHA-256 hash is stored, so a database leak doesn't expose live links.

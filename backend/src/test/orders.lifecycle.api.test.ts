@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 
 // Capture outgoing email instead of logging it.
 const sentMail = vi.hoisted(
@@ -82,8 +82,9 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
-    role: 'admin',
+    passwordHash: await hashPassword(ADMIN.password),
+    // Gift cards, coupons and CSV exports are super-admin only.
+    role: 'super_admin',
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body
@@ -649,7 +650,7 @@ describe('gift cards', () => {
       paymentMethod: 'gift_card',
     });
     let card = await request(app).get('/api/v1/admin/gift-cards').set(admin());
-    expect(card.body[0].balance).toBe(700 - fullTotal);
+    expect(card.body.items[0].balance).toBe(700 - fullTotal);
 
     // Second order: the rest of the balance, then pay the difference.
     const second = await placeOrder(null, { giftCardCode: code });
@@ -668,7 +669,7 @@ describe('gift cards', () => {
       .set(admin())
       .send({ status: 'cancelled' });
     card = await request(app).get('/api/v1/admin/gift-cards').set(admin());
-    expect(card.body[0].balance).toBe(700 - fullTotal);
+    expect(card.body.items[0].balance).toBe(700 - fullTotal);
   });
 
   it("puts a refunded order's gift card share back on the card, once", async () => {
@@ -676,7 +677,7 @@ describe('gift cards', () => {
     const code = issued.body.code as string;
     const balance = async () =>
       (
-        (await request(app).get('/api/v1/admin/gift-cards').set(admin())).body[0] as {
+        (await request(app).get('/api/v1/admin/gift-cards').set(admin())).body.items[0] as {
           balance: number;
         }
       ).balance;

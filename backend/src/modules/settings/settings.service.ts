@@ -10,6 +10,7 @@ import { razorpayEnabled } from '../payments/razorpay.client.js';
 import { INTERNATIONAL_COUNTRIES, SHIPPING_ZONES, type ShippingZone } from '../orders/countries.js';
 import { internationalUnavailable } from '../orders/delivery.js';
 import env from '../../config/env.js';
+import { contactEmailOf } from '../../common/constants/contact.js';
 
 export type StoreSettingsDto = Omit<StoreSettingsAttrs, 'key'>;
 
@@ -179,7 +180,7 @@ const toPublic = ({
       businessName: legal.businessName || store.name,
       address: store.address,
       phone: store.phone,
-      email: store.email,
+      email: contactEmailOf(store),
       grievanceOfficer: legal.grievanceOfficer,
     },
     cod,

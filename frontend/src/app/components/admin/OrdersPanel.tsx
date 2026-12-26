@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { httpUrlOrNull } from '@/app/lib/safeUrl';
 import { countryName, HOME_COUNTRY, regionLine } from '@/app/lib/countries';
 import {
   AlertTriangle,
@@ -30,7 +31,6 @@ import { cn } from '@/app/lib/cn';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { telHref } from '@/app/lib/contact';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Badge, Button, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
 import {
   ConfirmOrderActionDialog,
@@ -40,6 +40,9 @@ import {
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import OrderPersonalization from '@/app/components/OrderPersonalization';
 import SearchField from '@/app/components/admin/SearchField';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
 
 const PAGE_SIZE = 25;
 
@@ -106,7 +109,6 @@ export default function OrdersPanel() {
   const total = ordersQuery.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const loadError = ordersQuery.isError ? getErrorMessage(ordersQuery.error) : '';
-  const error = actionError || loadError;
   const submitting =
     updateStatus.isPending ||
     updatePayment.isPending ||
@@ -351,12 +353,35 @@ export default function OrdersPanel() {
         </SelectControl>
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {ordersQuery.isPending && <Loader label={t('admin.orders.loading')} />}
-      {!ordersQuery.isPending && orders.length === 0 && (
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void ordersQuery.refetch()}
+          retrying={ordersQuery.isFetching}
+        />
+      )}
+      {ordersQuery.isPending && (
+        <Table>
+          <tbody>
+            <TableSkeletonRows columns={6} />
+          </tbody>
+        </Table>
+      )}
+      {!ordersQuery.isPending && !loadError && orders.length === 0 && (
         <StatusMessage>
           {debouncedSearch.trim() ? t('admin.orders.noMatches') : t(`admin.orders.empty.${view}`)}
         </StatusMessage>
+      )}
+      {!ordersQuery.isPending && !loadError && orders.length === 0 && debouncedSearch.trim() && (
+        <div className="mb-6 flex justify-center">
+          <ClearSearchButton
+            onClick={() => {
+              setSearch('');
+              setPage(1);
+            }}
+          />
+        </div>
       )}
 
       {orders.length > 0 && (
@@ -414,7 +439,10 @@ export default function OrdersPanel() {
                     <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
                       <div className="text-xs opacity-65">
-                        <a href={telHref(order.customerPhone)} className="hover:text-ember">
+                        <a
+                          href={telHref(order.customerPhone)}
+                          className="tap-target hover:text-ember"
+                        >
                           {order.customerPhone}
                         </a>
                       </div>
@@ -800,13 +828,13 @@ function OrderDetails({
         <h3 className="mb-2 text-sm opacity-65">{t('admin.orders.deliverTo')}</h3>
         <p>{order.customerName}</p>
         <p className="opacity-80">
-          <a href={telHref(order.customerPhone)} className="hover:text-ember">
+          <a href={telHref(order.customerPhone)} className="tap-target hover:text-ember">
             {order.customerPhone}
           </a>
           {order.customerAltPhone && (
             <>
               {' / '}
-              <a href={telHref(order.customerAltPhone)} className="hover:text-ember">
+              <a href={telHref(order.customerAltPhone)} className="tap-target hover:text-ember">
                 {order.customerAltPhone}
               </a>
             </>
@@ -814,7 +842,10 @@ function OrderDetails({
         </p>
         {order.customerEmail && (
           <p className="opacity-80">
-            <a href={`mailto:${order.customerEmail}`} className="break-all hover:text-ember">
+            <a
+              href={`mailto:${order.customerEmail}`}
+              className="tap-target break-all hover:text-ember"
+            >
               {order.customerEmail}
             </a>
           </p>
@@ -874,9 +905,9 @@ function OrderDetails({
               {shipment.courier}
               {shipment.trackingNumber && ` · ${shipment.trackingNumber}`}
             </p>
-            {shipment.trackingUrl && (
+            {httpUrlOrNull(shipment.trackingUrl) && (
               <a
-                href={shipment.trackingUrl}
+                href={httpUrlOrNull(shipment.trackingUrl)!}
                 target="_blank"
                 rel="noreferrer"
                 className="text-ember hover:opacity-80"

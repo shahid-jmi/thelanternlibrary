@@ -18,6 +18,14 @@ case "$stage" in
       echo "Refusing to deploy prod without --confirm-prod." >&2
       exit 1
     fi
+    # Production's settings live in GitHub Actions (PROD_* secrets), so prod
+    # is deployed by the workflow. A local params file goes stale and once
+    # held dev's values. Break glass: ALLOW_LOCAL_PROD_DEPLOY=1.
+    if [[ "${CI:-}" != "true" && "${ALLOW_LOCAL_PROD_DEPLOY:-}" != "1" ]]; then
+      echo "Prod deploys run in GitHub Actions only (push to main)." >&2
+      echo "In an emergency: ALLOW_LOCAL_PROD_DEPLOY=1 scripts/deploy-lambda.sh prod --confirm-prod" >&2
+      exit 1
+    fi
     ;;
   *)
     echo "Usage: scripts/deploy-lambda.sh dev | prod --confirm-prod" >&2
@@ -37,6 +45,19 @@ if ! git check-ignore -q "$params"; then
   exit 1
 fi
 chmod 600 "$params"
+
+# Prod must never run on dev's database or signing key. Compared by hash, so
+# no value is printed.
+if [[ "$stage" == "prod" && -f "$PWD/.lambda-params.dev.yaml" ]]; then
+  for key in MongoUri JwtSecret; do
+    prod_value="$(grep -E "^$key:" "$params" | shasum -a 256 | cut -c1-64 || true)"
+    dev_value="$(grep -E "^$key:" "$PWD/.lambda-params.dev.yaml" | shasum -a 256 | cut -c1-64 || true)"
+    if grep -qE "^$key:" "$params" && [[ "$prod_value" == "$dev_value" ]]; then
+      echo "$params has the same $key as dev. Refusing to deploy prod with dev's settings." >&2
+      exit 1
+    fi
+  done
+fi
 
 # SAM's YAML errors quote the offending values, secrets included, so catch the
 # common mistake (a key written twice) here and report only its name.

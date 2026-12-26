@@ -1,14 +1,15 @@
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import {
   uploadCoverImageAsset,
-  deleteCoverImageAsset,
+  scheduleImageDeletion,
+  coverImageKeys,
 } from '../../common/services/cover-image.service.js';
 import * as galleryRepository from './gallery.repository.js';
 import type { GalleryPhotoAttrs } from './gallery.model.js';
+import type { CoverImage } from '../../common/models/coverImage.js';
 import {
   toAdminGalleryPhotoDto,
   toPublicGalleryPhotoDto,
@@ -22,13 +23,9 @@ interface UploadedFile {
   buffer: Buffer;
 }
 
-const deleteImageQuietly = async (key: string | null): Promise<void> => {
-  if (!key) return;
-  try {
-    await deleteCoverImageAsset(key);
-  } catch (error) {
-    logger.error({ key, err: error }, 'Failed to delete R2 object for gallery photo');
-  }
+// The photo's files go from R2 in 30 days (logged, never thrown, on failure).
+const deleteImageQuietly = async (image: CoverImage): Promise<void> => {
+  await scheduleImageDeletion(coverImageKeys(image));
 };
 
 export const listPublicPhotos = async (
@@ -62,7 +59,7 @@ export const createPhoto = async (
   const photo = await galleryRepository.createPhoto({
     caption: payload.caption,
     eventYear: payload.eventYear,
-    image: { url: uploaded.url, key: uploaded.key },
+    image: uploaded,
   });
 
   return toAdminGalleryPhotoDto(photo);
@@ -89,8 +86,7 @@ export const updatePhoto = async (
   }
 
   if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer, GALLERY_IMAGE_PREFIX);
-    update.image = { url: uploaded.url, key: uploaded.key };
+    update.image = await uploadCoverImageAsset(file.buffer, GALLERY_IMAGE_PREFIX);
   }
 
   const updated = await galleryRepository.updatePhotoById(id, update, unset);
@@ -100,7 +96,7 @@ export const updatePhoto = async (
   }
 
   if (file) {
-    await deleteImageQuietly(existing.image.key);
+    await deleteImageQuietly(existing.image);
   }
 
   return toAdminGalleryPhotoDto(updated);
@@ -113,5 +109,5 @@ export const deletePhoto = async (id: string): Promise<void> => {
     throw new NotFoundError('Photo not found');
   }
 
-  await deleteImageQuietly(deleted.image.key);
+  await deleteImageQuietly(deleted.image);
 };

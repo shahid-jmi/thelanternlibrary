@@ -14,8 +14,6 @@ import { getErrorMessage } from '@/app/api/client';
 import { useAdjustStock, useInventory, useStockMovements } from '@/app/queries/inventory';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { cn } from '@/app/lib/cn';
-import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
 import {
   Button,
@@ -29,6 +27,9 @@ import {
 } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import SearchField from '@/app/components/admin/SearchField';
+import AdminPager from '@/app/components/admin/AdminPager';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton, TableSkeletonRows } from '@/app/components/Skeletons';
 
 type AdjustMode = 'add' | 'remove' | 'set' | 'untrack';
 
@@ -50,6 +51,7 @@ export default function StockPanel() {
   const [status, setStatus] = useState<InventoryFilter>('attention');
   const [itemType, setItemType] = useState<ItemType | ''>('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search);
   const [adjusting, setAdjusting] = useState<{ item: InventoryItem; mode: AdjustMode } | null>(
     null
@@ -60,8 +62,9 @@ export default function StockPanel() {
     status,
     itemType: itemType || undefined,
     search: debouncedSearch.trim() || undefined,
+    page,
   });
-  const items = inventoryQuery.data ?? [];
+  const items = inventoryQuery.data?.items ?? [];
   const error = inventoryQuery.isError ? getErrorMessage(inventoryQuery.error) : '';
 
   return (
@@ -75,7 +78,10 @@ export default function StockPanel() {
             type="button"
             role="tab"
             aria-selected={status === item}
-            onClick={() => setStatus(item)}
+            onClick={() => {
+              setStatus(item);
+              setPage(1);
+            }}
             className={cn(
               'h-9 shrink-0 rounded-sm border px-3 text-sm transition',
               status === item
@@ -91,13 +97,19 @@ export default function StockPanel() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchField
           value={search}
-          onChange={setSearch}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
           placeholder={t('admin.stock.search')}
           wide
         />
         <SelectControl
           value={itemType}
-          onChange={(event) => setItemType(event.target.value as ItemType | '')}
+          onChange={(event) => {
+            setItemType(event.target.value as ItemType | '');
+            setPage(1);
+          }}
           className={`h-11 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.stock.allItems')}</option>
@@ -106,9 +118,19 @@ export default function StockPanel() {
         </SelectControl>
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {error && (
+        <RetryMessage
+          message={error}
+          onRetry={() => void inventoryQuery.refetch()}
+          retrying={inventoryQuery.isFetching}
+        />
+      )}
       {inventoryQuery.isPending ? (
-        <Loader label={t('admin.stock.loading')} />
+        <Table>
+          <tbody>
+            <TableSkeletonRows columns={4} />
+          </tbody>
+        </Table>
       ) : (
         <Table>
           <TableHead>
@@ -214,6 +236,13 @@ export default function StockPanel() {
           </tbody>
         </Table>
       )}
+      <AdminPager
+        page={page}
+        total={inventoryQuery.data?.total ?? 0}
+        pageSize={inventoryQuery.data?.pageSize ?? 25}
+        busy={inventoryQuery.isFetching}
+        onPage={setPage}
+      />
 
       {adjusting && (
         <AdjustStockDialog
@@ -414,9 +443,13 @@ function StockHistoryDialog({ item, onClose }: { item: InventoryItem; onClose: (
       </div>
 
       <div className="mt-4 overflow-y-auto">
-        {movementsQuery.isPending && <Loader label={t('admin.stock.loading')} />}
+        {movementsQuery.isPending && <BlockSkeleton label={t('admin.stock.loading')} rows={3} />}
         {movementsQuery.isError && (
-          <StatusMessage tone="error">{getErrorMessage(movementsQuery.error)}</StatusMessage>
+          <RetryMessage
+            message={getErrorMessage(movementsQuery.error)}
+            onRetry={() => void movementsQuery.refetch()}
+            retrying={movementsQuery.isFetching}
+          />
         )}
         {!movementsQuery.isPending && movements.length === 0 && (
           <p className="text-sm opacity-70">{t('admin.stock.noHistory')}</p>

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { clearUnsafeTrackingLinks, findUnsafeTrackingLinks } from '../scripts/findUnsafeLinks.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
@@ -75,13 +76,13 @@ beforeAll(async () => {
   await Admin.create(
     {
       email: SUPER_ADMIN.email,
-      passwordHash: await bcrypt.hash(SUPER_ADMIN.password, 4),
+      passwordHash: await hashPassword(SUPER_ADMIN.password),
       role: 'super_admin',
       isActive: true,
     },
     {
       email: REGULAR_ADMIN.email,
-      passwordHash: await bcrypt.hash(REGULAR_ADMIN.password, 4),
+      passwordHash: await hashPassword(REGULAR_ADMIN.password),
       role: 'admin',
       isActive: true,
     }
@@ -244,6 +245,31 @@ describe('POST /api/v1/orders/quote', () => {
     expect(response.body.deliveryRegion).toBe('domestic');
     expect(response.body.deliveryCharge).toBe(90);
     expect(response.body.freeDeliveryRemaining).toBe(900);
+  });
+
+  it('caps the combined quantity when one item is split across lines', async () => {
+    // Hawking's stock isn't tracked, so only the per-item cap stops this.
+    const split = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [bookLine(hawking, 15), bookLine(hawking, 15)], state: 'Delhi' });
+    expect(split.status).toBe(400);
+    expect(split.body.details).toEqual([
+      { path: 'items.1.quantity', msg: 'You can order at most 20 of one item' },
+    ]);
+
+    const placed = await placeOrder(Array.from({ length: 20 }, () => bookLine(hawking, 20)));
+    expect(placed.status).toBe(400);
+
+    const withinCap = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [bookLine(hawking, 10), bookLine(hawking, 10)], state: 'Delhi' });
+    expect(withinCap.status).toBe(200);
+  });
+
+  it('refuses more than 20 lines in one order', async () => {
+    const response = await placeOrder(Array.from({ length: 21 }, () => bookLine(hawking)));
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].msg).toBe('An order can have at most 20 different items');
   });
 });
 
@@ -518,6 +544,69 @@ describe('status changes', () => {
     expect(noTracking.body.details[0].path).toBe('trackingNumber');
   });
 
+  it.each([
+    'javascript:alert(document.cookie)',
+    'JaVaScRiPt:alert(1)',
+    ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'track.example.com/EK1',
+    'https://',
+  ])('refuses %j as a tracking link', async (trackingUrl) => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await markPaid(order.body._id);
+    const response = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: 'EK1',
+      trackingUrl,
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].path).toBe('trackingUrl');
+  });
+
+  it('keeps an ordinary https tracking link', async () => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await markPaid(order.body._id);
+    const response = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: 'EK1',
+      trackingUrl: 'https://www.indiapost.gov.in/track?id=EK1',
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.shipment.trackingUrl).toBe('https://www.indiapost.gov.in/track?id=EK1');
+  });
+
+  it('hides a bad link saved before the check, and the report script finds and clears it', async () => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await Order.updateOne(
+      { _id: order.body._id },
+      { $set: { 'shipment.trackingUrl': 'javascript:alert(1)' } }
+    );
+
+    const admin = await request(app).get(`/api/v1/admin/orders/${order.body._id}`).set(auth());
+    expect(admin.body.shipment.trackingUrl).toBeNull();
+    const guest = await request(app)
+      .get(`/api/v1/orders/${order.body._id}`)
+      .query({ token: order.body.accessToken });
+    expect(guest.body.shipment.trackingUrl).toBeNull();
+
+    const found = await findUnsafeTrackingLinks();
+    expect(found).toEqual([
+      {
+        orderId: order.body._id,
+        orderNumber: order.body.orderNumber,
+        trackingUrl: 'javascript:alert(1)',
+      },
+    ]);
+    expect(await clearUnsafeTrackingLinks(found)).toBe(1);
+    const stored = await Order.findById(order.body._id).lean();
+    expect(stored?.shipment.trackingUrl).toBeNull();
+    expect(stored?.internalNotes.at(-1)?.text).toMatch(/Tracking link removed/);
+    expect(await findUnsafeTrackingLinks()).toEqual([]);
+  });
+
   it('rejects transitions that are not allowed', async () => {
     const order = await placeOrder([bookLine(alchemist)]);
     const response = await setStatus(order.body._id, { status: 'delivered' });
@@ -616,8 +705,9 @@ describe('inventory', () => {
   it('lists low and out-of-stock items', async () => {
     await Book.updateOne({ _id: alchemist._id }, { stock: 0 });
     const response = await request(app).get('/api/v1/admin/inventory?status=attention').set(auth());
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0].stockStatus).toBe('out_of_stock');
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.total).toBe(1);
+    expect(response.body.items[0].stockStatus).toBe('out_of_stock');
   });
 
   it('shows stock status on the public catalogue', async () => {

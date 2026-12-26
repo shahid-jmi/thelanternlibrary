@@ -73,7 +73,7 @@ export default function AdminForgotPasswordPage() {
 
         <Link
           to="/admin"
-          className="mt-6 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100"
+          className="tap-target mt-6 gap-2 text-sm opacity-75 transition hover:opacity-100"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('admin.forgotPassword.backToLogin')}

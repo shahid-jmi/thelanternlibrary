@@ -32,27 +32,32 @@ export default function PolicyLayout({
 }) {
   const { t } = useTranslation();
   return (
-    <PageFrame>
-      <div className="relative isolate mx-auto max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 xl:gap-20">
-        {/* The Chinar leaf watermark, as on the homepage and About page,
+    // overflow-x-clip: the leaf drifts past the screen's edge; without this
+    // it made every policy page wider than a phone (562 px at 360), so the
+    // page panned sideways. clip, unlike hidden, keeps the sidebar sticky.
+    <div className="overflow-x-clip">
+      <PageFrame>
+        <div className="relative isolate mx-auto max-w-6xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+          {/* The Chinar leaf watermark, as on the homepage and About page,
             drifting off the page's edge beside the sheet. */}
-        <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[120px] -z-10 w-[420px] -rotate-[16deg] text-gold opacity-20 lg:-end-[240px] lg:top-[60px] lg:w-[680px] lg:opacity-30 rtl:rotate-[16deg]" />
-        <aside className="mb-8 lg:sticky lg:top-[calc(var(--header-h,8rem)+2rem)] lg:mb-0 lg:max-h-[calc(100vh-var(--header-h,8rem)-4rem)] lg:self-start lg:overflow-y-auto lg:pt-3">
-          <p className={cn(EYEBROW, 'mb-3 hidden lg:block')}>{t('policies.navLabel')}</p>
-          <PolicyNav />
-          {contents && contents.length > 0 && <SidebarContents entries={contents} />}
-        </aside>
+          <ChinarLeaf className="pointer-events-none absolute -end-[170px] top-[120px] -z-10 w-[420px] -rotate-[16deg] text-gold opacity-20 lg:-end-[240px] lg:top-[60px] lg:w-[680px] lg:opacity-30 rtl:rotate-[16deg]" />
+          <aside className="mb-8 lg:sticky lg:top-[calc(var(--header-h,8rem)+2rem)] lg:mb-0 lg:max-h-[calc(100vh-var(--header-h,8rem)-4rem)] lg:self-start lg:overflow-y-auto lg:pt-3">
+            <p className={cn(EYEBROW, 'mb-3 hidden lg:block')}>{t('policies.navLabel')}</p>
+            <PolicyNav />
+            {contents && contents.length > 0 && <SidebarContents entries={contents} />}
+          </aside>
 
-        <div className="min-w-0 max-w-3xl">
-          <header className="mb-10">
-            <h1 className="text-balance text-4xl tracking-snug sm:text-5xl">{title}</h1>
-            {meta && <p className="mt-3 text-sm opacity-65">{meta}</p>}
-            <Rule />
-          </header>
-          {children}
+          <div className="min-w-0 max-w-3xl">
+            <header className="mb-10">
+              <h1 className="text-balance text-4xl tracking-snug sm:text-5xl">{title}</h1>
+              {meta && <p className="mt-3 text-sm opacity-65">{meta}</p>}
+              <Rule />
+            </header>
+            {children}
+          </div>
         </div>
-      </div>
-    </PageFrame>
+      </PageFrame>
+    </div>
   );
 }
 

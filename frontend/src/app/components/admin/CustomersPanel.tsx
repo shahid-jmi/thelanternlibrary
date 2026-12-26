@@ -15,7 +15,6 @@ import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { formatPrice } from '@/app/lib/format';
 import { telHref } from '@/app/lib/contact';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import {
   Button,
   EmptyTableRow,
@@ -27,6 +26,9 @@ import {
   Modal,
 } from '@/app/components/ui';
 import SearchField from '@/app/components/admin/SearchField';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import { BlockSkeleton, TableSkeletonRows } from '@/app/components/Skeletons';
 
 const formatDate = (value: string | null) =>
   value
@@ -47,7 +49,8 @@ export default function CustomersPanel() {
 
   const customersQuery = useQuery({
     queryKey: ['admin', 'customers', debouncedSearch, page],
-    queryFn: () => getAdminCustomers({ search: debouncedSearch.trim() || undefined, page }),
+    queryFn: ({ signal }) =>
+      getAdminCustomers({ search: debouncedSearch.trim() || undefined, page }, signal),
     placeholderData: keepPreviousData,
   });
   const data = customersQuery.data;
@@ -74,10 +77,14 @@ export default function CustomersPanel() {
         </StatusMessage>
       )}
       {customersQuery.isError && (
-        <StatusMessage tone="error">{getErrorMessage(customersQuery.error)}</StatusMessage>
+        <RetryMessage
+          message={getErrorMessage(customersQuery.error)}
+          onRetry={() => void customersQuery.refetch()}
+          retrying={customersQuery.isFetching}
+        />
       )}
       {customersQuery.isPending ? (
-        <Loader />
+        <CustomersSkeleton />
       ) : (
         <Table>
           <TableHead>
@@ -90,9 +97,23 @@ export default function CustomersPanel() {
             </tr>
           </TableHead>
           <tbody>
-            {data?.customers.length === 0 && (
-              <EmptyTableRow colSpan={5} message={t('admin.customers.none')} />
-            )}
+            {data?.customers.length === 0 &&
+              (debouncedSearch.trim() ? (
+                <EmptyTableRow
+                  colSpan={5}
+                  message={t('admin.dashboard.noResults')}
+                  action={
+                    <ClearSearchButton
+                      onClick={() => {
+                        setSearch('');
+                        setPage(1);
+                      }}
+                    />
+                  }
+                />
+              ) : (
+                <EmptyTableRow colSpan={5} message={t('admin.customers.none')} />
+              ))}
             {data?.customers.map((customer) => {
               const expanded = expandedId === customer._id;
               return (
@@ -121,7 +142,7 @@ export default function CustomersPanel() {
                     </Td>
                     <Td label={t('order.phone')}>
                       {customer.phone ? (
-                        <a href={telHref(customer.phone)} className="hover:text-ember">
+                        <a href={telHref(customer.phone)} className="tap-target hover:text-ember">
                           {customer.phone}
                         </a>
                       ) : (
@@ -191,9 +212,15 @@ function CustomerDetail({
     queryFn: () => getAdminCustomer(id),
   });
 
-  if (detailQuery.isPending) return <Loader />;
+  if (detailQuery.isPending) return <BlockSkeleton rows={2} />;
   if (detailQuery.isError) {
-    return <StatusMessage tone="error">{getErrorMessage(detailQuery.error)}</StatusMessage>;
+    return (
+      <RetryMessage
+        message={getErrorMessage(detailQuery.error)}
+        onRetry={() => void detailQuery.refetch()}
+        retrying={detailQuery.isFetching}
+      />
+    );
   }
   const customer = detailQuery.data;
 
@@ -209,7 +236,7 @@ function CustomerDetail({
             <li key={address._id}>
               {address.label && <span className="opacity-65">{address.label}: </span>}
               {address.addressLine}, {address.locality}, {address.city}, {regionLine(address)} ·{' '}
-              <a href={telHref(address.phone)} className="hover:text-ember">
+              <a href={telHref(address.phone)} className="tap-target hover:text-ember">
                 {address.phone}
               </a>
             </li>
@@ -323,5 +350,26 @@ function DeleteCustomerDialog({
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** The customers table's shape, with placeholder rows, while it loads. */
+function CustomersSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <Table>
+      <TableHead>
+        <tr>
+          <Th>{t('admin.orders.customer')}</Th>
+          <Th>{t('order.phone')}</Th>
+          <Th>{t('admin.customers.orders')}</Th>
+          <Th>{t('admin.customers.spent')}</Th>
+          <Th>{t('admin.customers.joined')}</Th>
+        </tr>
+      </TableHead>
+      <tbody>
+        <TableSkeletonRows columns={5} />
+      </tbody>
+    </Table>
   );
 }

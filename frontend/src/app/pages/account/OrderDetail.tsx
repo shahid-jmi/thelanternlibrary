@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { httpUrlOrNull } from '@/app/lib/safeUrl';
 import { regionLine } from '@/app/lib/countries';
 import { ArrowLeft, BookOpen, Download, ExternalLink, MapPin, Package } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -85,7 +86,7 @@ export default function OrderDetail({
     <PageFrame>
       <Link
         to={access.back.to}
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 sm:mb-8"
+        className="tap-target mb-5 gap-2 text-sm opacity-75 transition hover:opacity-100 sm:mb-8"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {access.back.label}
@@ -189,9 +190,9 @@ export default function OrderDetail({
               {order.shipment.trackingNumber &&
                 ` · ${t('account.trackingNumber')}: ${order.shipment.trackingNumber}`}
             </p>
-            {order.shipment.trackingUrl && (
+            {httpUrlOrNull(order.shipment.trackingUrl) && (
               <a
-                href={order.shipment.trackingUrl}
+                href={httpUrlOrNull(order.shipment.trackingUrl)!}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-1 inline-flex items-center gap-1 text-ember hover:opacity-80"

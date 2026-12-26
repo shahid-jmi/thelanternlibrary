@@ -5,6 +5,7 @@ import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   getPublicProductQuerySchema,
+  listAdminProductsQuerySchema,
   listPublicProductsQuerySchema,
   productIdParamsSchema,
   productKeyParamsSchema,
@@ -15,6 +16,7 @@ import {
 import {
   createProduct,
   deleteProduct,
+  getAdminProduct,
   getPublicProductById,
   listAdminProducts,
   listPublicProducts,
@@ -49,7 +51,12 @@ export const createPublicProductRouter = (): Router => {
 export const createAdminProductRouter = (): Router => {
   const router = express.Router();
 
-  router.get('/', asyncHandler(listAdminProducts));
+  router.get(
+    '/',
+    validate({ query: listAdminProductsQuerySchema }),
+    asyncHandler(listAdminProducts)
+  );
+  router.get('/:id', validate({ params: productIdParamsSchema }), asyncHandler(getAdminProduct));
   router.post(
     '/',
     uploadItemImages,

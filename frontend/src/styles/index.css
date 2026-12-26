@@ -291,6 +291,11 @@ input:-webkit-autofill:active {
   animation: shimmer-sweep 1.6s infinite;
 }
 
+/* Urdu reads right to left, so the shimmer sweeps that way too. */
+[dir='rtl'] .shimmer::after {
+  animation-direction: reverse;
+}
+
 /* About page — photo prints. Paper and shadows tuned per theme so a print
    reads as a physical object on both the parchment and Midnight Ink grounds. */
 :root {

@@ -1,10 +1,15 @@
 import { z } from 'zod';
+import { adminListQuery, CATALOG_STATUSES } from '../../common/validation/adminList.js';
 import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
-import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import {
+  checkCompareAtPrice,
+  compareAtPriceField,
+  MAX_PRICE,
+} from '../../common/validation/pricing.js';
 import { slugField } from '../../common/validation/idOrSlug.js';
 import { productPersonalizationFields } from '../../common/validation/personalization.js';
 import {
@@ -66,6 +71,7 @@ export const upsertProductBodySchema = z
     price: z.coerce
       .number({ message: 'Price must be a positive number' })
       .min(0, 'Price must be a positive number')
+      .max(MAX_PRICE, `Price must be at most ₹${MAX_PRICE.toLocaleString('en-IN')}`)
       .int('Price must be a whole number of rupees'),
     compareAtPrice: compareAtPriceField,
     slug: slugField,
@@ -90,3 +96,10 @@ export type GetPublicProductQuery = z.infer<typeof getPublicProductQuerySchema>;
 export type UpsertProductInput = z.infer<typeof upsertProductBodySchema>;
 export type UpdateAvailabilityInput = z.infer<typeof updateAvailabilityBodySchema>;
 export type UpdateFeaturedInput = z.infer<typeof updateFeaturedBodySchema>;
+
+export const listAdminProductsQuerySchema = z.object({
+  ...adminListQuery,
+  category: objectId('Invalid category id').optional(),
+  status: z.enum(CATALOG_STATUSES, { message: 'Invalid status filter' }).default('all'),
+});
+export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuerySchema>;

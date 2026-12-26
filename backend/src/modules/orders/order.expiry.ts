@@ -1,4 +1,5 @@
 import logger from '../../common/utils/logger.js';
+import { reportError } from '../../common/alerts/alerts.js';
 import { expireUnpaidOrders } from './order.service.js';
 
 const DEFAULT_INTERVAL_MS = 2 * 60 * 1000;
@@ -17,7 +18,7 @@ export const startOrderExpiryJob = (intervalMs = DEFAULT_INTERVAL_MS): (() => vo
       const expired = await expireUnpaidOrders();
       if (expired > 0) logger.info({ expired }, 'Expired unpaid online orders');
     } catch (error) {
-      logger.error({ err: error }, 'Order expiry run failed');
+      reportError(error, 'Order expiry run failed', 'job');
     } finally {
       running = false;
     }

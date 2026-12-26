@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import request from 'supertest';
 import type {
   APIGatewayProxyEventV2,
@@ -171,7 +171,7 @@ beforeEach(async () => {
   uploadedBuffers.length = 0;
   await Admin.create({
     email: SUPER.email,
-    passwordHash: await bcrypt.hash(SUPER.password, 4),
+    passwordHash: await hashPassword(SUPER.password),
     role: 'super_admin',
     isActive: true,
   });
@@ -211,6 +211,36 @@ describe('Lambda handler', () => {
     // The SAM template must not add a second CORS layer at API Gateway.
     const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
     expect(template).not.toMatch(/^\s*(CorsConfiguration|Cors):/m);
+  });
+
+  it('puts a gateway-wide request ceiling in front of the API', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /DefaultRouteSettings:\n\s+ThrottlingRateLimit: !Ref ApiThrottleRateLimit\n\s+ThrottlingBurstLimit: !Ref ApiThrottleBurstLimit/
+    );
+    expect(template).toMatch(/ApiThrottleRateLimit:\n\s+Type: Number\n\s+Default: 200/);
+    expect(template).toMatch(/ApiThrottleBurstLimit:\n\s+Type: Number\n\s+Default: 400/);
+  });
+
+  it('schedules the daily R2 photo cleanup on the jobs function', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /ImageCleanup:\n\s+Type: ScheduleV2\n\s+Properties:\n(?:\s+#.*\n)*\s+ScheduleExpression: rate\(1 day\)\n\s+Input: '\{"job":"image-cleanup"\}'/
+    );
+  });
+
+  it('schedules the payment check on the jobs function', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /PaymentReconcile:\n\s+Type: ScheduleV2\n(?:\s+#.*\n)*\s+Properties:\n(?:\s+#.*\n)*\s+ScheduleExpression: rate\(15 minutes\)\n\s+Input: '\{"job":"payment-reconcile"\}'/
+    );
+  });
+});
+
+describe('request id', () => {
+  it('answers with the Lambda request id', async () => {
+    const result = await invoke({ path: '/health' });
+    expect(result.headers?.['x-request-id']).toBe(context.awsRequestId);
   });
 });
 

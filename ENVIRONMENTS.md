@@ -49,13 +49,4 @@ The full lists are in [`frontend/.env.example`](frontend/.env.example) and
 
 ## Launch checklist
 
-- [ ] Live Razorpay keys and webhook on production, tested with a real payment
-- [ ] Store details, including a working contact email, in Admin → Settings
-- [ ] Database backups set up
-- [ ] `VITE_COMING_SOON` removed from the `thelanternlibrary` project in Cloudflare Pages
-- [ ] `VITE_ALLOW_INDEXING=true` added there, never in `lantern-web-dev`
-- [ ] Production redeployed
-- [ ] `https://www.thelanternlibraryy.com/sitemap.xml` submitted in Google Search Console
-
-Until `VITE_ALLOW_INDEXING` is on, `robots.txt` blocks all crawling and pages carry `noindex`.
-Link previews (WhatsApp, Facebook) work either way.
+Everything still to do before launch is in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).

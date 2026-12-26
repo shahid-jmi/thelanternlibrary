@@ -86,6 +86,13 @@ export async function connectFacebook(code: string, redirectUri: string): Promis
   return data;
 }
 
+/** Ends this device's customer session on the server. Never throws. */
+export async function logoutCustomerSession(token: string): Promise<void> {
+  await api
+    .post('/customer/logout', null, { headers: { Authorization: `Bearer ${token}` } })
+    .catch(() => undefined);
+}
+
 export async function getMe(): Promise<Customer> {
   const { data } = await api.get<Customer>('/customer/me');
   return data;
@@ -188,12 +195,16 @@ export async function downloadMyReceipt(id: string): Promise<Blob> {
   return data;
 }
 
-export async function getAdminCustomers(params: {
-  search?: string;
-  page: number;
-}): Promise<AdminCustomerPage> {
+export async function getAdminCustomers(
+  params: {
+    search?: string;
+    page: number;
+  },
+  signal?: AbortSignal
+): Promise<AdminCustomerPage> {
   const { data } = await api.get<AdminCustomerPage>('/admin/customers', {
     params: Object.fromEntries(Object.entries(params).filter(([, value]) => value)),
+    signal,
   });
   return data;
 }

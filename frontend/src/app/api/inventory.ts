@@ -1,5 +1,6 @@
 import { api } from '@/app/api/client';
 import type {
+  AdminPage,
   InventoryFilter,
   InventoryItem,
   ItemType,
@@ -7,13 +8,17 @@ import type {
   StockMovement,
 } from '@/app/api/types';
 
-export async function getInventory(filters: {
-  status: InventoryFilter;
-  itemType?: ItemType;
-  search?: string;
-}): Promise<InventoryItem[]> {
+export async function getInventory(
+  filters: {
+    status: InventoryFilter;
+    itemType?: ItemType;
+    search?: string;
+    page: number;
+  },
+  signal?: AbortSignal
+): Promise<AdminPage<InventoryItem>> {
   const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
-  const { data } = await api.get<InventoryItem[]>('/admin/inventory', { params });
+  const { data } = await api.get<AdminPage<InventoryItem>>('/admin/inventory', { params, signal });
   return data;
 }
 

@@ -105,8 +105,10 @@ const env = {
   // Number of reverse proxies in front of the app, so req.ip (and with it the
   // rate limiters) sees the real client instead of the last proxy. On Lambda,
   // req.ip is API Gateway's sourceIp (set by serverless-http), so no forwarded
-  // header is ever trusted there.
-  trustProxy: raw.TRUST_PROXY ?? (isLambda ? 0 : raw.NODE_ENV === 'production' ? 3 : 0),
+  // header is ever trusted there. Anywhere else it must be set to exactly the
+  // number of proxies in front: too high and clients can fake their IP with
+  // X-Forwarded-For and dodge every rate limit. Unset = trust none.
+  trustProxy: raw.TRUST_PROXY ?? 0,
   isLambda,
   inProcessJobs: raw.IN_PROCESS_JOBS !== 'false',
   jobsFunctionName: raw.JOBS_FUNCTION_NAME || null,
@@ -152,7 +154,5 @@ const env = {
       ? { accessToken: raw.INSTAGRAM_ACCESS_TOKEN, userId: raw.INSTAGRAM_USER_ID }
       : null,
 } as const;
-
-export type Env = typeof env;
 
 export default env;

@@ -19,9 +19,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.resolve(process.argv[2] ?? path.join(root, '.lambda-build'));
 const hostOnly = process.argv.includes('--host');
 
-// sharp: native binary. pdfkit: reads its .afm font metrics from __dirname.
+// sharp, argon2: native binaries (argon2 ships its Linux arm64 build inside
+// the package). pdfkit: reads its .afm font metrics from __dirname.
 // swagger-ui-express: serves swagger-ui-dist's files from disk.
-const EXTERNAL = ['sharp', 'pdfkit', 'swagger-ui-express'];
+const EXTERNAL = ['sharp', 'argon2', 'pdfkit', 'swagger-ui-express'];
 
 const installedVersion = (name) =>
   JSON.parse(readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version;

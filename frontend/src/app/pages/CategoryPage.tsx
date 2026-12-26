@@ -34,6 +34,8 @@ import Breadcrumbs from '@/app/components/Breadcrumbs';
 import CategoryTabs from '@/app/components/CategoryTabs';
 import { shelfOr } from '@/app/lib/lastShelf';
 import ShelfGrid from '@/app/components/ShelfGrid';
+import { thumbOf } from '@/app/lib/coverImage';
+import { FIRST_ROW_PRIORITY } from '@/app/components/ShopCard';
 
 const SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
 type Sort = (typeof SORTS)[number];
@@ -150,7 +152,7 @@ export default function CategoryPage() {
           <div className="w-24 shrink-0 -rotate-1 rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_8px_22px_rgb(var(--shadow-ink)/calc(0.12*var(--shadow-k)))] sm:w-36 sm:p-2 lg:w-44">
             <ImageTile
               className="aspect-[4/5]"
-              src={category.coverImage.url}
+              src={thumbOf(category.coverImage)}
               placeholder={<Tag className="h-8 w-8 text-tile-accent" strokeWidth={1.25} />}
             />
           </div>
@@ -256,7 +258,13 @@ export default function CategoryPage() {
           ? Array.from({ length: 8 }).map((_, index) => (
               <CardSkeleton key={index} aspect="aspect-[4/5]" print />
             ))
-          : products.map((product) => <ProductCard key={product._id} product={product} />)}
+          : products.map((product, index) => (
+              <ProductCard
+                key={product._id}
+                product={product}
+                priority={index < FIRST_ROW_PRIORITY}
+              />
+            ))}
       </ShelfGrid>
 
       {!productsLoading && !productsError && productsQuery.hasNextPage && (

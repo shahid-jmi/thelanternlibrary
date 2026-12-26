@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@/app/lib/safeUrl';
 import { useTranslation } from 'react-i18next';
 import { Heart, Instagram } from 'lucide-react';
 import ImageTile from '@/app/components/ImageTile';
@@ -23,13 +24,16 @@ function useFeedTiles(): FeedTile[] {
 
   if (!posts?.length) return [];
 
-  return posts.map((post) => ({
-    id: post.id,
-    caption: post.caption ?? '',
-    image: post.imageUrl,
-    likes: post.likeCount,
-    href: post.permalink,
-  }));
+  // The API already drops these; checked again because they become links.
+  return posts
+    .filter((post) => isHttpUrl(post.permalink) && isHttpUrl(post.imageUrl))
+    .map((post) => ({
+      id: post.id,
+      caption: post.caption ?? '',
+      image: post.imageUrl,
+      likes: post.likeCount,
+      href: post.permalink,
+    }));
 }
 
 export default function InstagramSection() {

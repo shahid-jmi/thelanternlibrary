@@ -34,7 +34,7 @@ export default function Breadcrumbs({ items, className }: { items: Crumb[]; clas
               {item.to && !last ? (
                 <Link
                   to={item.to}
-                  className="opacity-75 transition hover:text-ember hover:opacity-100"
+                  className="tap-target min-w-6 justify-center opacity-75 transition hover:text-ember hover:opacity-100"
                 >
                   {item.label}
                 </Link>

@@ -1,7 +1,6 @@
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Request, type Response, type Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import { optionalCustomer } from '../../common/middleware/authenticateCustomer.js';
@@ -18,12 +17,11 @@ type SubscribeInput = z.infer<typeof subscribeBodySchema>;
 
 // Enough for a shopper signing up for a few items; stops a script filling
 // the table with addresses.
-const subscribeLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const subscribeLimiter = createSharedRateLimiter('stock-alert', {
   windowMs: 15 * 60 * 1000,
   limit: 15,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many requests. Please try again later.' },
 });
 

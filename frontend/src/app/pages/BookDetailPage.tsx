@@ -1,4 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { DetailSkeleton } from '@/app/components/Skeletons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
@@ -16,7 +17,6 @@ import RecentlyViewedShelf from '@/app/components/RecentlyViewedShelf';
 import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
 import BookCard from '@/app/components/BookCard';
 import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 import WishlistButton from '@/app/wishlist/WishlistButton';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import ImageGallery from '@/app/components/ImageGallery';
@@ -80,9 +80,11 @@ export default function BookDetailPage() {
 
   if (bookQuery.isPending) {
     return (
-      <PageFrame loading>
-        <Loader label={t('common.loadingBook')} />
-      </PageFrame>
+      <DetailSkeleton
+        label={t('common.loadingBook')}
+        aspect="aspect-[2/3]"
+        columns="lg:grid-cols-[minmax(260px,380px)_1fr]"
+      />
     );
   }
 

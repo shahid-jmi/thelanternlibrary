@@ -15,9 +15,10 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
 
 export default function AdminManagementPage() {
   const { t } = useTranslation();
@@ -32,7 +33,6 @@ export default function AdminManagementPage() {
 
   const admins = adminsQuery.data ?? [];
   const loadError = adminsQuery.isError ? getErrorMessage(adminsQuery.error) : '';
-  const error = actionError || loadError;
 
   const confirmedDelete = useConfirmedDelete(deleteAdmin, confirm, setActionError);
   const removeAdmin = (admin: AdminAccount) =>
@@ -75,8 +75,14 @@ export default function AdminManagementPage() {
         </div>
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {adminsQuery.isPending && <Loader label={t('admin.admins.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void adminsQuery.refetch()}
+          retrying={adminsQuery.isFetching}
+        />
+      )}
 
       <Table>
         <TableHead>
@@ -89,6 +95,7 @@ export default function AdminManagementPage() {
           </tr>
         </TableHead>
         <tbody>
+          {adminsQuery.isPending && <TableSkeletonRows columns={5} rows={2} />}
           {admins.map((admin) => {
             const isSelf = admin._id === currentAdmin?.sub;
             return (

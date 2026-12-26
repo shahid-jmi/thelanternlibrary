@@ -2,7 +2,7 @@
 
 Express + TypeScript REST API for the bookstore catalogue and admin panel.
 
-- **Runtime**: Node.js 20+, ESM
+- **Runtime**: Node.js 22.12+ locally (`nvm use` reads `.nvmrc`; the `argon2` password library crashes on Node 20), Node 24 on Lambda, ESM
 - **Framework**: Express 4 with a layered module structure
 - **Database**: MongoDB via Mongoose 8
 - **Storage**: Cloudflare R2 for cover images (resized to WebP with sharp)

@@ -6,11 +6,19 @@ import type { JobEvent, PasswordResetAudience, QueuedMail } from './jobs.types.j
 
 type Invoke = (event: JobEvent) => Promise<void>;
 
+// An async invoke answers in milliseconds; if Lambda doesn't, the caller falls
+// back to doing the work itself, so give up quickly.
+export const JOBS_CLIENT_LIMITS = {
+  maxAttempts: 2,
+  // Without throwOnRequestTimeout the SDK only logs a warning and keeps waiting.
+  requestHandler: { connectionTimeout: 1_000, requestTimeout: 3_000, throwOnRequestTimeout: true },
+} as const;
+
 // Async ("Event") invocation: Lambda queues it and answers at once, whatever
 // the payload holds, so the time it takes says nothing about the account.
 const invokeJobsFunction: Invoke = async (event) => {
   const sdk = await import('@aws-sdk/client-lambda');
-  client ??= new sdk.LambdaClient({});
+  client ??= new sdk.LambdaClient(JOBS_CLIENT_LIMITS);
   const result = await client.send(
     new sdk.InvokeCommand({
       FunctionName: env.jobsFunctionName!,

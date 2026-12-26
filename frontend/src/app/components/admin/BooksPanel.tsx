@@ -15,7 +15,6 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import {
   EmptyTableRow,
   Table,
@@ -28,12 +27,12 @@ import {
   StarToggle,
   StatusToggle,
 } from '@/app/components/ui';
-import {
-  CatalogToolbar,
-  matchesStatus,
-  type CatalogStatus,
-} from '@/app/components/admin/CatalogFilters';
+import { CatalogToolbar, type CatalogStatus } from '@/app/components/admin/CatalogFilters';
 import AddLink from '@/app/components/admin/AddLink';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import AdminPager from '@/app/components/admin/AdminPager';
 
 export default function BooksPanel() {
   const { t } = useTranslation();
@@ -41,28 +40,32 @@ export default function BooksPanel() {
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [status, setStatus] = useState<CatalogStatus>('all');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search);
   const { confirm, dialog } = useConfirm();
 
-  const booksQuery = useAdminBooks();
+  // Search and filters run on the server, over every book; a change starts
+  // again from page 1.
+  const booksQuery = useAdminBooks({
+    page,
+    search: debouncedSearch.trim() || undefined,
+    genre: genre || undefined,
+    status,
+  });
   const deleteBook = useDeleteBook();
   const toggleAvailability = useToggleAvailability();
   const toggleFeatured = useToggleBookFeatured();
 
-  const books = booksQuery.data ?? [];
+  const books = booksQuery.data?.items ?? [];
+  const total = booksQuery.data?.total ?? 0;
+  const filtering = Boolean(debouncedSearch.trim() || genre || status !== 'all');
+  const filterBy =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
   const loadError = booksQuery.isError ? getErrorMessage(booksQuery.error) : '';
-  const error = actionError || loadError;
-
-  const query = debouncedSearch.trim().toLowerCase();
-  const filteredBooks = books.filter(
-    (book) =>
-      (!query ||
-        book.title.en.toLowerCase().includes(query) ||
-        book.title.ur?.toLowerCase().includes(query) ||
-        book.author.toLowerCase().includes(query)) &&
-      (!genre || book.genre === genre) &&
-      matchesStatus(book, status)
-  );
 
   const confirmedDelete = useConfirmedDelete(deleteBook, confirm, setActionError);
   const removeBook = (book: AdminBook) =>
@@ -90,19 +93,19 @@ export default function BooksPanel() {
     <section>
       <CatalogToolbar
         search={search}
-        onSearch={setSearch}
+        onSearch={filterBy(setSearch)}
         searchPlaceholder={t('admin.dashboard.searchBooks')}
         select={{
           value: genre,
-          onChange: setGenre,
+          onChange: filterBy(setGenre),
           allLabel: t('catalog.filter.allGenres'),
           label: t('book.genre'),
           options: BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) })),
         }}
         status={status}
-        onStatus={setStatus}
-        shown={filteredBooks.length}
-        total={books.length}
+        onStatus={filterBy(setStatus)}
+        shown={total}
+        total={total}
         countKey="admin.dashboard.countBooks"
         actions={
           <>
@@ -118,8 +121,14 @@ export default function BooksPanel() {
         }
       />
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {booksQuery.isPending && <Loader label={t('common.loadingBooks')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void booksQuery.refetch()}
+          retrying={booksQuery.isFetching}
+        />
+      )}
 
       <Table>
         <TableHead>
@@ -134,10 +143,31 @@ export default function BooksPanel() {
           </tr>
         </TableHead>
         <tbody>
-          {books.length > 0 && filteredBooks.length === 0 && (
-            <EmptyTableRow colSpan={7} message={t('admin.dashboard.noResults')} />
+          {booksQuery.isPending && <TableSkeletonRows columns={7} />}
+          {!booksQuery.isPending && !loadError && total === 0 && !filtering && (
+            <EmptyTableRow
+              colSpan={7}
+              message={t('admin.books.empty')}
+              action={<AddLink to="/admin/books/new">{t('admin.dashboard.addBook')}</AddLink>}
+            />
           )}
-          {filteredBooks.map((book) => (
+          {!booksQuery.isPending && !loadError && total === 0 && filtering && (
+            <EmptyTableRow
+              colSpan={7}
+              message={t('admin.dashboard.noResults')}
+              action={
+                <ClearSearchButton
+                  onClick={() => {
+                    setSearch('');
+                    setGenre('');
+                    setStatus('all');
+                    setPage(1);
+                  }}
+                />
+              }
+            />
+          )}
+          {books.map((book) => (
             <TableRow key={book._id}>
               <Td primary>
                 <Link
@@ -186,6 +216,13 @@ export default function BooksPanel() {
           ))}
         </tbody>
       </Table>
+      <AdminPager
+        page={page}
+        total={total}
+        pageSize={booksQuery.data?.pageSize ?? 25}
+        busy={booksQuery.isFetching}
+        onPage={setPage}
+      />
 
       {dialog}
     </section>

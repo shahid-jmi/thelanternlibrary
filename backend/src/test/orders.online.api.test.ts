@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import type { Types } from 'mongoose';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
@@ -15,9 +15,9 @@ import type { CreateOrderInput } from '../modules/orders/order.validators.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 // Online orders hold stock from the moment they are placed and release it if
-// the payment window runs out. Checkout still creates WhatsApp orders until the
-// payment gateway is wired in, so these tests place online orders through the
-// service directly.
+// the payment window runs out. These tests place online orders through the
+// service directly, without Razorpay (payments.razorpay.api.test.ts covers
+// the gateway).
 
 const app = await listenForTests(createApp());
 const ADMIN = { email: 'admin@test.com', password: 'admin-secret-1' };
@@ -67,7 +67,7 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
+    passwordHash: await hashPassword(ADMIN.password),
     role: 'admin',
     isActive: true,
   });

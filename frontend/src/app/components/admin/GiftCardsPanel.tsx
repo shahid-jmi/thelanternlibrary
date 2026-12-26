@@ -1,7 +1,11 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/app/auth/AuthContext';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import SearchField from '@/app/components/admin/SearchField';
+import AdminPager from '@/app/components/admin/AdminPager';
 import { Check, Copy, Gift, Mail, Plus } from 'lucide-react';
 import type { AdminGiftCard } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
@@ -14,11 +18,12 @@ import {
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Button, Toggle } from '@/app/components/ui';
 import { ADMIN_TOASTER_ID, toast } from '@/app/lib/toast';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import RetryMessage from '@/app/components/RetryMessage';
+import { CardListSkeleton } from '@/app/components/Skeletons';
 
 const KEY = ['admin', 'gift-cards'] as const;
 
@@ -36,6 +41,7 @@ const formatDate = (value: string) =>
  */
 export default function GiftCardsPanel() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -58,7 +64,16 @@ export default function GiftCardsPanel() {
       toast.error(t('giftCardShop.copyFailed'), { toasterId: ADMIN_TOASTER_ID });
     }
   };
-  const cardsQuery = useQuery({ queryKey: KEY, queryFn: getGiftCards });
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebouncedValue(search);
+  const searchTerm = debouncedSearch.trim() || undefined;
+  // The search runs on the server, over every card.
+  const cardsQuery = useQuery({
+    queryKey: [...KEY, page, searchTerm ?? ''],
+    queryFn: ({ signal }) => getGiftCards({ page, search: searchTerm }, signal),
+    placeholderData: keepPreviousData,
+  });
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
 
   const toggle = useMutation({
@@ -73,14 +88,15 @@ export default function GiftCardsPanel() {
     onError: (error) => setActionError(getErrorMessage(error)),
   });
 
-  const cards = cardsQuery.data ?? [];
+  const cards = cardsQuery.data?.items ?? [];
+  const total = cardsQuery.data?.total ?? 0;
   const now = Date.now();
 
   return (
     <section>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-2xl text-sm opacity-70">{t('admin.giftCards.intro')}</p>
-        {!showForm && (
+        {isSuperAdmin && !showForm && (
           <Button onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             {t('admin.giftCards.issue')}
@@ -88,7 +104,13 @@ export default function GiftCardsPanel() {
         )}
       </div>
 
-      {showForm && (
+      {!isSuperAdmin && (
+        <div className="mb-4">
+          <StatusMessage>{t('admin.giftCards.readOnly')}</StatusMessage>
+        </div>
+      )}
+
+      {isSuperAdmin && showForm && (
         <IssueForm
           onDone={() => {
             setShowForm(false);
@@ -98,15 +120,42 @@ export default function GiftCardsPanel() {
         />
       )}
 
-      {(actionError || cardsQuery.isError) && (
-        <StatusMessage tone="error">
-          {actionError || getErrorMessage(cardsQuery.error)}
-        </StatusMessage>
+      <SearchField
+        value={search}
+        onChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        placeholder={t('admin.giftCards.search')}
+        className="mb-4 w-full max-w-sm"
+      />
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {cardsQuery.isError && (
+        <RetryMessage
+          message={getErrorMessage(cardsQuery.error)}
+          onRetry={() => void cardsQuery.refetch()}
+          retrying={cardsQuery.isFetching}
+        />
       )}
       {cardsQuery.isPending ? (
-        <Loader />
-      ) : cards.length === 0 ? (
-        <EmptyPanel icon={Gift}>{t('admin.giftCards.empty')}</EmptyPanel>
+        <CardListSkeleton
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          cardClassName="h-16"
+        />
+      ) : cardsQuery.isError ? null : total === 0 && searchTerm ? (
+        <p className="text-sm opacity-70">{t('admin.dashboard.noResults')}</p>
+      ) : total === 0 ? (
+        <EmptyPanel
+          icon={Gift}
+          action={
+            isSuperAdmin &&
+            !showForm && (
+              <Button onClick={() => setShowForm(true)}>{t('admin.giftCards.issue')}</Button>
+            )
+          }
+        >
+          {t('admin.giftCards.empty')}
+        </EmptyPanel>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => {
@@ -183,32 +232,43 @@ export default function GiftCardsPanel() {
                     </div>
                   )}
                 </dl>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {card.recipientEmail && (
+                {isSuperAdmin && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {card.recipientEmail && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={resend.isPending}
+                        onClick={() => resend.mutate(card)}
+                      >
+                        <Mail className="h-4 w-4" />
+                        {t('admin.giftCards.resend')}
+                      </Button>
+                    )}
                     <Button
-                      variant="outline"
+                      variant={card.isActive ? 'destructive-outline' : 'outline'}
                       size="sm"
-                      disabled={resend.isPending}
-                      onClick={() => resend.mutate(card)}
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate(card)}
                     >
-                      <Mail className="h-4 w-4" />
-                      {t('admin.giftCards.resend')}
+                      {card.isActive
+                        ? t('admin.giftCards.switchOff')
+                        : t('admin.giftCards.switchOn')}
                     </Button>
-                  )}
-                  <Button
-                    variant={card.isActive ? 'destructive-outline' : 'outline'}
-                    size="sm"
-                    disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(card)}
-                  >
-                    {card.isActive ? t('admin.giftCards.switchOff') : t('admin.giftCards.switchOn')}
-                  </Button>
-                </div>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      <AdminPager
+        page={page}
+        total={total}
+        pageSize={cardsQuery.data?.pageSize ?? 25}
+        busy={cardsQuery.isFetching}
+        onPage={setPage}
+      />
     </section>
   );
 }

@@ -85,6 +85,22 @@
   line-gap-override: 0%;
 }
 
+/* The same for the IM Fell English headings: Times resized to Fell's
+   proportions (Fell is a little wider than Times, with a deeper descent), so a
+   heading keeps its line breaks and height when Fell swaps in. Measured the
+   same way as the Garamond fallback above. Basic Latin only, which Fell
+   fully covers: anything else (₹, Urdu) still falls through to Garamond and
+   Gulzar exactly as before. */
+@font-face {
+  font-family: 'IM Fell English Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times');
+  unicode-range: U+0000-00FF;
+  size-adjust: 102.87%;
+  ascent-override: 88.46%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+
 /* Set on body only, and inherited from there (Tailwind's preflight makes
    buttons and inputs inherit too), so a child can switch face by language.
 
@@ -107,13 +123,39 @@ body {
 .display-headings :is(h1, h2),
 .display-headings :is(h1, h2) * {
   font-family:
-    'IM Fell English', 'EB Garamond', 'Gulzar', 'Noto Nastaliq Urdu Variable',
-    'EB Garamond Fallback', Georgia, serif;
+    'IM Fell English', 'IM Fell English Fallback', 'EB Garamond', 'Gulzar',
+    'Noto Nastaliq Urdu Variable', 'EB Garamond Fallback', Georgia, serif;
   font-weight: 400;
 }
 
 /* Urdu set as display text outside a heading, like the footer's مکتوب. */
 .urdu-display {
   font-family: 'Gulzar', 'Noto Nastaliq Urdu Variable', serif;
+  font-weight: 400;
+}
+
+/* The few fixed Urdu words on English pages (the footer's مکتوب, چائے خانہ
+   beside the Chai Khana heading, اردو on the language switch) come from a
+   63 KB cut of Gulzar holding only their letters, instead of the whole
+   209 KB font. Cut with fonttools, keeping the joining and positioning rules
+   (renders pixel-identical to the full font):
+     pyftsubset gulzar-v1.woff2 --text="مکتوبچائے خانہاردو" --flavor=woff2
+       --layout-features=ccmp,locl,isol,init,medi,fina,rlig,calt,rclt,liga,curs,kern,mark,mkmk
+   Change one of the words and the file must be cut again (bump -v1).
+   Urdu pages are untouched: there .urdu-words does nothing, and any other
+   Urdu text (a book's Urdu title) still uses the full fonts. */
+@font-face {
+  font-family: 'Gulzar Words';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/gulzar-words-v1.woff2') format('woff2');
+  unicode-range:
+    U+0626-0628, U+062A, U+062E-062F, U+0631, U+0645-0646, U+0648, U+0686, U+06A9, U+06C1, U+06D2;
+}
+
+html:not([lang='ur']) .urdu-words,
+html:not([lang='ur']) .display-headings :is(h1, h2) .urdu-words {
+  font-family: 'Gulzar Words', 'Gulzar', 'Noto Nastaliq Urdu Variable', serif;
   font-weight: 400;
 }

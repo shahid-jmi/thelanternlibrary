@@ -12,8 +12,13 @@ export default function ArchedPhoto({
   alt,
   objectPosition,
   priority = false,
+  srcSet,
+  sizes,
 }: {
   src: string;
+  /** Other sizes of the photo, and how wide the arch shows, for phones. */
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   objectPosition?: string;
   /** The first thing on the page: ask the browser to fetch it before anything else. */
@@ -36,6 +41,8 @@ export default function ArchedPhoto({
       <div className="absolute inset-[14px]" style={{ clipPath }}>
         <img
           src={src}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
           alt={alt}
           decoding="async"
           // Lowercase: this React version passes it to the DOM as written.

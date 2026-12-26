@@ -4,8 +4,12 @@
 // config/db.ts), and mongoose only does so for models it has loaded.
 // allModels.test.ts fails when a model file is missing from this list.
 import './counter.js';
+import '../../common/alerts/alert.model.js';
+import '../../common/idempotency/checkoutAttempt.model.js';
 import '../../common/oneTimeCodes/oneTimeCode.model.js';
 import '../../common/rateLimit/rateLimitHit.model.js';
+import '../../common/services/imageDeletion.model.js';
+import '../../common/sessions/revokedSession.model.js';
 import '../../modules/activity/activity.model.js';
 import '../../modules/admin-auth/admin.model.js';
 import '../../modules/books/book.model.js';

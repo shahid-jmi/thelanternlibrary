@@ -25,6 +25,13 @@ export interface SeoEnv {
   VITE_API_URL?: string;
   VITE_ALLOW_INDEXING?: string;
   VITE_COMING_SOON?: string;
+  /**
+   * "true": every page answers with `X-Robots-Tag: noindex`, so search
+   * engines leave the whole site out of their results, while robots.txt
+   * stays as it is (crawlers must be allowed in to read the header). Set in
+   * the production Pages project until launch; see LAUNCH_CHECKLIST.md.
+   */
+  SITE_NOINDEX?: string;
 }
 
 export type SeoKind = 'sitemap' | 'robots' | 'share';
@@ -228,7 +235,7 @@ export interface ApiItem {
   author?: string;
   description: string;
   price: number;
-  images: Array<{ url: string }>;
+  images: Array<{ url: string; mediumUrl?: string; thumbUrl?: string }>;
   isAvailable: boolean;
   stockStatus: SellableForSeo['stockStatus'];
   ratingAverage: number;

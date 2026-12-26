@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { telHref } from '@/app/lib/contact';
 
-const linkClass = 'break-words text-ember hover:opacity-80';
+// Never hyphenated (the paragraphs use hyphens-auto, which split the email
+// address with a hyphen that isn't part of it); long ones wrap anywhere.
+const linkClass = 'hyphens-none [overflow-wrap:anywhere] text-ember hover:opacity-80';
 
 /** Policy text with the shop's own email and phone number made tappable. */
 export default function ContactText({

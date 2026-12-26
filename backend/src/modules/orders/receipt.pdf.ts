@@ -1,9 +1,11 @@
+import { maskGiftCardCodesInText } from '../gift-cards/giftCard.mask.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import env from '../../config/env.js';
 import type { StoreDetails } from '../settings/settings.model.js';
 import type { AdminOrderDto } from './order.mapper.js';
 import { countryName, HOME_COUNTRY } from './countries.js';
+import { contactEmailOf } from '../../common/constants/contact.js';
 
 // EB Garamond, the site's typeface (OFL, see assets/fonts/OFL.txt). PDF's
 // built-in fonts have no ₹ sign or minus sign. Resolved from this file so it
@@ -205,7 +207,7 @@ export const buildReceiptPdf = async (
     }
     doc.font('regular').fontSize(9.5).fillColor(MUTED);
     if (store.address) doc.text(store.address, { width: 260 });
-    const contact = [store.phone, store.email].filter(Boolean).join('  ·  ');
+    const contact = [store.phone, contactEmailOf(store)].filter(Boolean).join('  ·  ');
     if (contact) doc.text(contact, { width: 260 });
     const shopBottom = doc.y;
 
@@ -395,7 +397,8 @@ export const buildReceiptPdf = async (
     if (order.giftWrapFee > 0) rows.push(['Gift wrap', formatRupees(order.giftWrapFee)]);
     if (order.giftCardAmount > 0) {
       rows.push([
-        `Gift card (${order.giftCardCode ?? ''})`,
+        // Receipts get forwarded: the code is shortened, as in the admin.
+        `Gift card (${maskGiftCardCodesInText(order.giftCardCode ?? '')})`,
         `− ${formatRupees(order.giftCardAmount)}`,
       ]);
     }
@@ -457,7 +460,7 @@ export const buildReceiptPdf = async (
         width: WIDTH,
         align: 'center',
       });
-    const footer = [siteHost(), store.email, store.phone].filter(Boolean).join('  ·  ');
+    const footer = [siteHost(), contactEmailOf(store), store.phone].filter(Boolean).join('  ·  ');
     if (footer) {
       doc
         .font('regular')

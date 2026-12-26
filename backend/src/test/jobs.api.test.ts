@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 
 // Capture outgoing email instead of sending it.
 const sentMail = vi.hoisted(() => [] as Array<{ to: string; subject: string; text: string }>);
@@ -186,6 +186,10 @@ describe('order expiry job', () => {
     // And a repeated run later finds nothing to do.
     expect(await runJob({ job: 'order-expiry' })).toBe(0);
   });
+
+  it('runs the payment check (nothing to do without Razorpay keys)', async () => {
+    expect(await runJob({ job: 'payment-reconcile' })).toBe(0);
+  });
 });
 
 describe('cart reminder job', () => {
@@ -242,14 +246,14 @@ describe('password reset on Lambda', () => {
     });
     await Admin.create({
       email: ADMIN_EMAIL,
-      passwordHash: await bcrypt.hash('admin-secret-1', 4),
+      passwordHash: await hashPassword('admin-secret-1'),
       role: 'admin',
       isActive: true,
     });
     await Customer.create({
       email: CUSTOMER_EMAIL,
       name: 'Reader',
-      passwordHash: await bcrypt.hash('reader-pass-1', 4),
+      passwordHash: await hashPassword('reader-pass-1'),
       isActive: true,
     });
   });

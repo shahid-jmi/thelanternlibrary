@@ -23,6 +23,12 @@ export function cardShell(muted: boolean): string {
 }
 
 /** Grey for the picture and the words of an unavailable item (the stamp stays red). */
+/**
+ * How many cards at the start of a shop grid load first: the row a phone
+ * (two across) shows as the page opens.
+ */
+export const FIRST_ROW_PRIORITY = 2;
+
 export const MUTED_IMAGE = 'grayscale opacity-70';
 export const MUTED_TEXT = 'opacity-70';
 

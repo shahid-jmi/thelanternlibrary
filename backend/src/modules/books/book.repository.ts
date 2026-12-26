@@ -2,6 +2,9 @@ import type { FilterQuery } from 'mongoose';
 import Book, { type BookAttrs, type BookLean } from './book.model.js';
 import { slugLookup } from '../../common/utils/slug.js';
 import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
+import { catalogStatusFilter, contains } from '../../common/validation/adminList.js';
+import { findPage } from '../../common/utils/paging.js';
+import type { ListAdminBooksQuery } from './book.validators.js';
 
 export const findPublicBooks = async (
   query: FilterQuery<BookAttrs>,
@@ -27,8 +30,23 @@ export const findById = async (id: string): Promise<BookLean | null> =>
 export const findByIdOrSlug = async (key: string): Promise<BookLean | null> =>
   Book.findOne(slugLookup(key)).lean<BookLean>().exec();
 
-export const findAdminBooks = async (): Promise<BookLean[]> =>
-  Book.find().sort({ createdAt: -1 }).lean<BookLean[]>().exec();
+/** One page of the admin's book list; search and filters cover every book. */
+export const findAdminBooks = (query: ListAdminBooksQuery) => {
+  const filter: FilterQuery<BookAttrs> = {
+    ...catalogStatusFilter(query.status),
+    ...(query.genre ? { genre: query.genre } : {}),
+    ...(query.search
+      ? {
+          $or: [
+            { 'title.en': contains(query.search) },
+            { 'title.ur': contains(query.search) },
+            { author: contains(query.search) },
+          ],
+        }
+      : {}),
+  };
+  return findPage<BookLean, BookAttrs>(Book, filter, { createdAt: -1, _id: -1 }, query);
+};
 
 export const createBook = async (payload: BookAttrs): Promise<BookLean> => {
   const created = await Book.create(payload);

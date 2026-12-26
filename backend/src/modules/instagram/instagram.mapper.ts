@@ -1,3 +1,4 @@
+import { isHttpUrl } from '../../common/validation/httpUrl.js';
 import type { InstagramMedia, InstagramMediaType } from './instagram.client.js';
 
 export interface PublicInstagramPostDto {
@@ -21,6 +22,11 @@ export const toPublicInstagramPosts = (media: InstagramMedia[]): PublicInstagram
     // Copyright-flagged media comes back without a URL — skip it rather than
     // render an empty tile.
     if (!imageUrl) {
+      return [];
+    }
+    // The page links to and shows these, so only ordinary web addresses
+    // from Instagram are passed on.
+    if (!isHttpUrl(imageUrl) || !isHttpUrl(item.permalink)) {
       return [];
     }
 

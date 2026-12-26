@@ -1,7 +1,8 @@
-import express, { type Router } from 'express';
+import express, { type Request, type Response, type Router } from 'express';
+import { endSession } from '../../common/sessions/sessions.js';
 import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
 import validate from '../../common/middleware/validate.js';
-import authenticateAdmin from '../../common/middleware/authenticateAdmin.js';
+import { authenticateAdminForPasswordChange } from '../../common/middleware/authenticateAdmin.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import { changePassword, forgotPassword, login, resetPassword } from './auth.controller.js';
 import {
@@ -42,9 +43,20 @@ router.post('/login', loginRateLimiter, validate({ body: loginBodySchema }), asy
 
 router.post(
   '/change-password',
-  authenticateAdmin,
+  authenticateAdminForPasswordChange,
   validate({ body: changePasswordBodySchema }),
   asyncHandler(changePassword)
+);
+
+// Ends this browser's session only; other devices stay signed in. Allowed
+// while a temporary password is pending, so the admin can still sign out.
+router.post(
+  '/logout',
+  authenticateAdminForPasswordChange,
+  asyncHandler(async (req: Request, res: Response) => {
+    await endSession(req.session!.token, req.session!.exp);
+    res.json({ message: 'Signed out' });
+  })
 );
 
 router.post(

@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { IDEMPOTENCY_HEADER, readIdempotencyKey } from '../../common/idempotency/idempotency.js';
 import { actorOf } from '../../common/utils/actor.js';
 import * as orderService from './order.service.js';
 import type {
@@ -19,7 +20,9 @@ const orderId = (req: Request): string => req.params.id as string;
 export const createOrder = async (req: Request, res: Response): Promise<void> => {
   const order = await orderService.createOrder(
     req.body as CreateOrderInput,
-    req.customer?.id ?? null
+    req.customer?.id ?? null,
+    undefined,
+    readIdempotencyKey(req.header(IDEMPOTENCY_HEADER))
   );
   res.status(201).json(order);
 };
@@ -30,7 +33,10 @@ export const getOrderWithToken = async (req: Request, res: Response): Promise<vo
 };
 
 export const quoteOrder = async (req: Request, res: Response): Promise<void> => {
-  res.json(await orderService.quoteOrder(req.body as QuoteOrderInput));
+  const quote = await orderService.quoteOrder(req.body as QuoteOrderInput);
+  // Counted by the code-guess limit (order.routes.ts).
+  res.locals.codeMiss = Boolean(quote.couponError || quote.giftCardError);
+  res.json(quote);
 };
 
 export const listAdminOrders = async (req: Request, res: Response): Promise<void> => {

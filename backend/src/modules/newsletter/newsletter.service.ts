@@ -5,6 +5,7 @@ import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { escapeRegex } from '../../common/utils/regex.js';
 import { toCsv } from '../../common/utils/csv.js';
+import { assertBytesFit, assertRowsFit } from '../../common/utils/exportLimits.js';
 import { listUnsubscribeHeaders } from '../../common/utils/listUnsubscribe.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
@@ -172,6 +173,11 @@ export const listSubscribers = async (query: {
 
 // Everyone currently subscribed, ready to import into a mailing tool.
 export const exportSubscribersCsv = async (): Promise<string> => {
+  assertRowsFit(
+    await NewsletterSubscriber.countDocuments({ status: 'subscribed' }).exec(),
+    'subscribers',
+    'Export them from the database directly, or ask for a split export.'
+  );
   const subscribers = await NewsletterSubscriber.find({ status: 'subscribed' })
     .sort({ subscribedAt: 1 })
     .lean<NewsletterSubscriberLean[]>()
@@ -180,7 +186,7 @@ export const exportSubscribersCsv = async (): Promise<string> => {
     ['email', 'name', 'source', 'subscribed_at'],
     ...subscribers.map((s) => [s.email, s.name, s.source, s.subscribedAt.toISOString()]),
   ];
-  return toCsv(rows);
+  return assertBytesFit(toCsv(rows), 'Ask for a split export.');
 };
 
 export const deleteSubscriber = async (id: string): Promise<void> => {

@@ -113,5 +113,8 @@ export const isObjectIdLike = (value: string): boolean => /^[a-f\d]{24}$/i.test(
 export const slugLookup = (key: string) => {
   if (isObjectIdLike(key)) return { _id: key };
   const slug = key.toLowerCase();
-  return { $or: [{ slug }, { oldSlugs: slug }] };
+  // `$type: 'string'` lets MongoDB use the slug index, which is partial (it
+  // only holds documents whose slug is a string); without it, every book
+  // and product page scanned the whole collection.
+  return { $or: [{ slug: { $eq: slug, $type: 'string' } }, { oldSlugs: slug }] };
 };

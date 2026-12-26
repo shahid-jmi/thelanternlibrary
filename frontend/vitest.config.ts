@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     css: false,
+    // Playwright's browser tests (npm run e2e) are not unit tests.
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
   },
 });

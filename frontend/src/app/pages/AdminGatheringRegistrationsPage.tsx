@@ -13,10 +13,11 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { formatEventDate } from '@/app/lib/format';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { Table, TableHead, TableRow, Td, Th } from '@/app/components/ui/Table';
 import EmptyTableRow from '@/app/components/ui/EmptyTableRow';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton } from '@/app/components/Skeletons';
 
 // Quote every cell so commas, quotes and newlines in notes survive.
 const csvCell = (value: string | number | null) => `"${String(value ?? '').replace(/"/g, '""')}"`;
@@ -71,7 +72,7 @@ export default function AdminGatheringRegistrationsPage() {
   if (gatheringsQuery.isPending || registrationsQuery.isPending) {
     return (
       <PageFrame compact>
-        <Loader label={t('admin.gatherings.loading')} />
+        <BlockSkeleton label={t('admin.gatherings.loading')} rows={3} />
       </PageFrame>
     );
   }
@@ -115,8 +116,13 @@ export default function AdminGatheringRegistrationsPage() {
         </Button>
       </div>
 
-      {(actionError || loadError) && (
-        <StatusMessage tone="error">{actionError || loadError}</StatusMessage>
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void registrationsQuery.refetch()}
+          retrying={registrationsQuery.isFetching}
+        />
       )}
 
       <Table>

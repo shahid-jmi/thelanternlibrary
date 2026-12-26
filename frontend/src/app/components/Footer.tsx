@@ -25,7 +25,7 @@ const EXPLORE_LINKS: { labelKey: string; href: string }[] = [
 
 const HEADING = 'mb-4 text-sm uppercase tracking-[0.2em] text-accent';
 const LIST = 'space-y-2.5 text-[16px]';
-const LINK = 'opacity-80 transition hover:text-ember hover:opacity-100';
+const LINK = 'tap-target opacity-80 transition hover:text-ember hover:opacity-100';
 
 /**
  * The footer: the newsletter as its own centred strip, then four columns
@@ -150,14 +150,14 @@ export default function Footer() {
       {/* The closing signature: an ornament, the shop's motto (kept exactly
           as written in both languages, not a translation string, so it never
           changes with the language switch), and the copyright under it. The
-          bottom padding on phones keeps the floating buttons (back-to-top
+          bottom padding (on every width) keeps the floating buttons (back-to-top
           stacked on WhatsApp) off the last line. */}
-      <figure className="mx-auto max-w-xl px-4 pb-36 pt-16 text-center sm:pt-20 md:pb-10">
+      <figure className="mx-auto max-w-xl px-4 pb-36 pt-16 text-center sm:pt-20 md:pb-24">
         <GoldRule className="mb-6 max-w-[12rem]" />
         <p
           lang="ur"
           dir="rtl"
-          className="urdu-display text-4xl leading-[1.6] text-accent sm:text-5xl"
+          className="urdu-display urdu-words text-4xl leading-[1.6] text-accent sm:text-5xl"
         >
           مکتوب
         </p>

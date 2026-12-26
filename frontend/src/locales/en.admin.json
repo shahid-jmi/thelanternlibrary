@@ -343,6 +343,8 @@
   "admin.customers.deleted": "Account deleted. Their orders are still in Orders.",
   "admin.customers.deletedEmailed": "The customer was emailed to confirm.",
   "admin.customers.deletedEmailThem": "The confirmation email couldn't be sent, so please email the customer yourself.",
+  "admin.coupons.readOnly": "Only a super admin can create, change or delete codes.",
+  "admin.giftCards.readOnly": "Only a super admin can issue, resend or switch off gift cards. Codes are shortened to their last four characters.",
   "admin.settings.readOnly": "Only a super admin can change these settings.",
   "admin.settings.storeDetails": "Store details",
   "admin.settings.storeDetailsHint": "Shown on receipts and emails.",

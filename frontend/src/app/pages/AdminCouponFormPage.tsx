@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
@@ -43,12 +44,16 @@ const optionalEnd = (day: string) => (day ? endOfDayIso(day) : null);
 
 export default function AdminCouponFormPage() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const couponsQuery = useAdminCoupons();
   const saveCoupon = useSaveCoupon();
   const coupon = id ? (couponsQuery.data?.find((item) => item._id === id) ?? null) : null;
   const goBack = () => navigate(BACK_TO);
+
+  // Coupons give money away: only super admins create or change them.
+  if (!isSuperAdmin) return <Navigate to={BACK_TO} replace />;
 
   if (id && couponsQuery.isPending) {
     return (

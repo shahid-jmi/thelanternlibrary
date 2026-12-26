@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type Router } from 'express';
 import asyncHandler from '../../common/utils/asyncHandler.js';
+import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
 import validate from '../../common/middleware/validate.js';
 import * as couponService from './coupon.service.js';
 import {
@@ -20,6 +21,7 @@ export const createAdminCouponRouter = (): Router => {
   );
   router.post(
     '/',
+    requireSuperAdmin,
     validate({ body: upsertCouponBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.status(201).json(await couponService.createCoupon(req.body as UpsertCouponInput));
@@ -27,6 +29,7 @@ export const createAdminCouponRouter = (): Router => {
   );
   router.put(
     '/:id',
+    requireSuperAdmin,
     validate({ ...byId, body: upsertCouponBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(
@@ -36,6 +39,7 @@ export const createAdminCouponRouter = (): Router => {
   );
   router.delete(
     '/:id',
+    requireSuperAdmin,
     validate(byId),
     asyncHandler(async (req: Request, res: Response) => {
       await couponService.deleteCoupon(req.params.id as string);

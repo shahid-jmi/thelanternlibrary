@@ -1,6 +1,7 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Gift, Mail, Plus } from 'lucide-react';
 import type { AdminGiftCard } from '@/app/api/types';
@@ -36,6 +37,7 @@ const formatDate = (value: string) =>
  */
 export default function GiftCardsPanel() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -80,7 +82,7 @@ export default function GiftCardsPanel() {
     <section>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-2xl text-sm opacity-70">{t('admin.giftCards.intro')}</p>
-        {!showForm && (
+        {isSuperAdmin && !showForm && (
           <Button onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             {t('admin.giftCards.issue')}
@@ -88,7 +90,13 @@ export default function GiftCardsPanel() {
         )}
       </div>
 
-      {showForm && (
+      {!isSuperAdmin && (
+        <div className="mb-4">
+          <StatusMessage>{t('admin.giftCards.readOnly')}</StatusMessage>
+        </div>
+      )}
+
+      {isSuperAdmin && showForm && (
         <IssueForm
           onDone={() => {
             setShowForm(false);
@@ -183,27 +191,31 @@ export default function GiftCardsPanel() {
                     </div>
                   )}
                 </dl>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {card.recipientEmail && (
+                {isSuperAdmin && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {card.recipientEmail && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={resend.isPending}
+                        onClick={() => resend.mutate(card)}
+                      >
+                        <Mail className="h-4 w-4" />
+                        {t('admin.giftCards.resend')}
+                      </Button>
+                    )}
                     <Button
-                      variant="outline"
+                      variant={card.isActive ? 'destructive-outline' : 'outline'}
                       size="sm"
-                      disabled={resend.isPending}
-                      onClick={() => resend.mutate(card)}
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate(card)}
                     >
-                      <Mail className="h-4 w-4" />
-                      {t('admin.giftCards.resend')}
+                      {card.isActive
+                        ? t('admin.giftCards.switchOff')
+                        : t('admin.giftCards.switchOn')}
                     </Button>
-                  )}
-                  <Button
-                    variant={card.isActive ? 'destructive-outline' : 'outline'}
-                    size="sm"
-                    disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(card)}
-                  >
-                    {card.isActive ? t('admin.giftCards.switchOff') : t('admin.giftCards.switchOn')}
-                  </Button>
-                </div>
+                  </div>
+                )}
               </li>
             );
           })}

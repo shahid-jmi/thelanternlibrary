@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
+import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
 import validate from '../../common/middleware/validate.js';
 import { optionalCustomer } from '../../common/middleware/authenticateCustomer.js';
 import { objectId } from '../../common/validation/objectId.js';
@@ -87,6 +88,7 @@ export const createAdminNewsletterRouter = (): Router => {
   );
   router.get(
     '/export.csv',
+    requireSuperAdmin,
     asyncHandler(async (req: Request, res: Response) => {
       const day = new Date().toISOString().slice(0, 10);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');

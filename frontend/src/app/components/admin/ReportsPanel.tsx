@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import DatePicker from '@/app/components/DatePicker';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
@@ -37,6 +38,7 @@ const rangeFor = (preset: Preset, today: string) =>
 /** Sales by period, best sellers, and the CSV downloads for accounting. */
 export default function ReportsPanel() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const today = shopToday();
   const [preset, setPreset] = useState<Preset>('30');
   const [range, setRange] = useState(() => rangeFor('30', today));
@@ -179,14 +181,17 @@ export default function ReportsPanel() {
               <h3 className="mb-1 text-lg tracking-[0.02em]">{t('admin.reports.downloads')}</h3>
               <p className="mb-4 text-sm opacity-70">{t('admin.reports.downloadsHint')}</p>
               <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  loading={ordersCsv.isPending}
-                  onClick={() => ordersCsv.mutate()}
-                >
-                  <Download className="h-4 w-4" />
-                  {t('admin.reports.ordersCsv')}
-                </Button>
+                {/* Customer names, phones and addresses: super admins only. */}
+                {isSuperAdmin && (
+                  <Button
+                    variant="outline"
+                    loading={ordersCsv.isPending}
+                    onClick={() => ordersCsv.mutate()}
+                  >
+                    <Download className="h-4 w-4" />
+                    {t('admin.reports.ordersCsv')}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   loading={stockCsv.isPending}

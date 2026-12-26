@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -35,6 +36,7 @@ const formatDate = (value: string) =>
  */
 export default function NewsletterPanel() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<NewsletterStatus | 'all'>('subscribed');
   const [search, setSearch] = useState('');
@@ -84,14 +86,17 @@ export default function NewsletterPanel() {
             unsubscribed: data?.counts.unsubscribed ?? 0,
           })}
         </p>
-        <Button
-          loading={download.isPending}
-          disabled={!data?.counts.subscribed}
-          onClick={() => download.mutate()}
-        >
-          <Download className="h-4 w-4" />
-          {t('admin.newsletter.export')}
-        </Button>
+        {/* The export is the whole mailing list: super admins only. */}
+        {isSuperAdmin && (
+          <Button
+            loading={download.isPending}
+            disabled={!data?.counts.subscribed}
+            onClick={() => download.mutate()}
+          >
+            <Download className="h-4 w-4" />
+            {t('admin.newsletter.export')}
+          </Button>
+        )}
       </div>
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">

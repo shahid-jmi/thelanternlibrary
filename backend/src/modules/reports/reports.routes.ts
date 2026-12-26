@@ -1,6 +1,7 @@
 import express, { type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
 import asyncHandler from '../../common/utils/asyncHandler.js';
+import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
 import validate from '../../common/middleware/validate.js';
 import { ordersCsv, salesReport, stockCsv } from './reports.service.js';
 
@@ -36,6 +37,7 @@ export const createAdminReportsRouter = (): Router => {
   );
   router.get(
     '/orders.csv',
+    requireSuperAdmin,
     validate({ query: rangeSchema }),
     asyncHandler(async (req: Request, res: Response) => {
       const { from, to } = req.query as unknown as z.infer<typeof rangeSchema>;

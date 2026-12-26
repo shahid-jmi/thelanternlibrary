@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import env from '../../config/env.js';
 import { z } from 'zod';
 import asyncHandler from '../../common/utils/asyncHandler.js';
+import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
 import validate from '../../common/middleware/validate.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { actorOf } from '../../common/utils/actor.js';
@@ -44,6 +45,7 @@ export const createAdminGiftCardRouter = (): Router => {
   );
   router.post(
     '/',
+    requireSuperAdmin,
     validate({ body: issueBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res
@@ -58,6 +60,7 @@ export const createAdminGiftCardRouter = (): Router => {
   );
   router.patch(
     '/:id',
+    requireSuperAdmin,
     validate({ ...byId, body: z.object({ isActive: z.boolean() }) }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(
@@ -70,6 +73,7 @@ export const createAdminGiftCardRouter = (): Router => {
   );
   router.post(
     '/:id/resend',
+    requireSuperAdmin,
     validate(byId),
     asyncHandler(async (req: Request, res: Response) => {
       await giftCardService.resendGiftCardEmail(req.params.id as string);

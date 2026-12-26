@@ -45,7 +45,8 @@ beforeAll(async () => {
   await Admin.create({
     email: ADMIN.email,
     passwordHash: await hashPassword(ADMIN.password),
-    role: 'admin',
+    // Gift cards, coupons and CSV exports are super-admin only.
+    role: 'super_admin',
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body

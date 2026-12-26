@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/auth/AuthContext';
 import { TicketPercent, Trash2 } from 'lucide-react';
 import type { AdminCoupon } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
@@ -24,6 +25,7 @@ const STATE_STYLES: Record<CouponState, string> = {
 
 export default function CouponsPanel() {
   const { t, i18n } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const [actionError, setActionError] = useState('');
   const { confirm, dialog } = useConfirm();
   const couponsQuery = useAdminCoupons();
@@ -45,8 +47,9 @@ export default function CouponsPanel() {
     <section>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm opacity-70">{t('admin.coupons.hint')}</p>
-        <AddLink to="/admin/coupons/new">{t('admin.coupons.add')}</AddLink>
+        {isSuperAdmin && <AddLink to="/admin/coupons/new">{t('admin.coupons.add')}</AddLink>}
       </div>
+      {!isSuperAdmin && <StatusMessage>{t('admin.coupons.readOnly')}</StatusMessage>}
 
       {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {couponsQuery.isPending && <Loader label={t('admin.coupons.loading')} />}
@@ -97,13 +100,15 @@ export default function CouponsPanel() {
                   </div>
                 )}
               </dl>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <EditLink to={`/admin/coupons/${coupon._id}/edit`} />
-                <Button variant="destructive-outline" size="sm" onClick={() => remove(coupon)}>
-                  <Trash2 className="h-4 w-4" />
-                  {t('admin.dashboard.delete')}
-                </Button>
-              </div>
+              {isSuperAdmin && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <EditLink to={`/admin/coupons/${coupon._id}/edit`} />
+                  <Button variant="destructive-outline" size="sm" onClick={() => remove(coupon)}>
+                    <Trash2 className="h-4 w-4" />
+                    {t('admin.dashboard.delete')}
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}

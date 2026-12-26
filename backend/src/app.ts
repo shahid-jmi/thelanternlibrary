@@ -9,6 +9,7 @@ import createCorsOptions from './config/cors.js';
 import httpLogger from './common/middleware/httpLogger.js';
 import authenticateAdmin from './common/middleware/authenticateAdmin.js';
 import requireSuperAdmin from './common/middleware/requireSuperAdmin.js';
+import maskGiftCardCodes from './common/middleware/maskGiftCardCodes.js';
 import errorHandler from './common/middleware/errorHandler.js';
 import notFound from './common/middleware/notFound.js';
 import authRouter from './modules/admin-auth/auth.routes.js';
@@ -119,6 +120,8 @@ const createApp = (): Express => {
     router.use('/admin/auth', authRouter);
     // Every admin change is written to the activity log (reads and sign-in aren't).
     router.use('/admin', asyncHandler(recordAdminActivity));
+    // Only super admins see whole gift card codes.
+    router.use('/admin', maskGiftCardCodes);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
     router.use('/admin/products', authenticateAdmin, createAdminProductRouter());
     // Category reads are open to any admin; mutations are guarded per-route

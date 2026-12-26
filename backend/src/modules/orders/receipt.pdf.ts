@@ -1,3 +1,4 @@
+import { maskGiftCardCodesInText } from '../gift-cards/giftCard.mask.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import env from '../../config/env.js';
@@ -395,7 +396,8 @@ export const buildReceiptPdf = async (
     if (order.giftWrapFee > 0) rows.push(['Gift wrap', formatRupees(order.giftWrapFee)]);
     if (order.giftCardAmount > 0) {
       rows.push([
-        `Gift card (${order.giftCardCode ?? ''})`,
+        // Receipts get forwarded: the code is shortened, as in the admin.
+        `Gift card (${maskGiftCardCodesInText(order.giftCardCode ?? '')})`,
         `− ${formatRupees(order.giftCardAmount)}`,
       ]);
     }

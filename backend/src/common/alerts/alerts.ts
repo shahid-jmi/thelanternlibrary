@@ -4,9 +4,7 @@ import logger from '../utils/logger.js';
 import { sendMail } from '../services/mail.service.js';
 import { getSettings } from '../../modules/settings/settings.service.js';
 import Alert from './alert.model.js';
-
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml } from '../utils/emailLayout.js';
 
 export { reportError } from './reportError.js';
 

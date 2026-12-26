@@ -1,27 +1,50 @@
 # Launch checklist
 
-The things to switch on or tidy up on the day the shop opens. The rest of the launch
-settings (Lambda concurrency, `VITE_COMING_SOON`, `VITE_ALLOW_INDEXING`, the sitemap) are
-listed in [ENVIRONMENTS.md](ENVIRONMENTS.md).
+Everything still to do before and on the day the shop opens, in one place. Where each
+setting lives is in [ENVIRONMENTS.md](ENVIRONMENTS.md); restoring and rolling back are in
+[RESTORE.md](RESTORE.md) and [ROLLBACK.md](ROLLBACK.md).
 
-## 1. Turn off noindex
+## 0. Before launch
 
-Until launch, production can be kept out of search results with one setting in the
-**`thelanternlibrary`** Cloudflare Pages project (Settings → Variables and Secrets,
-Production):
+- [ ] Live Razorpay keys and webhook on production, tested with a real payment (each
+      environment has its own webhook, see ENVIRONMENTS.md)
+- [ ] Store details in Admin → Settings on production (the contact email is section 4)
+- [ ] **Database backups.** Production stays on the free Atlas plan, which keeps no backups,
+      so the shop keeps its own:
+  - [ ] A regular `mongodump` of the production database (RESTORE.md has the command),
+        stored somewhere private outside Atlas, with old copies deleted on a schedule
+  - [ ] One restore drill done from such a backup, following RESTORE.md
+- [x] Lambda concurrency quota raised in the production account (Service Quotas → AWS Lambda
+      → "Concurrent executions", `L-B99A9384`, `ap-south-1`) from 10 to 1,000. Done: the account
+      limit was 1,000 on 26 December 2026
+- [ ] `PROD_API_RESERVED_CONCURRENCY=100` added as a GitHub variable and the backend
+      redeployed, to cap the bill if a flood hits the API
+- [ ] Optional: `PROD_ALARM_EMAIL` added as a GitHub variable (where the AWS alarms send their email),
+      and the subscription email from AWS confirmed
 
-| Setting | Value | Effect |
+## 1. Open the site to visitors and search engines
+
+Until launch, two things keep production out of search results, and a third hides the shop:
+
+| Setting (production Pages project `thelanternlibrary`) | Until launch | Effect |
 |---|---|---|
-| `SITE_NOINDEX` | `true` | Every page answers with `X-Robots-Tag: noindex`. `robots.txt` and the sitemap are left open on purpose: a crawler blocked by `robots.txt` would never read the header. |
+| `VITE_ALLOW_INDEXING` | not set | `robots.txt` blocks all crawling and every page carries `noindex` |
+| `SITE_NOINDEX` | `true` | Every page also answers with an `X-Robots-Tag: noindex` header |
+| `VITE_COMING_SOON` | `true` | Visitors see the holding page (the admin still works) |
 
-On launch day:
+Link previews (WhatsApp, Facebook) work either way.
 
-- [ ] Delete `SITE_NOINDEX` from the production Pages project (or set it to `false`)
+On launch day, in the **`thelanternlibrary`** Cloudflare Pages project (Settings → Variables
+and Secrets, Production; never in `lantern-web-dev`):
+
+- [ ] Remove `VITE_COMING_SOON`
+- [ ] Add `VITE_ALLOW_INDEXING=true`
+- [ ] Delete `SITE_NOINDEX` (or set it to `false`)
 - [ ] Redeploy production (Pages applies variable changes to the next deployment only)
-- [ ] Check it is gone: `curl -sI https://www.thelanternlibraryy.com/ | grep -i x-robots-tag`
+- [ ] Check the header is gone: `curl -sI https://www.thelanternlibraryy.com/ | grep -i x-robots-tag`
       prints nothing (private pages such as `/checkout` keep their own noindex; that's intended)
-- [ ] `robots.txt` still says `Allow: /` and lists the sitemap
-- [ ] Sitemap submitted in Google Search Console (see ENVIRONMENTS.md)
+- [ ] `robots.txt` now says `Allow: /` and lists the sitemap
+- [ ] `https://www.thelanternlibraryy.com/sitemap.xml` submitted in Google Search Console
 
 ## 2. Replace the Pexels photos
 

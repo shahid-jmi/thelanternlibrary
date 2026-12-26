@@ -20,6 +20,7 @@ import GiftCardPurchase, {
 } from './giftCardPurchase.model.js';
 import { issueGiftCard } from './giftCard.service.js';
 import { giftCardReceiptEmail, type ReceiptDelivery } from './giftCard.email.js';
+import { escapeHtml, rupees } from '../../common/utils/emailLayout.js';
 
 // Gift cards bought on the site: the customer fills in who it's for, pays
 // through Razorpay, and the card is issued and emailed once the payment is
@@ -66,10 +67,6 @@ export interface CompletedGiftCardPurchase {
   code: string | null;
   expiresAt: Date | null;
 }
-
-const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const emailedTo = (purchase: GiftCardPurchaseLean): string =>
   purchase.deliverTo === 'recipient' && purchase.recipientEmail

@@ -23,5 +23,3 @@ export const DISPLAY_CURRENCIES = [
   'BDT',
   'LKR',
 ] as const;
-
-export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number];

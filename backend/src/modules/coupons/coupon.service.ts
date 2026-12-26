@@ -9,6 +9,7 @@ import {
 } from '../../common/validation/adminList.js';
 import { findPage } from '../../common/utils/paging.js';
 import type { UpsertCouponInput } from './coupon.validators.js';
+import { rupees } from '../../common/utils/emailLayout.js';
 
 export interface AdminCouponDto {
   _id: Types.ObjectId;
@@ -50,8 +51,6 @@ const toAdminCouponDto = (coupon: CouponLean): AdminCouponDto => ({
 
 export type CouponCheck =
   { ok: true; coupon: CouponLean; discount: number } | { ok: false; error: string };
-
-const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
 export const discountFor = (
   coupon: Pick<CouponLean, 'discountType' | 'value' | 'maxDiscount'>,

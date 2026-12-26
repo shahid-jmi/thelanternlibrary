@@ -19,7 +19,7 @@ Each package has its own README with full details:
 | Layer      | Technology |
 | ---------- | ---------- |
 | Frontend   | React 18, Vite, TypeScript, Tailwind CSS v4, TanStack React Query, react-router 7, react-i18next |
-| Backend    | Node.js 20+, Express 4, TypeScript, Mongoose 8, zod, pino, helmet |
+| Backend    | Node.js 22 (24 on Lambda), Express 4, TypeScript, Mongoose 8, zod, pino, helmet |
 | Database   | MongoDB |
 | Storage    | Cloudflare R2 (photos, processed with sharp) |
 | Hosting    | Cloudflare Pages (frontend), AWS Lambda (backend) |
@@ -30,7 +30,8 @@ Each package has its own README with full details:
 
 ## Quick start
 
-Prerequisites: Node.js >= 20, a local or remote MongoDB.
+Prerequisites: Node.js 22.12 or newer (`nvm use` in `backend/` or `frontend/` picks it from
+`.nvmrc`; the backend crashes on Node 20), and a local or remote MongoDB.
 
 ### 1. Backend
 
@@ -72,7 +73,10 @@ Run these inside `backend/` or `frontend/`:
 | Frontend | Cloudflare Pages | `develop` (dev site) or `main` (production) is pushed |
 | Backend | AWS Lambda, through GitHub Actions | the same branches, when `backend/` changes |
 
-- [ENVIRONMENTS.md](ENVIRONMENTS.md): what runs where, where each setting lives, and the launch checklist.
+- [ENVIRONMENTS.md](ENVIRONMENTS.md): what runs where, and where each setting lives.
+- [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md): everything still to do before the shop opens.
+- [ROLLBACK.md](ROLLBACK.md): going back to an earlier version, and the safe deploy order.
+- [RESTORE.md](RESTORE.md): restoring the database from a backup.
 - [backend/README.md](backend/README.md#running-on-aws-lambda): the Lambda setup in detail.
 - [frontend/README.md](frontend/README.md#hosting): the Cloudflare Pages setup.
 

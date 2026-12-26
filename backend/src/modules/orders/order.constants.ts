@@ -37,6 +37,4 @@ export const INDIAN_STATES = [
   'Puducherry',
 ] as const;
 
-export type IndianState = (typeof INDIAN_STATES)[number];
-
 export const PINCODE_PATTERN = /^\d{6}$/;

@@ -8,16 +8,6 @@ import SearchField from '@/app/components/admin/SearchField';
 export const CATALOG_STATUSES = ['all', 'available', 'unavailable', 'featured'] as const;
 export type CatalogStatus = (typeof CATALOG_STATUSES)[number];
 
-export function matchesStatus(
-  item: { isAvailable: boolean; isFeatured: boolean },
-  status: CatalogStatus
-) {
-  if (status === 'available') return item.isAvailable;
-  if (status === 'unavailable') return !item.isAvailable;
-  if (status === 'featured') return item.isFeatured;
-  return true;
-}
-
 const STATUS_LABEL_KEYS: Record<CatalogStatus, string> = {
   all: 'admin.filter.all',
   available: 'admin.dashboard.available',

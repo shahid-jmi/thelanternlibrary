@@ -1,3 +1,4 @@
+import { assertUsableImage, openImage } from './imageInput.js';
 import crypto from 'node:crypto';
 import { Types } from 'mongoose';
 import { r2 } from '../../config/r2.js';
@@ -73,8 +74,8 @@ export const coverOf = (item: WithImages): CoverDto => {
     : { url: PLACEHOLDER_COVER_URL, thumbUrl: PLACEHOLDER_COVER_URL, key: null };
 };
 
-// sharp (a native library) loads on the first upload, not at cold start.
-const sharpOf = async (buffer: Buffer) => (await import('sharp')).default(buffer);
+// Pixel-limited, so a decompression bomb can't exhaust memory.
+const sharpOf = openImage;
 
 const putWebp = async (body: Buffer, key: string): Promise<void> => {
   const { client, sdk } = await r2();
@@ -106,6 +107,7 @@ export const uploadThumb = async (buffer: Buffer, prefix: string, id: string) =>
 
 /** Saves one uploaded photo as a large and a small WebP in R2. */
 export const uploadItemImage = async (buffer: Buffer, prefix: string): Promise<ItemImage> => {
+  await assertUsableImage(buffer);
   const id = crypto.randomUUID();
   const key = `${prefix}/${id}.webp`;
   const large = await (

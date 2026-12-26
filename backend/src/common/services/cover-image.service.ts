@@ -1,3 +1,4 @@
+import { assertUsableImage, openImage } from './imageInput.js';
 import crypto from 'node:crypto';
 import { r2 } from '../../config/r2.js';
 import env from '../../config/env.js';
@@ -33,10 +34,8 @@ export interface UploadedCoverImage {
   key: string;
 }
 
-// sharp (a native library) loads on the first upload, not at cold start.
 const processCoverImage = async (buffer: Buffer): Promise<Buffer> =>
-  (await import('sharp'))
-    .default(buffer)
+  (await openImage(buffer))
     .resize({ width: MAX_WIDTH_PX, withoutEnlargement: true })
     .webp({ quality: WEBP_QUALITY })
     .toBuffer();
@@ -45,6 +44,7 @@ export const uploadCoverImageAsset = async (
   buffer: Buffer,
   prefix: string = COVER_IMAGE_PREFIX
 ): Promise<UploadedCoverImage> => {
+  await assertUsableImage(buffer);
   const processedBuffer = await processCoverImage(buffer);
   const key = `${prefix}/${crypto.randomUUID()}.webp`;
 

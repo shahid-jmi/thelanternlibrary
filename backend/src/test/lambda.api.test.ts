@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import request from 'supertest';
 import type {
   APIGatewayProxyEventV2,
@@ -171,7 +171,7 @@ beforeEach(async () => {
   uploadedBuffers.length = 0;
   await Admin.create({
     email: SUPER.email,
-    passwordHash: await bcrypt.hash(SUPER.password, 4),
+    passwordHash: await hashPassword(SUPER.password),
     role: 'super_admin',
     isActive: true,
   });

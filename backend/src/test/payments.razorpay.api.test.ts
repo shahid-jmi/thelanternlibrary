@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import env from '../config/env.js';
 import { listenForTests } from './server.js';
@@ -75,7 +75,7 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
+    passwordHash: await hashPassword(ADMIN.password),
     role: 'admin',
     isActive: true,
   });

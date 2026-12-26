@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
 import AppError from '../../common/errors/AppError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
@@ -6,6 +5,11 @@ import NotFoundError from '../../common/errors/NotFoundError.js';
 import UnauthorizedError from '../../common/errors/UnauthorizedError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
+import {
+  hashPassword,
+  upgradeHashIfNeeded,
+  verifyPassword,
+} from '../../common/utils/passwordHash.js';
 import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import Order from '../orders/order.model.js';
 import Customer, {
@@ -34,7 +38,6 @@ import type {
   UpdateProfileInput,
 } from './customer.validators.js';
 
-const SALT_ROUNDS = 10;
 const RESET_TTL_MS = 30 * 60 * 1000;
 
 export interface CustomerAddressDto {
@@ -166,7 +169,7 @@ export const register = async (input: RegisterInput): Promise<EmailCodeRequired>
   if (existing) {
     existing.name = input.name;
     existing.phone = input.phone;
-    existing.passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+    existing.passwordHash = await hashPassword(input.password);
     // Whoever started that sign-up (with Facebook, say) loses their way in.
     existing.facebookId = null;
     existing.tokenVersion += 1;
@@ -180,7 +183,7 @@ export const register = async (input: RegisterInput): Promise<EmailCodeRequired>
       email: input.email,
       name: input.name,
       phone: input.phone,
-      passwordHash: await bcrypt.hash(input.password, SALT_ROUNDS),
+      passwordHash: await hashPassword(input.password),
     });
   } catch (error) {
     // Two sign-ups with the same email at the same moment.
@@ -239,6 +242,21 @@ const socialOnlyMessage = (customer: CustomerDocument): string => {
   return `This account signs in with ${names}. Use ${buttons}, or reset your password to add one.`;
 };
 
+// A sign-in upgrading an old hash. Written only while the stored hash is still
+// the one just checked, so a password change made meanwhile isn't undone; and
+// nothing else moves (tokenVersion, reset tokens): it's the same password.
+const replacePasswordHash = async (
+  id: Types.ObjectId,
+  verifiedHash: string,
+  newHash: string
+): Promise<boolean> => {
+  const result = await Customer.updateOne(
+    { _id: id, passwordHash: verifiedHash },
+    { $set: { passwordHash: newHash } }
+  ).exec();
+  return result.modifiedCount === 1;
+};
+
 export const login = async (
   email: string,
   password: string
@@ -250,15 +268,17 @@ export const login = async (
     throw new UnauthorizedError(socialOnlyMessage(customer));
   }
   // Same message either way, so the form doesn't reveal which emails exist.
-  if (
-    !customer ||
-    !customer.isActive ||
-    !(await bcrypt.compare(password, customer.passwordHash ?? ''))
-  ) {
+  if (!customer || !customer.isActive || !(await verifyPassword(password, customer.passwordHash))) {
     throw new UnauthorizedError('Incorrect email or password');
   }
   // The right password, but the email was never confirmed: a code first.
   if (!customer.emailVerifiedAt) return codeRequired(customer);
+  await upgradeHashIfNeeded(
+    password,
+    customer.passwordHash as string,
+    (newHash) => replacePasswordHash(customer._id, customer.passwordHash as string, newHash),
+    { customerId: customer._id.toString() }
+  );
   customer.lastLoginAt = new Date();
   await customer.save();
   return sessionFor(customer);
@@ -311,7 +331,7 @@ export const requestPasswordReset = (email: string): Promise<void> =>
   dispatchPasswordReset('customer', email, issuePasswordReset);
 
 export const resetPassword = async (rawToken: string, newPassword: string): Promise<void> => {
-  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  const passwordHash = await hashPassword(newPassword);
   const customer = await Customer.findOneAndUpdate(
     {
       passwordResetTokenHash: hashOneTimeToken(rawToken),
@@ -344,11 +364,11 @@ export const changePassword = async (
   // A Google-only account has no current password and is setting its first.
   if (
     customer.passwordHash &&
-    !(await bcrypt.compare(input.currentPassword ?? '', customer.passwordHash))
+    !(await verifyPassword(input.currentPassword ?? '', customer.passwordHash))
   ) {
     throw new AppError('Current password is incorrect', 400);
   }
-  customer.passwordHash = await bcrypt.hash(input.newPassword, SALT_ROUNDS);
+  customer.passwordHash = await hashPassword(input.newPassword);
   customer.passwordResetTokenHash = null;
   customer.passwordResetExpiresAt = null;
   // Sign out every other device, keep this one signed in with a fresh token.

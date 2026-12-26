@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import Admin, { type AdminAttrs, type AdminDocument, type AdminLean } from './admin.model.js';
 import type { AdminRole } from '../admins/admin.constants.js';
 
@@ -45,6 +46,21 @@ export const redeemResetToken = async (
   )
     .lean<AdminLean>()
     .exec();
+
+// A sign-in upgrading an old hash. Written only while the stored hash is still
+// the one just checked, so a password change made meanwhile isn't undone; and
+// nothing else moves (passwordChangedAt, tokenVersion): it's the same password.
+export const replacePasswordHash = async (
+  id: Types.ObjectId,
+  verifiedHash: string,
+  newHash: string
+): Promise<boolean> => {
+  const result = await Admin.updateOne(
+    { _id: id, passwordHash: verifiedHash },
+    { $set: { passwordHash: newHash } }
+  ).exec();
+  return result.modifiedCount === 1;
+};
 
 export const findAll = async (): Promise<AdminLean[]> =>
   Admin.find().sort({ createdAt: -1 }).lean<AdminLean[]>().exec();

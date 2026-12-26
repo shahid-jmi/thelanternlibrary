@@ -1,16 +1,19 @@
 import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import env from '../../config/env.js';
 import UnauthorizedError from '../../common/errors/UnauthorizedError.js';
 import AppError from '../../common/errors/AppError.js';
 import logger from '../../common/utils/logger.js';
+import {
+  hashPassword,
+  upgradeHashIfNeeded,
+  verifyPassword,
+} from '../../common/utils/passwordHash.js';
 import { sendPasswordResetEmail } from '../../common/services/mail.service.js';
 import { dispatchPasswordReset } from '../jobs/jobs.dispatch.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminRole } from '../admins/admin.constants.js';
 
-const SALT_ROUNDS = 10;
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
@@ -37,7 +40,7 @@ const signToken = (payload: AdminTokenPayload): string =>
 // database — the raw token exists only in the email link and the request
 // that redeems it. Lookups happen via an exact hash match in MongoDB, which
 // carries no meaningful timing signal for a 256-bit random token (unlike a
-// naive in-process string comparison); bcrypt.compare below remains the
+// naive in-process string comparison); verifyPassword below remains the
 // constant-time guarantee where it actually matters, for passwords.
 const hashResetToken = (rawToken: string): string =>
   crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -49,11 +52,18 @@ export const loginAdmin = async (email: string, password: string): Promise<Login
     throw new UnauthorizedError('Invalid credentials');
   }
 
-  const isMatch = await bcrypt.compare(password, admin.passwordHash);
+  const isMatch = await verifyPassword(password, admin.passwordHash);
 
   if (!isMatch) {
     throw new UnauthorizedError('Invalid credentials');
   }
+
+  await upgradeHashIfNeeded(
+    password,
+    admin.passwordHash,
+    (newHash) => adminRepository.replacePasswordHash(admin._id, admin.passwordHash, newHash),
+    { adminId: admin._id.toString() }
+  );
 
   admin.lastLoginAt = new Date();
   await admin.save();
@@ -86,7 +96,7 @@ export const changePassword = async (
     throw new UnauthorizedError('Token is not valid');
   }
 
-  const isMatch = await bcrypt.compare(currentPassword, admin.passwordHash);
+  const isMatch = await verifyPassword(currentPassword, admin.passwordHash);
 
   if (!isMatch) {
     throw new UnauthorizedError('Current password is incorrect');
@@ -96,7 +106,7 @@ export const changePassword = async (
     throw new AppError('New password must be different from the current password', 400);
   }
 
-  admin.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  admin.passwordHash = await hashPassword(newPassword);
   admin.passwordChangedAt = new Date();
   admin.mustChangePassword = false;
   admin.passwordResetTokenHash = null;
@@ -148,7 +158,7 @@ export const requestPasswordReset = (email: string): Promise<void> =>
   dispatchPasswordReset('admin', email, issuePasswordReset);
 
 export const resetPassword = async (rawToken: string, newPassword: string): Promise<void> => {
-  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  const passwordHash = await hashPassword(newPassword);
   const admin = await adminRepository.redeemResetToken(hashResetToken(rawToken), passwordHash);
 
   if (!admin) {

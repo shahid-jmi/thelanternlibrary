@@ -13,7 +13,7 @@ import { refreshItemRating } from '../reviews/review.service.js';
 import StockAlert from '../stock-alerts/stockAlert.model.js';
 import NewsletterSubscriber from '../newsletter/newsletter.model.js';
 import logger from '../../common/utils/logger.js';
-import bcrypt from 'bcryptjs';
+import { verifyPassword } from '../../common/utils/passwordHash.js';
 import AppError from '../../common/errors/AppError.js';
 import Customer, { type CustomerAttrs, type CustomerLean } from './customer.model.js';
 import { sendAccountDeletedEmail } from './customer.emails.js';
@@ -203,7 +203,7 @@ export const deleteMyAccount = async (
   const customer = await Customer.findById(customerId).lean<CustomerLean>().exec();
   if (!customer) throw new NotFoundError('Customer not found');
   if (customer.passwordHash) {
-    if (!(await bcrypt.compare(input.password ?? '', customer.passwordHash))) {
+    if (!(await verifyPassword(input.password ?? '', customer.passwordHash))) {
       throw new AppError('Password is incorrect', 400);
     }
   } else if (input.confirmEmail !== customer.email) {

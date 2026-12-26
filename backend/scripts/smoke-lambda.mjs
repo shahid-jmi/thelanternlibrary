@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
-import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '.lambda-smoke');
@@ -45,7 +45,12 @@ await db
   .collection('admins')
   .insertOne({
     email: 'smoke@test.com',
-    passwordHash: await bcrypt.hash('smoke-pass-1', 4),
+    passwordHash: await argon2.hash('smoke-pass-1', {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    }),
     role: 'super_admin',
     isActive: true,
     tokenVersion: 0,
@@ -109,7 +114,7 @@ check('database read', async () => {
   const r = await call('GET', '/api/v1/books');
   assert.equal(r.statusCode, 200);
 });
-check('admin sign-in (bcrypt, JWT)', async () => {
+check('admin sign-in (argon2 native binary, JWT)', async () => {
   const r = await call('POST', '/api/v1/admin/auth/login', {
     headers: json,
     body: { email: 'smoke@test.com', password: 'smoke-pass-1' },

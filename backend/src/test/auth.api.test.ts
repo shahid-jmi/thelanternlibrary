@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
@@ -49,13 +49,13 @@ beforeAll(async () => {
   await Admin.create(
     {
       email: SUPER_ADMIN.email,
-      passwordHash: await bcrypt.hash(SUPER_ADMIN.password, 4),
+      passwordHash: await hashPassword(SUPER_ADMIN.password),
       role: 'super_admin',
       isActive: true,
     },
     {
       email: REGULAR_ADMIN.email,
-      passwordHash: await bcrypt.hash(REGULAR_ADMIN.password, 4),
+      passwordHash: await hashPassword(REGULAR_ADMIN.password),
       role: 'admin',
       isActive: true,
     }
@@ -176,7 +176,7 @@ describe('POST /api/v1/admin/auth/change-password', () => {
   beforeAll(async () => {
     await Admin.create({
       email: CHANGE_PASSWORD_ADMIN.email,
-      passwordHash: await bcrypt.hash(CHANGE_PASSWORD_ADMIN.password, 4),
+      passwordHash: await hashPassword(CHANGE_PASSWORD_ADMIN.password),
       role: 'admin',
       isActive: true,
     });
@@ -268,7 +268,7 @@ describe('forgot / reset password flow', () => {
   beforeAll(async () => {
     await Admin.create({
       email: RESET_ADMIN.email,
-      passwordHash: await bcrypt.hash(RESET_ADMIN.password, 4),
+      passwordHash: await hashPassword(RESET_ADMIN.password),
       role: 'admin',
       isActive: true,
     });
@@ -384,7 +384,7 @@ describe('PATCH /api/v1/admin/admins/:id/force-password-reset', () => {
   it('lets a super admin force another admin to reset their password', async () => {
     const created = await Admin.create({
       email: FORCE_RESET_ADMIN.email,
-      passwordHash: await bcrypt.hash(FORCE_RESET_ADMIN.password, 4),
+      passwordHash: await hashPassword(FORCE_RESET_ADMIN.password),
       role: 'admin',
       isActive: true,
     });
@@ -435,7 +435,7 @@ describe('PATCH /api/v1/admin/admins/:id/force-password-reset', () => {
   it('is forbidden for a regular admin', async () => {
     const target = await Admin.create({
       email: 'force-reset-target@test.com',
-      passwordHash: await bcrypt.hash('irrelevant-pass-1', 4),
+      passwordHash: await hashPassword('irrelevant-pass-1'),
       role: 'admin',
       isActive: true,
     });

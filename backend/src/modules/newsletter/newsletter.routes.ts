@@ -1,7 +1,6 @@
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Request, type Response, type Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
 import validate from '../../common/middleware/validate.js';
@@ -27,12 +26,11 @@ const listQuerySchema = z.object({
 });
 
 // Enough for a person; stops a script stuffing the list.
-const subscribeLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const subscribeLimiter = createSharedRateLimiter('newsletter', {
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many requests. Please try again later.' },
 });
 

@@ -17,6 +17,7 @@
  */
 import { seoResponse, type SeoEnv } from '../api/seo';
 import { fillPage, isPrivatePage, pageDetails } from '../src/app/lib/seoPage';
+import { withSecurityHeaders } from '../src/app/lib/securityHeaders';
 
 // Apps that fetch a shared link to show a preview card (case-sensitive).
 const PREVIEW_BOT =
@@ -43,12 +44,13 @@ const keepOutOfSearch = ({ hostname, pathname }: URL) =>
   hostname.endsWith('.pages.dev') || isPrivatePage(pathname);
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
-  const response = await answer(context);
-  if (!keepOutOfSearch(new URL(context.request.url))) return response;
-  // A copy, because the headers of a response from next() can't be changed.
-  const marked = new Response(response.body, response);
-  marked.headers.set('X-Robots-Tag', 'noindex');
-  return marked;
+  // Pages' _headers file doesn't reach responses from a function, so every
+  // page gets the security headers here (see securityHeaders.ts).
+  const response = withSecurityHeaders(await answer(context));
+  if (keepOutOfSearch(new URL(context.request.url))) {
+    response.headers.set('X-Robots-Tag', 'noindex');
+  }
+  return response;
 };
 
 const answer = async ({ request, env, next }: MiddlewareContext): Promise<Response> => {

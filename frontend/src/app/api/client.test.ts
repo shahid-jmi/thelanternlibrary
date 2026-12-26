@@ -5,9 +5,14 @@ import {
   isCustomerSessionExpired,
   isPasswordChangeRequired,
   isSessionExpired,
+  storeRenewedCustomerToken,
 } from '@/app/api/client';
 import { clearToken, setToken } from '@/app/auth/authStorage';
-import { clearCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
+import {
+  clearCustomerToken,
+  getCustomerToken,
+  setCustomerToken,
+} from '@/app/auth/customerStorage';
 
 function makeAxiosError(status: number, data: unknown, url = '/admin/books'): AxiosError {
   const error = new AxiosError('Request failed', String(status));
@@ -128,5 +133,24 @@ describe('getErrorMessage', () => {
   it('falls back to a generic message', () => {
     const error = makeAxiosError(500, {});
     expect(getErrorMessage(error)).toBe('Something went wrong. Please try again.');
+  });
+});
+
+describe('storeRenewedCustomerToken', () => {
+  afterEach(() => clearCustomerToken());
+
+  it('swaps in the fresh week the API sends on a customer request', () => {
+    setCustomerToken('old-token');
+    expect(storeRenewedCustomerToken('/customer/me', 'new-token')).toBe(true);
+    expect(getCustomerToken()).toBe('new-token');
+  });
+
+  it('ignores it when signed out, on other endpoints, or when absent', () => {
+    expect(storeRenewedCustomerToken('/customer/me', 'new-token')).toBe(false);
+    expect(getCustomerToken()).toBeNull();
+    setCustomerToken('old-token');
+    expect(storeRenewedCustomerToken('/admin/books', 'new-token')).toBe(false);
+    expect(storeRenewedCustomerToken('/customer/me', undefined)).toBe(false);
+    expect(getCustomerToken()).toBe('old-token');
   });
 });

@@ -16,6 +16,17 @@ export async function loginAdmin(email: string, password: string): Promise<Login
   return data;
 }
 
+/**
+ * Ends this browser's admin session on the server (other devices stay signed
+ * in). The token is passed in because the caller clears it straight after.
+ * Never throws: signing out locally must work even if the API is unreachable.
+ */
+export async function logoutAdminSession(token: string): Promise<void> {
+  await api
+    .post('/admin/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } })
+    .catch(() => undefined);
+}
+
 // Resolves with a replacement token — changing the password invalidates
 // every existing session, including the one that made this request.
 export async function changePassword(

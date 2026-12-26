@@ -2,7 +2,7 @@ import type { AxiosError } from 'axios';
 import axios from 'axios';
 import i18n from '@/i18n';
 import { clearToken, getToken, setMustChangePassword } from '@/app/auth/authStorage';
-import { clearCustomerToken, getCustomerToken } from '@/app/auth/customerStorage';
+import { clearCustomerToken, getCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
 import { isUploadTooLarge, UPLOAD_TOO_LARGE_MESSAGE } from '@/app/lib/uploadLimit';
 
 export const api = axios.create({
@@ -92,8 +92,25 @@ export function isCustomerSessionExpired(error: AxiosError): boolean {
   return /^\/?customer\//.test(url) && !CUSTOMER_AUTH_ENDPOINT.test(url);
 }
 
+// Customer sessions last a week; a request made with a token over a day old
+// gets a fresh one in this header (backend authenticateCustomer.ts).
+export function storeRenewedCustomerToken(
+  url: string,
+  renewed: unknown,
+  current = getCustomerToken()
+): boolean {
+  if (typeof renewed !== 'string' || !renewed || !current || !CUSTOMER_URL.test(url)) {
+    return false;
+  }
+  setCustomerToken(renewed);
+  return true;
+}
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    storeRenewedCustomerToken(response.config.url ?? '', response.headers['x-session-token']);
+    return response;
+  },
   (error: AxiosError) => {
     if (isSessionExpired(error)) {
       clearToken();

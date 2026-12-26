@@ -4,6 +4,7 @@ import { setCustomerUnauthorizedHandler } from '@/app/api/client';
 import {
   getMe,
   loginCustomer,
+  logoutCustomerSession,
   registerCustomer,
   signInWithGoogle,
   verifyEmailCode,
@@ -132,6 +133,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         return session.customer;
       },
       logout() {
+        const token = getCustomerToken();
+        if (token) void logoutCustomerSession(token);
         clearCustomerToken();
         // The checkout form's saved name, phone and address go too.
         clearCheckoutDraft();

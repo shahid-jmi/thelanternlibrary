@@ -11,6 +11,7 @@ import {
 } from './order.model.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { checkPhone } from '../../common/validation/phone.js';
+import { httpUrlField } from '../../common/validation/httpUrl.js';
 import { MAX_DELIVERY_CHARGE } from '../../common/validation/pricing.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
@@ -205,7 +206,7 @@ export const updateOrderStatusBodySchema = z
     courier: shortText(80, 'Courier name'),
     trackingNumber: shortText(80, 'Tracking number'),
     trackingUrl: z
-      .union([z.literal(''), z.string().trim().url('Tracking link must be a valid URL')])
+      .union([z.literal(''), httpUrlField('Tracking link')])
       .optional()
       .transform((value) => (value ? value : null)),
     note: shortText(300, 'Note'),

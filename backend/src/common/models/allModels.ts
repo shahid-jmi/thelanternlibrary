@@ -6,6 +6,7 @@
 import './counter.js';
 import '../../common/oneTimeCodes/oneTimeCode.model.js';
 import '../../common/rateLimit/rateLimitHit.model.js';
+import '../../common/sessions/revokedSession.model.js';
 import '../../modules/activity/activity.model.js';
 import '../../modules/admin-auth/admin.model.js';
 import '../../modules/books/book.model.js';

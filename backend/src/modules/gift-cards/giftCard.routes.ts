@@ -1,6 +1,5 @@
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Request, type Response, type Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import env from '../../config/env.js';
 import { z } from 'zod';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
@@ -110,12 +109,11 @@ const proofBodySchema = z.object({
 });
 
 // A few tries per customer; stops a script opening payment after payment.
-const purchaseRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const purchaseRateLimiter = createSharedRateLimiter('gift-card-purchase', {
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many attempts from this connection. Please try again later.' },
 });
 

@@ -1,6 +1,6 @@
 import env from '../../config/env.js';
 import logger from '../../common/utils/logger.js';
-import { sendMail, type MailMessage } from '../../common/services/mail.service.js';
+import { logUnsentSecret, sendMail, type MailMessage } from '../../common/services/mail.service.js';
 import {
   accountCodeEmail,
   accountLinkEmail,
@@ -13,10 +13,9 @@ const send = async (
   url: string,
   email: Pick<MailMessage, 'subject' | 'text' | 'html'>
 ) => {
-  // Without SMTP (local development) the link is logged so the flow can
-  // still be tested by hand.
+  // Without SMTP the link is logged on a developer's machine only.
   if (!env.smtp) {
-    logger.warn({ to, url }, `SMTP is not configured; link for "${email.subject}"`);
+    logUnsentSecret(`link for "${email.subject}"`, { to, secret: url, kind: 'link' });
     return;
   }
   await sendMail({ to, ...email });
@@ -45,12 +44,30 @@ export const customerPasswordResetEmail = (url: string) =>
     ],
   });
 
+export const signInCodeEmail = (code: string) =>
+  accountCodeEmail({
+    code,
+    intro:
+      'Someone signed in to your Lantern Library account with your password. Here is the code to finish signing in.',
+    minutes: CODE_TTL_MS / 60_000,
+    ignoreNote:
+      "If that wasn't you, someone knows your password: change it from your account page.",
+  });
+
+/** The extra check when an account has had many failed sign-ins (customer.service.ts). */
+export const sendSignInCodeEmail = async (to: string, code: string): Promise<void> => {
+  if (!env.smtp) {
+    logUnsentSecret('sign-in code', { to, secret: code, kind: 'code' });
+    return;
+  }
+  await sendMail({ to, ...signInCodeEmail(code) });
+};
+
 /** The code that confirms the email: at sign-up, or signing in before confirming. */
 export const sendVerificationCodeEmail = async (to: string, code: string): Promise<void> => {
-  // Without SMTP (local development) the code is logged so sign-up can
-  // still be tested by hand.
+  // Without SMTP the code is logged on a developer's machine only.
   if (!env.smtp) {
-    logger.warn({ to, code }, 'SMTP is not configured; email confirmation code');
+    logUnsentSecret('email confirmation code', { to, secret: code, kind: 'code' });
     return;
   }
   await sendMail({ to, ...verificationCodeEmail(code) });

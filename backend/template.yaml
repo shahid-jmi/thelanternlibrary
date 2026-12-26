@@ -65,11 +65,29 @@ Parameters:
   # own. AWS keeps 100 of the account's concurrency unreserved, so this only
   # deploys once the account limit is at least this plus 100: raise the
   # account's "Concurrent executions" quota (L-B99A9384) first.
+  # Size it from the database: each container keeps up to MONGO_MAX_POOL_SIZE
+  # (3) connections and a free Atlas cluster allows 500, so 100 containers
+  # (300 connections) leaves room for the jobs function, scripts and Atlas
+  # itself. Both accounts are at 10 today (increase to 1,000 requested), so
+  # leave it empty until that is approved, then set 100.
   ApiReservedConcurrency:
     Type: String
     Default: ''
     AllowedPattern: '^([1-9][0-9]*)?$'
     ConstraintDescription: 'a whole number above 0, or empty for no cap (0 would switch the API off)'
+  # Requests per second API Gateway passes to the API, across everyone: a
+  # high safety ceiling against floods, not a per-customer limit (those are
+  # the app's own rate limits). Past it, API Gateway answers 429 without
+  # starting a Lambda. Sized from the free Atlas tier, which handles about
+  # 100 database operations a second; raise both with a paid cluster.
+  ApiThrottleRateLimit:
+    Type: Number
+    Default: 200
+    MinValue: 1
+  ApiThrottleBurstLimit:
+    Type: Number
+    Default: 400
+    MinValue: 1
   # ── Secrets: NoEcho, never in samconfig.toml or git ──
   MongoUri:
     Type: String
@@ -161,6 +179,9 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ApiThrottleRateLimit
+        ThrottlingBurstLimit: !Ref ApiThrottleBurstLimit
       AccessLogSettings:
         DestinationArn: !GetAtt ApiAccessLogGroup.Arn
         Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency","error":"$context.integrationErrorMessage"}'

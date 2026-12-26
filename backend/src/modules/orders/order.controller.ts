@@ -30,7 +30,10 @@ export const getOrderWithToken = async (req: Request, res: Response): Promise<vo
 };
 
 export const quoteOrder = async (req: Request, res: Response): Promise<void> => {
-  res.json(await orderService.quoteOrder(req.body as QuoteOrderInput));
+  const quote = await orderService.quoteOrder(req.body as QuoteOrderInput);
+  // Counted by the code-guess limit (order.routes.ts).
+  res.locals.codeMiss = Boolean(quote.couponError || quote.giftCardError);
+  res.json(quote);
 };
 
 export const listAdminOrders = async (req: Request, res: Response): Promise<void> => {

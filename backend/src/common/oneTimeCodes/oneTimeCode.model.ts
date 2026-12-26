@@ -1,7 +1,9 @@
 import mongoose, { Schema } from 'mongoose';
 
 // What a code proves. One live code per purpose and destination.
-export const CODE_PURPOSES = ['verify-email'] as const;
+// sign-in: the right password was typed for an account under a guessing
+// attack, and the code proves the inbox too (customer login step-up).
+export const CODE_PURPOSES = ['verify-email', 'sign-in'] as const;
 export type CodePurpose = (typeof CODE_PURPOSES)[number];
 
 // How the code travels. Only email today; a phone number (SMS or WhatsApp)
@@ -17,8 +19,10 @@ export interface OneTimeCodeAttrs {
   /** HMAC of the code; null once it has been used. */
   codeHash: string | null;
   expiresAt: Date;
-  /** Wrong guesses at the current code. */
+  /** Wrong guesses at the current code, from everyone. */
   attempts: number;
+  /** Wrong guesses at the current code per connection (a hash of its IP). */
+  attemptsByClient?: Map<string, number>;
   lastSentAt: Date;
   /** Codes sent since sendWindowStart, to cap how many go out an hour. */
   sendCount: number;
@@ -35,6 +39,7 @@ const oneTimeCodeSchema = new Schema<OneTimeCodeAttrs>(
     codeHash: { type: String, default: null },
     expiresAt: { type: Date, required: true },
     attempts: { type: Number, default: 0 },
+    attemptsByClient: { type: Map, of: Number, default: {} },
     lastSentAt: { type: Date, required: true },
     sendCount: { type: Number, default: 0 },
     sendWindowStart: { type: Date, required: true },

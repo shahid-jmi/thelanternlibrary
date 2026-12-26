@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { httpUrlOrNull } from '@/app/lib/safeUrl';
 import { countryName, HOME_COUNTRY, regionLine } from '@/app/lib/countries';
 import {
   AlertTriangle,
@@ -874,9 +875,9 @@ function OrderDetails({
               {shipment.courier}
               {shipment.trackingNumber && ` · ${shipment.trackingNumber}`}
             </p>
-            {shipment.trackingUrl && (
+            {httpUrlOrNull(shipment.trackingUrl) && (
               <a
-                href={shipment.trackingUrl}
+                href={httpUrlOrNull(shipment.trackingUrl)!}
                 target="_blank"
                 rel="noreferrer"
                 className="text-ember hover:opacity-80"

@@ -1,6 +1,9 @@
 node_modules/
 .env
-.env.local
+# Every .env.* file (.env.production, .env.development, .env.local…) can hold
+# secrets; only the examples are meant for git.
+.env.*
+!.env.example
 dist/
 .vite/
 .DS_Store

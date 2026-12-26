@@ -1,3 +1,4 @@
+import { httpUrlOrNull } from '../../common/validation/httpUrl.js';
 import env from '../../config/env.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { escapeHtml, rupees } from '../../common/utils/emailLayout.js';
@@ -68,7 +69,9 @@ export const sendNewOrderAlert = async (order: AdminOrderDto): Promise<void> => 
 export const sendOrderShippedEmail = async (order: AdminOrderDto): Promise<void> => {
   if (!order.customerEmail) return;
   const { store } = await getSettings();
-  const { courier, trackingNumber, trackingUrl } = order.shipment;
+  const { courier, trackingNumber } = order.shipment;
+  // Links saved before http(s) was enforced are left out of the email.
+  const trackingUrl = httpUrlOrNull(order.shipment.trackingUrl);
 
   const lines = [
     `Hi ${order.customerName},`,

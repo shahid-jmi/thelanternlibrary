@@ -37,7 +37,8 @@
     "migrate-orders-to-items": "tsx src/scripts/migrateOrdersToItems.ts",
     "migrate-item-images": "tsx src/scripts/migrateItemImages.ts",
     "backfill-slugs": "tsx src/scripts/backfillSlugs.ts",
-    "round-prices": "tsx src/scripts/roundPrices.ts"
+    "round-prices": "tsx src/scripts/roundPrices.ts",
+    "find-unsafe-links": "tsx src/scripts/findUnsafeLinks.ts"
   },
   "dependencies": {
     "@aws-sdk/client-lambda": "^3.1087.0",

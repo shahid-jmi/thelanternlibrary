@@ -69,13 +69,30 @@ export const adminPasswordResetEmail = (resetUrl: string) =>
     ],
   });
 
+/**
+ * Without SMTP the email can't go out. Only on a developer's own machine is
+ * the link or code written to the log, so the flow can be tried by hand; a
+ * deployed server (Lambda, or NODE_ENV=production) logs that it couldn't
+ * send, never the secret itself, since logs are kept and read by others.
+ */
+export const logUnsentSecret = (
+  what: string,
+  details: { to: string; secret: string; kind: 'link' | 'code' }
+): void => {
+  if (env.nodeEnv !== 'production' && !env.isLambda) {
+    logger.warn(
+      { to: details.to, [details.kind]: details.secret },
+      `SMTP is not configured; ${what}`
+    );
+    return;
+  }
+  logger.error(`SMTP is not configured; ${what} was not sent`);
+};
+
 export const sendPasswordResetEmail = async (to: string, resetUrl: string): Promise<void> => {
   const smtp = getTransporter();
   if (!smtp) {
-    logger.warn(
-      { to, resetUrl },
-      'SMTP is not configured; logging the password reset link instead of emailing it'
-    );
+    logUnsentSecret('admin password reset link', { to, secret: resetUrl, kind: 'link' });
     return;
   }
 

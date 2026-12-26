@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startTestDatabase, stopTestDatabase } from '../../test/db.js';
 import OneTimeCode from './oneTimeCode.model.js';
-import { checkCode, issueCode, MAX_SENDS_PER_HOUR } from './oneTimeCode.service.js';
+import {
+  checkCode,
+  issueCode,
+  MAX_ATTEMPTS,
+  MAX_SENDS_PER_HOUR,
+  MAX_TOTAL_ATTEMPTS,
+} from './oneTimeCode.service.js';
 
 const purpose = 'verify-email' as const;
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 25, 10, 0) + minutes * 60_000);
@@ -64,5 +70,44 @@ describe('one-time codes', () => {
     if (!('code' in mine)) throw new Error('expected a code');
     expect(await check(mine.code, 1, 'zoya@test.com')).not.toBe('ok');
     expect(await check(mine.code, 1, 'mehak@test.com')).toBe('ok');
+  });
+
+  it('counts wrong guesses per connection, so a stranger cannot use up your code', async () => {
+    const issued = await issue(0);
+    if (!('code' in issued)) throw new Error('expected a code');
+    const guess = (code: string, client: string) =>
+      checkCode({ purpose, destination: 'mehak@test.com', code, client, now: at(1) });
+
+    for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
+      expect(await guess('000000', '203.0.113.9')).toBe('wrong');
+    }
+    expect(await guess('000000', '203.0.113.9')).toBe('too_many');
+    expect(await guess(issued.code, '203.0.113.9')).toBe('too_many');
+
+    // The owner, on another connection, still gets in.
+    expect(await guess(issued.code, '198.51.100.7')).toBe('ok');
+  });
+
+  it(`stops all guessing after ${MAX_TOTAL_ATTEMPTS} wrong guesses in total`, async () => {
+    const issued = await issue(0);
+    if (!('code' in issued)) throw new Error('expected a code');
+    for (let client = 0; client < MAX_TOTAL_ATTEMPTS; client += 1) {
+      await checkCode({
+        purpose,
+        destination: 'mehak@test.com',
+        code: '000000',
+        client: `10.0.0.${client}`,
+        now: at(1),
+      });
+    }
+    expect(
+      await checkCode({
+        purpose,
+        destination: 'mehak@test.com',
+        code: issued.code,
+        client: '198.51.100.7',
+        now: at(1),
+      })
+    ).toBe('too_many');
   });
 });

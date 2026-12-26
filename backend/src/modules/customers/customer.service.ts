@@ -27,8 +27,17 @@ import {
 } from './customer.tokens.js';
 import { exchangeFacebookCode } from './facebook.client.js';
 import env from '../../config/env.js';
-import { sendCustomerPasswordResetEmail, sendVerificationCodeEmail } from './customer.emails.js';
-import { checkCode, issueCode } from '../../common/oneTimeCodes/oneTimeCode.service.js';
+import {
+  sendCustomerPasswordResetEmail,
+  sendSignInCodeEmail,
+  sendVerificationCodeEmail,
+} from './customer.emails.js';
+import {
+  checkCode,
+  hasRecentCode,
+  issueCode,
+} from '../../common/oneTimeCodes/oneTimeCode.service.js';
+import { loginFailures, resetEmails } from './customer.accountLimits.js';
 import { verifyGoogleIdToken } from './google.verifier.js';
 import type {
   AddressInput,
@@ -199,8 +208,16 @@ export const register = async (input: RegisterInput): Promise<EmailCodeRequired>
  * The code from the email, typed in: confirms the email and signs in. Used
  * after signing up, and when an account that never confirmed signs in.
  */
-export const verifyEmailCode = async (email: string, code: string): Promise<SessionDto> => {
-  const result = await checkCode({ purpose: 'verify-email', destination: email, code });
+export const verifyEmailCode = async (
+  email: string,
+  code: string,
+  client?: string
+): Promise<SessionDto> => {
+  // A sign-up or unconfirmed account's code, or else a sign-in check's code
+  // (an account with many failed sign-ins; see login below).
+  let result = await checkCode({ purpose: 'verify-email', destination: email, code, client });
+  if (result === 'expired')
+    result = await checkCode({ purpose: 'sign-in', destination: email, code });
   if (result === 'wrong') {
     throw new AppError("That code isn't right. Check the email and try again.", 400);
   }
@@ -220,14 +237,22 @@ export const verifyEmailCode = async (email: string, code: string): Promise<Sess
   customer.lastLoginAt = new Date();
   await customer.save();
   await linkGuestOrders(customer._id, customer.email);
+  // Password and inbox both proved: the failed-sign-in count starts over.
+  await loginFailures.clear(customer.email);
   return sessionFor(customer);
 };
 
 /** "Send a new code". The same quiet answer whether or not there's an account. */
 export const resendEmailCode = async (email: string): Promise<void> => {
   const customer = await Customer.findOne({ email }).exec();
-  if (!customer || !customer.isActive || customer.emailVerifiedAt) return;
-  await sendEmailCode(customer.email);
+  if (!customer || !customer.isActive) return;
+  if (!customer.emailVerifiedAt) {
+    await sendEmailCode(customer.email);
+    return;
+  }
+  // A sign-in check's code is resent only if the right password already
+  // started one this hour; the email alone never sends one.
+  if (await hasRecentCode('sign-in', customer.email)) await sendSignInCode(customer.email);
 };
 
 const socialOnlyMessage = (customer: CustomerDocument): string => {
@@ -257,11 +282,44 @@ const replacePasswordHash = async (
   return result.modifiedCount === 1;
 };
 
+const sendSignInCode = async (email: string): Promise<void> => {
+  const issued = await issueCode({ purpose: 'sign-in', channel: 'email', destination: email });
+  if ('code' in issued) {
+    background(sendSignInCodeEmail(email, issued.code), 'Failed to send sign-in code');
+  }
+};
+
+/**
+ * Past LOGIN_STEP_UP_AFTER failed sign-ins in an hour (from any number of
+ * connections), the account answers every sign-in with "code required",
+ * whether the password was right or wrong, and whether or not the account
+ * exists, so guessing learns nothing. Only the right password sends the code,
+ * so the real owner gets in and nobody else does. Nothing is ever locked.
+ */
+const signInCheck = async (
+  email: string,
+  password: string,
+  customer: CustomerDocument | null
+): Promise<EmailCodeRequired> => {
+  const rightPassword =
+    Boolean(customer?.isActive && customer.passwordHash) &&
+    (await verifyPassword(password, customer!.passwordHash));
+  if (!rightPassword) {
+    await loginFailures.record(email);
+  } else if (!customer!.emailVerifiedAt) {
+    await sendEmailCode(customer!.email);
+  } else {
+    await sendSignInCode(customer!.email);
+  }
+  return { status: 'verify_email', email: customer?.email ?? email };
+};
+
 export const login = async (
   email: string,
   password: string
 ): Promise<SessionDto | EmailCodeRequired> => {
   const customer = await Customer.findOne({ email }).exec();
+  if (await loginFailures.overLimit(email)) return signInCheck(email, password, customer);
   // No password yet: the account was made with Google and/or Facebook. Name
   // the way(s) it actually signs in, and point to adding a password.
   if (customer?.isActive && !customer.passwordHash) {
@@ -269,6 +327,7 @@ export const login = async (
   }
   // Same message either way, so the form doesn't reveal which emails exist.
   if (!customer || !customer.isActive || !(await verifyPassword(password, customer.passwordHash))) {
+    await loginFailures.record(email);
     throw new UnauthorizedError('Incorrect email or password');
   }
   // The right password, but the email was never confirmed: a code first.
@@ -317,6 +376,9 @@ export const verifyEmail = async (rawToken: string): Promise<CustomerDto> => {
 export const issuePasswordReset = async (email: string): Promise<void> => {
   const customer = await Customer.findOne({ email }).exec();
   if (!customer || !customer.isActive) return;
+  // At most five reset emails an hour per account, however many connections
+  // ask: the form's answer is the same either way.
+  if (!(await resetEmails.allow(customer.email))) return;
   const { raw, hash } = createOneTimeToken();
   customer.passwordResetTokenHash = hash;
   customer.passwordResetExpiresAt = new Date(Date.now() + RESET_TTL_MS);

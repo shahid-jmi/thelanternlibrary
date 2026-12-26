@@ -1,6 +1,5 @@
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Request, type Response, type Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
@@ -19,12 +18,11 @@ import {
   type UpsertReviewInput,
 } from './review.validators.js';
 
-const writeLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const writeLimiter = createSharedRateLimiter('review-write', {
   windowMs: 15 * 60 * 1000,
   limit: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many requests. Please try again later.' },
 });
 

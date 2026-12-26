@@ -25,12 +25,17 @@ const createCorsOptions = (): CorsOptions => ({
       return;
     }
 
-    callback(new Error('Origin not allowed by CORS'));
+    // Not an error: the request is answered as usual, just without the
+    // Access-Control-Allow-Origin header, so the browser won't hand the reply
+    // to that site. (An Error here made a 500 and filled the error logs.)
+    callback(null, false);
   },
   // The frontend authenticates with a Bearer token (see authenticateAdmin.ts),
   // not cookies, so credentialed CORS isn't required. Flip this to true if
   // cookie-based auth is introduced later.
   credentials: false,
+  // A renewed customer session (see authenticateCustomer.ts).
+  exposedHeaders: ['X-Session-Token'],
 });
 
 export default createCorsOptions;

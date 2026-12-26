@@ -1,6 +1,18 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+
+// Outgoing email, captured (the gift card itself travels by email).
+const sentMail = vi.hoisted(
+  () => [] as Array<{ to: string; subject: string; text: string; html?: string }>
+);
+vi.mock('../common/services/mail.service.js', () => ({
+  sendMail: vi.fn(async (message: { to: string; subject: string; text: string; html?: string }) => {
+    sentMail.push(message);
+  }),
+  sendPasswordResetEmail: vi.fn(async () => undefined),
+}));
+
 import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import env from '../config/env.js';
@@ -166,6 +178,17 @@ describe('buying a gift card on the site', () => {
       emailedTo: 'zoya@test.com',
     });
     expect(done.body.code).toMatch(/^GIFT-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+    // Receipts and normal admins see the code shortened; the person the card
+    // is for still gets the whole code by email.
+    const code = done.body.code as string;
+    await vi.waitFor(() => {
+      const mail = sentMail.find((message) => message.to === 'zoya@test.com');
+      if (!mail) throw new Error('gift card email not sent yet');
+      expect(mail.text).toContain(code);
+      expect(mail.html).toContain(code);
+      expect(mail.text).not.toContain('GIFT-****');
+    });
 
     const card = await GiftCard.findOne({ code: done.body.code }).lean();
     expect(card).toMatchObject({

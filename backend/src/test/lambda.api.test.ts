@@ -212,6 +212,15 @@ describe('Lambda handler', () => {
     const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
     expect(template).not.toMatch(/^\s*(CorsConfiguration|Cors):/m);
   });
+
+  it('puts a gateway-wide request ceiling in front of the API', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /DefaultRouteSettings:\n\s+ThrottlingRateLimit: !Ref ApiThrottleRateLimit\n\s+ThrottlingBurstLimit: !Ref ApiThrottleBurstLimit/
+    );
+    expect(template).toMatch(/ApiThrottleRateLimit:\n\s+Type: Number\n\s+Default: 200/);
+    expect(template).toMatch(/ApiThrottleBurstLimit:\n\s+Type: Number\n\s+Default: 400/);
+  });
 });
 
 describe('client IP behind API Gateway', () => {

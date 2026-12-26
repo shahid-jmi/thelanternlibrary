@@ -3,6 +3,7 @@ import request from 'supertest';
 import { hashPassword } from '../common/utils/passwordHash.js';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
+import { clearUnsafeTrackingLinks, findUnsafeTrackingLinks } from '../scripts/findUnsafeLinks.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
 import Book, { type BookLean } from '../modules/books/book.model.js';
@@ -541,6 +542,69 @@ describe('status changes', () => {
     });
     expect(noTracking.status).toBe(400);
     expect(noTracking.body.details[0].path).toBe('trackingNumber');
+  });
+
+  it.each([
+    'javascript:alert(document.cookie)',
+    'JaVaScRiPt:alert(1)',
+    ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'track.example.com/EK1',
+    'https://',
+  ])('refuses %j as a tracking link', async (trackingUrl) => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await markPaid(order.body._id);
+    const response = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: 'EK1',
+      trackingUrl,
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].path).toBe('trackingUrl');
+  });
+
+  it('keeps an ordinary https tracking link', async () => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await markPaid(order.body._id);
+    const response = await setStatus(order.body._id, {
+      status: 'shipped',
+      courier: 'India Post',
+      trackingNumber: 'EK1',
+      trackingUrl: 'https://www.indiapost.gov.in/track?id=EK1',
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.shipment.trackingUrl).toBe('https://www.indiapost.gov.in/track?id=EK1');
+  });
+
+  it('hides a bad link saved before the check, and the report script finds and clears it', async () => {
+    const order = await placeOrder([bookLine(alchemist)]);
+    await Order.updateOne(
+      { _id: order.body._id },
+      { $set: { 'shipment.trackingUrl': 'javascript:alert(1)' } }
+    );
+
+    const admin = await request(app).get(`/api/v1/admin/orders/${order.body._id}`).set(auth());
+    expect(admin.body.shipment.trackingUrl).toBeNull();
+    const guest = await request(app)
+      .get(`/api/v1/orders/${order.body._id}`)
+      .query({ token: order.body.accessToken });
+    expect(guest.body.shipment.trackingUrl).toBeNull();
+
+    const found = await findUnsafeTrackingLinks();
+    expect(found).toEqual([
+      {
+        orderId: order.body._id,
+        orderNumber: order.body.orderNumber,
+        trackingUrl: 'javascript:alert(1)',
+      },
+    ]);
+    expect(await clearUnsafeTrackingLinks(found)).toBe(1);
+    const stored = await Order.findById(order.body._id).lean();
+    expect(stored?.shipment.trackingUrl).toBeNull();
+    expect(stored?.internalNotes.at(-1)?.text).toMatch(/Tracking link removed/);
+    expect(await findUnsafeTrackingLinks()).toEqual([]);
   });
 
   it('rejects transitions that are not allowed', async () => {

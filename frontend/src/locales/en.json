@@ -36,6 +36,7 @@
   "datePicker.minutes": "Minutes",
   "datePicker.done": "Done",
   "validation.priceInvalid": "Enter a valid price",
+  "validation.priceTooHigh": "Price must be at most ₹10,00,000",
   "validation.slugInvalid": "Lowercase letters, numbers, and hyphens only",
   "validation.pincodeInvalid": "Pincode must be a 6-digit number",
   "validation.phoneInvalid": "Enter a valid 10-digit Indian mobile number",

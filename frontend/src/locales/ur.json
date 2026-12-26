@@ -36,6 +36,7 @@
   "datePicker.minutes": "منٹ",
   "datePicker.done": "ٹھیک ہے",
   "validation.priceInvalid": "درست قیمت درج کریں",
+  "validation.priceTooHigh": "قیمت زیادہ سے زیادہ ₹10,00,000 ہو سکتی ہے",
   "validation.slugInvalid": "صرف چھوٹے انگریزی حروف، اعداد اور ہائفن",
   "validation.pincodeInvalid": "پن کوڈ 6 ہندسوں کا نمبر ہونا چاہیے",
   "validation.phoneInvalid": "درست 10 ہندسوں کا بھارتی موبائل نمبر درج کریں",

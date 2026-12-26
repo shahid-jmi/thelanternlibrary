@@ -11,6 +11,7 @@ import {
 } from './order.model.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { checkPhone } from '../../common/validation/phone.js';
+import { MAX_DELIVERY_CHARGE } from '../../common/validation/pricing.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
@@ -235,7 +236,11 @@ export const updateDeliveryChargeBodySchema = z.object({
   deliveryCharge: z.coerce
     .number({ message: 'Delivery charge must be a number' })
     .int('Delivery charge must be a whole number of rupees')
-    .min(0, 'Delivery charge must be a positive number'),
+    .min(0, 'Delivery charge must be a positive number')
+    .max(
+      MAX_DELIVERY_CHARGE,
+      `Delivery charge must be at most ₹${MAX_DELIVERY_CHARGE.toLocaleString('en-IN')}`
+    ),
 });
 
 export const addOrderNoteBodySchema = z.object({

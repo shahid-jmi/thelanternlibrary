@@ -4,7 +4,11 @@ import { objectId } from '../../common/validation/objectId.js';
 import { idOrSlug } from '../../common/validation/idOrSlug.js';
 import { booleanFromString } from '../../common/validation/booleanFromString.js';
 import { stockFormFields } from '../../common/validation/stockFields.js';
-import { checkCompareAtPrice, compareAtPriceField } from '../../common/validation/pricing.js';
+import {
+  checkCompareAtPrice,
+  compareAtPriceField,
+  MAX_PRICE,
+} from '../../common/validation/pricing.js';
 import { slugField } from '../../common/validation/idOrSlug.js';
 import { CATALOG_SORTS } from '../../common/constants/catalog.js';
 import {
@@ -72,6 +76,7 @@ export const upsertBookBodySchema = z
     price: z.coerce
       .number({ message: 'Price must be a positive number' })
       .min(0, 'Price must be a positive number')
+      .max(MAX_PRICE, `Price must be at most ₹${MAX_PRICE.toLocaleString('en-IN')}`)
       .int('Price must be a whole number of rupees'),
     compareAtPrice: compareAtPriceField,
     slug: slugField,

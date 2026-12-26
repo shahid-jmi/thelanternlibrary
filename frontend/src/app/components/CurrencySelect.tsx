@@ -40,7 +40,7 @@ export default function CurrencySelect({
             // In the header it is plain text, like the icons beside it; in
             // the phone menu and the converter it stays a boxed field.
             size === 'compact'
-              ? 'h-8 bg-transparent text-[13px] tracking-wider opacity-80 hover:opacity-100 sm:h-9'
+              ? 'h-8 bg-transparent text-[13px] tracking-[0.04em] opacity-80 hover:opacity-100 sm:h-9'
               : 'h-11 border border-border bg-card text-base'
           )}
         >

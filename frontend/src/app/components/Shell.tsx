@@ -14,6 +14,7 @@ import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
 import AnnouncementBar from '@/app/components/AnnouncementBar';
 import CurrencySelect from '@/app/components/CurrencySelect';
+import HoverLabel from '@/app/components/HoverLabel';
 import { useCurrency } from '@/app/lib/currency';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
@@ -36,7 +37,7 @@ const ACCOUNT_FORM_TABS = ['addresses', 'profile', 'security'];
 // A gold hairline under the link, drawn out from the centre on hover and kept
 // under the page you're on.
 const navLinkClass = (active: boolean) =>
-  `relative py-1 text-[15px] tracking-wide transition after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-center after:bg-gold after:transition-transform after:duration-300 after:content-[''] hover:text-ember hover:opacity-100 hover:after:scale-x-100 motion-reduce:after:transition-none ${
+  `relative py-1 text-[17px] tracking-[0.01em] xl:text-lg transition after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-center after:bg-gold after:transition-transform after:duration-300 after:content-[''] hover:text-ember hover:opacity-100 hover:after:scale-x-100 motion-reduce:after:transition-none ${
     active ? 'text-ember opacity-100 after:scale-x-100' : 'opacity-80 after:scale-x-0'
   }`;
 
@@ -205,7 +206,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   }`}
                 />
               </Link>
-              <div className="hidden items-center gap-8 lg:flex">
+              <div className="hidden items-center gap-8 lg:flex xl:gap-10">
                 {!isComingSoon && (
                   <>
                     <Link
@@ -233,10 +234,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                   </>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end lg:gap-3">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
                 {/* Prices in the shopper's currency (only while delivery abroad is
                     on). Below md it moves into the menu, where there is room. */}
                 {showShopIcons && <CurrencySelect className="hidden md:flex" />}
+                {/* The same short rule as between EN and اردو, so the two
+                    read as one family of dividers. */}
+                {showShopIcons && currencyShown && (
+                  <span aria-hidden="true" className="mx-1 hidden h-3.5 w-px bg-border md:block" />
+                )}
                 {/* Phones: language and theme move into the menu, so the bar keeps
                     just the shopping icons. (The coming-soon page has no menu.) */}
                 <div
@@ -245,7 +251,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   // Two words split by a short rule, not a filled block: the
                   // one in use is in ink with a gold hairline under it, the
                   // other faded, as the nav links mark the current page.
-                  className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} items-center ${showShopIcons && currencyShown ? 'md:border-s md:border-border/70 md:ps-2' : ''}`}
+                  className={`${isComingSoon ? 'flex' : 'hidden sm:flex'} items-center`}
                 >
                   {(['en', 'ur'] as const).map((language, index) => {
                     const active = i18n.language === language;
@@ -257,7 +263,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                           aria-pressed={active}
                           onClick={() => void setLanguage(language)}
                           className={`relative h-8 px-2 transition after:absolute after:inset-x-2 after:bottom-1 after:h-px after:bg-gold after:transition-transform after:duration-300 after:content-[''] hover:text-ember motion-reduce:after:transition-none sm:h-9 ${
-                            language === 'en' ? 'text-[13px] tracking-wider' : 'text-sm'
+                            language === 'en'
+                              ? 'text-[13px] tracking-[0.04em]'
+                              : 'text-base leading-none'
                           } ${
                             active
                               ? 'text-foreground after:scale-x-100'
@@ -272,43 +280,52 @@ export default function Shell({ children }: { children: ReactNode }) {
                 </div>
                 {/* Display settings (language, theme), then account and cart
                     last — the far corner is where shoppers look for the cart. */}
-                <button
-                  onClick={toggleTheme}
-                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} tap-44 h-8 w-8 shrink-0 items-center justify-center rounded-sm transition hover:bg-secondary sm:h-9 sm:w-9`}
-                  aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+                <HoverLabel
+                  label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+                  className={isComingSoon ? '' : 'hidden sm:inline-flex'}
                 >
-                  {theme === 'dark' ? (
-                    <Sun className="h-4 w-4 text-[var(--icon-color)]" />
-                  ) : (
-                    <Moon className="h-4 w-4 text-[var(--icon-color)]" />
-                  )}
-                </button>
-                {showShopIcons && <AccountLink onNavigate={closeMenu} />}
-                {showShopIcons && (
                   <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      openDrawer();
-                    }}
-                    className="relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9"
-                    aria-label={t('cart.openCart', { count: itemCount })}
-                    aria-haspopup="dialog"
+                    onClick={toggleTheme}
+                    className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm transition hover:bg-secondary sm:h-9 sm:w-9"
+                    aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                   >
-                    {/* Keyed on the bump count so the animation replays on every add. */}
-                    <ShoppingBag
-                      key={`icon-${cartBumps}`}
-                      className={`h-4 w-4 text-[var(--icon-color)] ${cartBumps ? 'cart-bump' : ''}`}
-                    />
-                    {itemCount > 0 && (
-                      <span
-                        key={`badge-${cartBumps}`}
-                        className={`absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
-                      >
-                        {itemCount > 99 ? '99+' : itemCount}
-                      </span>
+                    {theme === 'dark' ? (
+                      <Sun className="h-4 w-4 text-[var(--icon-color)]" />
+                    ) : (
+                      <Moon className="h-4 w-4 text-[var(--icon-color)]" />
                     )}
                   </button>
+                </HoverLabel>
+                {showShopIcons && <AccountLink onNavigate={closeMenu} />}
+                {showShopIcons && (
+                  <HoverLabel label={t('cart.openCart', { count: itemCount })}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeMenu();
+                        openDrawer();
+                      }}
+                      // The one framed control: on hover it fills with ember, the
+                      // icon turning cream, so the cart warms under the pointer.
+                      className="group/cart relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:border-ember hover:bg-ember sm:h-9 sm:w-9"
+                      aria-label={t('cart.openCart', { count: itemCount })}
+                      aria-haspopup="dialog"
+                    >
+                      {/* Keyed on the bump count so the animation replays on every add. */}
+                      <ShoppingBag
+                        key={`icon-${cartBumps}`}
+                        className={`h-4 w-4 text-[var(--icon-color)] transition-colors group-hover/cart:text-ember-foreground ${cartBumps ? 'cart-bump' : ''}`}
+                      />
+                      {itemCount > 0 && (
+                        <span
+                          key={`badge-${cartBumps}`}
+                          className={`absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] ring-2 ring-background leading-none text-ember-foreground ${cartBumps ? 'cart-badge-pop' : ''}`}
+                        >
+                          {itemCount > 99 ? '99+' : itemCount}
+                        </span>
+                      )}
+                    </button>
+                  </HoverLabel>
                 )}
                 {!isComingSoon && (
                   <button

@@ -98,7 +98,7 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
       >
         {t('nav.products')}
         <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>

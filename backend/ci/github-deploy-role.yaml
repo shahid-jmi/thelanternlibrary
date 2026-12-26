@@ -92,6 +92,35 @@ Resources:
                   - acm:DescribeCertificate
                   - acm:ListCertificates
                 Resource: '*'
+              # The alarm emails: an SNS topic named lantern-alarms-<stage>
+              # and its email subscription (subscription ids extend the topic's).
+              - Effect: Allow
+                Action:
+                  - sns:CreateTopic
+                  - sns:DeleteTopic
+                  - sns:GetTopicAttributes
+                  - sns:SetTopicAttributes
+                  - sns:Subscribe
+                  - sns:Unsubscribe
+                  - sns:GetSubscriptionAttributes
+                  - sns:SetSubscriptionAttributes
+                  - sns:ListSubscriptionsByTopic
+                  - sns:TagResource
+                  - sns:UntagResource
+                  - sns:ListTagsForResource
+                Resource: !Sub arn:${AWS::Partition}:sns:*:${AWS::AccountId}:lantern-alarms-*
+              # The CloudWatch alarms (lantern-api-<stage>-* and lantern-jobs-<stage>-*).
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                  - cloudwatch:ListTagsForResource
+                Resource: !Sub arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:lantern-*
+              - Effect: Allow
+                Action: cloudwatch:DescribeAlarms
+                Resource: '*'
               # Roles for the functions and schedules, all named after the stack.
               - Effect: Allow
                 Action:

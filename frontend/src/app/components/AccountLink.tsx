@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { UserRound } from 'lucide-react';
+import { UserRound, UserRoundCheck } from 'lucide-react';
 import { useCustomer } from '@/app/auth/CustomerContext';
 
 /**
@@ -22,11 +22,16 @@ export default function AccountLink({ onNavigate }: { onNavigate?: () => void })
       onClick={onNavigate}
       aria-label={t(isSignedIn ? 'account.title' : 'account.signIn')}
       aria-current={onAccount ? 'page' : undefined}
-      className={`relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
-        isSignedIn ? 'border-ember' : 'border-border'
-      }`}
+      // Borderless, like the theme toggle: only the cart keeps a frame, so it
+      // stands out as the one to find. Signed in, the icon gains a tick
+      // (an ember frame read as "selected" and competed with the cart).
+      className="relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm transition hover:bg-secondary sm:h-9 sm:w-9"
     >
-      <UserRound className="h-4 w-4 text-[var(--icon-color)]" />
+      {isSignedIn ? (
+        <UserRoundCheck className="h-4 w-4 text-ember" />
+      ) : (
+        <UserRound className="h-4 w-4 text-[var(--icon-color)]" />
+      )}
     </Link>
   );
 }

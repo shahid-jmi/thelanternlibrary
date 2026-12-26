@@ -119,7 +119,7 @@ export default function AnnouncementBar() {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <div className="relative mx-auto flex min-h-9 max-w-7xl items-center justify-center px-10 py-2 text-center text-xs sm:text-sm">
+      <div className="relative mx-auto flex min-h-9 max-w-7xl items-center justify-center px-12 py-2 sm:px-16 lg:px-20 text-center text-xs sm:text-sm">
         {/* Keyed so each message fades in as it arrives. */}
         <p key={current.key} className="announcement-in flex min-w-0 items-center gap-2">
           <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
@@ -147,7 +147,9 @@ export default function AnnouncementBar() {
             type="button"
             onClick={() => setPaused((value) => !value)}
             aria-label={paused ? t('banner.play') : t('banner.pause')}
-            className="absolute end-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm opacity-80 transition hover:bg-black/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-foreground/60"
+            // Inset by the nav's own side padding, so the button lines up
+            // with the cart's edge below it.
+            className="absolute end-3 top-1/2 inline-flex sm:end-6 lg:end-8 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm opacity-80 transition hover:bg-black/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-foreground/60"
           >
             {paused ? (
               <Play aria-hidden="true" className="h-3.5 w-3.5" />

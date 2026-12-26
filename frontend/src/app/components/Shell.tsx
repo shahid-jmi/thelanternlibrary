@@ -32,9 +32,11 @@ const ACCOUNT_FORM_PAGES = [
 ];
 const ACCOUNT_FORM_TABS = ['addresses', 'profile', 'security'];
 
+// A gold hairline under the link, drawn out from the centre on hover and kept
+// under the page you're on.
 const navLinkClass = (active: boolean) =>
-  `relative text-sm transition after:absolute after:-bottom-2.5 after:left-1/2 after:h-1.5 after:w-1.5 after:-translate-x-1/2 after:rounded-full after:bg-ember after:transition-opacity after:content-[''] hover:text-ember hover:opacity-100 ${
-    active ? 'text-ember opacity-100 after:opacity-100' : 'opacity-70 after:opacity-0'
+  `relative py-1 text-[15px] tracking-wide transition after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-center after:bg-gold after:transition-transform after:duration-300 after:content-[''] hover:text-ember hover:opacity-100 hover:after:scale-x-100 motion-reduce:after:transition-none ${
+    active ? 'text-ember opacity-100 after:scale-x-100' : 'opacity-80 after:scale-x-0'
   }`;
 
 const mobileNavLinkClass = (active: boolean) =>
@@ -67,6 +69,22 @@ export default function Shell({ children }: { children: ReactNode }) {
   // the page the announcement strip sits above the nav and pushes it down;
   // once the strip has scrolled away the edge is just the header's height.
   const headerRef = useRef<HTMLDivElement>(null);
+
+  // Once the page is scrolled, the bar shrinks and the logo scales down, so
+  // the pinned header takes less of the screen. Two thresholds, not one: the
+  // header shrinking shortens the page, which near a single threshold would
+  // flip it straight back and make it flicker.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const update = () => {
+      const y = window.scrollY;
+      setCompact((current) => (current ? y > 24 : y > 96));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -158,13 +176,32 @@ export default function Shell({ children }: { children: ReactNode }) {
         {!isAdmin && !isComingSoon && <AnnouncementBar />}
         <div ref={headerRef} className="sticky top-0 z-40">
           <OfflineBanner />
-          <nav className="border-b border-border/80 bg-background/95 backdrop-blur-md">
+          <nav className="relative bg-background/95 backdrop-blur-md">
+            {/* The bottom edge: a gold hairline fading out at both ends, with
+                the small diamond of the page dividers at its centre. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center"
+            >
+              <span className="h-px flex-1 bg-gradient-to-r from-border/60 to-gold/60" />
+              <span className="mx-2 hidden h-1.5 w-1.5 translate-y-[0.5px] rotate-45 border border-gold/80 bg-background lg:block" />
+              <span className="h-px flex-1 bg-gradient-to-l from-border/60 to-gold/60" />
+            </div>
             {/* Wide screens: logo, links centred, then the controls, as three
                 columns (the outer two equal, so the links sit in the true
                 middle). Narrower, the links move into the menu. */}
-            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-3 sm:px-6 lg:grid lg:h-20 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+            <div
+              className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-3 transition-[height] duration-300 motion-reduce:transition-none sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8 ${
+                compact ? 'h-14 lg:h-16' : 'h-16 lg:h-20'
+              }`}
+            >
               <Link to="/" className="min-w-0 lg:justify-self-start" onClick={closeMenu}>
-                <Logo />
+                {/* Scaled rather than resized, so the change can glide. */}
+                <Logo
+                  className={`transition-transform duration-300 ltr:origin-left rtl:origin-right motion-reduce:transition-none ${
+                    compact ? 'scale-[0.85] lg:scale-75' : ''
+                  }`}
+                />
               </Link>
               <div className="hidden items-center gap-8 lg:flex">
                 {!isComingSoon && (
@@ -225,7 +262,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
-                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} tap-44 h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border transition hover:bg-secondary sm:h-9 sm:w-9`}
+                  className={`${isComingSoon ? 'inline-flex' : 'hidden sm:inline-flex'} tap-44 h-8 w-8 shrink-0 items-center justify-center rounded-sm transition hover:bg-secondary sm:h-9 sm:w-9`}
                   aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
                 >
                   {theme === 'dark' ? (

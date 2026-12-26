@@ -3,7 +3,11 @@
 #   push/merge to main     ->  prod stack  (lantern-api-prod, Mumbai, client's AWS account)
 # Tests run first; if they fail, nothing is deployed. "Run workflow" in the
 # Actions tab redeploys the chosen branch by hand, e.g. after changing a
-# setting in Settings -> Secrets and variables -> Actions. Setup: backend/README.md.
+# setting in Settings -> Secrets and variables -> Actions; give it a commit id
+# to deploy that commit instead (a rollback: see ROLLBACK.md). A chosen commit
+# must be in that branch's history and no older than 4161ebc (Argon2id
+# password hashes), or the run stops before anything is built.
+# Setup: backend/README.md.
 name: Backend deploy
 
 on:
@@ -13,6 +17,11 @@ on:
       - 'backend/**'
       - '.github/workflows/backend-deploy.yml'
   workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit to deploy (leave empty for the latest on the branch). Rollbacks: see ROLLBACK.md'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -22,12 +31,38 @@ defaults:
     working-directory: backend
 
 jobs:
+  # Which commit this run deploys: the push's, or the one chosen by hand,
+  # checked against the branch's history and the rollback floor.
+  resolve:
+    name: Choose the commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          CHOSEN: ${{ github.event.inputs.commit }}
+        run: |
+          if [ -z "$CHOSEN" ]; then
+            CHOSEN="$GITHUB_SHA"
+          fi
+          sha=$(scripts/check-deploy-commit.sh "$CHOSEN" "$GITHUB_REF_NAME")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying \`${sha::7}\` from $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+
   test:
     name: Type check, lint and test
+    needs: resolve
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -40,7 +75,7 @@ jobs:
 
   deploy:
     name: Deploy ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
-    needs: test
+    needs: [resolve, test]
     if: github.ref_name == 'develop' || github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -56,6 +91,8 @@ jobs:
       AWS_REGION: ${{ github.ref_name == 'main' && 'ap-south-1' || 'ap-southeast-2' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -85,6 +122,8 @@ jobs:
           fi
       - name: Summary
         if: success()
+        env:
+          DEPLOYED_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
           output() {
             aws cloudformation describe-stacks --stack-name "lantern-api-$STAGE" \
@@ -92,7 +131,7 @@ jobs:
           }
           url=$(output CustomApiUrl)
           if [ "$url" = None ]; then url=$(output ApiUrl); fi
-          echo "Deployed **$STAGE** from \`${GITHUB_SHA::7}\`: $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed **$STAGE** from \`${DEPLOYED_SHA::7}\`: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Remove the parameters file
         if: always()
         run: rm -f .lambda-params.*.yaml

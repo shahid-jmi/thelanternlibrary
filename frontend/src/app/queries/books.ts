@@ -8,7 +8,9 @@ import {
 import {
   createBook,
   deleteBook,
+  getAdminBook,
   getAdminBooks,
+  type AdminBookFilters,
   getBook,
   getBooks,
   getRelatedBooks,
@@ -30,7 +32,7 @@ export const bookKeys = {
 export function useBooks(filters: BookFilters) {
   return useQuery({
     queryKey: bookKeys.public(filters),
-    queryFn: () => getBooks(filters),
+    queryFn: ({ signal }) => getBooks(filters, signal),
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   });
@@ -44,7 +46,7 @@ export function useBooks(filters: BookFilters) {
 export function useBookCatalog(filters: Omit<BookFilters, 'page'>) {
   return useInfiniteQuery({
     queryKey: bookKeys.catalog(filters),
-    queryFn: ({ pageParam }) => getBooks({ ...filters, page: pageParam }),
+    queryFn: ({ pageParam, signal }) => getBooks({ ...filters, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
@@ -71,10 +73,19 @@ export function useRelatedBooks(id: string | undefined, lang: string) {
   });
 }
 
-export function useAdminBooks() {
+export function useAdminBooks(filters: AdminBookFilters) {
   return useQuery({
-    queryKey: bookKeys.admin,
-    queryFn: getAdminBooks,
+    queryKey: [...bookKeys.admin, 'list', filters] as const,
+    queryFn: ({ signal }) => getAdminBooks(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminBook(id: string | undefined) {
+  return useQuery({
+    queryKey: [...bookKeys.admin, 'one', id ?? ''] as const,
+    queryFn: () => getAdminBook(id!),
+    enabled: Boolean(id),
   });
 }
 

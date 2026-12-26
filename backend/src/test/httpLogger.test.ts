@@ -6,11 +6,12 @@ import pino from 'pino';
 import serverless from 'serverless-http';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createHttpLogger } from '../common/middleware/httpLogger.js';
+import { createHttpLogger, redactUrl } from '../common/middleware/httpLogger.js';
 
 interface LogLine {
   level: number;
   msg: string;
+  req?: { url?: string; query?: Record<string, string> };
   res?: { statusCode: number };
 }
 
@@ -30,6 +31,10 @@ const buildApp = (logger: pino.Logger) => {
   app.use(createHttpLogger(logger));
   app.use(express.json());
   app.get('/ok', (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.get('/renew', (_req, res) => {
+    res.setHeader('X-Session-Token', 'eyJ.renewed-session-token');
     res.json({ ok: true });
   });
   app.post('/echo', (req, res) => {
@@ -108,5 +113,32 @@ describe('request logging', () => {
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+});
+
+describe('secret query values', () => {
+  it('keeps a guest order token out of the request log', async () => {
+    const { lines, logger } = captureLogs();
+    const token = 'p4ZtqW9m-secret-order-link-token';
+    await request(buildApp(logger)).get(`/ok?token=${token}&view=summary`);
+    const text = JSON.stringify(lines);
+    expect(text).not.toContain(token);
+    const entry = lines.find((line) => line.req?.url);
+    expect(entry?.req?.url).toBe('/ok?token=%5BREDACTED%5D&view=summary');
+  });
+
+  it('leaves other URLs alone', () => {
+    expect(redactUrl('/api/v1/books?page=2')).toBe('/api/v1/books?page=2');
+    expect(redactUrl('/api/v1/books')).toBe('/api/v1/books');
+  });
+});
+
+describe('session tokens', () => {
+  it('keeps a renewed customer session token out of the request log', async () => {
+    const { lines, logger } = captureLogs();
+    await request(buildApp(logger)).get('/renew').set('Authorization', 'Bearer eyJ.old-token');
+    const text = JSON.stringify(lines);
+    expect(text).not.toContain('renewed-session-token');
+    expect(text).not.toContain('old-token');
   });
 });

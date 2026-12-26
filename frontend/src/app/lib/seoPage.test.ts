@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../../../functions/_middleware';
 import { isAppPage } from '@/app/lib/seoPage';
+import { GALLERY_SIZES, HERO_PHOTO, itemSrcSet } from '@/app/lib/imageSizes';
 
 const SITE = 'https://shop.test';
 const file = (name: string) => readFileSync(resolve(process.cwd(), name), 'utf8');
@@ -142,6 +143,35 @@ describe('page details before the app runs', () => {
     const doc = parse(await (await open('/catalog')).text());
     expect(doc.title).toBe('Books — The Lantern Library');
     expect(doc.querySelector('#root ul')).toBeNull();
+  });
+
+  it('preloads the hero photo on the home page, exactly as the app asks for it', async () => {
+    const doc = parse(await (await open('/')).text());
+    const preload = doc.querySelectorAll('link[rel="preload"][as="image"]');
+    expect(preload).toHaveLength(1);
+    expect(preload[0].getAttribute('href')).toBe(HERO_PHOTO.src);
+    expect(preload[0].getAttribute('imagesrcset')).toBe(HERO_PHOTO.srcSet);
+    expect(preload[0].getAttribute('imagesizes')).toBe(HERO_PHOTO.sizes);
+    expect(preload[0].getAttribute('fetchpriority')).toBe('high');
+  });
+
+  it("preloads a product's main photo in the gallery's own sizes", async () => {
+    const photo = { url: 'https://img.test/a.webp', thumbUrl: 'https://img.test/a-thumb.webp' };
+    api(200, { ...postcard, images: [photo] });
+    const doc = parse(await (await open('/product/dal-lake-postcard')).text());
+    const preload = doc.querySelector('link[rel="preload"][as="image"]');
+    expect(preload?.getAttribute('imagesrcset')).toBe(itemSrcSet(photo));
+    expect(preload?.getAttribute('imagesizes')).toBe(GALLERY_SIZES);
+  });
+
+  it('preloads nothing on other pages, or when the API is slow or down', async () => {
+    api(200, { ...postcard, images: [] });
+    expect(await (await open('/product/dal-lake-postcard')).text()).not.toContain('as="image"');
+    expect(await (await open('/about')).text()).not.toContain('as="image"');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('asleep')));
+    const down = await open('/book/the-alchemist');
+    expect(down.status).toBe(200);
+    expect(await down.text()).toBe(indexHtml);
   });
 
   it('knows every route in the app', () => {

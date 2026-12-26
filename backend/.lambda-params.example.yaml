@@ -28,6 +28,15 @@ RazorpayKeyId: ''
 ApiDomainName: ''
 ApiCertificateArn: ''
 
+# Most API Lambdas that may run at once (e.g. '100'), a ceiling on the bill.
+# Leave empty until the account's Lambda concurrency quota is at least this
+# plus 100, or the deploy fails.
+ApiReservedConcurrency: ''
+
+# Where CloudWatch alarms (server errors, slow responses, failed jobs) are
+# emailed. After the deploy, click the confirmation link AWS emails.
+AlarmEmail: ''
+
 # ── Secrets (NoEcho) ──
 MongoUri: ''
 JwtSecret: ''

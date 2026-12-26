@@ -10,7 +10,7 @@ import {
   validateMaxLength,
 } from '@/app/lib/personalization';
 import { getErrorMessage } from '@/app/api/client';
-import { useAdminProducts, useSaveProduct } from '@/app/queries/products';
+import { useAdminProduct, useSaveProduct } from '@/app/queries/products';
 import { useAdminCategories } from '@/app/queries/categories';
 import {
   toCompareAtPrice,
@@ -45,16 +45,16 @@ export default function AdminProductFormPage() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
-  const productsQuery = useAdminProducts();
+  const productQuery = useAdminProduct(id);
   const categoriesQuery = useAdminCategories();
   const saveProduct = useSaveProduct();
 
-  const product = id ? (productsQuery.data?.find((item) => item._id === id) ?? null) : null;
+  const product = id ? (productQuery.data ?? null) : null;
   const categories = categoriesQuery.data ?? [];
 
   const goBack = () => navigate('/admin/dashboard?tab=products');
 
-  if ((id && productsQuery.isPending) || categoriesQuery.isPending) {
+  if ((id && productQuery.isPending) || categoriesQuery.isPending) {
     return (
       <PageFrame compact>
         <Loader label={t('common.loadingProduct')} />
@@ -62,7 +62,7 @@ export default function AdminProductFormPage() {
     );
   }
 
-  if (id && !productsQuery.isPending && !product) {
+  if (id && !productQuery.isPending && !product) {
     return (
       <PageFrame compact>
         <StatusMessage tone="error">{t('admin.form.notFound')}</StatusMessage>

@@ -33,7 +33,6 @@ import {
 } from '@/app/api/types';
 import { useAuth } from '@/app/auth/AuthContext';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput } from '@/app/components/FormField';
 import PhoneField from '@/app/components/PhoneField';
 import { validateOptionalPhoneNumber } from '@/app/lib/phone';
@@ -43,6 +42,8 @@ import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import { scrollToStart } from '@/app/lib/scroll';
 import Toggle from '@/app/components/ui/Toggle';
 import { countryName, ZONE_COUNTRIES } from '@/app/lib/countries';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton } from '@/app/components/Skeletons';
 
 const settingsKey = ['admin', 'settings'] as const;
 
@@ -59,9 +60,15 @@ async function saveSettings(settings: StoreSettings): Promise<StoreSettings> {
 export default function SettingsPanel() {
   const settingsQuery = useQuery({ queryKey: settingsKey, queryFn: getSettings });
 
-  if (settingsQuery.isPending) return <Loader />;
+  if (settingsQuery.isPending) return <BlockSkeleton rows={6} />;
   if (settingsQuery.isError) {
-    return <StatusMessage tone="error">{getErrorMessage(settingsQuery.error)}</StatusMessage>;
+    return (
+      <RetryMessage
+        message={getErrorMessage(settingsQuery.error)}
+        onRetry={() => void settingsQuery.refetch()}
+        retrying={settingsQuery.isFetching}
+      />
+    );
   }
   // Re-mount the form whenever fresh settings arrive.
   return <SettingsForm key={JSON.stringify(settingsQuery.data)} initial={settingsQuery.data} />;

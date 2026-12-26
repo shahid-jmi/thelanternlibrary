@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isHttpUrl } from '@/app/lib/safeUrl';
 import { PAYMENT_METHODS, type AdminOrder, type PaymentMethod } from '@/app/api/types';
 import { formatPrice } from '@/app/lib/format';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
@@ -170,6 +171,8 @@ export function ShipDialog({
   const [showErrors, setShowErrors] = useState(false);
   const courierMissing = !courier.trim();
   const trackingMissing = !trackingNumber.trim();
+  // Blank is fine; anything typed must be an http(s) address, as the API requires.
+  const trackingUrlInvalid = Boolean(trackingUrl.trim()) && !isHttpUrl(trackingUrl.trim());
 
   return (
     <Dialog
@@ -180,7 +183,7 @@ export function ShipDialog({
       onCancel={onCancel}
       onConfirm={() => {
         setShowErrors(true);
-        if (courierMissing || trackingMissing) return;
+        if (courierMissing || trackingMissing || trackingUrlInvalid) return;
         onConfirm({
           courier: courier.trim(),
           trackingNumber: trackingNumber.trim(),
@@ -208,6 +211,7 @@ export function ShipDialog({
         label={t('admin.orders.trackingUrl')}
         value={trackingUrl}
         onChange={setTrackingUrl}
+        error={showErrors && trackingUrlInvalid ? t('validation.httpUrlInvalid') : undefined}
       />
     </Dialog>
   );

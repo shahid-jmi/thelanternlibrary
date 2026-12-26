@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { PageSkeleton } from '@/app/components/Skeletons';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
@@ -9,6 +10,7 @@ import type {
 } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { confirmGiftCardPurchase, startGiftCardPurchase } from '@/app/api/giftCards';
+import { checkoutKeyFor, clearCheckoutKey, isKeyReused } from '@/app/lib/checkoutKey';
 import { usePublicSettings } from '@/app/queries/orders';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { PaymentDismissed, payWithRazorpay } from '@/app/lib/razorpay';
@@ -19,7 +21,6 @@ import { validateEmail } from '@/app/lib/validation';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import GiftCardPreview from '@/app/components/GiftCardPreview';
 import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -75,11 +76,7 @@ export default function GiftCardsPage() {
   }, [customer]);
 
   if (settingsQuery.isLoading) {
-    return (
-      <PageFrame>
-        <Loader />
-      </PageFrame>
-    );
+    return <PageSkeleton />;
   }
 
   const presets = sale
@@ -131,18 +128,20 @@ export default function GiftCardsPage() {
       const started =
         pending.current?.key === key
           ? pending.current.started
-          : await startGiftCardPurchase(payload);
+          : await startGiftCardPurchase(payload, checkoutKeyFor('gift-card', payload));
       pending.current = { key, started };
       const proof = await payWithRazorpay(started.payment);
       setPhase('confirming');
       setDone(await confirmGiftCardPurchase(started._id, proof));
       pending.current = null;
+      clearCheckoutKey('gift-card');
     } catch (cause) {
       setPhase('form');
       if (cause instanceof PaymentDismissed) {
         setNotice(t('giftCardShop.dismissed'));
         return;
       }
+      if (isKeyReused(cause)) clearCheckoutKey('gift-card');
       setError(getErrorMessage(cause));
     }
   };

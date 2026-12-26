@@ -320,6 +320,7 @@ const openApiDocument = {
         description: 'First image of a book/product (or the placeholder when it has none)',
         properties: {
           url: { type: 'string', description: 'Large copy, 1200px wide' },
+          mediumUrl: { type: 'string', description: 'Medium copy, 800px wide' },
           thumbUrl: { type: 'string', description: 'Small copy, 480px wide' },
           key: { type: 'string', nullable: true },
         },
@@ -330,6 +331,7 @@ const openApiDocument = {
         properties: {
           _id: { type: 'string', description: 'Use in imageOrder as "existing:<_id>"' },
           url: { type: 'string', description: 'Large copy, 1200px wide' },
+          mediumUrl: { type: 'string', description: 'Medium copy, 800px wide' },
           thumbUrl: { type: 'string', description: 'Small copy, 480px wide' },
         },
         required: ['_id', 'url', 'thumbUrl'],

@@ -323,7 +323,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                               : 'opacity-60 after:scale-x-0 hover:opacity-100'
                           }`}
                         >
-                          {language === 'en' ? 'EN' : 'اردو'}
+                          {language === 'en' ? 'EN' : <span className="urdu-words">اردو</span>}
                         </button>
                       </span>
                     );
@@ -480,7 +480,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                                 : 'opacity-65 after:opacity-0 hover:opacity-100'
                             }`}
                           >
-                            {language === 'en' ? 'English' : 'اردو'}
+                            {language === 'en' ? (
+                              'English'
+                            ) : (
+                              <span className="urdu-words">اردو</span>
+                            )}
                           </button>
                         ))}
                       </div>
@@ -520,8 +524,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}
       {/* Hidden on form pages (checkout, account forms, sign-in): their sticky
-          Save / submit buttons sit in that corner on phones. */}
-      {!isAdmin && !isFormPage && (
+          Save / submit buttons sit in that corner on phones. And on the cart at
+          every width: it sat on top of the Checkout button (1280 x 800). */}
+      {!isAdmin && !isFormPage && pathname !== '/cart' && (
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores
         // clicks itself; only the buttons inside take them.

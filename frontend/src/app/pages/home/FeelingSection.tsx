@@ -5,6 +5,7 @@ import { BotanicalCorner } from '@/app/components/Botanicals';
 import LanternMark from '@/app/components/LanternMark';
 import Reveal from '@/app/components/Reveal';
 import { useGalleryPhotos } from '@/app/queries/gallery';
+import { coverSrcSet, thumbOf } from '@/app/lib/coverImage';
 
 /**
  * Each print's resting angle and nudge on wider screens, so the four sit like
@@ -59,7 +60,8 @@ export default function FeelingSection() {
     return photo
       ? {
           key: photo._id,
-          src: photo.image.url,
+          src: thumbOf(photo.image),
+          srcSet: coverSrcSet(photo.image),
           alt: photo.caption || t('feeling.photoAlt'),
           caption: photo.caption || '',
         }
@@ -91,7 +93,7 @@ export default function FeelingSection() {
           <p className="max-w-md leading-8 opacity-75">{t('feeling.body')}</p>
           <Link
             to="/about"
-            className="mt-6 inline-block text-xs uppercase tracking-label text-accent transition hover:opacity-75 sm:mt-8"
+            className="tap-target mt-6 text-xs uppercase tracking-label text-accent transition hover:opacity-75 sm:mt-8"
           >
             {t('feeling.readMore')}
           </Link>
@@ -109,7 +111,13 @@ export default function FeelingSection() {
               <figure
                 className={`rounded-[2px] bg-[#f4ead6] p-2 pb-1 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.1*var(--shadow-k))),0_14px_30px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] transition duration-300 hover:rotate-0 hover:translate-y-0 motion-reduce:transition-none sm:p-2.5 sm:pb-1.5 ${PRINT_POSES[index % PRINT_POSES.length]}`}
               >
-                <ImageTile className="aspect-square" src={photo.src} alt={photo.alt} />
+                <ImageTile
+                  className="aspect-square"
+                  src={photo.src}
+                  srcSet={'srcSet' in photo ? photo.srcSet : undefined}
+                  sizes="(min-width: 1024px) 18vw, (min-width: 640px) 40vw, 62vw"
+                  alt={photo.alt}
+                />
                 <figcaption className="truncate px-1 py-1.5 text-center text-sm italic text-[#5a4630]">
                   {photo.caption || '\u00a0'}
                 </figcaption>

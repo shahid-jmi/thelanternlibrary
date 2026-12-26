@@ -16,14 +16,8 @@ import {
 } from 'lucide-react';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import {
-  CONTACT_EMAIL,
-  INSTAGRAM_HANDLE,
-  INSTAGRAM_URL,
-  WHATSAPP_NUMBER,
-  WHATSAPP_URL,
-} from '@/app/lib/site';
-import { telHref } from '@/app/lib/contact';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from '@/app/lib/site';
+import { telHref, useContactEmail } from '@/app/lib/contact';
 import { cn } from '@/app/lib/cn';
 import Postmark from '@/app/components/Postmark';
 import Reveal from '@/app/components/Reveal';
@@ -43,8 +37,9 @@ const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : 
 export default function ContactPage() {
   const { t, i18n } = useTranslation();
   const settings = usePublicSettings().data;
+  const contactEmail = useContactEmail();
   const facts = policyFacts(settings, {
-    email: CONTACT_EMAIL,
+    email: contactEmail,
     phone: phoneOf(WHATSAPP_NUMBER),
     location: t('site.location'),
   });

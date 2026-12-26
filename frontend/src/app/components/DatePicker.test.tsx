@@ -34,7 +34,7 @@ describe('DatePicker', () => {
     const trigger = screen.getByRole('button', { name: /Thu, 24 Dec/ });
     await user.click(trigger);
     expect(screen.getByRole('dialog', { name: 'December 2026' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Thursday 24 December/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Thursday,? 24 December/ })).toHaveAttribute(
       'aria-selected',
       'true'
     );
@@ -45,7 +45,7 @@ describe('DatePicker', () => {
     const onChange = vi.fn();
     render(<Harness initial="2026-12-24" onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: /24 Dec/ }));
-    await user.click(screen.getByRole('button', { name: /^Thursday 31 December/ }));
+    await user.click(screen.getByRole('button', { name: /^Thursday,? 31 December/ }));
     expect(onChange).toHaveBeenLastCalledWith('2026-12-31');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -65,7 +65,7 @@ describe('DatePicker', () => {
     const user = userEvent.setup();
     render(<Harness initial="2026-12-24" />);
     await user.click(screen.getByRole('button', { name: /24 Dec/ }));
-    expect(screen.getByRole('button', { name: /^Friday 4 December/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Friday,? 4 December/ })).toBeDisabled();
   });
 
   it('clears with the × and closes on Escape', async () => {
@@ -99,7 +99,7 @@ describe('DatePicker on a phone', () => {
       await user.click(screen.getByRole('button', { name: /24 Dec/ }));
       const sheet = screen.getByRole('dialog', { name: i18n.t('datePicker.choose') });
       expect(sheet).toHaveAttribute('aria-modal', 'true');
-      const day = screen.getByRole('button', { name: /^Thursday 31 December/ });
+      const day = screen.getByRole('button', { name: /^Thursday,? 31 December/ });
       expect(day.className).toContain('h-11');
       await user.click(day);
       expect(onChange).toHaveBeenLastCalledWith('2026-12-31');

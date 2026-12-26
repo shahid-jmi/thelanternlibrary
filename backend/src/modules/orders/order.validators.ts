@@ -11,6 +11,8 @@ import {
 } from './order.model.js';
 import { addressRegionFields, checkAddressRegion } from '../../common/validation/address.js';
 import { checkPhone } from '../../common/validation/phone.js';
+import { httpUrlField } from '../../common/validation/httpUrl.js';
+import { MAX_DELIVERY_CHARGE } from '../../common/validation/pricing.js';
 import { couponCodeInput } from '../coupons/coupon.validators.js';
 import { lineIdInput, personalizationInput } from '../../common/validation/personalization.js';
 
@@ -45,7 +47,28 @@ const orderLineSchema = z.object({
 const orderLinesSchema = z
   .array(orderLineSchema, { message: 'Add at least one item' })
   .min(1, 'Add at least one item')
-  .max(MAX_ORDER_LINES, `An order can have at most ${MAX_ORDER_LINES} different items`);
+  .max(MAX_ORDER_LINES, `An order can have at most ${MAX_ORDER_LINES} different items`)
+  // The quote folds repeated lines of an item into one, so the per-item cap
+  // applies to their sum: twenty lines of 20 would otherwise be 400 copies.
+  // A personalized line is always one copy (see mergeLines in order.quote.ts).
+  .superRefine((lines, ctx) => {
+    const totals = new Map<string, number>();
+    lines.forEach((line, index) => {
+      const key = `${line.itemType}:${line.itemId}`;
+      const total = (totals.get(key) ?? 0) + (line.personalization ? 1 : line.quantity);
+      totals.set(key, total);
+      if (
+        total > MAX_LINE_QUANTITY &&
+        total - (line.personalization ? 1 : line.quantity) <= MAX_LINE_QUANTITY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'quantity'],
+          message: `You can order at most ${MAX_LINE_QUANTITY} of one item`,
+        });
+      }
+    });
+  });
 
 // Before multi-item orders, the storefront sent a single `book` id. Accept
 // that shape too, so an older frontend build keeps working during a deploy.
@@ -183,7 +206,7 @@ export const updateOrderStatusBodySchema = z
     courier: shortText(80, 'Courier name'),
     trackingNumber: shortText(80, 'Tracking number'),
     trackingUrl: z
-      .union([z.literal(''), z.string().trim().url('Tracking link must be a valid URL')])
+      .union([z.literal(''), httpUrlField('Tracking link')])
       .optional()
       .transform((value) => (value ? value : null)),
     note: shortText(300, 'Note'),
@@ -214,7 +237,11 @@ export const updateDeliveryChargeBodySchema = z.object({
   deliveryCharge: z.coerce
     .number({ message: 'Delivery charge must be a number' })
     .int('Delivery charge must be a whole number of rupees')
-    .min(0, 'Delivery charge must be a positive number'),
+    .min(0, 'Delivery charge must be a positive number')
+    .max(
+      MAX_DELIVERY_CHARGE,
+      `Delivery charge must be at most ₹${MAX_DELIVERY_CHARGE.toLocaleString('en-IN')}`
+    ),
 });
 
 export const addOrderNoteBodySchema = z.object({

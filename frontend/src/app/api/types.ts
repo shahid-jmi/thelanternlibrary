@@ -19,6 +19,8 @@ export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 export interface CoverImage {
   url: string;
   key: string | null;
+  /** The 480px copy (categories and gallery photos); see lib/coverImage. */
+  thumbUrl?: string;
 }
 
 // Books and products hold up to this many photos (mirrors MAX_ITEM_IMAGES
@@ -26,18 +28,21 @@ export interface CoverImage {
 export const MAX_ITEM_IMAGES = 5;
 
 /**
- * A book/product photo, stored in two sizes: `url` is the large copy
- * (1200px, detail-page gallery), `thumbUrl` the small one (480px, cards,
- * thumbnails, cart).
+ * A book/product photo, stored in three sizes: `url` is the large copy
+ * (1200px), `mediumUrl` the medium one (800px, what most phones pick for the
+ * detail-page photo), `thumbUrl` the small one (480px, cards, thumbnails,
+ * cart). `mediumUrl` is the large copy for photos that don't have one yet.
  */
 export interface ItemImage {
   _id: string;
   url: string;
+  mediumUrl?: string;
   thumbUrl: string;
 }
 
-/** The first image (or the placeholder), in both sizes. */
+/** The first image (or the placeholder), in every size. */
 export interface ItemCover extends CoverImage {
+  mediumUrl?: string;
   thumbUrl: string;
 }
 
@@ -1305,4 +1310,18 @@ export interface PaymentProof {
   razorpay_order_id: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
+}
+
+/** One page of an admin list (books, products, coupons, gift cards, stock). */
+export interface AdminPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** What every paged admin list accepts: the page, and a search over all records. */
+export interface AdminListParams {
+  page: number;
+  search?: string;
 }

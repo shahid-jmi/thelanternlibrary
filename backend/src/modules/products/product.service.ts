@@ -17,7 +17,12 @@ import {
   type PublicProductDto,
 } from './product.mapper.js';
 import type { ProductAttrs } from './product.model.js';
-import type { ListPublicProductsQuery, UpsertProductInput } from './product.validators.js';
+import type {
+  ListAdminProductsQuery,
+  ListPublicProductsQuery,
+  UpsertProductInput,
+} from './product.validators.js';
+import type { AdminPage } from '../../common/validation/adminList.js';
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
 import type { Actor } from '../../common/utils/actor.js';
@@ -142,12 +147,29 @@ export const listRelatedProducts = async (
   return related.map((item) => toPublicProductDto(item, lang, threshold));
 };
 
-export const listAdminProducts = async (): Promise<AdminProductDto[]> => {
-  const [products, threshold] = await Promise.all([
-    productRepository.findAdminProducts(),
+export const listAdminProducts = async (
+  query: ListAdminProductsQuery
+): Promise<AdminPage<AdminProductDto>> => {
+  const [{ items, total }, threshold] = await Promise.all([
+    productRepository.findAdminProducts(query),
     getDefaultLowStockThreshold(),
   ]);
-  return products.map((product) => toAdminProductDto(product, threshold));
+  return {
+    items: items.map((product) => toAdminProductDto(product, threshold)),
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
+};
+
+/** One product for the admin's edit form. */
+export const getAdminProduct = async (id: string): Promise<AdminProductDto> => {
+  const [product, threshold] = await Promise.all([
+    productRepository.findById(id),
+    getDefaultLowStockThreshold(),
+  ]);
+  if (!product) throw new NotFoundError('Product not found');
+  return toAdminProductDto(product, threshold);
 };
 
 export const createProduct = async (

@@ -7,7 +7,12 @@ import OneTimeCode, { type CodeChannel, type CodePurpose } from './oneTimeCode.m
 // today), so a new channel such as SMS needs no change here.
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
+// Wrong guesses one connection may make at a code. Counted per connection so
+// a stranger guessing can't use up the code the owner is about to type.
 export const MAX_ATTEMPTS = 5;
+// And from everyone together, so many connections can't guess it out:
+// 20 guesses at a million possible codes.
+export const MAX_TOTAL_ATTEMPTS = 20;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 export const MAX_SENDS_PER_HOUR = 5;
 const HOUR_MS = 60 * 60 * 1000;
@@ -59,6 +64,7 @@ export const issueCode = async (input: {
         codeHash: hashCode(input.purpose, destination, code),
         expiresAt: new Date(now.getTime() + CODE_TTL_MS),
         attempts: 0,
+        attemptsByClient: {},
         lastSentAt: now,
         sendCount: windowOpen ? existing.sendCount + 1 : 1,
         sendWindowStart,
@@ -72,6 +78,18 @@ export const issueCode = async (input: {
   return { code };
 };
 
+/** Whether a code for this purpose went out within its send window. */
+export const hasRecentCode = async (
+  purpose: CodePurpose,
+  destination: string,
+  now = new Date()
+): Promise<boolean> =>
+  (await OneTimeCode.exists({
+    purpose,
+    destination: normalize(destination),
+    purgeAt: { $gt: now },
+  }).exec()) !== null;
+
 export type CodeCheck = 'ok' | 'wrong' | 'expired' | 'too_many';
 
 /**
@@ -82,13 +100,23 @@ export const checkCode = async (input: {
   purpose: CodePurpose;
   destination: string;
   code: string;
+  /** Who is guessing (their IP); wrong guesses are counted per client. */
+  client?: string;
   now?: Date;
 }): Promise<CodeCheck> => {
   const now = input.now ?? new Date();
   const destination = normalize(input.destination);
+  const clientKey = crypto
+    .createHash('sha256')
+    .update(input.client ?? 'unknown')
+    .digest('hex')
+    .slice(0, 32);
   const record = await OneTimeCode.findOne({ purpose: input.purpose, destination }).lean().exec();
   if (!record?.codeHash || record.expiresAt <= now) return 'expired';
-  if (record.attempts >= MAX_ATTEMPTS) return 'too_many';
+  const byClient = (record.attemptsByClient ?? {}) as Record<string, number>;
+  if ((byClient[clientKey] ?? 0) >= MAX_ATTEMPTS || record.attempts >= MAX_TOTAL_ATTEMPTS) {
+    return 'too_many';
+  }
 
   const typed = Buffer.from(hashCode(input.purpose, destination, input.code), 'hex');
   const stored = Buffer.from(record.codeHash, 'hex');
@@ -103,10 +131,13 @@ export const checkCode = async (input: {
 
   const guessed = await OneTimeCode.findOneAndUpdate(
     { _id: record._id },
-    { $inc: { attempts: 1 } },
+    { $inc: { attempts: 1, [`attemptsByClient.${clientKey}`]: 1 } },
     { new: true }
   )
     .lean()
     .exec();
-  return (guessed?.attempts ?? MAX_ATTEMPTS) >= MAX_ATTEMPTS ? 'too_many' : 'wrong';
+  const mine = ((guessed?.attemptsByClient ?? {}) as Record<string, number>)[clientKey] ?? 0;
+  return mine >= MAX_ATTEMPTS || (guessed?.attempts ?? MAX_TOTAL_ATTEMPTS) >= MAX_TOTAL_ATTEMPTS
+    ? 'too_many'
+    : 'wrong';
 };

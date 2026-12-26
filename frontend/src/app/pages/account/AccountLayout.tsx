@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageSkeleton } from '@/app/components/Skeletons';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, LogOut, MapPin, Package, ShieldCheck, UserRound } from 'lucide-react';
@@ -8,7 +9,6 @@ import PageFrame, { InsideLayoutFrame } from '@/app/components/PageFrame';
 import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
 import { useWishlist } from '@/app/wishlist/WishlistContext';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import Loader from '@/app/components/Loader';
 
 export const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
 export type AccountTab = (typeof TABS)[number];
@@ -44,11 +44,7 @@ export default function AccountLayout() {
   // without RequireCustomer): wait, so the page doesn't draw full width and
   // then jump when the sidebar arrives.
   if (!customer && isLoading) {
-    return (
-      <PageFrame compact>
-        <Loader />
-      </PageFrame>
-    );
+    return <PageSkeleton compact />;
   }
   if (!customer) return <Outlet />;
 

@@ -13,10 +13,11 @@ export function useInventory(filters: {
   status: InventoryFilter;
   itemType?: ItemType;
   search?: string;
+  page: number;
 }) {
   return useQuery({
     queryKey: inventoryKeys.list(filters),
-    queryFn: () => getInventory(filters),
+    queryFn: ({ signal }) => getInventory(filters, signal),
     placeholderData: keepPreviousData,
   });
 }

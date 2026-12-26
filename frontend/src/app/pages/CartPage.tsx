@@ -135,7 +135,7 @@ export default function CartPage() {
             <CheckoutButton canOrder={canOrder} checking={!quote && quoteQuery.isFetching} />
             <PaymentNote />
           </div>
-          <ContinueShopping className="block text-center text-sm opacity-75 hover:opacity-100" />
+          <ContinueShopping className="tap-target w-full justify-center text-sm opacity-75 hover:opacity-100" />
         </div>
       </div>
 

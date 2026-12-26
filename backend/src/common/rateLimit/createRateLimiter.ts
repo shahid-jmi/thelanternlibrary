@@ -3,6 +3,13 @@ import env from '../../config/env.js';
 import { MongoRateLimitStore } from './mongoStore.js';
 
 /**
+ * Most limits are off in tests, which would otherwise trip over each other.
+ * A test that checks a limit itself sets TEST_RATE_LIMITS=true first.
+ */
+export const skipInTests = (): boolean =>
+  env.nodeEnv === 'test' && process.env.TEST_RATE_LIMITS !== 'true';
+
+/**
  * A rate limiter whose counts live in MongoDB (shared by every server), keyed
  * by req.ip. `name` must be unique per limiter.
  *

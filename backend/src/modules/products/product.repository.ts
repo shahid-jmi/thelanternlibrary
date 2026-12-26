@@ -1,3 +1,6 @@
+import { catalogStatusFilter, contains } from '../../common/validation/adminList.js';
+import { pageWindow } from '../../common/utils/paging.js';
+import type { ListAdminProductsQuery } from './product.validators.js';
 import type { FilterQuery } from 'mongoose';
 import Product, { type ProductAttrs, type ProductLean } from './product.model.js';
 import { catalogSortSpec, type CatalogSort } from '../../common/constants/catalog.js';
@@ -57,8 +60,30 @@ export const findById = async (id: string): Promise<ProductLean | null> =>
 export const findByIdOrSlug = async (key: string): Promise<ProductLean | null> =>
   Product.findOne(slugLookup(key)).populate('category').lean<ProductLean>().exec();
 
-export const findAdminProducts = async (): Promise<ProductLean[]> =>
-  Product.find().sort({ createdAt: -1 }).populate('category').lean<ProductLean[]>().exec();
+/** One page of the admin's product list; search and filters cover every product. */
+export const findAdminProducts = async (
+  query: ListAdminProductsQuery
+): Promise<{ items: ProductLean[]; total: number }> => {
+  const filter: FilterQuery<ProductAttrs> = {
+    ...catalogStatusFilter(query.status),
+    ...(query.category ? { category: query.category } : {}),
+    ...(query.search
+      ? { $or: [{ 'name.en': contains(query.search) }, { 'name.ur': contains(query.search) }] }
+      : {}),
+  };
+  const { skip, limit } = pageWindow(query);
+  const [items, total] = await Promise.all([
+    Product.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('category')
+      .lean<ProductLean[]>()
+      .exec(),
+    Product.countDocuments(filter).exec(),
+  ]);
+  return { items, total };
+};
 
 export const createProduct = async (payload: CreateProductPayload): Promise<ProductLean> => {
   const created = await Product.create(payload);

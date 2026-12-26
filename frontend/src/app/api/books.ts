@@ -1,9 +1,11 @@
 import { api } from '@/app/api/client';
 import type {
-  ImageUpload,
   AdminBook,
+  AdminListParams,
+  AdminPage,
   BookFilters,
   BookPayload,
+  ImageUpload,
   PublicBook,
   PublicBookPage,
   PublicProduct,
@@ -15,8 +17,14 @@ function compactParams(params: BookFilters) {
   );
 }
 
-export async function getBooks(filters: BookFilters): Promise<PublicBookPage> {
-  const { data } = await api.get<PublicBookPage>('/books', { params: compactParams(filters) });
+export async function getBooks(
+  filters: BookFilters,
+  signal?: AbortSignal
+): Promise<PublicBookPage> {
+  const { data } = await api.get<PublicBookPage>('/books', {
+    params: compactParams(filters),
+    signal,
+  });
   if (!data || !Array.isArray(data.books)) {
     throw new Error(
       'The books API did not return a book list. Check VITE_API_URL or start the backend server.'
@@ -40,13 +48,36 @@ export async function getRelatedBooks(id: string, lang: string): Promise<PublicB
   return Array.isArray(data) ? data : [];
 }
 
-export async function getAdminBooks(): Promise<AdminBook[]> {
-  const { data } = await api.get<AdminBook[]>('/admin/books');
-  if (!Array.isArray(data)) {
+export interface AdminBookFilters extends AdminListParams {
+  genre?: string;
+  status?: string;
+}
+
+/** One page of the admin's books; search and filters cover every book. */
+export async function getAdminBooks(
+  filters: AdminBookFilters,
+  signal?: AbortSignal
+): Promise<AdminPage<AdminBook>> {
+  const { data } = await api.get<AdminPage<AdminBook>>('/admin/books', {
+    params: {
+      page: filters.page,
+      search: filters.search || undefined,
+      genre: filters.genre || undefined,
+      status: filters.status && filters.status !== 'all' ? filters.status : undefined,
+    },
+    signal,
+  });
+  if (!Array.isArray(data?.items)) {
     throw new Error(
       'The admin books API did not return a book list. Check VITE_API_URL or start the backend server.'
     );
   }
+  return data;
+}
+
+/** One book, for its edit form. */
+export async function getAdminBook(id: string): Promise<AdminBook> {
+  const { data } = await api.get<AdminBook>(`/admin/books/${id}`);
   return data;
 }
 

@@ -9,6 +9,13 @@ export default tseslint.config(
     files: ['scripts/**/*.mjs', 'ci/**/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', Buffer: 'readonly' } },
   },
+  {
+    // k6 load tests run inside k6, not Node.
+    files: ['load-tests/**/*.js'],
+    languageOptions: {
+      globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly', console: 'readonly' },
+    },
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,

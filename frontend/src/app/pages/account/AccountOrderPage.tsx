@@ -1,4 +1,5 @@
 import { useLocation, useParams } from 'react-router';
+import { OrderDetailSkeleton } from '@/app/components/Skeletons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '@/app/api/client';
@@ -6,7 +7,6 @@ import { cancelMyOrder, downloadMyReceipt, getMyOrder, requestReturn } from '@/a
 import { customerKeys } from '@/app/auth/CustomerContext';
 import PageFrame from '@/app/components/PageFrame';
 import RetryMessage from '@/app/components/RetryMessage';
-import Loader from '@/app/components/Loader';
 import OrderDetail, { type OrderAccess } from './OrderDetail';
 
 /** A signed-in customer's own order (/account/orders/:id). */
@@ -20,11 +20,7 @@ export default function AccountOrderPage() {
   const orderQuery = useQuery({ queryKey: customerKeys.order(id), queryFn: () => getMyOrder(id) });
 
   if (orderQuery.isPending) {
-    return (
-      <PageFrame compact>
-        <Loader />
-      </PageFrame>
-    );
+    return <OrderDetailSkeleton />;
   }
   if (orderQuery.isError) {
     return (

@@ -145,11 +145,12 @@ export default function FeaturedSection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       {/* Set like a shelf label, flush to the start edge where the row of
-          cards begins: the heading and its line of voice, with the tabs (and,
-          for a mouse, the arrows) beside it on wider screens, under it on
-          phones. Breaks the run of centred headings down the page. */}
+          cards begins: the heading and its line of voice, with the tabs under
+          it on every screen, so they stay with the cards however few there
+          are (the arrows, for a mouse, at the far end of the tab line).
+          Breaks the run of centred headings down the page. */}
       <Reveal>
-        <div className="mb-6 flex flex-col gap-5 sm:mb-8 md:flex-row md:items-end md:justify-between md:gap-8">
+        <div className="mb-6 flex flex-col gap-5 sm:mb-8 sm:gap-6">
           <div>
             <h2 className="text-3xl tracking-tight sm:text-4xl">{t('featured.title')}</h2>
             <p className="mt-2 text-lg italic opacity-70">{t('featured.subtitle')}</p>

@@ -65,18 +65,22 @@ export default function AdminDashboardPage() {
   return (
     <>
       <header className="mb-6 flex items-center gap-4">
-        <div className="flex items-center gap-4">
+        {/* min-w-0: lets the date line wrap on a phone instead of pushing
+            the page wider than the screen. */}
+        <div className="flex min-w-0 items-center gap-4">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ${tabTone.tile}`}
           >
             <TabIcon className="h-6 w-6" />
           </div>
-          <div>
+          <div className="min-w-0">
+            {/* Real spaces around the dot, so the line can wrap there on a
+                phone ("DASHBOARD·SATURDAY," was one unbreakable word). */}
             <p className="text-xs uppercase tracking-[0.18em] opacity-65">
-              {t('admin.dashboard.heading')}
-              <span aria-hidden="true" className="mx-2">
+              {t('admin.dashboard.heading')}{' '}
+              <span aria-hidden="true" className="mx-1">
                 ·
-              </span>
+              </span>{' '}
               {today}
             </p>
             <h1 className="mt-1 text-3xl leading-none tracking-[0.02em]">

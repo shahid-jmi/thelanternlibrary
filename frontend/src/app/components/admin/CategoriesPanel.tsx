@@ -9,7 +9,6 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import {
   Badge,
   Button,
@@ -23,6 +22,9 @@ import {
 } from '@/app/components/ui';
 import AddLink from '@/app/components/admin/AddLink';
 import SearchField from '@/app/components/admin/SearchField';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
 
 export default function CategoriesPanel() {
   const { t } = useTranslation();
@@ -37,7 +39,6 @@ export default function CategoriesPanel() {
 
   const categories = categoriesQuery.data ?? [];
   const loadError = categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '';
-  const error = actionError || loadError;
 
   const query = debouncedSearch.trim().toLowerCase();
   const filteredCategories = query
@@ -69,8 +70,14 @@ export default function CategoriesPanel() {
         {isSuperAdmin ? t('admin.categories.hint') : t('admin.categories.readOnly')}
       </p>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {categoriesQuery.isPending && <Loader label={t('common.loadingCategories')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void categoriesQuery.refetch()}
+          retrying={categoriesQuery.isFetching}
+        />
+      )}
 
       <Table>
         <TableHead>
@@ -83,10 +90,23 @@ export default function CategoriesPanel() {
           </tr>
         </TableHead>
         <tbody>
+          {categoriesQuery.isPending && <TableSkeletonRows columns={isSuperAdmin ? 5 : 4} />}
+          {!categoriesQuery.isPending && !loadError && categories.length === 0 && (
+            <EmptyTableRow
+              colSpan={isSuperAdmin ? 5 : 4}
+              message={t('admin.categories.empty')}
+              action={
+                isSuperAdmin && (
+                  <AddLink to="/admin/categories/new">{t('admin.dashboard.addCategory')}</AddLink>
+                )
+              }
+            />
+          )}
           {categories.length > 0 && filteredCategories.length === 0 && (
             <EmptyTableRow
               colSpan={isSuperAdmin ? 5 : 4}
               message={t('admin.dashboard.noResults')}
+              action={<ClearSearchButton onClick={() => setSearch('')} />}
             />
           )}
           {filteredCategories.map((category) => (

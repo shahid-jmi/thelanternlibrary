@@ -1,3 +1,4 @@
+import type { ListAdminProductsQuery } from './product.validators.js';
 import type { Request, Response } from 'express';
 
 // Photos from the multipart "images" field (see uploadItemImages).
@@ -29,8 +30,11 @@ export const listRelatedProducts = async (req: Request, res: Response): Promise<
 };
 
 export const listAdminProducts = async (req: Request, res: Response): Promise<void> => {
-  const products = await productService.listAdminProducts();
-  res.json(products);
+  res.json(await productService.listAdminProducts(req.query as unknown as ListAdminProductsQuery));
+};
+
+export const getAdminProduct = async (req: Request, res: Response): Promise<void> => {
+  res.json(await productService.getAdminProduct(req.params.id as string));
 };
 
 export const createProduct = async (req: Request, res: Response): Promise<void> => {

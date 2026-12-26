@@ -34,7 +34,13 @@ export const orderKeys = {
 export function useCreateOrder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateOrderPayload) => createOrder(payload),
+    mutationFn: ({
+      payload,
+      idempotencyKey,
+    }: {
+      payload: CreateOrderPayload;
+      idempotencyKey?: string;
+    }) => createOrder(payload, idempotencyKey),
     onSuccess: () => {
       // The new order belongs in "My orders", and its items' stock moved.
       void queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
@@ -82,7 +88,7 @@ export function useGiftCardsOnSale(): boolean {
 export function useAdminOrders(filters: OrderFilters) {
   return useQuery({
     queryKey: orderKeys.admin(filters),
-    queryFn: () => getAdminOrders(filters),
+    queryFn: ({ signal }) => getAdminOrders(filters, signal),
     placeholderData: keepPreviousData,
   });
 }

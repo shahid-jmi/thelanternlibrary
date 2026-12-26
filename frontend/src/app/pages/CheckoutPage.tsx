@@ -292,7 +292,7 @@ export default function CheckoutPage() {
                   <p className="text-xs opacity-70">{t('guestOrder.keepLink')}</p>
                 </>
               )}
-              <ContinueShopping className="mt-1 text-sm opacity-75 hover:opacity-100" />
+              <ContinueShopping className="tap-target mt-1 text-sm opacity-75 hover:opacity-100" />
             </div>
           </div>
         </div>
@@ -317,7 +317,7 @@ export default function CheckoutPage() {
     <PageFrame>
       <Link
         to="/cart"
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
+        className="tap-target mb-5 gap-2 text-sm opacity-75 transition hover:opacity-100 lg:mb-8"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {t('checkout.backToCart')}
@@ -486,7 +486,7 @@ function CodesDisclosure({
           type="button"
           aria-expanded={false}
           onClick={() => setOpen(true)}
-          className="text-sm underline decoration-border underline-offset-4 opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+          className="tap-target text-sm underline decoration-border underline-offset-4 opacity-80 transition hover:text-ember hover:decoration-ember hover:opacity-100"
         >
           {t('checkout.haveCode')}
         </button>

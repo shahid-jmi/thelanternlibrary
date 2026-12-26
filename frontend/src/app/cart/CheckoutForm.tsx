@@ -14,6 +14,7 @@ import { addAddress, updateAddress } from '@/app/api/customer';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
+import { checkoutKeyFor, clearCheckoutKey, isKeyReused } from '@/app/lib/checkoutKey';
 import { useCreateOrder } from '@/app/queries/orders';
 import {
   validateEmail,
@@ -259,29 +260,34 @@ export default function CheckoutForm({
     }
 
     setError('');
+    const payload = {
+      items: cart.orderLines,
+      customerName: name.value,
+      customerPhone: phone.value,
+      customerAltPhone: altPhone.trim() || undefined,
+      customerEmail: email.trim(),
+      addressLine: addressLine.value,
+      locality: locality.value,
+      city: city.value,
+      state: state.value.trim(),
+      pincode: pincode.value.trim(),
+      country,
+      note: note.trim() || undefined,
+      couponCode: quote?.coupon?.code,
+      newsletter: newsletter && Boolean(email.trim()),
+      giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
+      giftNote: (isGift && giftNote.trim()) || undefined,
+      giftCardCode: quote?.giftCard?.code,
+      paymentPlan,
+      // What the quote charged for (standard unless express is offered here).
+      deliverySpeed: quote?.deliverySpeed ?? 'standard',
+    };
+    // The same details keep the same key (through a refresh or a lost
+    // connection), so a retry can never place a second order.
+    const idempotencyKey = checkoutKeyFor('order', payload);
     try {
-      const order = await createOrder.mutateAsync({
-        items: cart.orderLines,
-        customerName: name.value,
-        customerPhone: phone.value,
-        customerAltPhone: altPhone.trim() || undefined,
-        customerEmail: email.trim(),
-        addressLine: addressLine.value,
-        locality: locality.value,
-        city: city.value,
-        state: state.value.trim(),
-        pincode: pincode.value.trim(),
-        country,
-        note: note.trim() || undefined,
-        couponCode: quote?.coupon?.code,
-        newsletter: newsletter && Boolean(email.trim()),
-        giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
-        giftNote: (isGift && giftNote.trim()) || undefined,
-        giftCardCode: quote?.giftCard?.code,
-        paymentPlan,
-        // What the quote charged for (standard unless express is offered here).
-        deliverySpeed: quote?.deliverySpeed ?? 'standard',
-      });
+      const order = await createOrder.mutateAsync({ payload, idempotencyKey });
+      clearCheckoutKey('order');
 
       // Remember a newly typed address, or the changes to a saved one, for
       // next time (best effort — the order is already placed, so a failure
@@ -316,6 +322,8 @@ export default function CheckoutForm({
       cart.clear();
       onPlaced(order);
     } catch (requestError) {
+      // Used for other details (changed in another tab): the next try gets a new key.
+      if (isKeyReused(requestError)) clearCheckoutKey('order');
       setError(getErrorMessage(requestError) || t('order.error'));
     }
   };
@@ -747,7 +755,7 @@ export default function CheckoutForm({
                 // Straight into the box that just opened.
                 requestAnimationFrame(() => document.getElementById('order-note')?.focus());
               }}
-              className="inline-flex items-center gap-1.5 text-sm text-ember underline-offset-4 hover:underline"
+              className="tap-target gap-1.5 text-sm text-ember underline-offset-4 hover:underline"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
               {t('checkout.addNote')}

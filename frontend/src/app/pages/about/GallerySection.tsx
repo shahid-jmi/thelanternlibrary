@@ -5,6 +5,7 @@ import { useGalleryPhotos } from '@/app/queries/gallery';
 import Reveal from '@/app/components/Reveal';
 import { Eyebrow } from '@/app/components/ui';
 import GalleryLightbox from './GalleryLightbox';
+import { coverSrcSet, thumbOf } from '@/app/lib/coverImage';
 
 // Cycled per photo so the wall reads as a hand-laid collage rather than a grid.
 const ASPECTS = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]', 'aspect-[5/4]'];
@@ -105,7 +106,9 @@ function GalleryPrint({
       />
       <span className={`block overflow-hidden rounded-[1px] ${ASPECTS[index % ASPECTS.length]}`}>
         <img
-          src={photo.image.url}
+          src={thumbOf(photo.image)}
+          srcSet={coverSrcSet(photo.image)}
+          sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
           alt=""
           loading="lazy"
           className="gallery-print-photo h-full w-full object-cover"

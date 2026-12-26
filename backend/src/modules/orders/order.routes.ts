@@ -1,10 +1,8 @@
 import express, { type Request, type Response, type Router } from 'express';
 import * as orderService from './order.service.js';
-import rateLimit from 'express-rate-limit';
-import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
-import env from '../../config/env.js';
 import { optionalCustomer } from '../../common/middleware/authenticateCustomer.js';
 import {
   addOrderNoteBodySchema,
@@ -47,29 +45,43 @@ import {
 // Counted in MongoDB, so the limit holds across every server/Lambda container.
 const createOrderRateLimiter = createSharedRateLimiter('order-create', {
   windowMs: 15 * 60 * 1000,
-  limit: 10,
-  skip: () => env.nodeEnv === 'test',
+  limit: 30,
+  skip: skipInTests,
   message: { message: 'Too many orders from this connection. Please try again later.' },
 });
 
 // The cart asks for a fresh quote whenever it changes.
-const quoteRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+const quoteRateLimiter = createSharedRateLimiter('order-quote', {
   windowMs: 15 * 60 * 1000,
   limit: 300,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many requests. Please try again later.' },
 });
 
 // Guests open their order from a private link; this stops anyone guessing
 // tokens at speed.
-const orderLinkRateLimiter = rateLimit({
+// Counted in MongoDB, so the limit holds across every Lambda container.
+// Gift card and coupon codes are checked through the quote, so this is where
+// someone would guess them. Only quotes that send a code count, and only
+// when the code didn't work (quoteOrder sets res.locals.codeMiss): 20 misses
+// an hour, then codes from that connection are refused for the rest of it.
+const codeGuessRateLimiter = createSharedRateLimiter('code-guess', {
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  skip: (req) =>
+    skipInTests() ||
+    (!(req.body as { couponCode?: unknown; giftCardCode?: unknown } | undefined)?.couponCode &&
+      !(req.body as { giftCardCode?: unknown } | undefined)?.giftCardCode),
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode < 400 && res.locals.codeMiss !== true,
+  message: { message: 'Too many codes tried. Please try again in an hour.' },
+});
+
+const orderLinkRateLimiter = createSharedRateLimiter('order-link', {
   windowMs: 15 * 60 * 1000,
   limit: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => env.nodeEnv === 'test',
+  skip: skipInTests,
   message: { message: 'Too many requests. Please try again later.' },
 });
 
@@ -85,6 +97,7 @@ export const createPublicOrderRouter = (): Router => {
   router.post(
     '/quote',
     quoteRateLimiter,
+    codeGuessRateLimiter,
     validate({ body: quoteOrderBodySchema }),
     asyncHandler(quoteOrder)
   );

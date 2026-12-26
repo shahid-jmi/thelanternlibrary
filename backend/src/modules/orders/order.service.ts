@@ -16,9 +16,16 @@ export {
   getPaymentSession,
   handleRazorpayWebhook,
   markOrderPaid,
+  recordGatewayPayment,
   updatePayment,
 } from './order.payments.js';
-export type { Payer, PaymentProof, PaymentRecord, PaymentSession } from './order.payments.js';
+export type {
+  GatewayPaymentOutcome,
+  Payer,
+  PaymentProof,
+  PaymentRecord,
+  PaymentSession,
+} from './order.payments.js';
 export { allowManualPrepaidOrders, createOrder } from './order.place.js';
 export type { PlacedOrderDto } from './order.place.js';
 export {

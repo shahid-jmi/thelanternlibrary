@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminListQuery } from '../../common/validation/adminList.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { ITEM_TYPES } from '../../common/constants/catalog.js';
 import { MANUAL_STOCK_REASONS } from './stockMovement.model.js';
@@ -14,6 +15,8 @@ export const listInventoryQuerySchema = z.object({
     .default('all'),
   itemType: z.enum(ITEM_TYPES, { message: 'Item type must be "book" or "product"' }).optional(),
   search: z.string().trim().min(1).max(100, 'search must be at most 100 characters').optional(),
+  page: adminListQuery.page,
+  pageSize: adminListQuery.pageSize,
 });
 
 const quantity = z.coerce

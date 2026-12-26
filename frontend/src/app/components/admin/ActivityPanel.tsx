@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '@/app/api/client';
 import { getActivity } from '@/app/api/adminTools';
-import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton } from '@/app/components/Skeletons';
 
 /** Who changed what in the admin, newest first (kept for a year). */
 export default function ActivityPanel() {
@@ -67,10 +67,14 @@ export default function ActivityPanel() {
       </div>
 
       {activityQuery.isError && (
-        <StatusMessage tone="error">{getErrorMessage(activityQuery.error)}</StatusMessage>
+        <RetryMessage
+          message={getErrorMessage(activityQuery.error)}
+          onRetry={() => void activityQuery.refetch()}
+          retrying={activityQuery.isFetching}
+        />
       )}
       {activityQuery.isPending ? (
-        <Loader />
+        <BlockSkeleton rows={5} />
       ) : data && data.entries.length === 0 ? (
         <p className="rounded-sm border border-dashed border-border px-6 py-12 text-center text-sm italic opacity-70">
           {t('admin.activity.empty')}

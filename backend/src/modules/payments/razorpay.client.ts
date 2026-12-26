@@ -81,6 +81,20 @@ export const createRazorpayOrder = (
 export const fetchOrderPayments = async (orderId: string): Promise<RazorpayPayment[]> =>
   (await call<{ items: RazorpayPayment[] }>('GET', `/orders/${orderId}/payments`)).items ?? [];
 
+// Razorpay returns at most 100 payments a page.
+export const PAYMENTS_PAGE_SIZE = 100;
+
+/** One page of the account's payments created between two times (newest first). */
+export const listPayments = async (from: Date, to: Date, skip = 0): Promise<RazorpayPayment[]> => {
+  const query = new URLSearchParams({
+    from: String(Math.floor(from.getTime() / 1000)),
+    to: String(Math.floor(to.getTime() / 1000)),
+    count: String(PAYMENTS_PAGE_SIZE),
+    skip: String(skip),
+  });
+  return (await call<{ items: RazorpayPayment[] }>('GET', `/payments?${query}`)).items ?? [];
+};
+
 /** Refunds a payment; leave the amount out for the full amount. */
 export const refundPayment = (
   paymentId: string,

@@ -1,3 +1,4 @@
+import { httpUrlOrNull } from '../../common/validation/httpUrl.js';
 import type { Types } from 'mongoose';
 import type { ReturnSettings } from '../settings/settings.model.js';
 import {
@@ -216,6 +217,13 @@ export const normalizeOrder = (raw: StoredOrder): OrderLean => {
   };
 };
 
+// A tracking link saved before only http(s) was allowed never reaches a
+// page or email: the customer's "Track" button would run it.
+const safeShipment = (shipment: Shipment | null | undefined): Shipment => {
+  const value = shipment ?? EMPTY_SHIPMENT;
+  return { ...value, trackingUrl: httpUrlOrNull(value.trackingUrl) };
+};
+
 const toItemDto = (item: OrderItem): OrderItemDto => ({
   itemType: item.itemType,
   itemId: item.item,
@@ -275,7 +283,7 @@ export const toAdminOrderDto = (stored: StoredOrder): AdminOrderDto => {
     gateway: order.gateway ?? null,
     expiresAt: order.expiresAt ?? null,
     stockPending: order.stockPending ?? false,
-    shipment: order.shipment ?? EMPTY_SHIPMENT,
+    shipment: safeShipment(order.shipment),
     internalNotes: order.internalNotes ?? [],
     needsAttention: order.needsAttention ?? false,
     attentionReason: order.attentionReason ?? null,
@@ -450,7 +458,7 @@ export const toCustomerOrderDto = (
     timeline: (order.statusHistory ?? []).map((entry) => ({ status: entry.status, at: entry.at })),
     paymentStatus: order.paymentStatus,
     expiresAt: order.expiresAt ?? null,
-    shipment: order.shipment ?? EMPTY_SHIPMENT,
+    shipment: safeShipment(order.shipment),
     receiptAvailable: order.paymentStatus !== 'unpaid',
     returnRequest: order.returnRequest
       ? {

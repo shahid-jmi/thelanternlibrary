@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 
 // Capture outgoing email instead of logging it.
 const sentMail = vi.hoisted(
@@ -44,8 +44,9 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
-    role: 'admin',
+    passwordHash: await hashPassword(ADMIN.password),
+    // Gift cards, coupons and CSV exports are super-admin only.
+    role: 'super_admin',
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body

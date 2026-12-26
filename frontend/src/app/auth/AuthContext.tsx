@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { setUnauthorizedHandler } from '@/app/api/client';
-import { loginAdmin } from '@/app/api/auth';
+import { setPasswordChangeRequiredHandler, setUnauthorizedHandler } from '@/app/api/client';
+import { loginAdmin, logoutAdminSession } from '@/app/api/auth';
 import {
   clearToken,
   decodeAdminToken,
+  getToken,
   getCurrentAdmin,
   getMustChangePassword,
   setMustChangePassword,
@@ -34,7 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAdmin(null);
       navigate('/admin', { replace: true });
     });
-    return () => setUnauthorizedHandler(null);
+    setPasswordChangeRequiredHandler(() => {
+      setMustChangePasswordState(true);
+      navigate('/admin/change-password', { replace: true });
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+      setPasswordChangeRequiredHandler(null);
+    };
   }, [navigate]);
 
   const value = useMemo<AuthContextValue>(
@@ -51,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMustChangePasswordState(result.mustChangePassword);
       },
       logout() {
+        const token = getToken();
+        if (token) void logoutAdminSession(token);
         clearToken();
         setAdmin(null);
         setMustChangePasswordState(false);

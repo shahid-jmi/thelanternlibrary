@@ -1,7 +1,19 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+
+// Outgoing email, captured (the gift card itself travels by email).
+const sentMail = vi.hoisted(
+  () => [] as Array<{ to: string; subject: string; text: string; html?: string }>
+);
+vi.mock('../common/services/mail.service.js', () => ({
+  sendMail: vi.fn(async (message: { to: string; subject: string; text: string; html?: string }) => {
+    sentMail.push(message);
+  }),
+  sendPasswordResetEmail: vi.fn(async () => undefined),
+}));
+
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import env from '../config/env.js';
 import { listenForTests } from './server.js';
@@ -73,7 +85,7 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: SUPER.email,
-    passwordHash: await bcrypt.hash(SUPER.password, 4),
+    passwordHash: await hashPassword(SUPER.password),
     role: 'super_admin',
     isActive: true,
   });
@@ -167,6 +179,17 @@ describe('buying a gift card on the site', () => {
     });
     expect(done.body.code).toMatch(/^GIFT-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
 
+    // Receipts and normal admins see the code shortened; the person the card
+    // is for still gets the whole code by email.
+    const code = done.body.code as string;
+    await vi.waitFor(() => {
+      const mail = sentMail.find((message) => message.to === 'zoya@test.com');
+      if (!mail) throw new Error('gift card email not sent yet');
+      expect(mail.text).toContain(code);
+      expect(mail.html).toContain(code);
+      expect(mail.text).not.toContain('GIFT-****');
+    });
+
     const card = await GiftCard.findOne({ code: done.body.code }).lean();
     expect(card).toMatchObject({
       initialValue: 1000,
@@ -203,7 +226,7 @@ describe('buying a gift card on the site', () => {
     const list = await request(app)
       .get('/api/v1/admin/gift-cards')
       .set('Authorization', `Bearer ${superToken}`);
-    expect(list.body[0].sale).toMatchObject({ reference: 'GC-1001', buyerName: 'Mehak' });
+    expect(list.body.items[0].sale).toMatchObject({ reference: 'GC-1001', buyerName: 'Mehak' });
   });
 
   it('issues the card from the webhook when the browser never comes back', async () => {

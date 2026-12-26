@@ -41,7 +41,8 @@ const ARROW_CLASS =
 // homepage: quieter than a wall of bordered pills.
 const tabClass = (selected: boolean) =>
   cn(
-    'shrink-0 border-b-2 py-2 text-sm transition focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ember/40',
+    // min-w-6: "All" was 18 px wide, under the 24 px a tap needs.
+    'min-w-6 shrink-0 border-b-2 py-2 text-center text-sm transition focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ember/40',
     selected
       ? 'border-ember text-ember'
       : 'border-transparent opacity-65 hover:text-ember hover:opacity-100'

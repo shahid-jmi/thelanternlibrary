@@ -6,6 +6,7 @@ import { useCategories } from '@/app/queries/categories';
 import { useGiftCardsOnSale } from '@/app/queries/orders';
 import { categoryIcon } from '@/app/lib/categoryIcon';
 import ImageTile from '@/app/components/ImageTile';
+import { thumbOf } from '@/app/lib/coverImage';
 
 // The navbar's Keepsakes menu: every keepsake (/keepsakes) first, then the
 // same live, admin-managed categories as the homepage "What We Offer"
@@ -149,7 +150,7 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
                       >
                         <ImageTile
                           className="h-14 w-14 shrink-0"
-                          src={category.coverImage.url || undefined}
+                          src={thumbOf(category.coverImage) || undefined}
                           placeholder={
                             <Icon
                               aria-hidden="true"
@@ -262,7 +263,7 @@ export function MobileProductsMenu({
                   {/* The cover photo, as in the desktop menu. */}
                   <ImageTile
                     className="h-10 w-10 shrink-0"
-                    src={category.coverImage.url || undefined}
+                    src={thumbOf(category.coverImage) || undefined}
                     placeholder={
                       <Icon
                         aria-hidden="true"

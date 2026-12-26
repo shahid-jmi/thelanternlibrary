@@ -17,17 +17,24 @@ import {
   UnavailableNote,
   cardShell,
 } from '@/app/components/ShopCard';
+import { itemSrcSet } from '@/app/lib/imageSizes';
 
 export default function BookCard({
   book,
   aspect = 'aspect-[2/3]',
   compact = false,
+  priority = false,
 }: {
   book: PublicBook;
   /** Cover shape; the mixed featured row uses one shape for books and products. */
   aspect?: string;
   /** Shorter homepage card: no genre/language tags, one-line title. */
   compact?: boolean;
+  /**
+   * First row of a grid, on screen as the page opens: load straight away
+   * and ahead of other images, since it's usually the largest thing shown.
+   */
+  priority?: boolean;
 }) {
   const { t } = useTranslation();
   const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
@@ -55,9 +62,11 @@ export default function BookCard({
           <img
             src={book.coverImage.thumbUrl}
             // Cards show the small copy; very wide/retina screens may pick the large one.
-            srcSet={`${book.coverImage.thumbUrl} 480w, ${book.coverImage.url} 1200w`}
+            srcSet={itemSrcSet(book.coverImage)}
             sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            // Lowercase: this React version passes it to the DOM as written.
+            {...(priority ? { fetchpriority: 'high' } : {})}
             decoding="async"
             alt={book.title}
             className={cn(

@@ -14,7 +14,7 @@ import {
   planImages,
 } from '../../common/services/item-images.service.js';
 import type { TranslationLanguage } from './book.constants.js';
-import type { BookAttrs } from './book.model.js';
+import type { BookAttrs, BookLean } from './book.model.js';
 import type { ListPublicBooksQuery, UpsertBookInput } from './book.validators.js';
 import { getDefaultLowStockThreshold } from '../settings/settings.service.js';
 import { applyStockFromForm } from '../inventory/inventory.service.js';
@@ -24,6 +24,8 @@ import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
 import Book from './book.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 import { pageWindow } from '../../common/utils/paging.js';
+import type { AdminPage } from '../../common/validation/adminList.js';
+import type { ListAdminBooksQuery } from './book.validators.js';
 
 interface UploadedFile {
   buffer: Buffer;
@@ -140,12 +142,29 @@ export const listRelatedBooks = async (
   );
 };
 
-export const listAdminBooks = async (): Promise<AdminBookDto[]> => {
-  const [books, threshold] = await Promise.all([
-    bookRepository.findAdminBooks(),
+export const listAdminBooks = async (
+  query: ListAdminBooksQuery
+): Promise<AdminPage<AdminBookDto>> => {
+  const [{ items, total }, threshold] = await Promise.all([
+    bookRepository.findAdminBooks(query),
     getDefaultLowStockThreshold(),
   ]);
-  return books.map((book) => toAdminBookDto(book, threshold));
+  return {
+    items: items.map((book) => toAdminBookDto(book, threshold)),
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
+};
+
+/** One book for the admin's edit form. */
+export const getAdminBook = async (id: string): Promise<AdminBookDto> => {
+  const [book, threshold] = await Promise.all([
+    Book.findById(id).lean<BookLean>().exec(),
+    getDefaultLowStockThreshold(),
+  ]);
+  if (!book) throw new NotFoundError('Book not found');
+  return toAdminBookDto(book, threshold);
 };
 
 const toAdminDto = async (book: Parameters<typeof toAdminBookDto>[0]): Promise<AdminBookDto> =>

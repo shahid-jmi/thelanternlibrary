@@ -1,11 +1,12 @@
-import { Types } from 'mongoose';
+import { Types, type PipelineStage } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
 import type { ItemType, StockStatus } from '../../common/constants/catalog.js';
 import { getStockInfo, type StockInfo } from '../../common/utils/stock.js';
 import {
-  loadAllCatalogItems,
+  itemKey,
   loadCatalogItem,
+  loadCatalogItems,
   stockModelFor,
   type CatalogItem,
   type ItemRef,
@@ -18,6 +19,11 @@ import StockMovement, {
 } from './stockMovement.model.js';
 import type { AdjustStockInput, ListInventoryQuery } from './inventory.validators.js';
 import type { Actor } from '../../common/utils/actor.js';
+import { contains, type AdminPage } from '../../common/validation/adminList.js';
+import { pageWindow } from '../../common/utils/paging.js';
+import Book from '../books/book.model.js';
+import Product from '../products/product.model.js';
+import Category from '../categories/category.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
 import { queueLowStockCheck } from './lowStock.alert.js';
 
@@ -255,44 +261,130 @@ export const applyStockFromForm = async (
   });
 };
 
-export const listInventory = async (filters: ListInventoryQuery): Promise<InventoryItemDto[]> => {
-  const [items, defaultThreshold] = await Promise.all([
-    loadAllCatalogItems(),
-    getDefaultLowStockThreshold(),
-  ]);
-  const search = filters.search?.toLowerCase();
+type StockFilter = ListInventoryQuery['status'];
 
-  return items
-    .map((item) => toInventoryItemDto(item, defaultThreshold))
-    .filter((item) => !filters.itemType || item.itemType === filters.itemType)
-    .filter(
-      (item) =>
-        !search ||
-        item.title.toLowerCase().includes(search) ||
-        item.subtitle.toLowerCase().includes(search)
-    )
-    .filter((item) => {
-      switch (filters.status) {
-        case 'low':
-          return item.stockStatus === 'low_stock';
-        case 'out':
-          return item.stockStatus === 'out_of_stock';
-        case 'attention':
-          return item.stockStatus === 'low_stock' || item.stockStatus === 'out_of_stock';
-        case 'untracked':
-          return item.stockStatus === 'untracked';
-        default:
-          return true;
-      }
-    });
+// What the stock tab sorts, filters and counts by, worked out in MongoDB for
+// books and products together, so a page, a filter or a count covers every
+// item without loading the whole catalog.
+const stockStages = (
+  itemType: 'book' | 'product',
+  defaultThreshold: number,
+  match: Record<string, unknown>
+): PipelineStage[] => [
+  { $match: match },
+  {
+    $project: {
+      itemType: { $literal: itemType },
+      sortTitle: { $toLower: itemType === 'book' ? '$title.en' : '$name.en' },
+      stock: { $ifNull: ['$stock', null] },
+      threshold: { $ifNull: ['$lowStockThreshold', defaultThreshold] },
+    },
+  },
+];
+
+const TRACKED = { $ne: ['$stock', null] };
+const OUT = { $and: [TRACKED, { $lte: ['$stock', 0] }] };
+const LOW = { $and: [TRACKED, { $gt: ['$stock', 0] }, { $lte: ['$stock', '$threshold'] }] };
+const statusMatch = (status: StockFilter): PipelineStage.Match => {
+  switch (status) {
+    case 'low':
+      return { $match: { $expr: LOW } };
+    case 'out':
+      return { $match: { $expr: OUT } };
+    case 'attention':
+      return { $match: { $expr: { $or: [OUT, LOW] } } };
+    case 'untracked':
+      return { $match: { $expr: { $eq: ['$stock', null] } } };
+    default:
+      return { $match: {} };
+  }
 };
 
-export const countStockAlerts = async (): Promise<{ lowStock: number; outOfStock: number }> => {
-  const items = await listInventory({ status: 'attention' });
+// Books and products (one or both) as one stream, filtered by the search.
+const stockPipeline = async (
+  filters: Pick<ListInventoryQuery, 'itemType' | 'search'>,
+  defaultThreshold: number
+) => {
+  const search = filters.search ? contains(filters.search) : null;
+  const bookMatch = search ? { $or: [{ 'title.en': search }, { author: search }] } : {};
+  let productMatch: Record<string, unknown> = {};
+  if (search) {
+    // The product's subtitle is its category: match the category name too.
+    const categories = await Category.find({ 'name.en': search }).select('_id').lean().exec();
+    productMatch = {
+      $or: [{ 'name.en': search }, { category: { $in: categories.map((c) => c._id) } }],
+    };
+  }
+  const books = stockStages('book', defaultThreshold, bookMatch);
+  const products = stockStages('product', defaultThreshold, productMatch);
+  if (filters.itemType === 'book') return { model: Book, stages: books };
+  if (filters.itemType === 'product') return { model: Product, stages: products };
   return {
-    lowStock: items.filter((item) => item.stockStatus === 'low_stock').length,
-    outOfStock: items.filter((item) => item.stockStatus === 'out_of_stock').length,
+    model: Book,
+    stages: [
+      ...books,
+      {
+        $unionWith: {
+          coll: Product.collection.name,
+          pipeline: products as never,
+        },
+      },
+    ] as PipelineStage[],
   };
+};
+
+/** One page of the stock tab: filters and search run over every item. */
+export const listInventory = async (
+  filters: ListInventoryQuery
+): Promise<AdminPage<InventoryItemDto>> => {
+  const defaultThreshold = await getDefaultLowStockThreshold();
+  const { model, stages } = await stockPipeline(filters, defaultThreshold);
+  const { skip, limit } = pageWindow(filters);
+  const [result] = await (model as typeof Book)
+    .aggregate<{
+      page: Array<{ _id: Types.ObjectId; itemType: ItemType }>;
+      total: Array<{ n: number }>;
+    }>([
+      ...stages,
+      statusMatch(filters.status),
+      { $sort: { itemType: 1, sortTitle: 1, _id: 1 } },
+      { $facet: { page: [{ $skip: skip }, { $limit: limit }], total: [{ $count: 'n' }] } },
+    ])
+    .exec();
+  const refs = (result?.page ?? []).map((row) => ({
+    itemType: row.itemType,
+    itemId: row._id.toString(),
+  }));
+  const items = await loadCatalogItems(refs);
+  return {
+    items: refs
+      .map((ref) => items.get(itemKey(ref)))
+      .filter((item): item is CatalogItem => Boolean(item))
+      .map((item) => toInventoryItemDto(item, defaultThreshold)),
+    total: result?.total[0]?.n ?? 0,
+    page: filters.page,
+    pageSize: filters.pageSize,
+  };
+};
+
+/** How many items are low and out of stock, counted in the database. */
+export const countStockAlerts = async (): Promise<{ lowStock: number; outOfStock: number }> => {
+  const defaultThreshold = await getDefaultLowStockThreshold();
+  const { model, stages } = await stockPipeline({}, defaultThreshold);
+  const [counts] = await (model as typeof Book)
+    .aggregate<{ lowStock: number; outOfStock: number }>([
+      ...stages,
+      statusMatch('attention'),
+      {
+        $group: {
+          _id: null,
+          outOfStock: { $sum: { $cond: [{ $lte: ['$stock', 0] }, 1, 0] } },
+          lowStock: { $sum: { $cond: [{ $gt: ['$stock', 0] }, 1, 0] } },
+        },
+      },
+    ])
+    .exec();
+  return { lowStock: counts?.lowStock ?? 0, outOfStock: counts?.outOfStock ?? 0 };
 };
 
 export const listMovements = async (ref: ItemRef): Promise<StockMovementDto[]> => {

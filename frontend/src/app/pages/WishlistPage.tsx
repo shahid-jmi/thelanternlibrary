@@ -202,7 +202,7 @@ export default function WishlistPage() {
           })}
         </LedgerSheet>
 
-        <ContinueShopping className="mt-6 block text-center text-sm opacity-75 hover:opacity-100" />
+        <ContinueShopping className="tap-target mt-6 w-full justify-center text-sm opacity-75 hover:opacity-100" />
       </div>
 
       {/* Phones: one tap to move everything buyable into the cart. Sticky, so

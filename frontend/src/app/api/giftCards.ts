@@ -1,6 +1,8 @@
 import { api } from '@/app/api/client';
 import type {
   AdminGiftCard,
+  AdminListParams,
+  AdminPage,
   CompletedGiftCardPurchase,
   GiftCardPurchasePayload,
   IssueGiftCardPayload,
@@ -8,9 +10,16 @@ import type {
   StartedGiftCardPurchase,
 } from '@/app/api/types';
 
-export async function getGiftCards(): Promise<AdminGiftCard[]> {
-  const { data } = await api.get<AdminGiftCard[]>('/admin/gift-cards');
-  return Array.isArray(data) ? data : [];
+/** One page of gift cards; the search covers every card. */
+export async function getGiftCards(
+  params: AdminListParams,
+  signal?: AbortSignal
+): Promise<AdminPage<AdminGiftCard>> {
+  const { data } = await api.get<AdminPage<AdminGiftCard>>('/admin/gift-cards', {
+    params: { page: params.page, search: params.search || undefined },
+    signal,
+  });
+  return data;
 }
 
 export async function issueGiftCard(payload: IssueGiftCardPayload): Promise<AdminGiftCard> {
@@ -29,9 +38,12 @@ export async function resendGiftCard(id: string): Promise<{ message: string }> {
 }
 
 export async function startGiftCardPurchase(
-  payload: GiftCardPurchasePayload
+  payload: GiftCardPurchasePayload,
+  idempotencyKey?: string
 ): Promise<StartedGiftCardPurchase> {
-  const { data } = await api.post<StartedGiftCardPurchase>('/gift-cards/purchases', payload);
+  const { data } = await api.post<StartedGiftCardPurchase>('/gift-cards/purchases', payload, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
   return data;
 }
 

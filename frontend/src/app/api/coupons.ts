@@ -1,13 +1,26 @@
 import { api } from '@/app/api/client';
-import type { AdminCoupon, CouponPayload } from '@/app/api/types';
+import type { AdminCoupon, AdminListParams, AdminPage, CouponPayload } from '@/app/api/types';
 
-export async function getAdminCoupons(): Promise<AdminCoupon[]> {
-  const { data } = await api.get<AdminCoupon[]>('/admin/coupons');
-  if (!Array.isArray(data)) {
+/** One page of coupons; the search covers every coupon. */
+export async function getAdminCoupons(
+  params: AdminListParams,
+  signal?: AbortSignal
+): Promise<AdminPage<AdminCoupon>> {
+  const { data } = await api.get<AdminPage<AdminCoupon>>('/admin/coupons', {
+    params: { page: params.page, search: params.search || undefined },
+    signal,
+  });
+  if (!Array.isArray(data?.items)) {
     throw new Error(
       'The coupons API did not return a list. Check VITE_API_URL or start the backend server.'
     );
   }
+  return data;
+}
+
+/** One coupon, for its edit form. */
+export async function getAdminCoupon(id: string): Promise<AdminCoupon> {
+  const { data } = await api.get<AdminCoupon>(`/admin/coupons/${id}`);
   return data;
 }
 

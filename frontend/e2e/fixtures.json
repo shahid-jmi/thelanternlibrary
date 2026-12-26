@@ -1,0 +1,13 @@
+{
+  "_comment": "Throwaway values for the end-to-end tests only. They exist in an in-memory database that the e2e server creates and deletes; they are not used anywhere else.",
+  "apiPort": 8100,
+  "hookPort": 8101,
+  "webPort": 5174,
+  "admin": { "email": "e2e-admin@test.local", "password": "e2e-admin-pass-1" },
+  "razorpay": {
+    "keyId": "rzp_test_e2e",
+    "keySecret": "e2e_key_secret",
+    "webhookSecret": "e2e_hook_secret"
+  },
+  "book": { "slug": "e2e-the-alchemist", "title": "The Alchemist", "price": 450 }
+}

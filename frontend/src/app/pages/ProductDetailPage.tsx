@@ -1,4 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { DetailSkeleton } from '@/app/components/Skeletons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Package } from 'lucide-react';
@@ -16,7 +17,6 @@ import RecentlyViewedShelf from '@/app/components/RecentlyViewedShelf';
 import ReviewsSection, { REVIEWS_ANCHOR } from '@/app/components/reviews/ReviewsSection';
 import ProductCard from '@/app/components/ProductCard';
 import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 import ImageGallery from '@/app/components/ImageGallery';
 import BuyBar from '@/app/cart/BuyBar';
 import DeliveryNote from '@/app/cart/DeliveryNote';
@@ -83,9 +83,11 @@ export default function ProductDetailPage() {
 
   if (productQuery.isPending) {
     return (
-      <PageFrame loading>
-        <Loader label={t('common.loadingProduct')} />
-      </PageFrame>
+      <DetailSkeleton
+        label={t('common.loadingProduct')}
+        aspect="aspect-[4/5]"
+        columns="lg:grid-cols-[minmax(260px,420px)_1fr]"
+      />
     );
   }
 

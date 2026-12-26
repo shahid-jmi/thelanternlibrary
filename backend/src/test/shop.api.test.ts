@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
 import { signUpConfirmed } from './customerSession.js';
@@ -80,8 +80,9 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
-    role: 'admin',
+    passwordHash: await hashPassword(ADMIN.password),
+    // Gift cards, coupons and CSV exports are super-admin only.
+    role: 'super_admin',
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body
@@ -214,7 +215,9 @@ describe('coupons', () => {
       .send({ code: 'EID10', discountType: 'fixed', value: 50 });
     expect(updated.body).toMatchObject({ discountType: 'fixed', value: 50 });
 
-    expect((await request(app).get('/api/v1/admin/coupons').set(admin())).body).toHaveLength(1);
+    expect((await request(app).get('/api/v1/admin/coupons').set(admin())).body.items).toHaveLength(
+      1
+    );
     expect((await request(app).delete(`/api/v1/admin/coupons/${id}`).set(admin())).status).toBe(
       200
     );

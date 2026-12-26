@@ -3,7 +3,8 @@ import { cn } from '@/app/lib/cn';
 import { useTranslation } from 'react-i18next';
 import { usePublicSettings } from '@/app/queries/orders';
 import { usePageMeta } from '@/app/lib/usePageMeta';
-import { CONTACT_EMAIL, WHATSAPP_NUMBER } from '@/app/lib/site';
+import { WHATSAPP_NUMBER } from '@/app/lib/site';
+import { useContactEmail } from '@/app/lib/contact';
 import PageFrame from '@/app/components/PageFrame';
 import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
@@ -71,8 +72,9 @@ const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : 
 export default function PolicyPage({ policy }: { policy: PolicyKey }) {
   const { t, i18n } = useTranslation();
   const settingsQuery = usePublicSettings();
+  const contactEmail = useContactEmail();
   const facts = policyFacts(settingsQuery.data, {
-    email: CONTACT_EMAIL,
+    email: contactEmail,
     phone: phoneOf(WHATSAPP_NUMBER),
     location: t('site.location'),
   });

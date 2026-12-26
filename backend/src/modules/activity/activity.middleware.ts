@@ -68,7 +68,10 @@ export const recordAdminActivity = async (
     req.method === 'GET' ||
     req.method === 'HEAD' ||
     req.method === 'OPTIONS' ||
-    path.startsWith('auth')
+    path.startsWith('auth') ||
+    // Nothing is recorded without a signed-in admin, so a request with no
+    // token mustn't cost a database read before it is refused.
+    !req.header('Authorization')?.startsWith('Bearer ')
   ) {
     next();
     return;

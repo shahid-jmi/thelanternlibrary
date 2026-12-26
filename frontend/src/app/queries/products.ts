@@ -8,7 +8,9 @@ import {
 import {
   createProduct,
   deleteProduct,
+  getAdminProduct,
   getAdminProducts,
+  type AdminProductFilters,
   getProduct,
   getProducts,
   getRelatedProducts,
@@ -30,7 +32,7 @@ export const productKeys = {
 export function useProducts(filters: ProductFilters) {
   return useQuery({
     queryKey: productKeys.public(filters),
-    queryFn: () => getProducts(filters),
+    queryFn: ({ signal }) => getProducts(filters, signal),
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   });
@@ -43,7 +45,7 @@ export function useProducts(filters: ProductFilters) {
 export function useProductCatalog(filters: Omit<ProductFilters, 'page'>) {
   return useInfiniteQuery({
     queryKey: productKeys.catalog(filters),
-    queryFn: ({ pageParam }) => getProducts({ ...filters, page: pageParam }),
+    queryFn: ({ pageParam, signal }) => getProducts({ ...filters, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
@@ -70,10 +72,19 @@ export function useProduct(id: string | undefined, lang: string) {
   });
 }
 
-export function useAdminProducts() {
+export function useAdminProducts(filters: AdminProductFilters) {
   return useQuery({
-    queryKey: productKeys.admin,
-    queryFn: getAdminProducts,
+    queryKey: [...productKeys.admin, 'list', filters] as const,
+    queryFn: ({ signal }) => getAdminProducts(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminProduct(id: string | undefined) {
+  return useQuery({
+    queryKey: [...productKeys.admin, 'one', id ?? ''] as const,
+    queryFn: () => getAdminProduct(id!),
+    enabled: Boolean(id),
   });
 }
 

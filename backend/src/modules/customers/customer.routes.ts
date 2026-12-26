@@ -1,8 +1,7 @@
+import { endSession } from '../../common/sessions/sessions.js';
 import express, { type Request, type Response, type Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import { createSharedRateLimiter } from '../../common/rateLimit/createRateLimiter.js';
+import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import { z } from 'zod';
-import env from '../../config/env.js';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import validate from '../../common/middleware/validate.js';
 import { authenticateCustomer } from '../../common/middleware/authenticateCustomer.js';
@@ -51,17 +50,6 @@ import {
   type WishlistInput,
 } from './customer.validators.js';
 
-const limiter = (limit: number, message: string, skipSuccessfulRequests = false) =>
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skipSuccessfulRequests,
-    skip: () => env.nodeEnv === 'test',
-    message: { message },
-  });
-
 // Sign-in and password-reset limits are counted in MongoDB, so they hold
 // across every server/Lambda container.
 const sharedLimiter = (
@@ -74,7 +62,7 @@ const sharedLimiter = (
     windowMs: 15 * 60 * 1000,
     limit,
     skipSuccessfulRequests,
-    skip: () => env.nodeEnv === 'test',
+    skip: skipInTests,
     message: { message },
   });
 
@@ -84,8 +72,10 @@ const loginLimiter = sharedLimiter(
   'Too many sign-in attempts. Please try again later.',
   true
 );
-const registerLimiter = limiter(
-  5,
+// Raised from 5: a family or office sharing one connection can sign up.
+const registerLimiter = sharedLimiter(
+  'customer-register',
+  20,
   'Too many sign-ups from this connection. Please try again later.'
 );
 const emailLimiter = sharedLimiter(
@@ -161,7 +151,7 @@ export const createCustomerRouter = (): Router => {
     validate({ body: emailCodeBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
       const { email, code } = req.body as { email: string; code: string };
-      res.json(await customerService.verifyEmailCode(email, code));
+      res.json(await customerService.verifyEmailCode(email, code, req.ip));
     })
   );
   router.post(
@@ -228,6 +218,14 @@ export const createCustomerRouter = (): Router => {
   const signedIn = express.Router();
   signedIn.use(asyncHandler(authenticateCustomer));
 
+  // Ends this device's session only; change the password to end them all.
+  signedIn.post(
+    '/logout',
+    asyncHandler(async (req: Request, res: Response) => {
+      await endSession(req.session!.token, req.session!.exp);
+      res.json({ message: 'Signed out' });
+    })
+  );
   signedIn.get(
     '/me',
     asyncHandler(async (req: Request, res: Response) => {

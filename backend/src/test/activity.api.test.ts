@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
@@ -26,7 +26,7 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
+    passwordHash: await hashPassword(ADMIN.password),
     role: 'admin',
     isActive: true,
   });
@@ -101,6 +101,19 @@ describe('admin activity log', () => {
     await request(app).post('/api/v1/admin/auth/login').send(ADMIN);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await AdminActivity.countDocuments()).toBe(0);
+  });
+
+  it('refuses a request with no token without reading the database', async () => {
+    const findById = vi.spyOn(Book, 'findById');
+    try {
+      const response = await request(app)
+        .put('/api/v1/admin/books/64b000000000000000000001')
+        .send({ price: 1 });
+      expect(response.status).toBe(401);
+      expect(findById).not.toHaveBeenCalled();
+    } finally {
+      findById.mockRestore();
+    }
   });
 });
 

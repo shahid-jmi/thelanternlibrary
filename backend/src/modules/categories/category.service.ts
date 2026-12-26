@@ -1,12 +1,12 @@
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import type { CoverImage } from '../../common/models/coverImage.js';
 import {
   PLACEHOLDER_COVER_URL,
   uploadCoverImageAsset,
-  deleteCoverImageAsset,
+  scheduleImageDeletion,
+  coverImageKeys,
 } from '../../common/services/cover-image.service.js';
 import * as categoryRepository from './category.repository.js';
 import type { CategoryAttrs } from './category.model.js';
@@ -67,8 +67,7 @@ export const createCategory = async (
   let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
 
   if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+    coverImage = await uploadCoverImageAsset(file.buffer);
   }
 
   const category = await categoryRepository.createCategory({
@@ -96,12 +95,11 @@ export const updateCategory = async (
   }
 
   const updatePayload: Partial<CategoryAttrs> = { ...payload };
-  let previousKey: string | null = null;
+  let previousKeys: string[] = [];
 
   if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingCategory.coverImage?.key ?? null;
+    updatePayload.coverImage = await uploadCoverImageAsset(file.buffer);
+    previousKeys = coverImageKeys(existingCategory.coverImage);
   }
 
   const updatedCategory = await categoryRepository.updateCategoryById(id, updatePayload);
@@ -110,9 +108,8 @@ export const updateCategory = async (
     throw new NotFoundError('Category not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
-  }
+  // The old photo's files go from R2 in 30 days.
+  await scheduleImageDeletion(previousKeys);
 
   return toAdminCategoryDto(updatedCategory);
 };
@@ -141,16 +138,5 @@ export const deleteCategory = async (id: string): Promise<void> => {
     throw new NotFoundError('Category not found');
   }
 
-  const key = deletedCategory.coverImage?.key;
-
-  if (key) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error(
-        { key, err: error },
-        'Failed to delete R2 cover image object for deleted category'
-      );
-    }
-  }
+  await scheduleImageDeletion(coverImageKeys(deletedCategory.coverImage));
 };

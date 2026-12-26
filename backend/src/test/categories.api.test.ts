@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import { Types } from 'mongoose';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
@@ -49,13 +49,13 @@ beforeAll(async () => {
   await Admin.create(
     {
       email: SUPER_ADMIN.email,
-      passwordHash: await bcrypt.hash(SUPER_ADMIN.password, 4),
+      passwordHash: await hashPassword(SUPER_ADMIN.password),
       role: 'super_admin',
       isActive: true,
     },
     {
       email: REGULAR_ADMIN.email,
-      passwordHash: await bcrypt.hash(REGULAR_ADMIN.password, 4),
+      passwordHash: await hashPassword(REGULAR_ADMIN.password),
       role: 'admin',
       isActive: true,
     }
@@ -116,7 +116,11 @@ describe('GET /api/v1/categories', () => {
     const postcards = response.body.find(
       (category: { slug: string }) => category.slug === 'postcards'
     );
-    expect(postcards.coverImage).toEqual({ url: PLACEHOLDER_COVER_URL, key: null });
+    expect(postcards.coverImage).toEqual({
+      url: PLACEHOLDER_COVER_URL,
+      key: null,
+      thumbUrl: PLACEHOLDER_COVER_URL,
+    });
   });
 
   it('localizes to Urdu with English fallback', async () => {

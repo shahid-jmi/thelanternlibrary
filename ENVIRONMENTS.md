@@ -52,6 +52,11 @@ The full lists are in [`frontend/.env.example`](frontend/.env.example) and
 - [ ] Live Razorpay keys and webhook on production, tested with a real payment
 - [ ] Store details, including a working contact email, in Admin → Settings
 - [ ] Database backups set up
+- [ ] Lambda concurrency quota raised in the production account: Service Quotas → AWS Lambda →
+      "Concurrent executions" (`L-B99A9384`) in `ap-south-1`, to 1,000. It starts at 10, which
+      turns shoppers away under load
+- [ ] Then `PROD_API_RESERVED_CONCURRENCY=100` added as a GitHub variable and the backend redeployed,
+      to cap the bill if a flood hits the API
 - [ ] `VITE_COMING_SOON` removed from the `thelanternlibrary` project in Cloudflare Pages
 - [ ] `VITE_ALLOW_INDEXING=true` added there, never in `lantern-web-dev`
 - [ ] Production redeployed

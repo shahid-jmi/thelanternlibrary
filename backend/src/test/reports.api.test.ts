@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../common/utils/passwordHash.js';
 import createApp from '../app.js';
 import { listenForTests } from './server.js';
 import Admin from '../modules/admin-auth/admin.model.js';
@@ -9,6 +9,7 @@ import Order from '../modules/orders/order.model.js';
 import Counter from '../common/models/counter.js';
 import { periodOf, startOfShopDay } from '../modules/reports/reports.service.js';
 import { parseCsv } from '../common/utils/csv.js';
+import { exportLimits } from '../common/utils/exportLimits.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 const app = await listenForTests(createApp());
@@ -46,8 +47,9 @@ beforeAll(async () => {
   await startTestDatabase();
   await Admin.create({
     email: ADMIN.email,
-    passwordHash: await bcrypt.hash(ADMIN.password, 4),
-    role: 'admin',
+    passwordHash: await hashPassword(ADMIN.password),
+    // Gift cards, coupons and CSV exports are super-admin only.
+    role: 'super_admin',
     isActive: true,
   });
   adminToken = (await request(app).post('/api/v1/admin/auth/login').send(ADMIN)).body
@@ -164,5 +166,57 @@ describe('CSV exports', () => {
     ]);
 
     expect((await request(app).get('/api/v1/admin/reports/stock.csv')).status).toBe(401);
+  });
+
+  it('limits the sales report and orders CSV to one year', async () => {
+    for (const path of ['sales', 'orders.csv']) {
+      const tooLong = await request(app)
+        .get(`/api/v1/admin/reports/${path}`)
+        .query({ from: '2025-01-01', to: '2026-01-02' })
+        .set(admin());
+      expect(tooLong.status).toBe(400);
+      expect(tooLong.body.details[0]).toMatchObject({ path: 'to', msg: 'Pick at most one year' });
+      const aYear = await request(app)
+        .get(`/api/v1/admin/reports/${path}`)
+        .query({ from: '2025-01-01', to: '2025-12-31' })
+        .set(admin());
+      expect(aYear.status).toBe(200);
+    }
+  });
+
+  it('refuses an export too big for one file with a clear message, never a cut-off file', async () => {
+    const book = await Book.create({
+      title: { en: 'Rumi, Selected' },
+      description: { en: 'x' },
+      author: 'Rumi',
+      price: 300,
+      genre: 'poetry',
+      language: 'english',
+      stock: 9,
+    });
+    await placeAndPay([{ id: book._id.toString(), quantity: 1 }]);
+    await placeAndPay([{ id: book._id.toString(), quantity: 1 }]);
+    const saved = { ...exportLimits };
+    try {
+      exportLimits.rows = 1;
+      const tooMany = await request(app)
+        .get('/api/v1/admin/reports/orders.csv')
+        .query({ from: today, to: today })
+        .set(admin());
+      expect(tooMany.status).toBe(413);
+      expect(tooMany.body).toMatchObject({ code: 'EXPORT_TOO_LARGE' });
+      expect(tooMany.body.message).toContain('Pick a shorter range');
+
+      exportLimits.rows = saved.rows;
+      exportLimits.bytes = 100;
+      const tooBig = await request(app)
+        .get('/api/v1/admin/reports/orders.csv')
+        .query({ from: today, to: today })
+        .set(admin());
+      expect(tooBig.status).toBe(413);
+      expect(tooBig.body.message).toContain('too big to download in one go');
+    } finally {
+      Object.assign(exportLimits, saved);
+    }
   });
 });

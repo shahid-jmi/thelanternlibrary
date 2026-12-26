@@ -74,7 +74,10 @@ export default function ChaiKhanaSection() {
           </p>
           <h2 className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-4xl leading-tight tracking-snug sm:text-6xl">
             {t('chaiKhana.title')}
-            <span className="text-2xl text-accent sm:text-4xl" lang={t('chaiKhana.altLang')}>
+            <span
+              className="urdu-words text-2xl text-accent sm:text-4xl"
+              lang={t('chaiKhana.altLang')}
+            >
               {t('chaiKhana.altName')}
             </span>
           </h2>

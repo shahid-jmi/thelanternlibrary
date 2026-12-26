@@ -217,7 +217,6 @@ export default function App() {
                                 />
                                 <Route path="/cart" element={<CartPage />} />
                                 <Route path="/checkout" element={<CheckoutPage />} />
-                                <Route path="/wishlist" element={<WishlistPage />} />
                                 <Route path="/gift-cards" element={<GiftCardsPage />} />
                                 <Route path="/delivery-abroad" element={<DeliveryAbroadPage />} />
                                 <Route path="/account/login" element={<CustomerLoginPage />} />
@@ -238,6 +237,10 @@ export default function App() {
                                   path="/account/facebook/callback"
                                   element={<FacebookCallbackPage />}
                                 />
+                                {/* Open to guests too: signed out, the layout adds nothing. */}
+                                <Route element={<AccountLayout />}>
+                                  <Route path="/wishlist" element={<WishlistPage />} />
+                                </Route>
                                 <Route element={<RequireCustomer />}>
                                   {/* The account rail / sidebar around both pages. */}
                                   <Route element={<AccountLayout />}>

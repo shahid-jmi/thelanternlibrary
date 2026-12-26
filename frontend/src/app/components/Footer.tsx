@@ -13,11 +13,13 @@ import { useGiftCardsOnSale, usePublicSettings } from '@/app/queries/orders';
 import GoldRule from '@/app/components/GoldRule';
 
 // Keepsakes first: they're the shop's own, and its main trade. Contact sits
-// under Help, with the policies.
+// under Help, with the policies. The wishlist has no icon in the header, so
+// it's listed here with the shop's pages.
 const EXPLORE_LINKS: { labelKey: string; href: string }[] = [
   { labelKey: 'footer.keepsakes', href: '/keepsakes' },
   { labelKey: 'nav.catalog', href: '/catalog' },
   { labelKey: 'nav.giftCards', href: '/gift-cards' },
+  { labelKey: 'account.tab.wishlist', href: '/wishlist' },
   { labelKey: 'nav.about', href: '/about' },
 ];
 

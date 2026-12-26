@@ -5,11 +5,11 @@ import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-re
 import AccountLink from '@/app/components/AccountLink';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import CartDrawer from '@/app/cart/CartDrawer';
-import { useWishlist } from '@/app/wishlist/WishlistContext';
 import { Logo } from '@/app/components/Logo';
 import GrainTexture from '@/app/components/GrainTexture';
 import Bokeh from '@/app/components/Bokeh';
 import Footer from '@/app/components/Footer';
+import { useWishlist } from '@/app/wishlist/WishlistContext';
 import BackToTop from '@/app/components/BackToTop';
 import OfflineBanner from '@/app/components/OfflineBanner';
 import AnnouncementBar from '@/app/components/AnnouncementBar';
@@ -51,7 +51,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { itemCount } = useCart();
   const { openDrawer } = useCartDrawer();
   const { count: wishlistCount } = useWishlist();
-  const isWishlist = pathname === '/wishlist';
   // Bump the cart icon whenever the count goes up, so the eye goes to where
   // the cart lives. Tracked during render (not in an effect) per React's
   // "storing information from previous renders" pattern.
@@ -101,6 +100,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const isCatalog = pathname === '/catalog';
   const isAbout = pathname === '/about';
   const isContact = pathname === '/contact';
+  const isWishlist = pathname === '/wishlist';
   // Pages that are mostly a form: the floating WhatsApp/back-to-top buttons
   // would sit on top of their Save or submit buttons on phones.
   const isFormPage =
@@ -115,7 +115,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   // The coming-soon holding page only ever renders at "/" — everywhere else
   // (admin routes) keeps the full nav/footer regardless of the flag.
   const isComingSoon = COMING_SOON && !isAdmin;
-  // Account, wishlist and cart belong to the shop: admins get their own
+  // Account and cart belong to the shop: admins get their own
   // account actions in the dashboard sidebar, and the cart drawer isn't
   // mounted on admin pages.
   const showShopIcons = !isComingSoon && !isAdmin;
@@ -221,7 +221,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     </button>
                   ))}
                 </div>
-                {/* Display settings (language, theme), then account, wishlist and cart
+                {/* Display settings (language, theme), then account and cart
                     last — the far corner is where shoppers look for the cart. */}
                 <button
                   onClick={toggleTheme}
@@ -235,28 +235,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                   )}
                 </button>
                 {showShopIcons && <AccountLink onNavigate={closeMenu} />}
-                {showShopIcons && (
-                  <Link
-                    to="/wishlist"
-                    onClick={closeMenu}
-                    className={`relative tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition hover:bg-secondary sm:h-9 sm:w-9 ${
-                      isWishlist ? 'border-ember' : 'border-border'
-                    }`}
-                    aria-label={t('wishlist.open', { count: wishlistCount })}
-                    aria-current={isWishlist ? 'page' : undefined}
-                  >
-                    <Heart
-                      className={`h-4 w-4 ${
-                        wishlistCount > 0 ? 'fill-current text-ember' : 'text-[var(--icon-color)]'
-                      }`}
-                    />
-                    {wishlistCount > 0 && (
-                      <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[12px] leading-none text-ember-foreground">
-                        {wishlistCount > 99 ? '99+' : wishlistCount}
-                      </span>
-                    )}
-                  </Link>
-                )}
                 {showShopIcons && (
                   <button
                     type="button"
@@ -323,6 +301,27 @@ export default function Shell({ children }: { children: ReactNode }) {
                   >
                     {t('nav.contact')}
                   </Link>
+                  {/* The wishlist has no icon in the bar: on phones it lives
+                      here, under the pages, and in the account. */}
+                  {showShopIcons && (
+                    <Link
+                      className={`mt-1 flex items-center gap-2 border-t border-border/70 pt-3.5 ${mobileNavLinkClass(isWishlist)}`}
+                      to="/wishlist"
+                      onClick={closeMenu}
+                      aria-current={isWishlist ? 'page' : undefined}
+                    >
+                      <Heart
+                        aria-hidden="true"
+                        className={`h-4 w-4 text-ember ${wishlistCount > 0 ? 'fill-current' : ''}`}
+                      />
+                      <span className="flex-1">{t('account.tab.wishlist')}</span>
+                      {wishlistCount > 0 && (
+                        <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
+                          {wishlistCount > 99 ? '99+' : wishlistCount}
+                        </span>
+                      )}
+                    </Link>
+                  )}
                 </div>
 
                 {/* Phones: the display settings taken out of the bar. */}

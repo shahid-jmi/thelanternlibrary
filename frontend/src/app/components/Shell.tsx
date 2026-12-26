@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react';
@@ -15,12 +15,14 @@ import OfflineBanner from '@/app/components/OfflineBanner';
 import AnnouncementBar from '@/app/components/AnnouncementBar';
 import CurrencySelect from '@/app/components/CurrencySelect';
 import HoverLabel from '@/app/components/HoverLabel';
+import GoldRule from '@/app/components/GoldRule';
 import { useCurrency } from '@/app/lib/currency';
 import { MobileProductsMenu, ProductsMenu } from '@/app/components/ProductsMenu';
 import { useTheme } from '@/app/theme/ThemeContext';
 import { COMING_SOON, WHATSAPP_URL } from '@/app/lib/site';
 import { setLanguage } from '@/i18n';
 import { useTrackLastShelf } from '@/app/lib/lastShelf';
+import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
 
 // Account pages whose main content is a form (sign-in, register, passwords),
 // and the account tabs that are forms (the Orders tab is not).
@@ -41,9 +43,11 @@ const navLinkClass = (active: boolean) =>
     active ? 'text-ember opacity-100 after:scale-x-100' : 'opacity-80 after:scale-x-0'
   }`;
 
+// Phone menu rows: at reading size, with room to tap. The page you're on is
+// marked as on desktop, in gold: a short bar at the row's start edge.
 const mobileNavLinkClass = (active: boolean) =>
-  `rounded-sm px-3 py-2.5 text-sm transition hover:bg-secondary hover:text-ember hover:opacity-100 ${
-    active ? 'bg-secondary text-ember opacity-100' : 'opacity-80'
+  `relative rounded-sm px-4 py-3 text-lg transition before:absolute before:inset-y-3 before:start-0 before:w-0.5 before:rounded-full before:bg-gold before:transition-opacity before:content-[''] hover:bg-secondary/60 hover:text-ember hover:opacity-100 ${
+    active ? 'text-ember opacity-100 before:opacity-100' : 'opacity-85 before:opacity-0'
   }`;
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -141,7 +145,54 @@ export default function Shell({ children }: { children: ReactNode }) {
   // mounted on admin pages.
   const showShopIcons = !isComingSoon && !isAdmin;
 
-  const closeMenu = () => setIsMenuOpen(false);
+  // Stable, so the swipe listeners aren't re-attached on every render.
+  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+  // Phones: the menu swipes back up into the bar, as the cart swipes off the
+  // side and the bottom sheets swipe down; the backdrop fades with it.
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuBackdropRef = useRef<HTMLDivElement>(null);
+  useSwipeToClose({
+    panelRef: menuPanelRef,
+    backdropRef: menuBackdropRef,
+    enabled: isMenuOpen,
+    onClose: closeMenu,
+    edge: 'top',
+  });
+
+  // The menu fits in whatever screen is left below its top edge, so its last
+  // item can always be scrolled to. That edge moves: the announcement strip
+  // sits above the bar at the top of the page, the bar shrinks on scroll, and
+  // a phone's toolbar changes the visible height.
+  const menuScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = menuScrollRef.current;
+    if (!isMenuOpen || !list) return;
+    const fit = () => {
+      const viewport = window.visualViewport?.height ?? window.innerHeight;
+      const top = list.getBoundingClientRect().top;
+      list.style.maxHeight = `${Math.max(160, viewport - top)}px`;
+    };
+    fit();
+    // Again once the bar's shrink/grow transition has finished.
+    const settle = window.setTimeout(fit, 320);
+    window.addEventListener('resize', fit);
+    window.addEventListener('scroll', fit, { passive: true });
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('scroll', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+    };
+  }, [isMenuOpen, compact]);
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isMenuOpen]);
 
   // Moving to another page: the new page fades in softly instead of cutting
   // in. Not on the first load (the homepage hero has its own entrance), not in
@@ -330,111 +381,140 @@ export default function Shell({ children }: { children: ReactNode }) {
                 {!isComingSoon && (
                   <button
                     onClick={() => setIsMenuOpen((open) => !open)}
-                    className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border lg:hidden sm:h-9 sm:w-9"
+                    className="tap-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm transition hover:bg-secondary lg:hidden sm:h-9 sm:w-9"
                     aria-label={t('nav.toggleMenu')}
                     aria-expanded={isMenuOpen}
                   >
-                    {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                    {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                   </button>
                 )}
               </div>
             </div>
             {!isComingSoon && isMenuOpen && (
-              <div className="border-t border-border/80 bg-background/95 px-4 py-3 lg:hidden">
-                <div className="flex flex-col gap-1">
-                  <Link
-                    className={mobileNavLinkClass(isCatalog)}
-                    to="/catalog"
-                    onClick={closeMenu}
-                    aria-current={isCatalog ? 'page' : undefined}
-                  >
-                    {t('nav.catalog')}
-                  </Link>
-                  <MobileProductsMenu linkClass={mobileNavLinkClass} onNavigate={closeMenu} />
-                  <Link
-                    className={mobileNavLinkClass(isAbout)}
-                    to="/about"
-                    onClick={closeMenu}
-                    aria-current={isAbout ? 'page' : undefined}
-                  >
-                    {t('nav.about')}
-                  </Link>
-                  <Link
-                    className={mobileNavLinkClass(isContact)}
-                    to="/contact"
-                    onClick={closeMenu}
-                    aria-current={isContact ? 'page' : undefined}
-                  >
-                    {t('nav.contact')}
-                  </Link>
-                  {/* The wishlist has no icon in the bar: on phones it lives
-                      here, under the pages, and in the account. */}
-                  {showShopIcons && (
-                    <Link
-                      className={`mt-1 flex items-center gap-2 border-t border-border/70 pt-3.5 ${mobileNavLinkClass(isWishlist)}`}
-                      to="/wishlist"
-                      onClick={closeMenu}
-                      aria-current={isWishlist ? 'page' : undefined}
-                    >
-                      <Heart
-                        aria-hidden="true"
-                        className={`h-4 w-4 text-ember ${wishlistCount > 0 ? 'fill-current' : ''}`}
-                      />
-                      <span className="flex-1">{t('account.tab.wishlist')}</span>
-                      {wishlistCount > 0 && (
-                        <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
-                          {wishlistCount > 99 ? '99+' : wishlistCount}
-                        </span>
-                      )}
-                    </Link>
-                  )}
-                </div>
-
-                {/* Phones: the display settings taken out of the bar. */}
-                <div className="mt-3 flex items-center gap-3 border-t border-border/70 pt-3 sm:hidden">
+              // Clipped at the bar's bottom edge, so a swipe up slides the
+              // panel in under the bar rather than over it. The panel moves;
+              // the scrolling happens inside it, so the swipe can tell when
+              // the list is at its end.
+              <div className="overflow-hidden lg:hidden">
+                <div
+                  ref={menuPanelRef}
+                  className="menu-drop border-t border-border/50 bg-background/95 transition-[translate] duration-300 ease-out"
+                >
                   <div
-                    role="group"
-                    aria-label={t('nav.language')}
-                    className="flex flex-1 rounded-sm border border-border bg-card p-0.5"
+                    ref={menuScrollRef}
+                    // max-height set from its position (see above); this is
+                    // the fallback before that runs. Bottom padding clears a
+                    // phone's home indicator.
+                    className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2"
                   >
-                    {(['en', 'ur'] as const).map((language) => (
-                      <button
-                        key={language}
-                        type="button"
-                        aria-pressed={i18n.language === language}
-                        onClick={() => void setLanguage(language)}
-                        className={`h-10 flex-1 text-sm transition ${
-                          i18n.language === language
-                            ? 'bg-primary text-primary-foreground'
-                            : 'opacity-70 hover:opacity-100'
-                        }`}
+                    <div className="flex flex-col gap-0.5">
+                      <Link
+                        className={mobileNavLinkClass(isCatalog)}
+                        to="/catalog"
+                        onClick={closeMenu}
+                        aria-current={isCatalog ? 'page' : undefined}
                       >
-                        {language === 'en' ? 'English' : 'اردو'}
+                        {t('nav.catalog')}
+                      </Link>
+                      <MobileProductsMenu linkClass={mobileNavLinkClass} onNavigate={closeMenu} />
+                      <Link
+                        className={mobileNavLinkClass(isAbout)}
+                        to="/about"
+                        onClick={closeMenu}
+                        aria-current={isAbout ? 'page' : undefined}
+                      >
+                        {t('nav.about')}
+                      </Link>
+                      <Link
+                        className={mobileNavLinkClass(isContact)}
+                        to="/contact"
+                        onClick={closeMenu}
+                        aria-current={isContact ? 'page' : undefined}
+                      >
+                        {t('nav.contact')}
+                      </Link>
+                      {/* The wishlist has no icon in the bar: on phones it lives
+                      here, under the pages, and in the account. */}
+                      {showShopIcons && (
+                        <Link
+                          className={`mt-1 flex items-center gap-3 border-t border-border/60 ${mobileNavLinkClass(isWishlist)}`}
+                          to="/wishlist"
+                          onClick={closeMenu}
+                          aria-current={isWishlist ? 'page' : undefined}
+                        >
+                          <Heart
+                            aria-hidden="true"
+                            className={`h-5 w-5 text-ember ${wishlistCount > 0 ? 'fill-current' : ''}`}
+                          />
+                          <span className="flex-1">{t('account.tab.wishlist')}</span>
+                          {wishlistCount > 0 && (
+                            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
+                              {wishlistCount > 99 ? '99+' : wishlistCount}
+                            </span>
+                          )}
+                        </Link>
+                      )}
+                    </div>
+
+                    <GoldRule className="my-4 max-w-[14rem]" />
+                    {/* Phones: the display settings taken out of the bar. */}
+                    <div className="flex items-center gap-3 sm:hidden">
+                      <div
+                        role="group"
+                        aria-label={t('nav.language')}
+                        className="flex flex-1 rounded-sm border border-border p-0.5"
+                      >
+                        {(['en', 'ur'] as const).map((language) => (
+                          <button
+                            key={language}
+                            type="button"
+                            aria-pressed={i18n.language === language}
+                            onClick={() => void setLanguage(language)}
+                            // The one in use is shaded, with the gold hairline
+                            // the desktop toggle uses, not a dark filled block.
+                            className={`relative h-10 flex-1 rounded-sm transition after:absolute after:inset-x-6 after:bottom-1.5 after:h-px after:bg-gold after:content-[''] ${
+                              language === 'en' ? 'text-sm' : 'text-base'
+                            } ${
+                              i18n.language === language
+                                ? 'bg-secondary text-foreground after:opacity-100'
+                                : 'opacity-65 after:opacity-0 hover:opacity-100'
+                            }`}
+                          >
+                            {language === 'en' ? 'English' : 'اردو'}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border px-3.5 text-sm transition hover:bg-secondary"
+                      >
+                        {theme === 'dark' ? (
+                          <Sun aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
+                        ) : (
+                          <Moon aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
+                        )}
+                        {theme === 'dark' ? t('theme.lightMode') : t('theme.darkMode')}
                       </button>
-                    ))}
+                    </div>
+                    <CurrencySelect size="large" showLabel className="mt-4 md:hidden" />
                   </div>
-                  <button
-                    type="button"
-                    onClick={toggleTheme}
-                    className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border px-3 text-sm transition hover:bg-secondary"
-                  >
-                    {theme === 'dark' ? (
-                      <Sun aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
-                    ) : (
-                      <Moon aria-hidden="true" className="h-4 w-4 text-[var(--icon-color)]" />
-                    )}
-                    {theme === 'dark' ? t('theme.lightMode') : t('theme.darkMode')}
-                  </button>
                 </div>
-                <CurrencySelect
-                  size="large"
-                  showLabel
-                  className="mt-3 border-t border-border/70 pt-3 md:hidden"
-                />
               </div>
             )}
           </nav>
         </div>
+        {/* Behind the open phone menu, under the bar: dims the page, and a
+            tap on it closes the menu. It also stops the page scrolling
+            under the finger. */}
+        {!isComingSoon && isMenuOpen && (
+          <div
+            ref={menuBackdropRef}
+            aria-hidden="true"
+            onClick={closeMenu}
+            className="menu-backdrop fixed inset-0 z-30 touch-none bg-black/35 transition-opacity duration-300 lg:hidden"
+          />
+        )}
         <div ref={contentRef}>{children}</div>
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
@@ -447,7 +527,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         // clicks itself; only the buttons inside take them.
         <div
           className={`pointer-events-none fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 rtl:left-5 rtl:right-auto ${
-            hasBottomBar ? 'max-lg:hidden' : ''
+            hasBottomBar || isMenuOpen ? 'max-lg:hidden' : ''
           }`}
         >
           {!isComingSoon && <BackToTop />}

@@ -195,6 +195,12 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
   );
 }
 
+// Rows inside the phone menu's Keepsakes list: a size under the main links.
+const subLinkClass = (active: boolean) =>
+  `rounded-sm px-3 py-2 text-base transition hover:bg-secondary/60 hover:text-ember ${
+    active ? 'bg-secondary/60 text-ember' : 'opacity-85'
+  }`;
+
 export function MobileProductsMenu({
   linkClass,
   onNavigate,
@@ -225,17 +231,20 @@ export function MobileProductsMenu({
         />
       </button>
       {open && (
-        <div id={menuId} className="ms-3 mt-1 flex flex-col gap-0.5 border-s border-border/70 ps-2">
+        <div
+          id={menuId}
+          className="mb-1 ms-4 mt-0.5 flex flex-col gap-0.5 border-s border-gold/40 ps-2"
+        >
           <Link
             to={KEEPSAKES_PATH}
             onClick={onNavigate}
             aria-current={pathname === KEEPSAKES_PATH ? 'page' : undefined}
-            className={linkClass(pathname === KEEPSAKES_PATH)}
+            className={subLinkClass(pathname === KEEPSAKES_PATH)}
           >
             {t('nav.viewAllProducts')}
           </Link>
           {loading ? (
-            <div className="shimmer my-1 h-5 rounded-sm" />
+            <div className="shimmer my-1 h-10 rounded-sm" />
           ) : error || categories.length === 0 ? (
             <p className="px-3 py-2 text-sm italic opacity-70">{t('offer.empty')}</p>
           ) : (
@@ -248,9 +257,20 @@ export function MobileProductsMenu({
                   to={href}
                   onClick={onNavigate}
                   aria-current={pathname === href ? 'page' : undefined}
-                  className={`flex items-center gap-2.5 ${linkClass(pathname === href)}`}
+                  className={`flex items-center gap-3 ${subLinkClass(pathname === href)}`}
                 >
-                  <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                  {/* The cover photo, as in the desktop menu. */}
+                  <ImageTile
+                    className="h-10 w-10 shrink-0"
+                    src={category.coverImage.url || undefined}
+                    placeholder={
+                      <Icon
+                        aria-hidden="true"
+                        strokeWidth={1.25}
+                        className="h-4 w-4 shrink-0 text-tile-accent"
+                      />
+                    }
+                  />
                   <CategoryLabel name={category.name} tagline={category.tagline} />
                 </Link>
               );
@@ -261,9 +281,11 @@ export function MobileProductsMenu({
               to={GIFT_CARDS_PATH}
               onClick={onNavigate}
               aria-current={pathname === GIFT_CARDS_PATH ? 'page' : undefined}
-              className={`flex items-center gap-2.5 ${linkClass(pathname === GIFT_CARDS_PATH)}`}
+              className={`flex items-center gap-3 ${subLinkClass(pathname === GIFT_CARDS_PATH)}`}
             >
-              <Gift aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border">
+                <Gift aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 text-ember" />
+              </span>
               <span>{t('nav.giftCards')}</span>
             </Link>
           )}

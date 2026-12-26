@@ -25,14 +25,14 @@ If `VITE_API_URL` is unset the app calls `/api/v1` relative to its own origin (t
 
 ## Scripts
 
-| Script | Purpose |
-| ------ | ------- |
-| `npm run dev` | Vite dev server with API proxy |
-| `npm run build` | Production build to `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm test` | Vitest + Testing Library (jsdom) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` / `format` | ESLint / Prettier |
+| Script                    | Purpose                            |
+| ------------------------- | ---------------------------------- |
+| `npm run dev`             | Vite dev server with API proxy     |
+| `npm run build`           | Production build to `dist/`        |
+| `npm run preview`         | Serve the production build locally |
+| `npm test`                | Vitest + Testing Library (jsdom)   |
+| `npm run typecheck`       | `tsc --noEmit`                     |
+| `npm run lint` / `format` | ESLint / Prettier                  |
 
 ## Hosting
 
@@ -96,4 +96,3 @@ Conventions:
 - Name files in lowercase kebab-case (`reading-room.webp`) and prefer `.webp` for photos.
   Files in `public/` carry a version (`-v1`): give a changed file a new version, so caches
   never keep serving the old one.
-

@@ -1,10 +1,12 @@
+import { useContext } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Package, ShoppingBag } from 'lucide-react';
 import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { cn } from '@/app/lib/cn';
 import { toast } from '@/app/lib/toast';
-import PageFrame from '@/app/components/PageFrame';
+import PageFrame, { InsideLayoutFrame } from '@/app/components/PageFrame';
+import GoldRule from '@/app/components/GoldRule';
 import { Button } from '@/app/components/ui';
 import AddToCartButton, { StockLabel, canBuy } from '@/app/cart/AddToCartButton';
 import { MAX_CART_LINES, useCart, useCartDrawer } from '@/app/cart/CartContext';
@@ -32,6 +34,8 @@ const hrefOf = (item: WishlistItem) => `/${item.itemType}/${item.itemId}`;
  * Saved-for-later items. Desktop: a list with Add to Cart and Remove on each
  * row. Phones: a two-column grid of cards like the catalogue, the heart on
  * each cover removing it, and an "Add all to cart" bar pinned to the bottom.
+ * Signed in, it sits in the account layout beside the account sidebar, with
+ * the same heading as the other account sections.
  */
 export default function WishlistPage() {
   const { t } = useTranslation();
@@ -42,6 +46,7 @@ export default function WishlistPage() {
   const signedIn = Boolean(useOptionalCustomer()?.customer);
   // Today's prices, stock and sale prices (a guest's saved copy is never refreshed).
   const items = useCurrentWishlist(wishlist.items);
+  const inAccount = useContext(InsideLayoutFrame);
 
   // Everything that can be bought and isn't in the cart yet, up to the room
   // the cart has left.
@@ -67,6 +72,20 @@ export default function WishlistPage() {
     });
   };
 
+  if (wishlist.items.length === 0 && inAccount) {
+    return (
+      <PageFrame>
+        <AccountHeading />
+        <div className="flex flex-col items-center gap-4 rounded-sm border border-border/70 bg-card/70 px-6 py-12 text-center">
+          <AutumnLeaf className="h-12 w-12 -rotate-12" />
+          <h2 className="text-2xl">{t('wishlist.emptyTitle')}</h2>
+          <p className="opacity-70">{t('wishlist.emptyText')}</p>
+          <EmptyCartLinks />
+        </div>
+      </PageFrame>
+    );
+  }
+
   if (wishlist.items.length === 0) {
     return (
       <PageFrame compact>
@@ -87,14 +106,23 @@ export default function WishlistPage() {
     <PageFrame>
       {/* A measured column, so on wide screens a row's Add to Cart sits near
           its title instead of across the page. */}
-      <div className="mx-auto max-w-3xl">
+      <div className={inAccount ? 'max-w-3xl' : 'mx-auto max-w-3xl'}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
-          <div>
-            <h1 className="text-3xl sm:text-4xl">{t('wishlist.title')}</h1>
-            <p className="mt-2 text-sm opacity-70">
-              {t('wishlist.itemCount', { count: wishlist.count })}
-            </p>
-          </div>
+          {inAccount ? (
+            <div>
+              <AccountHeading className="mb-3" />
+              <p className="text-sm opacity-70">
+                {t('wishlist.itemCount', { count: wishlist.count })}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <h1 className="text-3xl sm:text-4xl">{t('wishlist.title')}</h1>
+              <p className="mt-2 text-sm opacity-70">
+                {t('wishlist.itemCount', { count: wishlist.count })}
+              </p>
+            </div>
+          )}
           {addable.length > 0 && (
             <Button variant="ember" className="hidden md:inline-flex" onClick={addAll}>
               <ShoppingBag aria-hidden="true" className="h-4 w-4" />
@@ -188,6 +216,17 @@ export default function WishlistPage() {
         </div>
       )}
     </PageFrame>
+  );
+}
+
+/** Inside the account: the section heading the other account tabs use. */
+function AccountHeading({ className = 'mb-7' }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className={className}>
+      <h1 className="text-3xl leading-tight">{t('account.tab.wishlist')}</h1>
+      <GoldRule align="start" className="mt-3 max-w-xs" />
+    </div>
   );
 }
 

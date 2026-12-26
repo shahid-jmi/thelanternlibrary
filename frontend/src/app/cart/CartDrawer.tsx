@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { Heart, X } from 'lucide-react';
 import EmptyShelf from '@/app/components/EmptyShelf';
 import { removeWithUndo } from '@/app/cart/removeWithUndo';
 import { lockPageScroll } from '@/app/lib/scrollLock';
@@ -9,6 +9,7 @@ import { useSwipeToClose } from '@/app/lib/useSwipeToClose';
 import { getErrorMessage } from '@/app/api/client';
 import RetryMessage from '@/app/components/RetryMessage';
 import { formatPrice } from '@/app/lib/format';
+import ApproxPrice from '@/app/components/ApproxPrice';
 import { MAX_LINE_QUANTITY, cartLineKey, useCart, useCartDrawer } from '@/app/cart/CartContext';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import {
@@ -19,6 +20,26 @@ import {
   QuantityStepper,
 } from '@/app/cart/CartLineParts';
 import FreeDeliveryProgress from '@/app/cart/FreeDeliveryProgress';
+import { useWishlist } from '@/app/wishlist/WishlistContext';
+
+/**
+ * The way to the wishlist from the drawer (it has no icon in the header), only
+ * when something is saved. Following it closes the drawer like any link here.
+ */
+function WishlistLink({ className = '' }: { className?: string }) {
+  const { t } = useTranslation();
+  const { count } = useWishlist();
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/wishlist"
+      className={`flex items-center justify-center gap-2 text-sm opacity-80 transition hover:text-ember hover:opacity-100 ${className}`}
+    >
+      <Heart aria-hidden="true" className="h-4 w-4 fill-current text-ember" />
+      {t('wishlist.open', { count })}
+    </Link>
+  );
+}
 
 /**
  * Slide-out cart. Opens when something is added (or from the navbar bag) so
@@ -131,6 +152,7 @@ export default function CartDrawer() {
             <p className="text-lg">{t('cart.emptyTitle')}</p>
             <p className="text-sm opacity-70">{t('cart.emptyText')}</p>
             <EmptyCartLinks onNavigate={closeDrawer} />
+            <WishlistLink className="mt-2" />
           </div>
         ) : (
           <>
@@ -189,7 +211,10 @@ export default function CartDrawer() {
             <footer className="space-y-3 border-t border-border/80 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm opacity-75">{t('cart.subtotal')}</span>
-                <span className="text-lg">{formatPrice(subtotal)}</span>
+                <span className="flex items-baseline gap-2">
+                  <ApproxPrice inr={subtotal} className="text-xs" />
+                  <span className="text-lg">{formatPrice(subtotal)}</span>
+                </span>
               </div>
               {quote && quote.deliveryCharge !== null && (
                 <div className="flex items-baseline justify-between text-sm">
@@ -239,6 +264,7 @@ export default function CartDrawer() {
                   {t('cart.continueShopping')}
                 </button>
               </div>
+              <WishlistLink className="border-t border-border/60 pt-3" />
             </footer>
           </>
         )}

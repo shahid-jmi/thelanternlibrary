@@ -22,6 +22,22 @@ function scrolledAboveTop(target: EventTarget | null, panel: HTMLElement) {
   return false;
 }
 
+/** Is `target`, or anything between it and `panel`, short of its bottom? */
+function scrolledAboveBottom(target: EventTarget | null, panel: HTMLElement) {
+  for (
+    let node = target instanceof Element ? target : null;
+    node && node !== panel;
+    node = node.parentElement
+  ) {
+    if (
+      node.scrollHeight > node.clientHeight &&
+      node.scrollTop + node.clientHeight < node.scrollHeight - 1
+    )
+      return true;
+  }
+  return false;
+}
+
 /**
  * Lets a panel be swiped back off the edge it came in from, the way iOS
  * panels close. The panel follows the finger, the backdrop fades with it, and
@@ -34,6 +50,10 @@ function scrolledAboveTop(target: EventTarget | null, panel: HTMLElement) {
  * - `edge: 'bottom'` (bottom sheets): swipe down. A drag inside content that
  *   is scrolled down scrolls it as usual; once the content is at its top (or
  *   the drag starts on the handle or header), pulling down moves the sheet.
+ * - `edge: 'top'` (panels that drop down from the nav, such as the phone
+ *   menu): swipe up, the mirror of a bottom sheet. Content that can still
+ *   scroll down scrolls first; once it is at its bottom, pushing up moves the
+ *   panel.
  *
  * Works on the CSS `translate` property, which Tailwind's translate-* classes
  * set, so the panel's own open/close transition carries on from where the
@@ -50,13 +70,15 @@ export function useSwipeToClose({
   backdropRef?: RefObject<HTMLElement>;
   enabled: boolean;
   onClose: () => void;
-  edge?: 'end' | 'bottom';
+  edge?: 'end' | 'bottom' | 'top';
 }) {
   useEffect(() => {
     const panel = panelRef.current;
     if (!enabled || !panel) return;
 
-    const closeAxis = edge === 'bottom' ? 'y' : 'x';
+    const closeAxis = edge === 'end' ? 'x' : 'y';
+    // Which way along the axis closes it: up for a top panel, else down/out.
+    const sign = edge === 'top' ? -1 : 1;
     let startX = 0;
     let startY = 0;
     let startTime = 0;
@@ -72,7 +94,8 @@ export function useSwipeToClose({
 
     const setDrag = (distance: number) => {
       panel.style.transition = 'none';
-      panel.style.translate = closeAxis === 'y' ? `0 ${distance}px` : `${distance * direction}px 0`;
+      panel.style.translate =
+        closeAxis === 'y' ? `0 ${distance * sign}px` : `${distance * direction}px 0`;
       const backdrop = backdropRef?.current;
       if (backdrop) {
         backdrop.style.transition = 'none';
@@ -120,9 +143,14 @@ export function useSwipeToClose({
           tracking = false;
           return;
         }
+        // A top panel's content that can still scroll down does so first.
+        if (axis === 'y' && edge === 'top' && scrolledAboveBottom(startTarget, panel)) {
+          tracking = false;
+          return;
+        }
       }
       if (axis !== closeAxis) return;
-      const distance = closeAxis === 'y' ? dy : dx;
+      const distance = closeAxis === 'y' ? dy * sign : dx;
       // Only towards the edge it came from; the other way it stays put
       // (and a bottom sheet's content scrolls as usual).
       offset = Math.max(0, distance);

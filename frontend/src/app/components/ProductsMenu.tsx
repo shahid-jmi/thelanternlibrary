@@ -5,6 +5,7 @@ import { ChevronDown, Gift } from 'lucide-react';
 import { useCategories } from '@/app/queries/categories';
 import { useGiftCardsOnSale } from '@/app/queries/orders';
 import { categoryIcon } from '@/app/lib/categoryIcon';
+import ImageTile from '@/app/components/ImageTile';
 
 // The navbar's Keepsakes menu: every keepsake (/keepsakes) first, then the
 // same live, admin-managed categories as the homepage "What We Offer"
@@ -97,13 +98,15 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
       >
         {t('nav.products')}
         <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
       {open && (
         <div id={menuId} className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-4">
-          <div className="min-w-56 max-w-xs rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_12px_28px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] backdrop-blur-md">
+          <div
+            className={`${categories.length > 3 ? 'w-[34rem]' : 'w-80'} max-w-[calc(100vw-2rem)] rounded-sm border border-border bg-background/95 p-1.5 shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_12px_28px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] backdrop-blur-md`}
+          >
             <Link
               to={KEEPSAKES_PATH}
               onClick={() => setOpen(false)}
@@ -123,7 +126,14 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
             ) : error || categories.length === 0 ? (
               <p className="px-3 py-2 text-sm italic opacity-70">{t('offer.empty')}</p>
             ) : (
-              <ul className="max-h-[60vh] overflow-y-auto">
+              // Two columns once there are enough categories to fill them,
+              // each with its cover photo (the same one as on the homepage)
+              // so the menu shows what's on the shelf, not just names.
+              <ul
+                className={`grid max-h-[60vh] gap-0.5 overflow-y-auto ${
+                  categories.length > 3 ? 'grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
                 {categories.map((category) => {
                   const href = `/category/${category.slug}`;
                   const current = pathname === href;
@@ -133,16 +143,20 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
                       <Link
                         to={href}
                         aria-current={current ? 'page' : undefined}
-                        className={`group/item flex items-center gap-2.5 rounded-sm px-3 py-2 text-sm transition hover:bg-secondary hover:text-ember ${
+                        className={`group/item flex items-center gap-3 rounded-sm p-2 text-sm transition hover:bg-secondary hover:text-ember ${
                           current ? 'bg-secondary text-ember' : ''
                         }`}
                       >
-                        <Icon
-                          aria-hidden="true"
-                          strokeWidth={1.5}
-                          className={`h-4 w-4 shrink-0 transition group-hover/item:text-ember ${
-                            current ? 'text-ember' : 'text-[var(--icon-color)] opacity-80'
-                          }`}
+                        <ImageTile
+                          className="h-14 w-14 shrink-0"
+                          src={category.coverImage.url || undefined}
+                          placeholder={
+                            <Icon
+                              aria-hidden="true"
+                              strokeWidth={1.25}
+                              className="h-5 w-5 shrink-0 text-tile-accent"
+                            />
+                          }
                         />
                         <CategoryLabel name={category.name} tagline={category.tagline} />
                       </Link>
@@ -181,6 +195,12 @@ export function ProductsMenu({ linkClass }: { linkClass: (active: boolean) => st
   );
 }
 
+// Rows inside the phone menu's Keepsakes list: a size under the main links.
+const subLinkClass = (active: boolean) =>
+  `rounded-sm px-3 py-2 text-base transition hover:bg-secondary/60 hover:text-ember ${
+    active ? 'bg-secondary/60 text-ember' : 'opacity-85'
+  }`;
+
 export function MobileProductsMenu({
   linkClass,
   onNavigate,
@@ -211,17 +231,20 @@ export function MobileProductsMenu({
         />
       </button>
       {open && (
-        <div id={menuId} className="ms-3 mt-1 flex flex-col gap-0.5 border-s border-border/70 ps-2">
+        <div
+          id={menuId}
+          className="mb-1 ms-4 mt-0.5 flex flex-col gap-0.5 border-s border-gold/40 ps-2"
+        >
           <Link
             to={KEEPSAKES_PATH}
             onClick={onNavigate}
             aria-current={pathname === KEEPSAKES_PATH ? 'page' : undefined}
-            className={linkClass(pathname === KEEPSAKES_PATH)}
+            className={subLinkClass(pathname === KEEPSAKES_PATH)}
           >
             {t('nav.viewAllProducts')}
           </Link>
           {loading ? (
-            <div className="shimmer my-1 h-5 rounded-sm" />
+            <div className="shimmer my-1 h-10 rounded-sm" />
           ) : error || categories.length === 0 ? (
             <p className="px-3 py-2 text-sm italic opacity-70">{t('offer.empty')}</p>
           ) : (
@@ -234,9 +257,20 @@ export function MobileProductsMenu({
                   to={href}
                   onClick={onNavigate}
                   aria-current={pathname === href ? 'page' : undefined}
-                  className={`flex items-center gap-2.5 ${linkClass(pathname === href)}`}
+                  className={`flex items-center gap-3 ${subLinkClass(pathname === href)}`}
                 >
-                  <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                  {/* The cover photo, as in the desktop menu. */}
+                  <ImageTile
+                    className="h-10 w-10 shrink-0"
+                    src={category.coverImage.url || undefined}
+                    placeholder={
+                      <Icon
+                        aria-hidden="true"
+                        strokeWidth={1.25}
+                        className="h-4 w-4 shrink-0 text-tile-accent"
+                      />
+                    }
+                  />
                   <CategoryLabel name={category.name} tagline={category.tagline} />
                 </Link>
               );
@@ -247,9 +281,11 @@ export function MobileProductsMenu({
               to={GIFT_CARDS_PATH}
               onClick={onNavigate}
               aria-current={pathname === GIFT_CARDS_PATH ? 'page' : undefined}
-              className={`flex items-center gap-2.5 ${linkClass(pathname === GIFT_CARDS_PATH)}`}
+              className={`flex items-center gap-3 ${subLinkClass(pathname === GIFT_CARDS_PATH)}`}
             >
-              <Gift aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border">
+                <Gift aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 text-ember" />
+              </span>
               <span>{t('nav.giftCards')}</span>
             </Link>
           )}

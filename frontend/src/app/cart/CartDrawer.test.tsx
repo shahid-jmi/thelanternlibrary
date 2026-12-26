@@ -7,6 +7,7 @@ import i18n from '@/i18n';
 import { CartProvider } from '@/app/cart/CartContext';
 import AddToCartButton from '@/app/cart/AddToCartButton';
 import CartDrawer from '@/app/cart/CartDrawer';
+import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 
 // No server here: the drawer falls back to the cart's own price snapshot.
 vi.mock('@/app/queries/orders', () => ({
@@ -30,10 +31,12 @@ function renderShop(path = '/') {
   return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[path]}>
-        <CartProvider>
-          <AddToCartButton item={postcard} />
-          <CartDrawer />
-        </CartProvider>
+        <WishlistProvider>
+          <CartProvider>
+            <AddToCartButton item={postcard} />
+            <CartDrawer />
+          </CartProvider>
+        </WishlistProvider>
       </MemoryRouter>
     </I18nextProvider>
   );

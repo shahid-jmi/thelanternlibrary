@@ -1,11 +1,10 @@
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import {
   uploadCoverImageAsset,
-  deleteCoverImageAsset,
+  scheduleImageDeletion,
   coverImageKeys,
 } from '../../common/services/cover-image.service.js';
 import * as galleryRepository from './gallery.repository.js';
@@ -24,14 +23,9 @@ interface UploadedFile {
   buffer: Buffer;
 }
 
+// The photo's files go from R2 in 30 days (logged, never thrown, on failure).
 const deleteImageQuietly = async (image: CoverImage): Promise<void> => {
-  for (const key of coverImageKeys(image)) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error({ key, err: error }, 'Failed to delete R2 object for gallery photo');
-    }
-  }
+  await scheduleImageDeletion(coverImageKeys(image));
 };
 
 export const listPublicPhotos = async (

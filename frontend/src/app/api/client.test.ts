@@ -8,11 +8,7 @@ import {
   storeRenewedCustomerToken,
 } from '@/app/api/client';
 import { clearToken, setToken } from '@/app/auth/authStorage';
-import {
-  clearCustomerToken,
-  getCustomerToken,
-  setCustomerToken,
-} from '@/app/auth/customerStorage';
+import { clearCustomerToken, getCustomerToken, setCustomerToken } from '@/app/auth/customerStorage';
 
 function makeAxiosError(status: number, data: unknown, url = '/admin/books'): AxiosError {
   const error = new AxiosError('Request failed', String(status));

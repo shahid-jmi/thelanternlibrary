@@ -186,6 +186,10 @@ describe('order expiry job', () => {
     // And a repeated run later finds nothing to do.
     expect(await runJob({ job: 'order-expiry' })).toBe(0);
   });
+
+  it('runs the payment check (nothing to do without Razorpay keys)', async () => {
+    expect(await runJob({ job: 'payment-reconcile' })).toBe(0);
+  });
 });
 
 describe('cart reminder job', () => {

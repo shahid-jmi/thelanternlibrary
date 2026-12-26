@@ -3,12 +3,11 @@ import crypto from 'node:crypto';
 import { Types } from 'mongoose';
 import { r2 } from '../../config/r2.js';
 import env from '../../config/env.js';
-import logger from '../utils/logger.js';
 import { fieldError } from '../errors/ValidationError.js';
 import { MAX_ITEM_IMAGES, type ItemImage } from '../models/itemImage.js';
 import {
   PLACEHOLDER_COVER_URL,
-  deleteCoverImageAsset,
+  scheduleImageDeletion,
   isPlaceholderCover,
 } from './cover-image.service.js';
 
@@ -169,19 +168,12 @@ export const uploadItemImage = async (buffer: Buffer, prefix: string): Promise<I
   };
 };
 
-/** Deletes every copy of each image from R2; failures are logged, not thrown. */
+/** Every copy of each image goes from R2 in 30 days; failures are logged, not thrown. */
 export const deleteItemImagesQuietly = async (images: ItemImage[]): Promise<void> => {
-  const keys = images
-    .flatMap((image) => [image.key, image.mediumKey, image.thumbKey])
-    .filter(Boolean) as string[];
-  await Promise.all(
-    [...new Set(keys)].map(async (key) => {
-      try {
-        await deleteCoverImageAsset(key);
-      } catch (error) {
-        logger.error({ key, err: error }, 'Failed to delete R2 image object');
-      }
-    })
+  await scheduleImageDeletion(
+    images
+      .flatMap((image) => [image.key, image.mediumKey, image.thumbKey])
+      .filter(Boolean) as string[]
   );
 };
 

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import logger from '../../common/utils/logger.js';
+import { reportError } from '../../common/alerts/alerts.js';
 import { isValidWebhookSignature } from './razorpay.client.js';
 import { handleRazorpayWebhook } from '../orders/order.service.js';
 import { handleGiftCardPayment } from '../gift-cards/giftCardPurchase.service.js';
@@ -7,8 +7,10 @@ import { handleGiftCardPayment } from '../gift-cards/giftCardPurchase.service.js
 /**
  * Razorpay → us. Mounted with express.raw before the JSON parser, because the
  * signature is over the exact bytes sent. Anything unsigned is refused; a
- * valid event is acknowledged even if handling it fails (it's logged), so
- * Razorpay doesn't keep retrying something that will fail the same way.
+ * valid event is acknowledged even if handling it fails (it's reported to
+ * Sentry), so Razorpay doesn't keep retrying something that will fail the
+ * same way; the payment check (payment.reconcile.ts) picks up any payment
+ * it missed.
  */
 export const razorpayWebhook = async (req: Request, res: Response): Promise<void> => {
   const signature = req.header('X-Razorpay-Signature') ?? '';
@@ -31,7 +33,7 @@ export const razorpayWebhook = async (req: Request, res: Response): Promise<void
     if (!giftCard)
       await handleRazorpayWebhook(event as Parameters<typeof handleRazorpayWebhook>[0]);
   } catch (error) {
-    logger.error({ err: error }, 'Razorpay webhook handling failed');
+    reportError(error, 'Razorpay webhook handling failed', 'webhook');
   }
   res.json({ received: true });
 };

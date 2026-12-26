@@ -1,6 +1,7 @@
 import type { Transporter } from 'nodemailer';
 import env from '../../config/env.js';
 import logger from '../utils/logger.js';
+import { reportError } from '../alerts/reportError.js';
 import { queueEmail } from '../../modules/jobs/jobs.dispatch.js';
 import { accountLinkEmail } from '../utils/accountEmail.js';
 
@@ -10,6 +11,16 @@ import { accountLinkEmail } from '../utils/accountEmail.js';
 // nodemailer loads with the first email sent here: the API Lambda hands its
 // emails to the jobs function, so its cold starts skip it.
 let transporter: Promise<Transporter> | undefined;
+
+// nodemailer waits 2 minutes to connect and 10 minutes on a silent socket by
+// default. These keep a slow mail server inside the API's 29 seconds (an
+// email sent from a request is also cut off by the background-task limit).
+export const SMTP_TIMEOUTS = {
+  connectionTimeout: 5_000,
+  greetingTimeout: 5_000,
+  socketTimeout: 10_000,
+} as const;
+
 const getTransporter = (): Promise<Transporter> | null =>
   env.smtp
     ? (transporter ??= import('nodemailer').then(({ default: nodemailer }) =>
@@ -18,6 +29,7 @@ const getTransporter = (): Promise<Transporter> | null =>
           port: env.smtp!.port,
           secure: env.smtp!.port === 465,
           auth: env.smtp!.user ? { user: env.smtp!.user, pass: env.smtp!.password } : undefined,
+          ...SMTP_TIMEOUTS,
         })
       ))
     : null;
@@ -45,13 +57,18 @@ export const sendMail = async (message: MailMessage): Promise<void> => {
 export const deliverMail = async (message: MailMessage): Promise<void> => {
   const smtp = getTransporter();
   if (!smtp) {
-    logger.warn(
-      { to: message.to, subject: message.subject },
-      'SMTP is not configured; skipping email'
-    );
+    // Neither the address nor the subject (it can carry a name): logs are
+    // kept for weeks and read by more people than the customer.
+    logger.warn('SMTP is not configured; skipping email');
     return;
   }
-  await (await smtp).sendMail({ from: env.smtp!.from, ...message });
+  try {
+    await (await smtp).sendMail({ from: env.smtp!.from, ...message });
+  } catch (error) {
+    // Reported without the address or subject (a subject can carry a name).
+    reportError(error, 'Failed to send email', 'email');
+    throw error;
+  }
 };
 
 export const adminPasswordResetEmail = (resetUrl: string) =>

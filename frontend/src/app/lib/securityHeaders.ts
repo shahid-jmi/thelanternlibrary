@@ -26,6 +26,13 @@ const IMAGE_HOSTS = [
 const API_HOSTS = ['https://api.thelanternlibraryy.com', 'https://api-dev.thelanternlibraryy.com'];
 const GOOGLE_SIGN_IN = 'https://accounts.google.com/gsi/';
 const RAZORPAY = 'https://*.razorpay.com';
+// Where the browser sends error reports when VITE_SENTRY_DSN is set (one
+// project-specific subdomain per region).
+const SENTRY_INGEST = [
+  'https://*.ingest.sentry.io',
+  'https://*.ingest.us.sentry.io',
+  'https://*.ingest.de.sentry.io',
+];
 
 const directives: Array<[string, string[]]> = [
   ['default-src', ["'self'"]],
@@ -38,7 +45,7 @@ const directives: Array<[string, string[]]> = [
   // data: for inline SVG icons, blob: for photo previews before upload.
   ['img-src', ["'self'", 'data:', 'blob:', ...IMAGE_HOSTS, RAZORPAY]],
   ['font-src', ["'self'", 'data:']],
-  ['connect-src', ["'self'", ...API_HOSTS, GOOGLE_SIGN_IN, RAZORPAY]],
+  ['connect-src', ["'self'", ...API_HOSTS, GOOGLE_SIGN_IN, RAZORPAY, ...SENTRY_INGEST]],
   ['frame-src', [GOOGLE_SIGN_IN, RAZORPAY]],
   ['worker-src', ["'self'", 'blob:']],
   ['form-action', ["'self'", RAZORPAY]],

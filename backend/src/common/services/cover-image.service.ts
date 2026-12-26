@@ -3,6 +3,8 @@ import crypto from 'node:crypto';
 import { r2 } from '../../config/r2.js';
 import env from '../../config/env.js';
 import type { CoverImage } from '../models/coverImage.js';
+import logger from '../utils/logger.js';
+import PendingImageDeletion from './imageDeletion.model.js';
 
 const COVER_IMAGE_PREFIX = 'covers';
 const MAX_WIDTH_PX = 1200;
@@ -93,6 +95,7 @@ export const uploadCoverImageAsset = async (
 export const coverImageKeys = (image: CoverImage | null | undefined): string[] =>
   [image?.key, image?.thumbKey].filter((key): key is string => Boolean(key));
 
+/** Deletes one R2 file now. Only the image-cleanup job calls it. */
 export const deleteCoverImageAsset = async (key: string): Promise<void> => {
   const { client, sdk } = await r2();
   await client.send(
@@ -101,4 +104,64 @@ export const deleteCoverImageAsset = async (key: string): Promise<void> => {
       Key: key,
     })
   );
+};
+
+// Replaced and removed photos stay in R2 this long before they are deleted,
+// so one removed by mistake can still be put back.
+export const IMAGE_DELETE_DELAY_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// A run that fails to delete a file tries it again this much later.
+const RETRY_AFTER_MS = 60 * 60 * 1000;
+
+/**
+ * Marks R2 files for deletion in 30 days instead of deleting them now. A file
+ * already waiting keeps its original date. Never throws: a photo change must
+ * not fail because of its old file (the failure is logged).
+ */
+export const scheduleImageDeletion = async (keys: string[], now = new Date()): Promise<void> => {
+  const unique = [...new Set(keys.filter(Boolean))];
+  if (unique.length === 0) return;
+  const deleteAfter = new Date(now.getTime() + IMAGE_DELETE_DELAY_DAYS * DAY_MS);
+  try {
+    await PendingImageDeletion.bulkWrite(
+      unique.map((key) => ({
+        updateOne: {
+          filter: { _id: key },
+          update: { $setOnInsert: { deleteAfter } },
+          upsert: true,
+        },
+      }))
+    );
+  } catch (error) {
+    logger.error({ err: error, keys: unique }, 'Failed to schedule R2 photo deletion');
+  }
+};
+
+/**
+ * The image-cleanup job: deletes R2 files whose 30 days have passed. Each
+ * file is claimed first, so overlapping runs delete it once; one that fails
+ * is tried again an hour later. Returns how many were deleted.
+ */
+export const deleteDueImages = async (now = new Date(), batchSize = 200): Promise<number> => {
+  const due = await PendingImageDeletion.find({ deleteAfter: { $lte: now } })
+    .sort({ deleteAfter: 1 })
+    .limit(batchSize)
+    .lean()
+    .exec();
+  let deleted = 0;
+  for (const { _id: key, deleteAfter } of due) {
+    const claimed = await PendingImageDeletion.updateOne(
+      { _id: key, deleteAfter },
+      { $set: { deleteAfter: new Date(now.getTime() + RETRY_AFTER_MS) } }
+    ).exec();
+    if (claimed.modifiedCount === 0) continue;
+    try {
+      await deleteCoverImageAsset(key);
+      await PendingImageDeletion.deleteOne({ _id: key }).exec();
+      deleted += 1;
+    } catch (error) {
+      logger.error({ err: error, key }, 'Failed to delete R2 photo; trying again later');
+    }
+  }
+  return deleted;
 };

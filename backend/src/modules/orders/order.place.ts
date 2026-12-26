@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 import ValidationError, { fieldError } from '../../common/errors/ValidationError.js';
 import ConflictError from '../../common/errors/ConflictError.js';
 import type { ErrorDetail } from '../../common/errors/AppError.js';
-import logger from '../../common/utils/logger.js';
+import { reportError } from '../../common/alerts/alerts.js';
 import * as inventoryService from '../inventory/inventory.service.js';
 import * as orderRepository from './order.repository.js';
 import { toPublicOrderDto, type PublicOrderDto } from './order.mapper.js';
@@ -301,10 +301,9 @@ export const createOrder = async (
         }
       );
       if (undone) await afterCancellation(order, null);
-      logger.error(
-        { err: error, orderNumber: order.orderNumber },
-        'Could not start Razorpay payment'
-      );
+      reportError(error, 'Could not start Razorpay payment', 'payment', {
+        orderNumber: order.orderNumber,
+      });
       throw new AppError(
         'Online payment is unavailable right now. Please try again in a moment.',
         502

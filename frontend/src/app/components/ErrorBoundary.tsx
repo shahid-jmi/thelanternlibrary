@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import i18n from '@/i18n';
 import PageFrame from '@/app/components/PageFrame';
 import { Button } from '@/app/components/ui';
+import { reportError } from '@/app/lib/sentry';
 
 export default class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -16,6 +17,7 @@ export default class ErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: { componentStack: string }) {
     console.error('Unhandled render error caught by ErrorBoundary:', error, info.componentStack);
+    reportError(error, info.componentStack);
   }
 
   render() {

@@ -6,6 +6,7 @@ import createApp from './app.js';
 import env from './config/env.js';
 import { connectDatabase } from './config/db.js';
 import { drainBackgroundTasks } from './common/utils/backgroundTasks.js';
+import { runWithRequestId } from './common/utils/requestContext.js';
 
 // Text responses go back as-is; everything else (PDF receipts, images,
 // gzip-compressed bodies) is base64-encoded so API Gateway returns the exact
@@ -31,15 +32,18 @@ const serve = serverless(app, { binary: isBinaryResponse });
 export const handler = async (
   event: APIGatewayProxyEventV2,
   context: Context
-): Promise<APIGatewayProxyResultV2> => {
-  // Indexes are the jobs function's job (see ConnectDatabaseOptions).
-  await connectDatabase({ manageIndexes: false });
-  try {
-    return (await serve(event, context)) as APIGatewayProxyResultV2;
-  } finally {
-    // The container freezes once we return: finish emails, alerts and the
-    // admin activity log first (each has its own time limit).
-    await drainBackgroundTasks();
-    if (env.sentryDsn) await Sentry.flush(2_000);
-  }
-};
+): Promise<APIGatewayProxyResultV2> =>
+  // Every log line of this invocation carries its Lambda request id (the
+  // API Gateway access log has it as lambdaRequestId).
+  runWithRequestId(context.awsRequestId, async () => {
+    // Indexes are the jobs function's job (see ConnectDatabaseOptions).
+    await connectDatabase({ manageIndexes: false });
+    try {
+      return (await serve(event, context)) as APIGatewayProxyResultV2;
+    } finally {
+      // The container freezes once we return: finish emails, alerts and the
+      // admin activity log first (each has its own time limit).
+      await drainBackgroundTasks();
+      if (env.sentryDsn) await Sentry.flush(2_000);
+    }
+  });

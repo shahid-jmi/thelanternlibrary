@@ -25,6 +25,13 @@ describe('security headers', () => {
     expect(REPORT_ONLY_CSP.match(/script-src[^;]*/)?.[0]).not.toContain("'unsafe-inline'");
   });
 
+  it('lets the browser send error reports to Sentry', () => {
+    const connect = REPORT_ONLY_CSP.match(/connect-src[^;]*/)![0];
+    expect(connect).toContain('https://*.ingest.sentry.io');
+    expect(connect).toContain('https://*.ingest.us.sentry.io');
+    expect(connect).toContain('https://*.ingest.de.sentry.io');
+  });
+
   it("allows index.html's inline theme script by its current hash", () => {
     const html = readFileSync(path.join(root, 'index.html'), 'utf8');
     const inline = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;

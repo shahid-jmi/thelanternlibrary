@@ -4,6 +4,7 @@ import { type UpdateQuery } from 'mongoose';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
 import logger from '../../common/utils/logger.js';
+import { raiseAlert, reportError } from '../../common/alerts/alerts.js';
 import type { Actor } from '../../common/utils/actor.js';
 import { getSettings } from '../settings/settings.service.js';
 import * as inventoryService from '../inventory/inventory.service.js';
@@ -136,25 +137,90 @@ export const confirmOnlinePayment = async (
   return customerDto(normalizeOrder((await orderRepository.findById(id))!));
 };
 
-// Marks an online order paid by a Razorpay payment (once, whoever gets here
-// first: the checkout callback, the webhook, or the expiry job).
-const recordGatewayPayment = async (
+export type GatewayPaymentOutcome = 'recorded' | 'already_recorded' | 'needs_review';
+
+const REVIEW_REASONS = {
+  paid_twice: 'paid twice: the order was already paid by another payment',
+  not_payable: 'paid for an order that was no longer waiting for payment',
+} as const;
+
+// A payment that can't be applied automatically: the shop decides (usually a
+// refund through the admin). Flagged on the order and alerted once per payment.
+const flagPaymentForReview = async (
+  order: OrderLean,
+  paymentId: string,
+  reason: keyof typeof REVIEW_REASONS
+): Promise<void> => {
+  const raised = await raiseAlert({
+    key: `payment-review:${paymentId}`,
+    subject: `Online payment for order ${order.orderNumber} needs checking`,
+    lines: [
+      `Razorpay payment ${paymentId} was ${REVIEW_REASONS[reason]}.`,
+      `Order ${order.orderNumber} is ${order.status}, payment ${order.paymentStatus}.`,
+      'Check it in the admin and in Razorpay, and refund the payment if it should not stand.',
+    ],
+  });
+  if (!raised) return;
+  await orderRepository.updateById(order._id.toString(), {
+    $set: {
+      needsAttention: true,
+      attentionReason: `Razorpay payment ${paymentId} ${REVIEW_REASONS[reason]}`,
+    },
+    $push: {
+      internalNotes: {
+        text: `Razorpay payment ${paymentId} needs checking: ${REVIEW_REASONS[reason]}`,
+        byEmail: null,
+        at: new Date(),
+      },
+    },
+  });
+};
+
+/**
+ * Marks an online order paid by a Razorpay payment, once, whoever gets here
+ * first: the checkout callback, the webhook, the expiry job or the payment
+ * check. Every caller races through the same guarded claim, so repeats never
+ * take stock, count a coupon or send an email twice. A payment that can't
+ * be applied (the order was paid another way, or cancelled) is flagged for
+ * the shop instead; nothing is refunded automatically.
+ */
+export const recordGatewayPayment = async (
   order: OrderLean,
   paymentId: string,
   guestToken?: string
-): Promise<void> => {
-  if (order.paymentStatus === 'paid') return;
-  const paid = await markOrderPaid(
-    order,
-    { method: 'online', noteText: `Paid online (Razorpay ${paymentId})` },
-    null,
-    { guestToken }
-  );
-  if (paid) {
-    await orderRepository.updateById(order._id.toString(), {
-      $set: { 'gateway.paymentId': paymentId },
-    });
+): Promise<GatewayPaymentOutcome> => {
+  let current: OrderLean = order;
+  // A second look covers a claim lost to a concurrent change (the expiry job
+  // moving the order to expired, or another caller recording this payment).
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (current.paymentStatus === 'paid' && current.gateway?.paymentId === paymentId) {
+      return 'already_recorded';
+    }
+    if (current.paymentStatus !== 'unpaid' || !UNPAID_HOLD_STATUSES.includes(current.status)) {
+      await flagPaymentForReview(
+        current,
+        paymentId,
+        current.paymentStatus === 'unpaid' ? 'not_payable' : 'paid_twice'
+      );
+      return 'needs_review';
+    }
+    const paid = await markOrderPaid(
+      current,
+      {
+        method: 'online',
+        noteText: `Paid online (Razorpay ${paymentId})`,
+        gatewayPaymentId: paymentId,
+      },
+      null,
+      { guestToken }
+    );
+    if (paid) return 'recorded';
+    const fresh = await orderRepository.findById(current._id.toString());
+    if (!fresh) return 'needs_review';
+    current = normalizeOrder(fresh);
   }
+  logger.warn({ orderId: order._id, paymentId }, 'Online payment not recorded yet; retrying later');
+  return 'needs_review';
 };
 
 interface RazorpayWebhookEvent {
@@ -243,6 +309,8 @@ export interface PaymentRecord {
   noteText: string;
   // Skip the "payment received" email (the confirmation already says paid).
   quiet?: boolean;
+  // The gateway payment, saved in the same update that claims the order.
+  gatewayPaymentId?: string;
 }
 
 // Records a payment on an unpaid order and takes whatever stock it doesn't
@@ -271,6 +339,7 @@ export const markOrderPaid = async (
       paidAt: now,
       expiresAt: null,
       ...(becomesPlaced ? { status: 'placed' } : {}),
+      ...(payment.gatewayPaymentId ? { 'gateway.paymentId': payment.gatewayPaymentId } : {}),
     },
     $push: {
       internalNotes: { text: payment.noteText, byEmail: actor?.email ?? null, at: now },
@@ -468,6 +537,31 @@ export const updatePayment = async (
 
 // ── Payment window expiry ───────────────────────────────────────────────────
 
+// How long past its window an order may wait on an unreachable Razorpay
+// before the shop is told to check it by hand.
+export const PAYMENT_CHECK_ALERT_AFTER_MS = 6 * 60 * 60 * 1000;
+
+const keepWaitingForPaymentCheck = async (
+  order: OrderLean,
+  now: Date,
+  error: unknown
+): Promise<void> => {
+  logger.warn(
+    { err: error, orderId: order._id },
+    'Could not check the payment with Razorpay; the order stays waiting'
+  );
+  const overdue = order.expiresAt && now.getTime() - order.expiresAt.getTime();
+  if (!overdue || overdue < PAYMENT_CHECK_ALERT_AFTER_MS) return;
+  await raiseAlert({
+    key: `payment-check:${order._id.toString()}`,
+    subject: `Order ${order.orderNumber}: payment could not be checked with Razorpay`,
+    lines: [
+      `Order ${order.orderNumber} passed its payment window, but Razorpay could not be asked whether it was paid, for over ${PAYMENT_CHECK_ALERT_AFTER_MS / 3_600_000} hours.`,
+      'It is still holding its stock and keeps being checked. Look it up in Razorpay; if it was paid, mark it paid in the admin, otherwise cancel it.',
+    ],
+  });
+};
+
 // Releases the stock held by online orders whose payment window has closed,
 // and marks them expired. Each order is claimed with a guarded update, so it
 // is safe to run on several servers at once, and a payment recorded a moment
@@ -479,14 +573,25 @@ export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Prom
   for (const order of due) {
     try {
       // Paid at the last moment (or the callback never came back)? Ask
-      // Razorpay before letting the order go.
+      // Razorpay before letting the order go. If Razorpay can't be asked, the
+      // order stays waiting and the next run asks again: expiring it could
+      // release stock that a paid order needs.
       if (razorpayEnabled() && order.gateway?.orderId) {
-        const payments = await fetchOrderPayments(order.gateway.orderId).catch(() => []);
+        let payments;
+        try {
+          payments = await fetchOrderPayments(order.gateway.orderId);
+        } catch (error) {
+          await keepWaitingForPaymentCheck(order, now, error);
+          continue;
+        }
         const captured = payments.find((p) => p.status === 'captured');
         if (captured) {
           await recordGatewayPayment(normalizeOrder(order), captured.id);
           continue;
         }
+        // Authorised but not yet captured: Razorpay captures it within
+        // minutes (or refunds it), so wait for that.
+        if (payments.some((p) => p.status === 'authorized')) continue;
       }
       const claimed = await orderRepository.updateIf(
         order._id.toString(),
@@ -514,7 +619,9 @@ export const expireUnpaidOrders = async (now = new Date(), batchSize = 50): Prom
       await refundOrderGiftCard(order);
       expired += 1;
     } catch (error) {
-      logger.error({ err: error, orderId: order._id }, 'Failed to expire unpaid order');
+      reportError(error, 'Failed to expire unpaid order', 'job', {
+        orderId: order._id.toString(),
+      });
     }
   }
   return expired;

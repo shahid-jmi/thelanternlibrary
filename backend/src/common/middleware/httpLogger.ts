@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import logger from '../utils/logger.js';
+import { currentRequestId } from '../utils/requestContext.js';
 
 // Set when the response emits 'finish', i.e. it was fully handed off.
 const responseFinished = Symbol('responseFinished');
@@ -30,6 +32,8 @@ export const redactUrl = (url: string): string => {
 export const createHttpLogger = (baseLogger: Logger) => {
   const pinoMiddleware = pinoHttp({
     logger: baseLogger,
+    // The same id as every other line of this request (see requestContext).
+    genReqId: () => currentRequestId() ?? randomUUID(),
     redact: [
       'req.headers.authorization',
       'req.headers.cookie',

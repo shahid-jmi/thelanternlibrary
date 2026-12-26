@@ -1,5 +1,5 @@
 import env from '../../config/env.js';
-import logger from '../../common/utils/logger.js';
+import { raiseAlert, reportError } from '../../common/alerts/alerts.js';
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
@@ -141,7 +141,11 @@ const sendSaleEmails = async (
   await sendMail({
     to: purchase.buyerEmail,
     ...giftCardReceiptEmail(purchase, delivery, store.name),
-  }).catch((error: unknown) => logger.error({ err: error }, 'Failed to send gift card receipt'));
+  }).catch((error: unknown) =>
+    reportError(error, 'Failed to send gift card receipt', 'email', {
+      reference: purchase.reference,
+    })
+  );
 
   if (notificationEmail) {
     const alert = [
@@ -157,7 +161,11 @@ const sendSaleEmails = async (
       subject: `Gift card sold — ${rupees(purchase.amount)}`,
       text: alert.join('\n'),
       html: alert.map((line) => `<p>${escapeHtml(line)}</p>`).join(''),
-    }).catch((error: unknown) => logger.error({ err: error }, 'Failed to send gift card alert'));
+    }).catch((error: unknown) =>
+      reportError(error, 'Failed to send gift card alert', 'email', {
+        reference: purchase.reference,
+      })
+    );
   }
 };
 
@@ -196,12 +204,16 @@ const fulfil = async (purchaseId: string, paymentId: string): Promise<void> => {
     );
     await GiftCardPurchase.updateOne({ _id: claimed._id }, { $set: { giftCard: card._id } }).exec();
   } catch (error) {
-    logger.error(
-      { err: error, reference: claimed.reference },
-      'Gift card paid for but could not be issued'
-    );
+    reportError(error, 'Gift card paid for but could not be issued', 'payment', {
+      reference: claimed.reference,
+    });
   }
-  await sendSaleEmails(claimed, card);
+  // The sale stands whatever happens to its emails.
+  await sendSaleEmails(claimed, card).catch((error: unknown) =>
+    reportError(error, 'Failed to send gift card sale emails', 'email', {
+      reference: claimed.reference,
+    })
+  );
 };
 
 const completedView = async (purchaseId: string): Promise<CompletedGiftCardPurchase> => {
@@ -269,4 +281,53 @@ export const handleGiftCardPayment = async (
   if (!purchase) return false;
   await fulfil(purchase._id.toString(), paymentId);
   return true;
+};
+
+// How long a paid purchase may go without its card before the shop is told:
+// longer than issuing and emailing it ever takes.
+export const UNISSUED_ALERT_AFTER_MS = 10 * 60 * 1000;
+
+export type GiftCardReconcileOutcome = 'issued' | 'already_issued' | 'needs_review' | 'waiting';
+
+/**
+ * The payment check's half for gift cards: a captured Razorpay payment for a
+ * purchase. Issues the card if nothing else did (the same claim as the
+ * callback and webhook, so it happens once). A card that couldn't be issued,
+ * or a second payment for the same purchase, is alerted to the shop once:
+ * issuing again could create a second card.
+ */
+export const reconcileGiftCardPayment = async (
+  purchase: GiftCardPurchaseLean,
+  paymentId: string,
+  now = new Date()
+): Promise<GiftCardReconcileOutcome> => {
+  if (purchase.status === 'awaiting_payment') {
+    await fulfil(purchase._id.toString(), paymentId);
+    const after = await GiftCardPurchase.findById(purchase._id).lean<GiftCardPurchaseLean>().exec();
+    if (after?.paymentId === paymentId) return after.giftCard ? 'issued' : 'waiting';
+    purchase = after ?? purchase;
+  }
+  if (purchase.paymentId && purchase.paymentId !== paymentId) {
+    await raiseAlert({
+      key: `gift-card-review:${paymentId}`,
+      subject: `Gift card purchase ${purchase.reference} was paid twice`,
+      lines: [
+        `Razorpay payment ${paymentId} is a second payment for gift card purchase ${purchase.reference} (already paid by ${purchase.paymentId}).`,
+        'Refund one of them in Razorpay.',
+      ],
+    });
+    return 'needs_review';
+  }
+  if (purchase.giftCard) return 'already_issued';
+  const paidAt = purchase.paidAt?.getTime() ?? now.getTime();
+  if (now.getTime() - paidAt < UNISSUED_ALERT_AFTER_MS) return 'waiting';
+  await raiseAlert({
+    key: `gift-card-unissued:${purchase.reference}`,
+    subject: `Gift card purchase ${purchase.reference} was paid but no card was issued`,
+    lines: [
+      `Gift card purchase ${purchase.reference} (₹${purchase.amount}) was paid with Razorpay payment ${paymentId}, but its card was not issued.`,
+      'Check the gift cards list first (it may exist without being linked), then issue it by hand and send it.',
+    ],
+  });
+  return 'needs_review';
 };

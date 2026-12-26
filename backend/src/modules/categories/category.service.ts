@@ -1,12 +1,11 @@
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
-import logger from '../../common/utils/logger.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import type { CoverImage } from '../../common/models/coverImage.js';
 import {
   PLACEHOLDER_COVER_URL,
   uploadCoverImageAsset,
-  deleteCoverImageAsset,
+  scheduleImageDeletion,
   coverImageKeys,
 } from '../../common/services/cover-image.service.js';
 import * as categoryRepository from './category.repository.js';
@@ -109,9 +108,8 @@ export const updateCategory = async (
     throw new NotFoundError('Category not found');
   }
 
-  for (const key of previousKeys) {
-    await deleteCoverImageAsset(key);
-  }
+  // The old photo's files go from R2 in 30 days.
+  await scheduleImageDeletion(previousKeys);
 
   return toAdminCategoryDto(updatedCategory);
 };
@@ -140,14 +138,5 @@ export const deleteCategory = async (id: string): Promise<void> => {
     throw new NotFoundError('Category not found');
   }
 
-  for (const key of coverImageKeys(deletedCategory.coverImage)) {
-    try {
-      await deleteCoverImageAsset(key);
-    } catch (error) {
-      logger.error(
-        { key, err: error },
-        'Failed to delete R2 cover image object for deleted category'
-      );
-    }
-  }
+  await scheduleImageDeletion(coverImageKeys(deletedCategory.coverImage));
 };

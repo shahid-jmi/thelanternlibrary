@@ -193,6 +193,15 @@ check('jobs function: order expiry', async () => {
   const r = await jobs.handler({ job: 'order-expiry' });
   assert.deepEqual(r, { job: 'order-expiry', count: 0 });
 });
+check('jobs function: payment check', async () => {
+  // No Razorpay keys here, so it checks nothing; this proves it loads and runs.
+  const r = await jobs.handler({ job: 'payment-reconcile' });
+  assert.deepEqual(r, { job: 'payment-reconcile', count: 0 });
+});
+check('jobs function: image cleanup', async () => {
+  const r = await jobs.handler({ job: 'image-cleanup' });
+  assert.deepEqual(r, { job: 'image-cleanup', count: 0 });
+});
 check('jobs function: cart reminders', async () => {
   const r = await jobs.handler({ job: 'cart-reminders' });
   assert.deepEqual(r, { job: 'cart-reminders', count: 0 });

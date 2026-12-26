@@ -197,7 +197,7 @@ Resources:
         ThrottlingBurstLimit: !Ref ApiThrottleBurstLimit
       AccessLogSettings:
         DestinationArn: !GetAtt ApiAccessLogGroup.Arn
-        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency","error":"$context.integrationErrorMessage"}'
+        Format: '{"requestId":"$context.requestId","lambdaRequestId":"$context.integration.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency","error":"$context.integrationErrorMessage"}'
 
   # Custom domain → the HTTP API's $default stage. In Cloudflare, point a CNAME
   # for the domain at the CustomDomainTarget output, DNS only (grey cloud): a
@@ -289,6 +289,23 @@ Resources:
           Properties:
             ScheduleExpression: rate(2 minutes)
             Input: '{"job":"order-expiry"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+        PaymentReconcile:
+          Type: ScheduleV2
+          Properties:
+            # Records payments Razorpay captured that no order or gift card
+            # shows as paid (see payment.reconcile.ts). Safe to overlap.
+            ScheduleExpression: rate(15 minutes)
+            Input: '{"job":"payment-reconcile"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+        ImageCleanup:
+          Type: ScheduleV2
+          Properties:
+            # Deletes R2 photos replaced or removed over 30 days ago.
+            ScheduleExpression: rate(1 day)
+            Input: '{"job":"image-cleanup"}'
             RetryPolicy:
               MaximumRetryAttempts: 0
         CartReminders:

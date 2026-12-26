@@ -7,6 +7,7 @@ import * as Sentry from '@sentry/node';
 import env from './config/env.js';
 import createCorsOptions from './config/cors.js';
 import httpLogger from './common/middleware/httpLogger.js';
+import { requestIdMiddleware } from './common/utils/requestContext.js';
 import authenticateAdmin from './common/middleware/authenticateAdmin.js';
 import requireSuperAdmin from './common/middleware/requireSuperAdmin.js';
 import maskGiftCardCodes from './common/middleware/maskGiftCardCodes.js';
@@ -74,6 +75,7 @@ const createApp = (): Express => {
   // 0 keeps Express's default (trust nothing, use the socket address).
   app.set('trust proxy', env.trustProxy || false);
 
+  app.use(requestIdMiddleware);
   app.use(helmet());
   app.use(cors(createCorsOptions()));
   app.use(compression());

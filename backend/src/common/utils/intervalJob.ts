@@ -1,4 +1,5 @@
 import logger from './logger.js';
+import { reportError } from '../alerts/reportError.js';
 
 // Runs `task` now and then every `intervalMs` inside the API process. A slow
 // run never overlaps the next one, a failure is logged and retried next time,
@@ -17,7 +18,7 @@ export const startIntervalJob = (
       const count = await task();
       if (count > 0) logger.info({ count }, name);
     } catch (error) {
-      logger.error({ err: error }, `${name} failed`);
+      reportError(error, `${name} failed`, 'job');
     } finally {
       running = false;
     }

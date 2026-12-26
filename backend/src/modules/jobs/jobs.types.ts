@@ -14,6 +14,8 @@ export interface QueuedMail {
 
 export type JobEvent =
   | { job: 'order-expiry' }
+  | { job: 'payment-reconcile' }
+  | { job: 'image-cleanup' }
   | { job: 'cart-reminders' }
   | { job: 'password-reset'; audience: PasswordResetAudience; email: string }
   | { job: 'send-email'; message: QueuedMail };

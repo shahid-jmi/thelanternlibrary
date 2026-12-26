@@ -35,7 +35,7 @@ const createCorsOptions = (): CorsOptions => ({
   // cookie-based auth is introduced later.
   credentials: false,
   // A renewed customer session (see authenticateCustomer.ts).
-  exposedHeaders: ['X-Session-Token'],
+  exposedHeaders: ['X-Session-Token', 'X-Request-Id'],
 });
 
 export default createCorsOptions;

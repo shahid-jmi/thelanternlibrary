@@ -221,6 +221,27 @@ describe('Lambda handler', () => {
     expect(template).toMatch(/ApiThrottleRateLimit:\n\s+Type: Number\n\s+Default: 200/);
     expect(template).toMatch(/ApiThrottleBurstLimit:\n\s+Type: Number\n\s+Default: 400/);
   });
+
+  it('schedules the daily R2 photo cleanup on the jobs function', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /ImageCleanup:\n\s+Type: ScheduleV2\n\s+Properties:\n(?:\s+#.*\n)*\s+ScheduleExpression: rate\(1 day\)\n\s+Input: '\{"job":"image-cleanup"\}'/
+    );
+  });
+
+  it('schedules the payment check on the jobs function', () => {
+    const template = readFileSync(new URL('../../template.yaml', import.meta.url), 'utf8');
+    expect(template).toMatch(
+      /PaymentReconcile:\n\s+Type: ScheduleV2\n(?:\s+#.*\n)*\s+Properties:\n(?:\s+#.*\n)*\s+ScheduleExpression: rate\(15 minutes\)\n\s+Input: '\{"job":"payment-reconcile"\}'/
+    );
+  });
+});
+
+describe('request id', () => {
+  it('answers with the Lambda request id', async () => {
+    const result = await invoke({ path: '/health' });
+    expect(result.headers?.['x-request-id']).toBe(context.awsRequestId);
+  });
 });
 
 describe('client IP behind API Gateway', () => {

@@ -245,6 +245,31 @@ describe('POST /api/v1/orders/quote', () => {
     expect(response.body.deliveryCharge).toBe(90);
     expect(response.body.freeDeliveryRemaining).toBe(900);
   });
+
+  it('caps the combined quantity when one item is split across lines', async () => {
+    // Hawking's stock isn't tracked, so only the per-item cap stops this.
+    const split = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [bookLine(hawking, 15), bookLine(hawking, 15)], state: 'Delhi' });
+    expect(split.status).toBe(400);
+    expect(split.body.details).toEqual([
+      { path: 'items.1.quantity', msg: 'You can order at most 20 of one item' },
+    ]);
+
+    const placed = await placeOrder(Array.from({ length: 20 }, () => bookLine(hawking, 20)));
+    expect(placed.status).toBe(400);
+
+    const withinCap = await request(app)
+      .post('/api/v1/orders/quote')
+      .send({ items: [bookLine(hawking, 10), bookLine(hawking, 10)], state: 'Delhi' });
+    expect(withinCap.status).toBe(200);
+  });
+
+  it('refuses more than 20 lines in one order', async () => {
+    const response = await placeOrder(Array.from({ length: 21 }, () => bookLine(hawking)));
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].msg).toBe('An order can have at most 20 different items');
+  });
 });
 
 describe('personalization', () => {

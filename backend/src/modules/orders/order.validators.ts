@@ -45,7 +45,28 @@ const orderLineSchema = z.object({
 const orderLinesSchema = z
   .array(orderLineSchema, { message: 'Add at least one item' })
   .min(1, 'Add at least one item')
-  .max(MAX_ORDER_LINES, `An order can have at most ${MAX_ORDER_LINES} different items`);
+  .max(MAX_ORDER_LINES, `An order can have at most ${MAX_ORDER_LINES} different items`)
+  // The quote folds repeated lines of an item into one, so the per-item cap
+  // applies to their sum: twenty lines of 20 would otherwise be 400 copies.
+  // A personalized line is always one copy (see mergeLines in order.quote.ts).
+  .superRefine((lines, ctx) => {
+    const totals = new Map<string, number>();
+    lines.forEach((line, index) => {
+      const key = `${line.itemType}:${line.itemId}`;
+      const total = (totals.get(key) ?? 0) + (line.personalization ? 1 : line.quantity);
+      totals.set(key, total);
+      if (
+        total > MAX_LINE_QUANTITY &&
+        total - (line.personalization ? 1 : line.quantity) <= MAX_LINE_QUANTITY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'quantity'],
+          message: `You can order at most ${MAX_LINE_QUANTITY} of one item`,
+        });
+      }
+    });
+  });
 
 // Before multi-item orders, the storefront sent a single `book` id. Accept
 // that shape too, so an older frontend build keeps working during a deploy.

@@ -31,9 +31,13 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PublicOr
   return data;
 }
 
-export async function getAdminOrders(filters: OrderFilters): Promise<AdminOrderPage> {
+export async function getAdminOrders(
+  filters: OrderFilters,
+  signal?: AbortSignal
+): Promise<AdminOrderPage> {
   const { data } = await api.get<AdminOrderPage>('/admin/orders', {
     params: compactParams(filters),
+    signal,
   });
   if (!data || !Array.isArray(data.orders)) {
     throw new Error(

@@ -6,6 +6,7 @@ import ChinarLeaf from '@/app/components/ChinarLeaf';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { usePublicSettings } from '@/app/queries/orders';
 import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
+import heroPhotoSmall from '@/assets/images/hero/lantern-corner-600.webp';
 import { buttonClasses } from '@/app/components/ui/Button';
 
 type ShopFact = { key: string; icon: LucideIcon; label: string };
@@ -15,15 +16,16 @@ type ShopFact = { key: string; icon: LucideIcon; label: string };
  * Packed by hand is always true of the shop; the payment facts are read from
  * the admin Settings so the hero never promises what checkout won't do.
  * Delivery (where, and free over a threshold) is left out: the banner right
- * above the header already says it. Nothing shows until the settings load:
- * better no line than a wrong one.
+ * above the header already says it. Packed by hand shows straight away; the
+ * payment facts join it once the settings load (better no fact than a wrong
+ * one).
  */
 function useShopFacts(): ShopFact[] {
   const { t } = useTranslation();
   const { data: settings } = usePublicSettings();
-  if (!settings) return [];
-
   const facts: ShopFact[] = [{ key: 'packed', icon: Package, label: t('hero.facts.packedByHand') }];
+  if (!settings) return facts;
+
   if (settings.onlinePayments) {
     facts.push({ key: 'online', icon: CreditCard, label: t('hero.facts.onlinePayments') });
   }
@@ -173,21 +175,21 @@ export default function HeroSection() {
               </Link>
             </div>
 
-            {facts.length > 0 && (
-              // If the settings arrive after the entrance, the facts rise a
-              // moment after they appear.
-              <ul
-                className="hero-step mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:mt-10 lg:justify-start"
-                style={step(1)}
-              >
-                {facts.map(({ key, icon: Icon, label }) => (
-                  <li key={key} className="inline-flex items-center gap-2">
-                    <Icon aria-hidden="true" className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                    <span className="opacity-80">{label}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/* Room for two rows from the start (in this script's own line
+                height, so Urdu gets taller rows): the payment facts arrive
+                with the settings and can wrap onto a second row, and the
+                page below mustn't move when they do. */}
+            <ul
+              className="hero-step mt-8 flex min-h-[calc(2lh+0.5rem)] flex-wrap content-start justify-center gap-x-6 gap-y-2 text-sm sm:mt-10 lg:justify-start"
+              style={step(1)}
+            >
+              {facts.map(({ key, icon: Icon, label }) => (
+                <li key={key} className="inline-flex items-center gap-2">
+                  <Icon aria-hidden="true" className="h-4 w-4 text-accent" strokeWidth={1.5} />
+                  <span className="opacity-80">{label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
@@ -198,6 +200,9 @@ export default function HeroSection() {
           <div className="hero-lamp mx-auto w-full max-w-[16rem] sm:max-w-[26rem] lg:max-w-[30rem] xl:max-w-[32rem]">
             <ArchedPhoto
               src={heroPhoto}
+              // Phones show the arch 16rem wide: the 600px copy is plenty.
+              srcSet={`${heroPhotoSmall} 600w, ${heroPhoto} 941w`}
+              sizes="(min-width: 1280px) 32rem, (min-width: 1024px) 30rem, (min-width: 640px) 26rem, 16rem"
               alt={t('hero.imageAlt')}
               objectPosition="50% 62%"
               priority

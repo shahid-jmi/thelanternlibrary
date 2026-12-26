@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { PageSkeleton } from '@/app/components/Skeletons';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
@@ -19,7 +20,6 @@ import { validateEmail } from '@/app/lib/validation';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import GiftCardPreview from '@/app/components/GiftCardPreview';
 import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 import StatusMessage from '@/app/components/StatusMessage';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { FormActions, FormCard, FormSection } from '@/app/components/FormLayout';
@@ -75,11 +75,7 @@ export default function GiftCardsPage() {
   }, [customer]);
 
   if (settingsQuery.isLoading) {
-    return (
-      <PageFrame>
-        <Loader />
-      </PageFrame>
-    );
+    return <PageSkeleton />;
   }
 
   const presets = sale

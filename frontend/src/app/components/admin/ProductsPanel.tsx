@@ -16,7 +16,6 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import {
   Button,
   EmptyTableRow,
@@ -36,6 +35,9 @@ import {
   type CatalogStatus,
 } from '@/app/components/admin/CatalogFilters';
 import AddLink from '@/app/components/admin/AddLink';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
 
 export default function ProductsPanel() {
   const { t } = useTranslation();
@@ -57,7 +59,6 @@ export default function ProductsPanel() {
   const loadError =
     (productsQuery.isError ? getErrorMessage(productsQuery.error) : '') ||
     (categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '');
-  const error = actionError || loadError;
 
   const activeCategories = categories.filter((category) => category.isActive);
 
@@ -132,8 +133,17 @@ export default function ProductsPanel() {
         }
       />
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {productsQuery.isPending && <Loader label={t('common.loadingProducts')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => {
+            if (productsQuery.isError) void productsQuery.refetch();
+            if (categoriesQuery.isError) void categoriesQuery.refetch();
+          }}
+          retrying={productsQuery.isFetching || categoriesQuery.isFetching}
+        />
+      )}
       {!categoriesQuery.isPending && activeCategories.length === 0 && (
         <StatusMessage>{t('admin.products.noCategories')}</StatusMessage>
       )}
@@ -150,8 +160,33 @@ export default function ProductsPanel() {
           </tr>
         </TableHead>
         <tbody>
+          {productsQuery.isPending && <TableSkeletonRows columns={6} />}
+          {!productsQuery.isPending &&
+            !loadError &&
+            products.length === 0 &&
+            activeCategories.length > 0 && (
+              <EmptyTableRow
+                colSpan={6}
+                message={t('admin.products.empty')}
+                action={
+                  <AddLink to="/admin/products/new">{t('admin.dashboard.addProduct')}</AddLink>
+                }
+              />
+            )}
           {products.length > 0 && filteredProducts.length === 0 && (
-            <EmptyTableRow colSpan={6} message={t('admin.dashboard.noResults')} />
+            <EmptyTableRow
+              colSpan={6}
+              message={t('admin.dashboard.noResults')}
+              action={
+                <ClearSearchButton
+                  onClick={() => {
+                    setSearch('');
+                    setCategory('');
+                    setStatus('all');
+                  }}
+                />
+              }
+            />
           )}
           {filteredProducts.map((product) => (
             <TableRow key={product._id}>

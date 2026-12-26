@@ -195,12 +195,16 @@ export async function downloadMyReceipt(id: string): Promise<Blob> {
   return data;
 }
 
-export async function getAdminCustomers(params: {
-  search?: string;
-  page: number;
-}): Promise<AdminCustomerPage> {
+export async function getAdminCustomers(
+  params: {
+    search?: string;
+    page: number;
+  },
+  signal?: AbortSignal
+): Promise<AdminCustomerPage> {
   const { data } = await api.get<AdminCustomerPage>('/admin/customers', {
     params: Object.fromEntries(Object.entries(params).filter(([, value]) => value)),
+    signal,
   });
   return data;
 }

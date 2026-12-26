@@ -116,7 +116,11 @@ describe('GET /api/v1/categories', () => {
     const postcards = response.body.find(
       (category: { slug: string }) => category.slug === 'postcards'
     );
-    expect(postcards.coverImage).toEqual({ url: PLACEHOLDER_COVER_URL, key: null });
+    expect(postcards.coverImage).toEqual({
+      url: PLACEHOLDER_COVER_URL,
+      key: null,
+      thumbUrl: PLACEHOLDER_COVER_URL,
+    });
   });
 
   it('localizes to Urdu with English fallback', async () => {

@@ -85,6 +85,22 @@
   line-gap-override: 0%;
 }
 
+/* The same for the IM Fell English headings: Times resized to Fell's
+   proportions (Fell is a little wider than Times, with a deeper descent), so a
+   heading keeps its line breaks and height when Fell swaps in. Measured the
+   same way as the Garamond fallback above. Basic Latin only, which Fell
+   fully covers: anything else (₹, Urdu) still falls through to Garamond and
+   Gulzar exactly as before. */
+@font-face {
+  font-family: 'IM Fell English Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times');
+  unicode-range: U+0000-00FF;
+  size-adjust: 102.87%;
+  ascent-override: 88.46%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+
 /* Set on body only, and inherited from there (Tailwind's preflight makes
    buttons and inputs inherit too), so a child can switch face by language.
 
@@ -107,8 +123,8 @@ body {
 .display-headings :is(h1, h2),
 .display-headings :is(h1, h2) * {
   font-family:
-    'IM Fell English', 'EB Garamond', 'Gulzar', 'Noto Nastaliq Urdu Variable',
-    'EB Garamond Fallback', Georgia, serif;
+    'IM Fell English', 'IM Fell English Fallback', 'EB Garamond', 'Gulzar',
+    'Noto Nastaliq Urdu Variable', 'EB Garamond Fallback', Georgia, serif;
   font-weight: 400;
 }
 

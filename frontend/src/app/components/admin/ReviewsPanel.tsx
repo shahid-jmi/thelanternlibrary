@@ -9,10 +9,11 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import Stars from '@/app/components/Stars';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
 import { cn } from '@/app/lib/cn';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import { CardListSkeleton } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
 
 const STATUSES: AdminReviewStatus[] = ['all', 'pending', 'visible', 'hidden'];
 
@@ -41,7 +42,6 @@ export default function ReviewsPanel() {
   const reviews = data?.reviews ?? [];
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const loadError = reviewsQuery.isError ? getErrorMessage(reviewsQuery.error) : '';
-  const error = actionError || loadError;
   const dateFormat = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-IN' : 'en-IN', {
     day: 'numeric',
     month: 'short',
@@ -93,8 +93,21 @@ export default function ReviewsPanel() {
         ))}
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {reviewsQuery.isPending && <Loader label={t('admin.reviews.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void reviewsQuery.refetch()}
+          retrying={reviewsQuery.isFetching}
+        />
+      )}
+      {reviewsQuery.isPending && (
+        <CardListSkeleton
+          label={t('admin.reviews.loading')}
+          className="grid gap-4"
+          cardClassName="h-12"
+        />
+      )}
 
       {!reviewsQuery.isPending && !loadError && reviews.length === 0 && (
         <EmptyPanel icon={MessageSquareText}>{t('admin.reviews.empty')}</EmptyPanel>

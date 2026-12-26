@@ -82,7 +82,7 @@ export function useGiftCardsOnSale(): boolean {
 export function useAdminOrders(filters: OrderFilters) {
   return useQuery({
     queryKey: orderKeys.admin(filters),
-    queryFn: () => getAdminOrders(filters),
+    queryFn: ({ signal }) => getAdminOrders(filters, signal),
     placeholderData: keepPreviousData,
   });
 }

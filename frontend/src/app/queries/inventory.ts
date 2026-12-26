@@ -16,7 +16,7 @@ export function useInventory(filters: {
 }) {
   return useQuery({
     queryKey: inventoryKeys.list(filters),
-    queryFn: () => getInventory(filters),
+    queryFn: ({ signal }) => getInventory(filters, signal),
     placeholderData: keepPreviousData,
   });
 }

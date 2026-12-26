@@ -740,5 +740,9 @@
   "admin.settings.giftCards.sellOnline": "ویب سائٹ پر گفٹ کارڈ بیچیں",
   "admin.settings.giftCards.min": "کم سے کم رقم",
   "admin.settings.giftCards.max": "زیادہ سے زیادہ رقم",
-  "admin.settings.giftCards.rangeInvalid": "100 سے 50,000 تک پورے روپے؛ زیادہ سے زیادہ رقم کم سے کم سے کم نہیں ہو سکتی"
+  "admin.settings.giftCards.rangeInvalid": "100 سے 50,000 تک پورے روپے؛ زیادہ سے زیادہ رقم کم سے کم سے کم نہیں ہو سکتی",
+  "admin.empty.clearSearch": "تلاش صاف کریں",
+  "admin.books.empty": "ابھی کوئی کتاب نہیں۔ پہلی کتاب شامل کریں، یا فہرست درآمد کریں۔",
+  "admin.products.empty": "ابھی کوئی پروڈکٹ نہیں۔ پہلی پروڈکٹ شامل کریں۔",
+  "admin.categories.empty": "ابھی کوئی زمرہ نہیں۔ پروڈکٹس شامل کرنے سے پہلے ایک زمرہ بنائیں۔"
 }

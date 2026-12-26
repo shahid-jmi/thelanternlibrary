@@ -15,11 +15,12 @@ import {
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput, FieldTextArea } from '@/app/components/FormField';
 import { Button, Toggle } from '@/app/components/ui';
 import { ADMIN_TOASTER_ID, toast } from '@/app/lib/toast';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import RetryMessage from '@/app/components/RetryMessage';
+import { CardListSkeleton } from '@/app/components/Skeletons';
 
 const KEY = ['admin', 'gift-cards'] as const;
 
@@ -106,15 +107,31 @@ export default function GiftCardsPanel() {
         />
       )}
 
-      {(actionError || cardsQuery.isError) && (
-        <StatusMessage tone="error">
-          {actionError || getErrorMessage(cardsQuery.error)}
-        </StatusMessage>
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {cardsQuery.isError && (
+        <RetryMessage
+          message={getErrorMessage(cardsQuery.error)}
+          onRetry={() => void cardsQuery.refetch()}
+          retrying={cardsQuery.isFetching}
+        />
       )}
       {cardsQuery.isPending ? (
-        <Loader />
-      ) : cards.length === 0 ? (
-        <EmptyPanel icon={Gift}>{t('admin.giftCards.empty')}</EmptyPanel>
+        <CardListSkeleton
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          cardClassName="h-16"
+        />
+      ) : cardsQuery.isError ? null : cards.length === 0 ? (
+        <EmptyPanel
+          icon={Gift}
+          action={
+            isSuperAdmin &&
+            !showForm && (
+              <Button onClick={() => setShowForm(true)}>{t('admin.giftCards.issue')}</Button>
+            )
+          }
+        >
+          {t('admin.giftCards.empty')}
+        </EmptyPanel>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => {

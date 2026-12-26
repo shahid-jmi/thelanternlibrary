@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import type { LocalizedText } from '../../common/models/localizedText.js';
-import type { CoverImage } from '../../common/models/coverImage.js';
+import { toCoverImageDto, type CoverImageDto } from '../../common/models/coverImage.js';
 import type { TranslationLanguage } from '../../common/constants/languages.js';
 import { getLocalizedField } from '../../common/utils/localize.js';
 import {
@@ -11,10 +11,10 @@ import type { CategoryLean } from './category.model.js';
 import { DEFAULT_SHIPPING_CLASS, type ShippingClass } from '../../common/constants/catalog.js';
 
 // No photo (never set, or a placeholder saved earlier): today's placeholder.
-const coverImageOf = (category: CategoryLean): CoverImage =>
+const coverImageOf = (category: CategoryLean): CoverImageDto =>
   category.coverImage && !isPlaceholderCover(category.coverImage.url)
-    ? category.coverImage
-    : { url: PLACEHOLDER_COVER_URL, key: null };
+    ? toCoverImageDto(category.coverImage)
+    : { url: PLACEHOLDER_COVER_URL, key: null, thumbUrl: PLACEHOLDER_COVER_URL };
 
 export interface PublicCategoryDto {
   _id: Types.ObjectId;
@@ -22,7 +22,7 @@ export interface PublicCategoryDto {
   slug: string;
   tagline: string | null;
   description: string | null;
-  coverImage: CoverImage;
+  coverImage: CoverImageDto;
 }
 
 export interface AdminCategoryDto {
@@ -31,7 +31,7 @@ export interface AdminCategoryDto {
   slug: string;
   tagline: LocalizedText | null;
   description: LocalizedText | null;
-  coverImage: CoverImage;
+  coverImage: CoverImageDto;
   isActive: boolean;
   shippingClass: ShippingClass;
   createdAt: Date;

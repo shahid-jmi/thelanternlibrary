@@ -13,7 +13,12 @@ export default function ImageTile({
   overlay,
   objectPosition,
   eager = false,
+  srcSet,
+  sizes,
 }: {
+  /** Other sizes of the photo, with how wide the tile shows (see coverSrcSet). */
+  srcSet?: string;
+  sizes?: string;
   /** Load straight away: only for a photo visible as the page opens. */
   eager?: boolean;
   objectPosition?: string;
@@ -31,6 +36,8 @@ export default function ImageTile({
         <>
           <img
             src={src}
+            srcSet={srcSet}
+            sizes={srcSet ? sizes : undefined}
             alt={alt}
             loading={eager ? 'eager' : 'lazy'}
             decoding="async"

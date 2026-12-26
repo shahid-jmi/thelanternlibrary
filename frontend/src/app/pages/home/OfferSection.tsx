@@ -6,6 +6,7 @@ import ImageTile from '@/app/components/ImageTile';
 import StatusMessage from '@/app/components/StatusMessage';
 import RetryMessage from '@/app/components/RetryMessage';
 import Reveal from '@/app/components/Reveal';
+import { coverSrcSet, thumbOf } from '@/app/lib/coverImage';
 
 // Widths account for the gaps below: 1 gap at 2 columns (1rem), 2 at 3
 // columns (2 × 2rem), 4 at 5 columns (4 × 2.5rem).
@@ -58,7 +59,9 @@ export default function OfferSection() {
                   <div className="rounded-sm border border-border/70 bg-card p-1.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/calc(0.06*var(--shadow-k))),0_6px_18px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k)))] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_2px_4px_rgb(var(--shadow-ink)/calc(0.08*var(--shadow-k))),0_12px_28px_rgb(var(--shadow-ink)/calc(0.14*var(--shadow-k)))] sm:p-2">
                     <ImageTile
                       className="aspect-[4/5]"
-                      src={category.coverImage.url}
+                      src={thumbOf(category.coverImage)}
+                      srcSet={coverSrcSet(category.coverImage)}
+                      sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 48vw"
                       alt={category.name}
                       placeholder={
                         <Tag className="h-10 w-10 text-tile-accent" strokeWidth={1.25} />

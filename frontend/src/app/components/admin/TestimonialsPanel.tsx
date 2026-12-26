@@ -11,10 +11,11 @@ import {
 import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
 import AddLink from '@/app/components/admin/AddLink';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import { CardListSkeleton } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
 
 /**
  * Reader notes for the homepage "From Our Readers" section. Drafts stay
@@ -32,7 +33,6 @@ export default function TestimonialsPanel() {
   const testimonials = testimonialsQuery.data ?? [];
   const publishedCount = testimonials.filter((item) => item.isPublished).length;
   const loadError = testimonialsQuery.isError ? getErrorMessage(testimonialsQuery.error) : '';
-  const error = actionError || loadError;
 
   const confirmedDelete = useConfirmedDelete(deleteTestimonial, confirm, setActionError);
   const remove = (item: AdminTestimonial) =>
@@ -72,11 +72,30 @@ export default function TestimonialsPanel() {
           : t('admin.testimonials.hint')}
       </p>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {testimonialsQuery.isPending && <Loader label={t('admin.testimonials.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void testimonialsQuery.refetch()}
+          retrying={testimonialsQuery.isFetching}
+        />
+      )}
+      {testimonialsQuery.isPending && (
+        <CardListSkeleton
+          label={t('admin.testimonials.loading')}
+          className="grid gap-4 md:grid-cols-2"
+          count={2}
+          cardClassName="h-20"
+        />
+      )}
 
       {!testimonialsQuery.isPending && !loadError && testimonials.length === 0 && (
-        <EmptyPanel icon={MessageSquareQuote}>{t('admin.testimonials.empty')}</EmptyPanel>
+        <EmptyPanel
+          icon={MessageSquareQuote}
+          action={<AddLink to="/admin/testimonials/new">{t('admin.testimonials.add')}</AddLink>}
+        >
+          {t('admin.testimonials.empty')}
+        </EmptyPanel>
       )}
 
       <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

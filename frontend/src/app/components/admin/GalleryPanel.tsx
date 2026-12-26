@@ -7,10 +7,11 @@ import { useAdminGalleryPhotos, useDeleteGalleryPhoto } from '@/app/queries/gall
 import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
 import AddLink from '@/app/components/admin/AddLink';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import RetryMessage from '@/app/components/RetryMessage';
+import { thumbOf } from '@/app/lib/coverImage';
 
 /**
  * Event photos for the About page. Shown as a grid of thumbnails rather than
@@ -27,7 +28,6 @@ export default function GalleryPanel() {
   const photos = photosQuery.data ?? [];
   const isFull = photos.length >= GALLERY_MAX_PHOTOS;
   const loadError = photosQuery.isError ? getErrorMessage(photosQuery.error) : '';
-  const error = actionError || loadError;
 
   const confirmedDelete = useConfirmedDelete(deletePhoto, confirm, setActionError);
   const removePhoto = (photo: AdminGalleryPhoto) =>
@@ -52,18 +52,29 @@ export default function GalleryPanel() {
         {isFull ? t('admin.gallery.full') : t('admin.gallery.hint')}
       </p>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {photosQuery.isPending && <Loader label={t('admin.gallery.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void photosQuery.refetch()}
+          retrying={photosQuery.isFetching}
+        />
+      )}
 
       {!photosQuery.isPending && !loadError && photos.length === 0 && (
-        <EmptyPanel icon={ImagePlus}>{t('admin.gallery.empty')}</EmptyPanel>
+        <EmptyPanel
+          icon={ImagePlus}
+          action={<AddLink to="/admin/gallery/new">{t('admin.gallery.add')}</AddLink>}
+        >
+          {t('admin.gallery.empty')}
+        </EmptyPanel>
       )}
 
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {photos.map((photo) => (
           <li key={photo._id} className="overflow-hidden rounded-sm border border-border bg-card">
             <img
-              src={photo.image.url}
+              src={thumbOf(photo.image)}
               alt={photo.caption.en}
               className="aspect-[4/3] w-full object-cover"
               loading="lazy"

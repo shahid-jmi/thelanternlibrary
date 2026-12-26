@@ -19,6 +19,8 @@ export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 export interface CoverImage {
   url: string;
   key: string | null;
+  /** The 480px copy (categories and gallery photos); see lib/coverImage. */
+  thumbUrl?: string;
 }
 
 // Books and products hold up to this many photos (mirrors MAX_ITEM_IMAGES

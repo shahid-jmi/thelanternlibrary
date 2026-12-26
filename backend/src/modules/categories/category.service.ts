@@ -7,6 +7,7 @@ import {
   PLACEHOLDER_COVER_URL,
   uploadCoverImageAsset,
   deleteCoverImageAsset,
+  coverImageKeys,
 } from '../../common/services/cover-image.service.js';
 import * as categoryRepository from './category.repository.js';
 import type { CategoryAttrs } from './category.model.js';
@@ -67,8 +68,7 @@ export const createCategory = async (
   let coverImage: CoverImage = { url: PLACEHOLDER_COVER_URL, key: null };
 
   if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    coverImage = { url: uploaded.url, key: uploaded.key };
+    coverImage = await uploadCoverImageAsset(file.buffer);
   }
 
   const category = await categoryRepository.createCategory({
@@ -96,12 +96,11 @@ export const updateCategory = async (
   }
 
   const updatePayload: Partial<CategoryAttrs> = { ...payload };
-  let previousKey: string | null = null;
+  let previousKeys: string[] = [];
 
   if (file) {
-    const uploaded = await uploadCoverImageAsset(file.buffer);
-    updatePayload.coverImage = { url: uploaded.url, key: uploaded.key };
-    previousKey = existingCategory.coverImage?.key ?? null;
+    updatePayload.coverImage = await uploadCoverImageAsset(file.buffer);
+    previousKeys = coverImageKeys(existingCategory.coverImage);
   }
 
   const updatedCategory = await categoryRepository.updateCategoryById(id, updatePayload);
@@ -110,8 +109,8 @@ export const updateCategory = async (
     throw new NotFoundError('Category not found');
   }
 
-  if (previousKey) {
-    await deleteCoverImageAsset(previousKey);
+  for (const key of previousKeys) {
+    await deleteCoverImageAsset(key);
   }
 
   return toAdminCategoryDto(updatedCategory);
@@ -141,9 +140,7 @@ export const deleteCategory = async (id: string): Promise<void> => {
     throw new NotFoundError('Category not found');
   }
 
-  const key = deletedCategory.coverImage?.key;
-
-  if (key) {
+  for (const key of coverImageKeys(deletedCategory.coverImage)) {
     try {
       await deleteCoverImageAsset(key);
     } catch (error) {

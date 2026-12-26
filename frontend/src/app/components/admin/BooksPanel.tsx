@@ -15,7 +15,6 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import {
   EmptyTableRow,
   Table,
@@ -34,6 +33,9 @@ import {
   type CatalogStatus,
 } from '@/app/components/admin/CatalogFilters';
 import AddLink from '@/app/components/admin/AddLink';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
 
 export default function BooksPanel() {
   const { t } = useTranslation();
@@ -51,7 +53,6 @@ export default function BooksPanel() {
 
   const books = booksQuery.data ?? [];
   const loadError = booksQuery.isError ? getErrorMessage(booksQuery.error) : '';
-  const error = actionError || loadError;
 
   const query = debouncedSearch.trim().toLowerCase();
   const filteredBooks = books.filter(
@@ -118,8 +119,14 @@ export default function BooksPanel() {
         }
       />
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {booksQuery.isPending && <Loader label={t('common.loadingBooks')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void booksQuery.refetch()}
+          retrying={booksQuery.isFetching}
+        />
+      )}
 
       <Table>
         <TableHead>
@@ -134,8 +141,28 @@ export default function BooksPanel() {
           </tr>
         </TableHead>
         <tbody>
+          {booksQuery.isPending && <TableSkeletonRows columns={7} />}
+          {!booksQuery.isPending && !loadError && books.length === 0 && (
+            <EmptyTableRow
+              colSpan={7}
+              message={t('admin.books.empty')}
+              action={<AddLink to="/admin/books/new">{t('admin.dashboard.addBook')}</AddLink>}
+            />
+          )}
           {books.length > 0 && filteredBooks.length === 0 && (
-            <EmptyTableRow colSpan={7} message={t('admin.dashboard.noResults')} />
+            <EmptyTableRow
+              colSpan={7}
+              message={t('admin.dashboard.noResults')}
+              action={
+                <ClearSearchButton
+                  onClick={() => {
+                    setSearch('');
+                    setGenre('');
+                    setStatus('all');
+                  }}
+                />
+              }
+            />
           )}
           {filteredBooks.map((book) => (
             <TableRow key={book._id}>

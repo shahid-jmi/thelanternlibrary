@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import { PageSkeleton } from '@/app/components/Skeletons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { BookHeart, ChevronDown, CreditCard, MessageCircle, PackageSearch } from 'lucide-react';
 import Reveal from '@/app/components/Reveal';
 import PageFrame from '@/app/components/PageFrame';
-import Loader from '@/app/components/Loader';
 import Postmark from '@/app/components/Postmark';
 import ApproxPrice from '@/app/components/ApproxPrice';
 import { usePageMeta } from '@/app/lib/usePageMeta';
@@ -58,11 +58,7 @@ export default function DeliveryAbroadPage() {
   });
 
   if (settingsQuery.isPending) {
-    return (
-      <PageFrame loading>
-        <Loader />
-      </PageFrame>
-    );
+    return <PageSkeleton tall />;
   }
 
   // Switched off in admin Settings (or settings failed to load): say so

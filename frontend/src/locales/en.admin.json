@@ -740,5 +740,9 @@
   "admin.settings.giftCards.sellOnline": "Sell gift cards on the website",
   "admin.settings.giftCards.min": "Smallest amount",
   "admin.settings.giftCards.max": "Largest amount",
-  "admin.settings.giftCards.rangeInvalid": "Whole rupees from 100 to 50,000; the largest can't be below the smallest"
+  "admin.settings.giftCards.rangeInvalid": "Whole rupees from 100 to 50,000; the largest can't be below the smallest",
+  "admin.empty.clearSearch": "Clear search",
+  "admin.books.empty": "No books yet. Add the first one, or import a list.",
+  "admin.products.empty": "No products yet. Add the first one.",
+  "admin.categories.empty": "No categories yet. Add one before adding products."
 }

@@ -27,12 +27,18 @@ export default function ProductCard({
   product,
   aspect = 'aspect-[4/5]',
   compact = false,
+  priority = false,
 }: {
   product: PublicProduct;
   /** Image shape; the mixed featured row uses one shape for books and products. */
   aspect?: string;
   /** Shorter homepage card: category as plain text, one-line name, no stock line. */
   compact?: boolean;
+  /**
+   * First row of a grid, on screen as the page opens: load straight away
+   * and ahead of other images, since it's usually the largest thing shown.
+   */
+  priority?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const categoryLabel = useCategoryLabel(product.category, i18n.language);
@@ -67,7 +73,9 @@ export default function ProductCard({
             // Cards show the small copy; very wide/retina screens may pick the large one.
             srcSet={`${product.coverImage.thumbUrl} 480w, ${product.coverImage.url} 1200w`}
             sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            // Lowercase: this React version passes it to the DOM as written.
+            {...(priority ? { fetchpriority: 'high' } : {})}
             decoding="async"
             alt={product.name}
             className={cn(

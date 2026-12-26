@@ -41,13 +41,17 @@ export async function setMyNewsletter(subscribed: boolean): Promise<{ subscribed
   return data;
 }
 
-export async function getSubscribers(params: {
-  status: NewsletterStatus | 'all';
-  search?: string;
-  page: number;
-}): Promise<SubscriberPage> {
+export async function getSubscribers(
+  params: {
+    status: NewsletterStatus | 'all';
+    search?: string;
+    page: number;
+  },
+  signal?: AbortSignal
+): Promise<SubscriberPage> {
   const { data } = await api.get<SubscriberPage>('/admin/newsletter', {
     params: { ...params, search: params.search || undefined },
+    signal,
   });
   return data;
 }

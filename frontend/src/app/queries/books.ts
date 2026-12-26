@@ -30,7 +30,7 @@ export const bookKeys = {
 export function useBooks(filters: BookFilters) {
   return useQuery({
     queryKey: bookKeys.public(filters),
-    queryFn: () => getBooks(filters),
+    queryFn: ({ signal }) => getBooks(filters, signal),
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   });
@@ -44,7 +44,7 @@ export function useBooks(filters: BookFilters) {
 export function useBookCatalog(filters: Omit<BookFilters, 'page'>) {
   return useInfiniteQuery({
     queryKey: bookKeys.catalog(filters),
-    queryFn: ({ pageParam }) => getBooks({ ...filters, page: pageParam }),
+    queryFn: ({ pageParam, signal }) => getBooks({ ...filters, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,

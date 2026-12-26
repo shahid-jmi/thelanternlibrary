@@ -76,6 +76,14 @@ function buildAnnouncements(settings: PublicSettings | undefined, t: TFunction):
   return list;
 }
 
+/**
+ * Shown if settings couldn't be loaded, so the strip never disappears (and
+ * the page never jumps up). True whatever the settings say.
+ */
+function fallbackAnnouncements(t: TFunction): Announcement[] {
+  return [{ key: 'india', icon: <Truck />, text: t('banner.india') }];
+}
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -89,11 +97,15 @@ const prefersReducedMotion = () =>
  * Moving text must be stoppable (WCAG 2.2.2): the pause button stops it, so
  * does hovering or focusing the strip, and with "reduce motion" on it starts
  * paused.
+ *
+ * The strip is always there and always one line tall (h-9), even before the
+ * settings arrive, so the page below never moves when the messages appear.
  */
 export default function AnnouncementBar() {
   const { t } = useTranslation();
-  const { data: settings } = usePublicSettings();
-  const announcements = buildAnnouncements(settings, t);
+  const { data: settings, isPending } = usePublicSettings();
+  const built = buildAnnouncements(settings, t);
+  const announcements = built.length > 0 || isPending ? built : fallbackAnnouncements(t);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(prefersReducedMotion);
   const [held, setHeld] = useState(false);
@@ -106,8 +118,7 @@ export default function AnnouncementBar() {
     return () => window.clearInterval(timer);
   }, [rotating]);
 
-  if (count === 0) return null;
-  const current = announcements[index % count];
+  const current = count > 0 ? announcements[index % count] : null;
 
   return (
     <div
@@ -119,29 +130,35 @@ export default function AnnouncementBar() {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <div className="relative mx-auto flex min-h-9 max-w-7xl items-center justify-center px-12 py-2 sm:px-16 lg:px-20 text-center text-xs sm:text-sm">
-        {/* Keyed so each message fades in as it arrives. */}
-        <p key={current.key} className="announcement-in flex min-w-0 items-center gap-2">
-          <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
-            {current.icon}
-          </span>
-          {current.to ? (
-            <Link to={current.to} className="truncate underline-offset-4 hover:underline">
-              {current.text}
-            </Link>
-          ) : current.href ? (
-            <a
-              href={current.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="truncate underline-offset-4 hover:underline"
-            >
-              {current.text}
-            </a>
-          ) : (
-            <span className="truncate">{current.text}</span>
-          )}
-        </p>
+      <div
+        data-testid="announcement-strip"
+        className="relative mx-auto flex h-9 max-w-7xl items-center justify-center px-12 sm:px-16 lg:px-20 text-center text-xs sm:text-sm"
+      >
+        {/* Keyed so each message fades in as it arrives. Empty (but the
+            same height) while the settings load. */}
+        {current && (
+          <p key={current.key} className="announcement-in flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+              {current.icon}
+            </span>
+            {current.to ? (
+              <Link to={current.to} className="truncate underline-offset-4 hover:underline">
+                {current.text}
+              </Link>
+            ) : current.href ? (
+              <a
+                href={current.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="truncate underline-offset-4 hover:underline"
+              >
+                {current.text}
+              </a>
+            ) : (
+              <span className="truncate">{current.text}</span>
+            )}
+          </p>
+        )}
         {count > 1 && (
           <button
             type="button"

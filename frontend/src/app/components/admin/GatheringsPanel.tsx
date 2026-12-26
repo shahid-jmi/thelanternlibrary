@@ -13,10 +13,11 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { formatEventDate } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
 import AddLink from '@/app/components/admin/AddLink';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import { CardListSkeleton } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
 
 /**
  * Chai Khana gatherings. One can be live at a time: it replaces the homepage
@@ -35,7 +36,6 @@ export default function GatheringsPanel() {
   const gatherings = gatheringsQuery.data ?? [];
   const live = gatherings.find((item) => item.isLive);
   const loadError = gatheringsQuery.isError ? getErrorMessage(gatheringsQuery.error) : '';
-  const error = actionError || loadError;
 
   const confirmedDelete = useConfirmedDelete(deleteGathering, confirm, setActionError);
   const remove = (item: AdminGathering) =>
@@ -74,11 +74,29 @@ export default function GatheringsPanel() {
       </div>
       <p className="mb-6 text-sm italic opacity-70">{t('admin.gatherings.hint')}</p>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {gatheringsQuery.isPending && <Loader label={t('admin.gatherings.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void gatheringsQuery.refetch()}
+          retrying={gatheringsQuery.isFetching}
+        />
+      )}
+      {gatheringsQuery.isPending && (
+        <CardListSkeleton label={t('admin.gatherings.loading')} className="grid gap-4" count={2} />
+      )}
 
       {!gatheringsQuery.isPending && !loadError && gatherings.length === 0 && (
-        <EmptyPanel icon={CalendarPlus}>{t('admin.gatherings.empty')}</EmptyPanel>
+        <EmptyPanel
+          icon={CalendarPlus}
+          action={
+            <AddLink to="/admin/gatherings/new" icon={CalendarPlus}>
+              {t('admin.gatherings.add')}
+            </AddLink>
+          }
+        >
+          {t('admin.gatherings.empty')}
+        </EmptyPanel>
       )}
 
       <ul className="space-y-4">

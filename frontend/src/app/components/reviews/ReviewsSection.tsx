@@ -1,4 +1,5 @@
 import AutumnLeaf from '@/app/components/AutumnLeaf';
+import { ReviewsSkeleton } from '@/app/components/Skeletons';
 import RetryMessage from '@/app/components/RetryMessage';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -56,7 +57,7 @@ export default function ReviewsSection({
   // section with its form.
   const mine = mineQuery.data;
   const canWrite = isSignedIn && !!mine && (mine.canReview || !!mine.review);
-  if (reviewsQuery.isPending || (isSignedIn && mineQuery.isPending)) return null;
+  if (reviewsQuery.isPending || (isSignedIn && mineQuery.isPending)) return <ReviewsSkeleton />;
   if (total === 0 && !reviewsQuery.isError && !canWrite) {
     return (
       <section

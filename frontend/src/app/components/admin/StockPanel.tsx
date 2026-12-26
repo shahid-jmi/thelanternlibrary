@@ -14,8 +14,6 @@ import { getErrorMessage } from '@/app/api/client';
 import { useAdjustStock, useInventory, useStockMovements } from '@/app/queries/inventory';
 import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
 import { cn } from '@/app/lib/cn';
-import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { FieldInput, FieldSelect } from '@/app/components/FormField';
 import {
   Button,
@@ -29,6 +27,8 @@ import {
 } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import SearchField from '@/app/components/admin/SearchField';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton, TableSkeletonRows } from '@/app/components/Skeletons';
 
 type AdjustMode = 'add' | 'remove' | 'set' | 'untrack';
 
@@ -106,9 +106,19 @@ export default function StockPanel() {
         </SelectControl>
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {error && (
+        <RetryMessage
+          message={error}
+          onRetry={() => void inventoryQuery.refetch()}
+          retrying={inventoryQuery.isFetching}
+        />
+      )}
       {inventoryQuery.isPending ? (
-        <Loader label={t('admin.stock.loading')} />
+        <Table>
+          <tbody>
+            <TableSkeletonRows columns={4} />
+          </tbody>
+        </Table>
       ) : (
         <Table>
           <TableHead>
@@ -414,9 +424,13 @@ function StockHistoryDialog({ item, onClose }: { item: InventoryItem; onClose: (
       </div>
 
       <div className="mt-4 overflow-y-auto">
-        {movementsQuery.isPending && <Loader label={t('admin.stock.loading')} />}
+        {movementsQuery.isPending && <BlockSkeleton label={t('admin.stock.loading')} rows={3} />}
         {movementsQuery.isError && (
-          <StatusMessage tone="error">{getErrorMessage(movementsQuery.error)}</StatusMessage>
+          <RetryMessage
+            message={getErrorMessage(movementsQuery.error)}
+            onRetry={() => void movementsQuery.refetch()}
+            retrying={movementsQuery.isFetching}
+          />
         )}
         {!movementsQuery.isPending && movements.length === 0 && (
           <p className="text-sm opacity-70">{t('admin.stock.noHistory')}</p>

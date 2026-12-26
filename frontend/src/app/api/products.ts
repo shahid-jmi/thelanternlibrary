@@ -14,9 +14,13 @@ function compactParams(params: ProductFilters) {
   );
 }
 
-export async function getProducts(filters: ProductFilters): Promise<PublicProductPage> {
+export async function getProducts(
+  filters: ProductFilters,
+  signal?: AbortSignal
+): Promise<PublicProductPage> {
   const { data } = await api.get<PublicProductPage>('/products', {
     params: compactParams(filters),
+    signal,
   });
   if (!data || !Array.isArray(data.products)) {
     throw new Error(

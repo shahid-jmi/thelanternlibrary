@@ -15,8 +15,14 @@ function compactParams(params: BookFilters) {
   );
 }
 
-export async function getBooks(filters: BookFilters): Promise<PublicBookPage> {
-  const { data } = await api.get<PublicBookPage>('/books', { params: compactParams(filters) });
+export async function getBooks(
+  filters: BookFilters,
+  signal?: AbortSignal
+): Promise<PublicBookPage> {
+  const { data } = await api.get<PublicBookPage>('/books', {
+    params: compactParams(filters),
+    signal,
+  });
   if (!data || !Array.isArray(data.books)) {
     throw new Error(
       'The books API did not return a book list. Check VITE_API_URL or start the backend server.'

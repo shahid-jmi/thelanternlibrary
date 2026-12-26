@@ -12,8 +12,10 @@ import { useCategories } from '@/app/queries/categories';
 import GallerySection from './about/GallerySection';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import shopPhoto from '@/assets/images/hero/lantern-corner.webp';
+import shopPhotoSmall from '@/assets/images/hero/lantern-corner-600.webp';
 import { buttonClasses } from '@/app/components/ui/Button';
 import GoldRule from '@/app/components/GoldRule';
+import { thumbOf } from '@/app/lib/coverImage';
 
 const PRINCIPLES = ['handpicked', 'conversation', 'keepsakes'] as const;
 /** A gold line icon beside each principle, in the site's icon style. */
@@ -98,6 +100,8 @@ function Opening() {
                   <ImageTile
                     className="aspect-[4/5]"
                     src={shopPhoto}
+                    srcSet={`${shopPhotoSmall} 600w, ${shopPhoto} 941w`}
+                    sizes="(min-width: 1024px) 40vw, 86vw"
                     alt={t('hero.imageAlt')}
                     objectPosition="50% 62%"
                     placeholder={<LanternMark className="h-24 w-auto text-tile-accent" />}
@@ -117,7 +121,7 @@ function Opening() {
                   <div className="rounded-sm bg-[var(--print-paper)] p-2 shadow-[var(--print-shadow-hover)]">
                     <ImageTile
                       className="aspect-square"
-                      src={keepsake.coverImage.url}
+                      src={thumbOf(keepsake.coverImage)}
                       alt={keepsake.name}
                       placeholder={<LanternMark className="h-16 w-auto text-tile-accent" />}
                     />

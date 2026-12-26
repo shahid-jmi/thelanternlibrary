@@ -23,6 +23,7 @@ import { cn } from '@/app/lib/cn';
 import { usePageMeta } from '@/app/lib/usePageMeta';
 import { WHATSAPP_URL } from '@/app/lib/site';
 import ShelfGrid from '@/app/components/ShelfGrid';
+import { FIRST_ROW_PRIORITY } from '@/app/components/ShopCard';
 
 /**
  * The book catalogue, laid out as the twin of /keepsakes (see ShelfLayout):
@@ -205,7 +206,9 @@ export default function CatalogPage() {
         <ShelfGrid>
           {loading
             ? Array.from({ length: 8 }).map((_, index) => <CardSkeleton key={index} />)
-            : books.map((book) => <BookCard key={book._id} book={book} />)}
+            : books.map((book, index) => (
+                <BookCard key={book._id} book={book} priority={index < FIRST_ROW_PRIORITY} />
+              ))}
         </ShelfGrid>
 
         {!loading && !error && booksQuery.hasNextPage && (

@@ -10,10 +10,11 @@ import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { couponState, describeDiscount, type CouponState } from '@/app/lib/coupons';
 import { formatPrice } from '@/app/lib/format';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button, EditLink } from '@/app/components/ui';
 import AddLink from '@/app/components/admin/AddLink';
 import EmptyPanel from '@/app/components/admin/EmptyPanel';
+import { CardListSkeleton } from '@/app/components/Skeletons';
+import RetryMessage from '@/app/components/RetryMessage';
 
 const STATE_STYLES: Record<CouponState, string> = {
   active: 'bg-ember text-ember-foreground',
@@ -32,7 +33,6 @@ export default function CouponsPanel() {
   const deleteCoupon = useDeleteCoupon();
   const coupons = couponsQuery.data ?? [];
   const loadError = couponsQuery.isError ? getErrorMessage(couponsQuery.error) : '';
-  const error = actionError || loadError;
   const confirmedDelete = useConfirmedDelete(deleteCoupon, confirm, setActionError);
   const dateFormat = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-IN' : 'en-IN', {
     day: 'numeric',
@@ -51,11 +51,30 @@ export default function CouponsPanel() {
       </div>
       {!isSuperAdmin && <StatusMessage>{t('admin.coupons.readOnly')}</StatusMessage>}
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {couponsQuery.isPending && <Loader label={t('admin.coupons.loading')} />}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void couponsQuery.refetch()}
+          retrying={couponsQuery.isFetching}
+        />
+      )}
+      {couponsQuery.isPending && (
+        <CardListSkeleton
+          label={t('admin.coupons.loading')}
+          className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          cardClassName="h-16"
+        />
+      )}
 
       {!couponsQuery.isPending && !loadError && coupons.length === 0 && (
-        <EmptyPanel icon={TicketPercent} className="mt-6">
+        <EmptyPanel
+          icon={TicketPercent}
+          className="mt-6"
+          action={
+            isSuperAdmin && <AddLink to="/admin/coupons/new">{t('admin.coupons.add')}</AddLink>
+          }
+        >
           {t('admin.coupons.empty')}
         </EmptyPanel>
       )}

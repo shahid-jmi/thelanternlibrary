@@ -80,6 +80,9 @@ export default function ImageGallery({
               srcSet={`${current.thumbUrl} 480w, ${current.url} 1200w`}
               sizes="(min-width: 1024px) 420px, 90vw"
               alt={count > 1 ? t('gallery.photoOf', { alt, number: active + 1, count }) : alt}
+              // The page's main photo: fetched ahead of everything else.
+              // Lowercase: this React version passes it to the DOM as written.
+              {...(active === 0 ? { fetchpriority: 'high' } : {})}
               decoding="async"
               className={`h-full w-full object-cover ${mat ? 'mix-blend-multiply dark:mix-blend-normal' : ''}`}
             />

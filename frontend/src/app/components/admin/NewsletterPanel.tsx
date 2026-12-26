@@ -16,9 +16,11 @@ import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button, EmptyTableRow, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
 import SearchField from '@/app/components/admin/SearchField';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
 
 const STATUSES: Array<NewsletterStatus | 'all'> = ['subscribed', 'unsubscribed', 'all'];
 
@@ -47,7 +49,8 @@ export default function NewsletterPanel() {
 
   const listQuery = useQuery({
     queryKey: ['admin', 'newsletter', status, debouncedSearch, page],
-    queryFn: () => getSubscribers({ status, search: debouncedSearch.trim(), page }),
+    queryFn: ({ signal }) =>
+      getSubscribers({ status, search: debouncedSearch.trim(), page }, signal),
     placeholderData: keepPreviousData,
   });
   const remove = useMutation({
@@ -73,7 +76,7 @@ export default function NewsletterPanel() {
 
   const data = listQuery.data;
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const error = actionError || (listQuery.isError ? getErrorMessage(listQuery.error) : '');
+  const loadError = listQuery.isError ? getErrorMessage(listQuery.error) : '';
 
   return (
     <section>
@@ -134,9 +137,20 @@ export default function NewsletterPanel() {
         />
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void listQuery.refetch()}
+          retrying={listQuery.isFetching}
+        />
+      )}
       {listQuery.isPending ? (
-        <Loader />
+        <Table>
+          <tbody>
+            <TableSkeletonRows columns={4} />
+          </tbody>
+        </Table>
       ) : (
         <Table>
           <TableHead>
@@ -150,9 +164,16 @@ export default function NewsletterPanel() {
             </tr>
           </TableHead>
           <tbody>
-            {data?.subscribers.length === 0 && (
-              <EmptyTableRow colSpan={4} message={t('admin.newsletter.empty')} />
-            )}
+            {data?.subscribers.length === 0 &&
+              (debouncedSearch.trim() ? (
+                <EmptyTableRow
+                  colSpan={4}
+                  message={t('admin.dashboard.noResults')}
+                  action={<ClearSearchButton onClick={() => setSearch('')} />}
+                />
+              ) : (
+                <EmptyTableRow colSpan={4} message={t('admin.newsletter.empty')} />
+              ))}
             {data?.subscribers.map((subscriber: AdminSubscriber) => (
               <TableRow key={subscriber._id}>
                 <Td primary>

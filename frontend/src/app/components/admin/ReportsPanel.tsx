@@ -15,8 +15,9 @@ import {
 import { formatPrice } from '@/app/lib/format';
 import { cn } from '@/app/lib/cn';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Button } from '@/app/components/ui';
+import RetryMessage from '@/app/components/RetryMessage';
+import { BlockSkeleton } from '@/app/components/Skeletons';
 
 // Dates are the shop's (India), whatever the admin's own time zone.
 const shopToday = () =>
@@ -127,11 +128,16 @@ export default function ReportsPanel() {
         )}
       </div>
 
-      {(error || reportQuery.isError) && (
-        <StatusMessage tone="error">{error || getErrorMessage(reportQuery.error)}</StatusMessage>
+      {error && <StatusMessage tone="error">{error}</StatusMessage>}
+      {reportQuery.isError && (
+        <RetryMessage
+          message={getErrorMessage(reportQuery.error)}
+          onRetry={() => void reportQuery.refetch()}
+          retrying={reportQuery.isFetching}
+        />
       )}
       {reportQuery.isPending ? (
-        <Loader />
+        <BlockSkeleton rows={3} />
       ) : report ? (
         <div className={cn('space-y-8', reportQuery.isFetching && 'opacity-70')}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

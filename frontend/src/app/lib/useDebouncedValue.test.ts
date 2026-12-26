@@ -25,7 +25,7 @@ describe('useDebouncedValue', () => {
     expect(result.current).toBe('first');
 
     act(() => {
-      vi.advanceTimersByTime(399);
+      vi.advanceTimersByTime(299);
     });
     expect(result.current).toBe('first');
 
@@ -46,7 +46,7 @@ describe('useDebouncedValue', () => {
     });
     rerender({ value: 'c' });
     act(() => {
-      vi.advanceTimersByTime(399);
+      vi.advanceTimersByTime(299);
     });
     expect(result.current).toBe('a');
 

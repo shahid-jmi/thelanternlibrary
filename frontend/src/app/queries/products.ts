@@ -30,7 +30,7 @@ export const productKeys = {
 export function useProducts(filters: ProductFilters) {
   return useQuery({
     queryKey: productKeys.public(filters),
-    queryFn: () => getProducts(filters),
+    queryFn: ({ signal }) => getProducts(filters, signal),
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   });
@@ -43,7 +43,7 @@ export function useProducts(filters: ProductFilters) {
 export function useProductCatalog(filters: Omit<ProductFilters, 'page'>) {
   return useInfiniteQuery({
     queryKey: productKeys.catalog(filters),
-    queryFn: ({ pageParam }) => getProducts({ ...filters, page: pageParam }),
+    queryFn: ({ pageParam, signal }) => getProducts({ ...filters, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,

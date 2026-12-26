@@ -36,6 +36,7 @@
     "migrate-auth-fields": "tsx src/scripts/migrateAuthFields.ts",
     "migrate-orders-to-items": "tsx src/scripts/migrateOrdersToItems.ts",
     "migrate-item-images": "tsx src/scripts/migrateItemImages.ts",
+    "backfill-cover-thumbs": "tsx src/scripts/backfillCoverThumbs.ts",
     "backfill-slugs": "tsx src/scripts/backfillSlugs.ts",
     "round-prices": "tsx src/scripts/roundPrices.ts",
     "find-unsafe-links": "tsx src/scripts/findUnsafeLinks.ts"

@@ -31,7 +31,6 @@ import { cn } from '@/app/lib/cn';
 import { orderStatusTone } from '@/app/lib/orderStatus';
 import { telHref } from '@/app/lib/contact';
 import StatusMessage from '@/app/components/StatusMessage';
-import Loader from '@/app/components/Loader';
 import { Badge, Button, Table, TableHead, TableRow, Td, Th } from '@/app/components/ui';
 import {
   ConfirmOrderActionDialog,
@@ -41,6 +40,9 @@ import {
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import OrderPersonalization from '@/app/components/OrderPersonalization';
 import SearchField from '@/app/components/admin/SearchField';
+import RetryMessage from '@/app/components/RetryMessage';
+import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import { TableSkeletonRows } from '@/app/components/Skeletons';
 
 const PAGE_SIZE = 25;
 
@@ -107,7 +109,6 @@ export default function OrdersPanel() {
   const total = ordersQuery.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const loadError = ordersQuery.isError ? getErrorMessage(ordersQuery.error) : '';
-  const error = actionError || loadError;
   const submitting =
     updateStatus.isPending ||
     updatePayment.isPending ||
@@ -352,12 +353,35 @@ export default function OrdersPanel() {
         </SelectControl>
       </div>
 
-      {error && <StatusMessage tone="error">{error}</StatusMessage>}
-      {ordersQuery.isPending && <Loader label={t('admin.orders.loading')} />}
-      {!ordersQuery.isPending && orders.length === 0 && (
+      {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      {loadError && (
+        <RetryMessage
+          message={loadError}
+          onRetry={() => void ordersQuery.refetch()}
+          retrying={ordersQuery.isFetching}
+        />
+      )}
+      {ordersQuery.isPending && (
+        <Table>
+          <tbody>
+            <TableSkeletonRows columns={6} />
+          </tbody>
+        </Table>
+      )}
+      {!ordersQuery.isPending && !loadError && orders.length === 0 && (
         <StatusMessage>
           {debouncedSearch.trim() ? t('admin.orders.noMatches') : t(`admin.orders.empty.${view}`)}
         </StatusMessage>
+      )}
+      {!ordersQuery.isPending && !loadError && orders.length === 0 && debouncedSearch.trim() && (
+        <div className="mb-6 flex justify-center">
+          <ClearSearchButton
+            onClick={() => {
+              setSearch('');
+              setPage(1);
+            }}
+          />
+        </div>
       )}
 
       {orders.length > 0 && (

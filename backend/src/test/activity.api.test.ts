@@ -102,6 +102,19 @@ describe('admin activity log', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await AdminActivity.countDocuments()).toBe(0);
   });
+
+  it('refuses a request with no token without reading the database', async () => {
+    const findById = vi.spyOn(Book, 'findById');
+    try {
+      const response = await request(app)
+        .put('/api/v1/admin/books/64b000000000000000000001')
+        .send({ price: 1 });
+      expect(response.status).toBe(401);
+      expect(findById).not.toHaveBeenCalled();
+    } finally {
+      findById.mockRestore();
+    }
+  });
 });
 
 describe('describeActivity', () => {

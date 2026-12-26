@@ -9,3 +9,6 @@ dist
 # Playwright output (npm run e2e)
 test-results/
 playwright-report/
+
+# TypeScript's incremental build cache
+*.tsbuildinfo

@@ -83,3 +83,17 @@ Conventions:
 - Components never call axios directly — pages use the hooks in `queries/`, which call the functions in `api/`.
 - The admin JWT lives in `localStorage` (`auth/authStorage.ts`); the axios client attaches it to requests and clears it on any 401, redirecting to the login page via `AuthContext`.
 - All admin routes sit behind `RequireAdmin`; super-admin-only UI is gated with `useAuth().isSuperAdmin` (the API enforces it server-side regardless).
+
+## Images and fonts
+
+- `src/assets/`: images bundled by Vite (hashed file names), imported like modules, such as
+  the logo (`import logoFull from '@/assets/logo-full.webp'`). Use it for anything only the
+  app's code shows. The empty `images/`, `icons/` and `fonts/` folders are kept for later use.
+- `public/`: files copied as they are, at a fixed address. `public/images/` holds the
+  homepage photos, `public/fonts/` the self-hosted fonts (each with its OFL licence, loaded
+  from `src/styles/fonts.css`), and `public/email/` the pictures that emails link to. Never
+  rename or delete a file in `public/email/`: emails already sent point to it.
+- Name files in lowercase kebab-case (`reading-room.webp`) and prefer `.webp` for photos.
+  Files in `public/` carry a version (`-v1`): give a changed file a new version, so caches
+  never keep serving the old one.
+

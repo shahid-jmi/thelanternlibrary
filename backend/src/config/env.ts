@@ -155,6 +155,4 @@ const env = {
       : null,
 } as const;
 
-export type Env = typeof env;
-
 export default env;

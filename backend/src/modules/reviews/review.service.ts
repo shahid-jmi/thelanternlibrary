@@ -18,9 +18,7 @@ import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { findPage, pageWindow } from '../../common/utils/paging.js';
-
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml } from '../../common/utils/emailLayout.js';
 
 export interface PublicReviewDto {
   _id: Types.ObjectId;

@@ -24,5 +24,3 @@ if (env.sentryDsn) {
     beforeBreadcrumb: (crumb) => scrubSentryEvent({ breadcrumbs: [crumb] }).breadcrumbs![0]!,
   });
 }
-
-export const sentryEnabled = Boolean(env.sentryDsn);

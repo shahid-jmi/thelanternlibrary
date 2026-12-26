@@ -60,6 +60,16 @@ Parameters:
   ApiCertificateArn:
     Type: String
     Default: ''
+  # Most API Lambdas that may run at once: a ceiling on the bill if a flood or
+  # bot attack hits the API (requests past it get 503s). Empty = no cap of its
+  # own. AWS keeps 100 of the account's concurrency unreserved, so this only
+  # deploys once the account limit is at least this plus 100: raise the
+  # account's "Concurrent executions" quota (L-B99A9384) first.
+  ApiReservedConcurrency:
+    Type: String
+    Default: ''
+    AllowedPattern: '^([1-9][0-9]*)?$'
+    ConstraintDescription: 'a whole number above 0, or empty for no cap (0 would switch the API off)'
   # ── Secrets: NoEcho, never in samconfig.toml or git ──
   MongoUri:
     Type: String
@@ -100,6 +110,7 @@ Parameters:
 
 Conditions:
   IsProd: !Equals [!Ref Stage, prod]
+  HasReservedConcurrency: !Not [!Equals [!Ref ApiReservedConcurrency, '']]
   HasCustomDomain: !And
     - !Not [!Equals [!Ref ApiDomainName, '']]
     - !Not [!Equals [!Ref ApiCertificateArn, '']]
@@ -187,6 +198,10 @@ Resources:
       Handler: lambda.handler
       # API Gateway HTTP APIs stop waiting at 30s.
       Timeout: 29
+      ReservedConcurrentExecutions: !If
+        - HasReservedConcurrency
+        - !Ref ApiReservedConcurrency
+        - !Ref AWS::NoValue
       LoggingConfig:
         LogGroup: !Ref ApiLogGroup
       Environment:

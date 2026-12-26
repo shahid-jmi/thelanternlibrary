@@ -28,6 +28,11 @@ RazorpayKeyId: ''
 ApiDomainName: ''
 ApiCertificateArn: ''
 
+# Most API Lambdas that may run at once (e.g. '100'), a ceiling on the bill.
+# Leave empty until the account's Lambda concurrency quota is at least this
+# plus 100, or the deploy fails.
+ApiReservedConcurrency: ''
+
 # ── Secrets (NoEcho) ──
 MongoUri: ''
 JwtSecret: ''

@@ -8,6 +8,7 @@ import PageFrame, { InsideLayoutFrame } from '@/app/components/PageFrame';
 import { RailDivider, RailItem, SideDrawer, SideRail } from '@/app/components/SideRail';
 import { useWishlist } from '@/app/wishlist/WishlistContext';
 import { usePageMeta } from '@/app/lib/usePageMeta';
+import Loader from '@/app/components/Loader';
 
 export const TABS = ['orders', 'addresses', 'profile', 'security'] as const;
 export type AccountTab = (typeof TABS)[number];
@@ -17,24 +18,38 @@ export const accountTabOf = (value: string | null): AccountTab =>
   TABS.includes(value as AccountTab) ? (value as AccountTab) : 'orders';
 
 /**
- * The frame around the signed-in account pages (/account and a single order):
- * the icon rail on phones and tablets — expanding into the full sidebar — and
- * the sidebar on desktop, with the page beside them. A single order lights up
- * Orders.
+ * The frame around the signed-in account pages (/account, a single order and
+ * the wishlist): the icon rail on phones and tablets — expanding into the full
+ * sidebar — and the sidebar on desktop, with the page beside them. A single
+ * order lights up Orders. Signed out (a guest's wishlist) it adds nothing.
  */
 export default function AccountLayout() {
   const { t } = useTranslation();
-  usePageMeta({ title: t('account.title'), noindex: true });
-  const { customer, logout } = useCustomer();
+  const { pathname } = useLocation();
+  const onWishlist = pathname === '/wishlist';
+  // Parent effects run after the page's, so this title is the one that sticks.
+  usePageMeta({ title: onWishlist ? t('wishlist.title') : t('account.title'), noindex: true });
+  const { customer, logout, isLoading } = useCustomer();
   const { count: wishlistCount } = useWishlist();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
-  const tab: AccountTab = pathname.startsWith('/account/orders/')
-    ? 'orders'
-    : accountTabOf(searchParams.get('tab'));
+  const tab: AccountTab | null = onWishlist
+    ? null
+    : pathname.startsWith('/account/orders/')
+      ? 'orders'
+      : accountTabOf(searchParams.get('tab'));
 
+  // A stored session is still being checked (only the wishlist gets here
+  // without RequireCustomer): wait, so the page doesn't draw full width and
+  // then jump when the sidebar arrives.
+  if (!customer && isLoading) {
+    return (
+      <PageFrame compact>
+        <Loader />
+      </PageFrame>
+    );
+  }
   if (!customer) return <Outlet />;
 
   const select = (item: AccountTab) => navigate(`/account?tab=${item}`);
@@ -74,6 +89,8 @@ export default function AccountLayout() {
             to="/wishlist"
             label={t('account.tab.wishlist')}
             toneClass="text-ember"
+            active={onWishlist}
+            activeClass={RAIL_ACTIVE}
             dot={wishlistCount > 0 ? 'info' : null}
           />
         </SideRail>
@@ -125,12 +142,14 @@ function AccountSidebarContent({
   tab,
   onSelect,
 }: {
-  tab: AccountTab;
+  /** The selected section; null on the wishlist. */
+  tab: AccountTab | null;
   onSelect: (tab: AccountTab) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { customer, logout } = useCustomer();
   const { count: wishlistCount } = useWishlist();
+  const onWishlist = tab === null;
   if (!customer) return null;
   return (
     <>
@@ -183,18 +202,24 @@ function AccountSidebarContent({
             </button>
           );
         })}
-        <Link
-          to="/wishlist"
-          className="mt-2 flex items-center gap-3 rounded-sm border-t border-border/70 px-3 pb-2.5 pt-4 text-sm transition hover:bg-secondary"
-        >
-          <Heart className="h-4 w-4 shrink-0 text-ember" />
-          <span className="flex-1">{t('account.tab.wishlist')}</span>
-          {wishlistCount > 0 && (
-            <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
-              {wishlistCount > 99 ? '99+' : wishlistCount}
-            </span>
-          )}
-        </Link>
+        <div className="mt-2 border-t border-border/70 pt-2">
+          <Link
+            to="/wishlist"
+            aria-current={onWishlist ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm transition',
+              onWishlist ? RAIL_ACTIVE : 'hover:bg-secondary'
+            )}
+          >
+            <Heart className={cn('h-4 w-4 shrink-0', !onWishlist && 'text-ember')} />
+            <span className="flex-1">{t('account.tab.wishlist')}</span>
+            {wishlistCount > 0 && (
+              <span className="min-w-5 rounded-full bg-secondary px-1.5 py-0.5 text-center text-[12px] leading-none">
+                {wishlistCount > 99 ? '99+' : wishlistCount}
+              </span>
+            )}
+          </Link>
+        </div>
       </nav>
       <div className="mt-3 border-t border-border pt-3">
         <button

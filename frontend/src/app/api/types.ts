@@ -726,8 +726,23 @@ export interface PublicInternationalSettings {
   countries: string[];
   zones: Record<
     ShippingZone,
-    { enabled: boolean; estimate: string; freeDeliveryThreshold: number | null }
+    {
+      enabled: boolean;
+      estimate: string;
+      freeDeliveryThreshold: number | null;
+      /** The cheapest delivery charge to the zone (₹). Missing from older servers. */
+      startingRate?: number;
+    }
   >;
+}
+
+/** One rupee in each currency prices can be shown in (display only; checkout charges INR). */
+export interface ExchangeRates {
+  base: 'INR';
+  /** When the provider last updated them (ISO); null when there are none. */
+  updatedAt: string | null;
+  /** Currency code → value of ₹1, in the order the picker offers them. */
+  rates: Record<string, number>;
 }
 
 /** Express delivery for one region: added on top of the standard charge. */

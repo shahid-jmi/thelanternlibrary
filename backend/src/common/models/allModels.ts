@@ -11,6 +11,7 @@ import '../../modules/admin-auth/admin.model.js';
 import '../../modules/books/book.model.js';
 import '../../modules/categories/category.model.js';
 import '../../modules/coupons/coupon.model.js';
+import '../../modules/currency/exchangeRates.model.js';
 import '../../modules/customers/customer.model.js';
 import '../../modules/gallery/gallery.model.js';
 import '../../modules/gatherings/gathering.model.js';

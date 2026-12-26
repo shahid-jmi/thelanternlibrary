@@ -2,23 +2,29 @@ import { useTranslation } from 'react-i18next';
 import { formatPrice } from '@/app/lib/format';
 import { isOnSale, percentOff } from '@/app/lib/pricing';
 import { cn } from '@/app/lib/cn';
+import ApproxPrice from '@/app/components/ApproxPrice';
 
 /**
  * The price, and while on sale the crossed-out original beside it. The
  * caller's className styles the real price (size, colour); the original is
- * always smaller and faded so the real price stays the one you read.
+ * always smaller and faded so the real price stays the one you read. When
+ * the shopper has picked another currency, "≈ €15" follows, smaller still:
+ * the rupee price is the one charged.
  */
 export default function PriceTag({
   price,
   compareAtPrice,
   className,
   showPercent = false,
+  approx = true,
 }: {
   price: number;
   compareAtPrice: number | null;
   className?: string;
   /** Add "25% off" (detail pages). */
   showPercent?: boolean;
+  /** Add the approximate price in the shopper's currency (off in the admin). */
+  approx?: boolean;
 }) {
   const { t } = useTranslation();
   const onSale = isOnSale({ price, compareAtPrice });
@@ -42,6 +48,7 @@ export default function PriceTag({
           )}
         </>
       )}
+      {approx && <ApproxPrice inr={price} className="text-xs sm:text-sm" />}
     </span>
   );
 }

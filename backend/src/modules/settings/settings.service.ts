@@ -28,7 +28,14 @@ export interface PublicSettingsDto {
     countries: string[];
     zones: Record<
       ShippingZone,
-      { enabled: boolean; estimate: string; freeDeliveryThreshold: number | null }
+      {
+        enabled: boolean;
+        estimate: string;
+        freeDeliveryThreshold: number | null;
+        // The cheapest delivery charge to the zone (one light item), for
+        // "from ₹X" on the storefront. Checkout prices the actual order.
+        startingRate: number;
+      }
     >;
   };
   // For the contact and policy pages.
@@ -162,6 +169,7 @@ const toPublic = ({
               enabled: zone.enabled,
               estimate: zone.estimate,
               freeDeliveryThreshold: zone.freeDeliveryThreshold,
+              startingRate: Math.min(zone.rates.light, zone.rates.standard, zone.rates.heavy),
             },
           ];
         })

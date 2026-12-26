@@ -179,6 +179,18 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
                 <DeliveryFactsCard settings={settings} />
               </TapedNote>
             )}
+            {/* Readers abroad: zones, charges and prices in their currency live
+                on their own page; the policy text below stays the binding rules. */}
+            {policy === 'shipping' && settings?.international.enabled && (
+              <p className="text-center">
+                <Link
+                  to="/delivery-abroad"
+                  className="underline decoration-border underline-offset-[6px] transition hover:text-ember hover:decoration-ember"
+                >
+                  {t('policies.abroadLink')}
+                </Link>
+              </p>
+            )}
             {policy === 'refunds' && settings && (
               <TapedNote>
                 <RefundFactsCard settings={settings} />

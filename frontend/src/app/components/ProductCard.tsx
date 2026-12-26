@@ -19,6 +19,7 @@ import {
 } from '@/app/components/ShopCard';
 import { useCategoryLabel } from '@/app/queries/categories';
 import WishlistButton from '@/app/wishlist/WishlistButton';
+import { itemSrcSet } from '@/app/lib/imageSizes';
 
 // Like BookCard (and built from the same ShopCard parts): the card is a
 // <div> with the name link stretched over it (after:inset-0), so the whole
@@ -71,7 +72,7 @@ export default function ProductCard({
           <img
             src={product.coverImage.thumbUrl}
             // Cards show the small copy; very wide/retina screens may pick the large one.
-            srcSet={`${product.coverImage.thumbUrl} 480w, ${product.coverImage.url} 1200w`}
+            srcSet={itemSrcSet(product.coverImage)}
             sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
             loading={priority ? 'eager' : 'lazy'}
             // Lowercase: this React version passes it to the DOM as written.

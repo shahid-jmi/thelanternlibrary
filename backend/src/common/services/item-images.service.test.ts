@@ -70,6 +70,7 @@ describe('imagesOf / coverOf', () => {
     expect(PLACEHOLDER_COVER_URL).toMatch(/\/placeholder-cover\.png$/);
     expect(coverOf({ images: [] })).toEqual({
       url: PLACEHOLDER_COVER_URL,
+      mediumUrl: PLACEHOLDER_COVER_URL,
       thumbUrl: PLACEHOLDER_COVER_URL,
       key: null,
     });
@@ -79,6 +80,8 @@ describe('imagesOf / coverOf', () => {
     const first = image('first');
     expect(coverOf({ images: [first, image('second')] })).toEqual({
       url: first.url,
+      // No medium copy saved yet: the large one stands in.
+      mediumUrl: first.url,
       thumbUrl: first.thumbUrl,
       key: first.key,
     });

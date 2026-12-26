@@ -44,6 +44,6 @@ describe('image uploads', () => {
     const photo = await solidPng(1600, 1200);
     const saved = await uploadItemImage(photo, 'books');
     expect(saved.key).toMatch(/^books\/[0-9a-f-]{36}\.webp$/);
-    expect(send).toHaveBeenCalledTimes(2); // large and thumbnail
+    expect(send).toHaveBeenCalledTimes(3); // large, medium and thumbnail
   });
 });

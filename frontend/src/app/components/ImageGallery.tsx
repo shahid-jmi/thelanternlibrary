@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ItemImage } from '@/app/api/types';
+import { GALLERY_SIZES, itemSrcSet } from '@/app/lib/imageSizes';
 
 /**
  * Detail-page photo gallery: one large photo plus a strip of small
@@ -77,8 +78,9 @@ export default function ImageGallery({
               src={current.url}
               // A phone screen is well served by the small copy; larger
               // screens get the 1200px one.
-              srcSet={`${current.thumbUrl} 480w, ${current.url} 1200w`}
-              sizes="(min-width: 1024px) 420px, 90vw"
+              // The same as the middleware's preload (lib/imageSizes).
+              srcSet={itemSrcSet(current)}
+              sizes={GALLERY_SIZES}
               alt={count > 1 ? t('gallery.photoOf', { alt, number: active + 1, count }) : alt}
               // The page's main photo: fetched ahead of everything else.
               // Lowercase: this React version passes it to the DOM as written.

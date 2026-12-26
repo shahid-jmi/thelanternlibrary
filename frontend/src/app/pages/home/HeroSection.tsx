@@ -5,8 +5,7 @@ import ArchedPhoto from '@/app/components/ArchedPhoto';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { usePublicSettings } from '@/app/queries/orders';
-import heroPhoto from '@/assets/images/hero/lantern-corner.webp';
-import heroPhotoSmall from '@/assets/images/hero/lantern-corner-600.webp';
+import { HERO_PHOTO } from '@/app/lib/imageSizes';
 import { buttonClasses } from '@/app/components/ui/Button';
 
 type ShopFact = { key: string; icon: LucideIcon; label: string };
@@ -199,10 +198,11 @@ export default function HeroSection() {
         <div className="order-first lg:order-1 lg:pt-2">
           <div className="hero-lamp mx-auto w-full max-w-[16rem] sm:max-w-[26rem] lg:max-w-[30rem] xl:max-w-[32rem]">
             <ArchedPhoto
-              src={heroPhoto}
-              // Phones show the arch 16rem wide: the 600px copy is plenty.
-              srcSet={`${heroPhotoSmall} 600w, ${heroPhoto} 941w`}
-              sizes="(min-width: 1280px) 32rem, (min-width: 1024px) 30rem, (min-width: 640px) 26rem, 16rem"
+              // Phones show the arch 16rem wide: the 600px copy is plenty. The
+              // middleware preloads exactly these, so they're fetched once.
+              src={HERO_PHOTO.src}
+              srcSet={HERO_PHOTO.srcSet}
+              sizes={HERO_PHOTO.sizes}
               alt={t('hero.imageAlt')}
               objectPosition="50% 62%"
               priority

@@ -43,6 +43,7 @@ export const SETTINGS = [
   { param: 'ApiDomainName', name: 'API_DOMAIN_NAME', secret: false },
   { param: 'ApiCertificateArn', name: 'API_CERTIFICATE_ARN', secret: false },
   { param: 'ApiReservedConcurrency', name: 'API_RESERVED_CONCURRENCY', secret: false },
+  { param: 'AlarmEmail', name: 'ALARM_EMAIL', secret: false },
 ];
 
 export const prefixFor = (stage) => {

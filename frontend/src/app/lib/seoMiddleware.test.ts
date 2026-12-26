@@ -58,6 +58,24 @@ describe('Cloudflare Pages middleware', () => {
     expect(await robotsTag(`${SITE}/gift-cards`)).toBeNull();
   });
 
+  it('keeps the whole site out of search with SITE_NOINDEX, robots.txt still open', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const open = (path: string, noindex: string | undefined) =>
+      onRequest({
+        request: new Request(`${SITE}${path}`),
+        env: { ...env, SITE_NOINDEX: noindex },
+        next: async () => new Response('static site', { headers: { 'content-type': 'text/html' } }),
+      });
+
+    for (const path of ['/', '/about', '/catalog', '/book/the-alchemist']) {
+      expect((await open(path, 'true')).headers.get('x-robots-tag')).toBe('noindex');
+      expect((await open(path, undefined)).headers.get('x-robots-tag')).toBeNull();
+    }
+    const robots = await open('/robots.txt', 'true');
+    expect(robots.headers.get('x-robots-tag')).toBeNull();
+    expect(await robots.text()).toContain('Allow: /');
+  });
+
   it('lets bots fetch real files, and everyone else gets the site', async () => {
     const bot = call('/share-card.jpg', 'facebookexternalhit/1.1');
     expect(await (await bot.response).text()).toBe('static site');

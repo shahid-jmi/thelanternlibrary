@@ -17,6 +17,7 @@ import {
   UnavailableNote,
   cardShell,
 } from '@/app/components/ShopCard';
+import { itemSrcSet } from '@/app/lib/imageSizes';
 
 export default function BookCard({
   book,
@@ -61,7 +62,7 @@ export default function BookCard({
           <img
             src={book.coverImage.thumbUrl}
             // Cards show the small copy; very wide/retina screens may pick the large one.
-            srcSet={`${book.coverImage.thumbUrl} 480w, ${book.coverImage.url} 1200w`}
+            srcSet={itemSrcSet(book.coverImage)}
             sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
             loading={priority ? 'eager' : 'lazy'}
             // Lowercase: this React version passes it to the DOM as written.

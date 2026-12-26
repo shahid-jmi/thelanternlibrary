@@ -30,6 +30,7 @@ import {
   productJsonLd,
   type Crumb,
 } from './seoShared';
+import { GALLERY_SIZES, HERO_PHOTO, itemSrcSet } from './imageSizes';
 
 export interface PageDetails {
   status: 200 | 404;
@@ -41,6 +42,12 @@ export interface PageDetails {
   /** The books or products on a list page, so crawlers can follow them. */
   items?: Crumb[];
   jsonLd: Record<string, unknown>[];
+  /**
+   * The page's main photo, fetched before the app runs (the browser would
+   * otherwise find it only once the scripts have built the page). Exactly
+   * what the app's <img> asks for, so it downloads once.
+   */
+  preload?: { href: string; srcSet: string; sizes: string };
 }
 
 const HOME: Crumb = { name: 'Home', path: '/' };
@@ -135,6 +142,9 @@ export async function pageDetails(
             ? await listItems('product', '', env, timeoutMs)
             : [],
       jsonLd: isHome ? homeJsonLd(origin) : [],
+      ...(isHome
+        ? { preload: { href: HERO_PHOTO.src, srcSet: HERO_PHOTO.srcSet, sizes: HERO_PHOTO.sizes } }
+        : {}),
     };
   }
 
@@ -169,6 +179,7 @@ export async function pageDetails(
 
   const name = data.title ?? data.name ?? '';
   const meta = itemMeta(kind, data, origin);
+  const photo = data.images[0];
   const crumbs = [
     HOME,
     data.category ? { name: data.category.name, path: `/category/${data.category.slug}` } : BOOKS,
@@ -199,6 +210,15 @@ export async function pageDetails(
       ),
       breadcrumbJsonLd(origin, crumbs),
     ],
+    ...(photo?.thumbUrl
+      ? {
+          preload: {
+            href: photo.thumbUrl,
+            srcSet: itemSrcSet({ ...photo, thumbUrl: photo.thumbUrl }),
+            sizes: GALLERY_SIZES,
+          },
+        }
+      : {}),
   };
 }
 
@@ -230,6 +250,11 @@ export function fillPage(html: string, page: PageDetails, indexable: boolean): s
       : []),
     ...(page.status === 404 || !indexable
       ? ['<meta name="robots" content="noindex" data-page-meta="">']
+      : []),
+    ...(page.preload
+      ? [
+          `<link rel="preload" as="image" href="${e(page.preload.href)}" imagesrcset="${e(page.preload.srcSet)}" imagesizes="${e(page.preload.sizes)}" fetchpriority="high">`,
+        ]
       : []),
     ...page.jsonLd.map(
       (data) =>

@@ -12,8 +12,12 @@
  *
  * public/_routes.json keeps it off scripts and images, which would otherwise
  * use up the free daily function calls; add new files in public/ there.
- * Settings (VITE_API_URL, VITE_ALLOW_INDEXING, VITE_COMING_SOON) come from the
- * Pages project's environment variables.
+ * Settings (VITE_API_URL, VITE_ALLOW_INDEXING, VITE_COMING_SOON, SITE_NOINDEX)
+ * come from the Pages project's environment variables.
+ *
+ * SITE_NOINDEX=true keeps the whole site out of search results until launch:
+ * every page gets `X-Robots-Tag: noindex`. robots.txt and the sitemap are
+ * left alone, because a crawler blocked by robots.txt never reads the header.
  */
 import { seoResponse, type SeoEnv } from '../api/seo';
 import { fillPage, isPrivatePage, pageDetails } from '../src/app/lib/seoPage';
@@ -40,14 +44,16 @@ export interface MiddlewareContext {
   next: () => Promise<Response>;
 }
 
-const keepOutOfSearch = ({ hostname, pathname }: URL) =>
-  hostname.endsWith('.pages.dev') || isPrivatePage(pathname);
+const keepOutOfSearch = ({ hostname, pathname }: URL, env: SeoEnv) =>
+  (env.SITE_NOINDEX === 'true' && pathname !== '/robots.txt' && pathname !== '/sitemap.xml') ||
+  hostname.endsWith('.pages.dev') ||
+  isPrivatePage(pathname);
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
   // Pages' _headers file doesn't reach responses from a function, so every
   // page gets the security headers here (see securityHeaders.ts).
   const response = withSecurityHeaders(await answer(context));
-  if (keepOutOfSearch(new URL(context.request.url))) {
+  if (keepOutOfSearch(new URL(context.request.url), context.env)) {
     response.headers.set('X-Robots-Tag', 'noindex');
   }
   return response;

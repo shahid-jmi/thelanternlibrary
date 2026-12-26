@@ -88,6 +88,18 @@ Parameters:
     Type: Number
     Default: 400
     MinValue: 1
+  # Where CloudWatch alarms are emailed. Empty = the alarms still exist (and
+  # show in the console) but nobody is emailed. After deploying, confirm the
+  # subscription from the email AWS sends, or nothing arrives.
+  AlarmEmail:
+    Type: String
+    Default: ''
+  # The latency alarm ignores 5-minute periods with fewer requests than this,
+  # so a few cold starts on a quiet night can't make p95 look slow.
+  AlarmLatencyMinRequests:
+    Type: Number
+    Default: 20
+    MinValue: 1
   # ── Secrets: NoEcho, never in samconfig.toml or git ──
   MongoUri:
     Type: String
@@ -129,6 +141,7 @@ Parameters:
 Conditions:
   IsProd: !Equals [!Ref Stage, prod]
   HasReservedConcurrency: !Not [!Equals [!Ref ApiReservedConcurrency, '']]
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
   HasCustomDomain: !And
     - !Not [!Equals [!Ref ApiDomainName, '']]
     - !Not [!Equals [!Ref ApiCertificateArn, '']]
@@ -303,6 +316,153 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/apigateway/lantern-api-${Stage}
       RetentionInDays: 14
+
+  # ── Alarms ──
+  # Standard-resolution alarms on AWS's own (free) metrics, about $0.10 per
+  # metric an alarm reads each month: these four read six, so ~$0.60/month
+  # per stage (the account's first 10 alarm metrics are free). Each alarm
+  # emails once when it starts and once when it clears.
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub lantern-alarms-${Stage}
+
+  AlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  # Server errors: at least 5 in five minutes AND at least 2% of requests,
+  # so one bad request on a quiet night doesn't page anyone, and a busy
+  # minute with a handful of errors among thousands doesn't either.
+  ApiServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub lantern-api-${Stage}-5xx-rate
+      AlarmDescription: At least 5 server errors (5xx) and at least 2% of API requests in 5 minutes.
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+      Metrics:
+        - Id: errors
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApiGateway
+              MetricName: 5xx
+              Dimensions:
+                - Name: ApiId
+                  Value: !Ref HttpApi
+            Period: 300
+            Stat: Sum
+        - Id: requests
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApiGateway
+              MetricName: Count
+              Dimensions:
+                - Name: ApiId
+                  Value: !Ref HttpApi
+            Period: 300
+            Stat: Sum
+        - Id: breaching
+          Label: 5+ errors and 2%+ of requests
+          ReturnData: true
+          Expression: IF(errors >= 5 AND requests > 0 AND (100 * errors / requests) >= 2, 1, 0)
+
+  # Slow responses: p95 over 3 seconds for three 5-minute periods in a row,
+  # counting only periods with enough requests to mean something.
+  ApiLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub lantern-api-${Stage}-p95-latency
+      AlarmDescription: !Sub API p95 latency over 3 s for 15 minutes in a row (periods with under ${AlarmLatencyMinRequests} requests are ignored).
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 3000
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+      Metrics:
+        - Id: latency
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApiGateway
+              MetricName: Latency
+              Dimensions:
+                - Name: ApiId
+                  Value: !Ref HttpApi
+            Period: 300
+            Stat: p95
+        - Id: requests
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApiGateway
+              MetricName: Count
+              Dimensions:
+                - Name: ApiId
+                  Value: !Ref HttpApi
+            Period: 300
+            Stat: Sum
+        - Id: p95WhenBusy
+          Label: p95 latency (ms), quiet periods as 0
+          ReturnData: true
+          Expression: !Sub IF(requests >= ${AlarmLatencyMinRequests}, latency, 0)
+
+  # The API function itself crashing or timing out (not errors the app
+  # answers with a status code): 5 or more in five minutes.
+  ApiFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub lantern-api-${Stage}-lambda-errors
+      AlarmDescription: The API Lambda failed (crash or timeout) 5+ times in 5 minutes.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ApiFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  # Order expiry and emails run here, with no customer to notice a failure:
+  # failed runs in two 15-minute periods in a row (one failure is retried by
+  # the next scheduled run anyway).
+  JobsFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub lantern-jobs-${Stage}-lambda-errors
+      AlarmDescription: The jobs Lambda (order expiry, reminders, emails) failed in 2 periods of 15 minutes in a row.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref JobsFunction
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
 
 Outputs:
   CustomApiUrl:

@@ -157,7 +157,7 @@ export default function Footer() {
         <p
           lang="ur"
           dir="rtl"
-          className="urdu-display text-4xl leading-[1.6] text-accent sm:text-5xl"
+          className="urdu-display urdu-words text-4xl leading-[1.6] text-accent sm:text-5xl"
         >
           مکتوب
         </p>

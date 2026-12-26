@@ -323,7 +323,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                               : 'opacity-60 after:scale-x-0 hover:opacity-100'
                           }`}
                         >
-                          {language === 'en' ? 'EN' : 'اردو'}
+                          {language === 'en' ? 'EN' : <span className="urdu-words">اردو</span>}
                         </button>
                       </span>
                     );
@@ -480,7 +480,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                                 : 'opacity-65 after:opacity-0 hover:opacity-100'
                             }`}
                           >
-                            {language === 'en' ? 'English' : 'اردو'}
+                            {language === 'en' ? (
+                              'English'
+                            ) : (
+                              <span className="urdu-words">اردو</span>
+                            )}
                           </button>
                         ))}
                       </div>

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useAdminBooks, useSaveBook } from '@/app/queries/books';
+import { useAdminBook, useSaveBook } from '@/app/queries/books';
 import {
   toCompareAtPrice,
   validateCompareAtPrice,
@@ -37,12 +37,12 @@ export default function AdminBookFormPage() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
-  const booksQuery = useAdminBooks();
+  const bookQuery = useAdminBook(id);
   const saveBook = useSaveBook();
 
-  const book = id ? (booksQuery.data?.find((item) => item._id === id) ?? null) : null;
+  const book = id ? (bookQuery.data ?? null) : null;
 
-  if (id && booksQuery.isPending) {
+  if (id && bookQuery.isPending) {
     return (
       <PageFrame compact>
         <Loader label={t('common.loadingBook')} />
@@ -50,7 +50,7 @@ export default function AdminBookFormPage() {
     );
   }
 
-  if (id && !booksQuery.isPending && !book) {
+  if (id && !bookQuery.isPending && !book) {
     return (
       <PageFrame compact>
         <StatusMessage tone="error">{t('admin.form.notFound')}</StatusMessage>

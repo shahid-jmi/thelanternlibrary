@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import {
+  readBlobErrorBody,
   getErrorMessage,
   isCustomerSessionExpired,
   isPasswordChangeRequired,
@@ -148,5 +149,22 @@ describe('storeRenewedCustomerToken', () => {
     expect(storeRenewedCustomerToken('/admin/books', 'new-token')).toBe(false);
     expect(storeRenewedCustomerToken('/customer/me', undefined)).toBe(false);
     expect(getCustomerToken()).toBe('old-token');
+  });
+});
+
+describe('readBlobErrorBody', () => {
+  it("turns a download's JSON error back into a message", async () => {
+    const body = new Blob([JSON.stringify({ message: 'Pick a shorter range.' })], {
+      type: 'application/json; charset=utf-8',
+    });
+    const error = new AxiosError('fail', '413', undefined, undefined, {
+      status: 413,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: body,
+    });
+    await readBlobErrorBody(error);
+    expect(getErrorMessage(error)).toBe('Pick a shorter range.');
   });
 });

@@ -705,8 +705,9 @@ describe('inventory', () => {
   it('lists low and out-of-stock items', async () => {
     await Book.updateOne({ _id: alchemist._id }, { stock: 0 });
     const response = await request(app).get('/api/v1/admin/inventory?status=attention').set(auth());
-    expect(response.body).toHaveLength(1);
-    expect(response.body[0].stockStatus).toBe('out_of_stock');
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.total).toBe(1);
+    expect(response.body.items[0].stockStatus).toBe('out_of_stock');
   });
 
   it('shows stock status on the public catalogue', async () => {

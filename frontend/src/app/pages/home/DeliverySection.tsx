@@ -153,7 +153,7 @@ export default function DeliverySection() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 opacity-75 transition hover:text-ember hover:opacity-100"
+            className="tap-target gap-2 opacity-75 transition hover:text-ember hover:opacity-100"
           >
             <MessageCircle aria-hidden="true" className="h-4 w-4" />
             <span className="underline decoration-border underline-offset-[6px]">
@@ -273,7 +273,7 @@ function PolicyLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link
       to={to}
-      className="underline decoration-border underline-offset-[6px] opacity-75 transition hover:text-ember hover:decoration-ember hover:opacity-100"
+      className="tap-target underline decoration-border underline-offset-[6px] opacity-75 transition hover:text-ember hover:decoration-ember hover:opacity-100"
     >
       {children}
     </Link>

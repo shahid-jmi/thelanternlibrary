@@ -103,7 +103,11 @@ export default function NewsletterPanel() {
       </div>
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div role="tablist" aria-label={t('admin.newsletter.filter')} className="flex gap-2">
+        <div
+          role="tablist"
+          aria-label={t('admin.newsletter.filter')}
+          className="flex flex-wrap gap-2"
+        >
           {STATUSES.map((value) => (
             <button
               key={value}

@@ -5,6 +5,7 @@
 // allModels.test.ts fails when a model file is missing from this list.
 import './counter.js';
 import '../../common/alerts/alert.model.js';
+import '../../common/idempotency/checkoutAttempt.model.js';
 import '../../common/oneTimeCodes/oneTimeCode.model.js';
 import '../../common/rateLimit/rateLimitHit.model.js';
 import '../../common/services/imageDeletion.model.js';

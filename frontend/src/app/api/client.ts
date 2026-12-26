@@ -106,12 +106,40 @@ export function storeRenewedCustomerToken(
   return true;
 }
 
+/**
+ * File downloads (CSV exports, receipts) ask for a Blob, so an error answer
+ * arrives as a Blob too. Read it back into the JSON the rest of the app
+ * expects, so the server's message (say, "pick a shorter range") is shown
+ * instead of a generic failure.
+ */
+// Blob.text() where there is one; FileReader in older browsers.
+const blobText = (blob: Blob): Promise<string> =>
+  typeof blob.text === 'function'
+    ? blob.text()
+    : new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob);
+      });
+
+export async function readBlobErrorBody(error: AxiosError): Promise<void> {
+  const data = error.response?.data;
+  if (!(data instanceof Blob) || !data.type.includes('json')) return;
+  try {
+    error.response!.data = JSON.parse(await blobText(data)) as unknown;
+  } catch {
+    // Not JSON after all: leave it.
+  }
+}
+
 api.interceptors.response.use(
   (response) => {
     storeRenewedCustomerToken(response.config.url ?? '', response.headers['x-session-token']);
     return response;
   },
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
+    await readBlobErrorBody(error);
     if (isSessionExpired(error)) {
       clearToken();
       onUnauthorized?.();

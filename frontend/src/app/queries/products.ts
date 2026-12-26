@@ -8,7 +8,9 @@ import {
 import {
   createProduct,
   deleteProduct,
+  getAdminProduct,
   getAdminProducts,
+  type AdminProductFilters,
   getProduct,
   getProducts,
   getRelatedProducts,
@@ -70,10 +72,19 @@ export function useProduct(id: string | undefined, lang: string) {
   });
 }
 
-export function useAdminProducts() {
+export function useAdminProducts(filters: AdminProductFilters) {
   return useQuery({
-    queryKey: productKeys.admin,
-    queryFn: getAdminProducts,
+    queryKey: [...productKeys.admin, 'list', filters] as const,
+    queryFn: ({ signal }) => getAdminProducts(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminProduct(id: string | undefined) {
+  return useQuery({
+    queryKey: [...productKeys.admin, 'one', id ?? ''] as const,
+    queryFn: () => getAdminProduct(id!),
+    enabled: Boolean(id),
   });
 }
 

@@ -1,5 +1,6 @@
 import env from '../../config/env.js';
 import { raiseAlert, reportError } from '../../common/alerts/alerts.js';
+import { fingerprintOf, runIdempotent } from '../../common/idempotency/idempotency.js';
 import AppError from '../../common/errors/AppError.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
 import { fieldError } from '../../common/errors/ValidationError.js';
@@ -75,10 +76,57 @@ const emailedTo = (purchase: GiftCardPurchaseLean): string =>
     ? purchase.recipientEmail
     : purchase.buyerEmail;
 
-export const startGiftCardPurchase = async (
-  input: GiftCardPurchaseInput
+/**
+ * Starts buying a gift card. With an idempotency key (the Idempotency-Key
+ * header), a repeated request returns the same purchase and Razorpay order
+ * instead of starting a second one (see idempotency.ts).
+ */
+export const startGiftCardPurchase = (
+  input: GiftCardPurchaseInput,
+  idempotencyKey: string | null = null
+): Promise<StartedGiftCardPurchase> =>
+  runIdempotent({
+    kind: 'gift-card',
+    key: idempotencyKey,
+    fingerprint: fingerprintOf(input),
+    run: (remember) => startPurchase(input, remember),
+    replay: async (purchaseId) => {
+      const purchase = await GiftCardPurchase.findById(purchaseId)
+        .lean<GiftCardPurchaseLean>()
+        .exec();
+      if (!purchase?.razorpayOrderId) throw new NotFoundError('Gift card purchase not found');
+      return startedView(purchase, purchase.razorpayOrderId);
+    },
+  });
+
+const startedView = async (
+  purchase: Pick<GiftCardPurchaseLean, '_id' | 'reference' | 'amount' | 'buyerName' | 'buyerEmail'>,
+  razorpayOrderId: string
 ): Promise<StartedGiftCardPurchase> => {
-  const { giftCards, store } = await getSettings();
+  const { store } = await getSettings();
+  return {
+    _id: purchase._id.toString(),
+    reference: purchase.reference,
+    amount: purchase.amount,
+    payment: {
+      provider: 'razorpay',
+      keyId: env.razorpay!.keyId,
+      razorpayOrderId,
+      amount: toPaise(purchase.amount),
+      currency: 'INR',
+      name: store.name,
+      description: `${rupees(purchase.amount)} gift card`,
+      prefill: { name: purchase.buyerName, email: purchase.buyerEmail, contact: '' },
+      expiresAt: null,
+    },
+  };
+};
+
+const startPurchase = async (
+  input: GiftCardPurchaseInput,
+  remember: (purchaseId: string) => Promise<void>
+): Promise<StartedGiftCardPurchase> => {
+  const { giftCards } = await getSettings();
   if (!giftCards.sellOnline) {
     throw new AppError('Gift cards are not sold on the website right now', 404);
   }
@@ -105,23 +153,9 @@ export const startGiftCardPurchase = async (
     { _id: created._id },
     { $set: { razorpayOrderId: razorpayOrder.id } }
   ).exec();
-
-  return {
-    _id: created._id.toString(),
-    reference,
-    amount: input.amount,
-    payment: {
-      provider: 'razorpay',
-      keyId: env.razorpay!.keyId,
-      razorpayOrderId: razorpayOrder.id,
-      amount: toPaise(input.amount),
-      currency: 'INR',
-      name: store.name,
-      description: `${rupees(input.amount)} gift card`,
-      prefill: { name: input.buyerName, email: input.buyerEmail, contact: '' },
-      expiresAt: null,
-    },
-  };
+  // From here a repeated request gets this purchase back.
+  await remember(created._id.toString());
+  return startedView({ ...input, _id: created._id, reference }, razorpayOrder.id);
 };
 
 const sendSaleEmails = async (

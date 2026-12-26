@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/app/auth/AuthContext';
 import { DISCOUNT_TYPES, type CouponPayload, type DiscountType } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
-import { useAdminCoupons, useSaveCoupon } from '@/app/queries/coupons';
+import { useAdminCoupon, useSaveCoupon } from '@/app/queries/coupons';
 import { endOfDayIso, startOfDayIso, toDateInput } from '@/app/lib/format';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
 import PageFrame from '@/app/components/PageFrame';
@@ -47,15 +47,15 @@ export default function AdminCouponFormPage() {
   const { isSuperAdmin } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
-  const couponsQuery = useAdminCoupons();
+  const couponQuery = useAdminCoupon(id);
   const saveCoupon = useSaveCoupon();
-  const coupon = id ? (couponsQuery.data?.find((item) => item._id === id) ?? null) : null;
+  const coupon = id ? (couponQuery.data ?? null) : null;
   const goBack = () => navigate(BACK_TO);
 
   // Coupons give money away: only super admins create or change them.
   if (!isSuperAdmin) return <Navigate to={BACK_TO} replace />;
 
-  if (id && couponsQuery.isPending) {
+  if (id && couponQuery.isPending) {
     return (
       <PageFrame compact>
         <Loader label={t('admin.coupons.loading')} />

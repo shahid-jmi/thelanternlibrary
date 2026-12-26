@@ -1,3 +1,5 @@
+import { adminListQuerySchema, type AdminListQuery } from '../../common/validation/adminList.js';
+import { IDEMPOTENCY_HEADER, readIdempotencyKey } from '../../common/idempotency/idempotency.js';
 import { createSharedRateLimiter, skipInTests } from '../../common/rateLimit/createRateLimiter.js';
 import express, { type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
@@ -38,8 +40,9 @@ export const createAdminGiftCardRouter = (): Router => {
   const router = express.Router();
   router.get(
     '/',
+    validate({ query: adminListQuerySchema }),
     asyncHandler(async (req: Request, res: Response) => {
-      res.json(await giftCardService.listGiftCards());
+      res.json(await giftCardService.listGiftCards(req.query as unknown as AdminListQuery));
     })
   );
   router.post(
@@ -128,7 +131,8 @@ export const createPublicGiftCardRouter = (): Router => {
         .status(201)
         .json(
           await purchaseService.startGiftCardPurchase(
-            req.body as z.infer<typeof purchaseBodySchema>
+            req.body as z.infer<typeof purchaseBodySchema>,
+            readIdempotencyKey(req.header(IDEMPOTENCY_HEADER))
           )
         );
     })

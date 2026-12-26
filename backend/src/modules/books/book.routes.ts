@@ -8,6 +8,7 @@ import uploadItemImages from '../../common/middleware/uploadItemImages.js';
 import parseJsonFormFields from '../../common/middleware/parseJsonFormFields.js';
 import {
   bookIdParamsSchema,
+  listAdminBooksQuerySchema,
   bookKeyParamsSchema,
   getPublicBookQuerySchema,
   listPublicBooksQuerySchema,
@@ -20,6 +21,7 @@ import {
   deleteBook,
   getPublicBookById,
   listAdminBooks,
+  getAdminBook,
   listPublicBooks,
   listRelatedBooks,
   updateAvailability,
@@ -48,7 +50,8 @@ export const createPublicBookRouter = (): Router => {
 export const createAdminBookRouter = (): Router => {
   const router = express.Router();
 
-  router.get('/', asyncHandler(listAdminBooks));
+  router.get('/', validate({ query: listAdminBooksQuerySchema }), asyncHandler(listAdminBooks));
+  router.get('/:id', validate({ params: bookIdParamsSchema }), asyncHandler(getAdminBook));
   // CSV import: the file is sent as text/csv; ?dryRun=true only checks it.
   router.post(
     '/import',

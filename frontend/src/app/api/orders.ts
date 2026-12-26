@@ -26,8 +26,14 @@ function compactParams(params: OrderFilters) {
   );
 }
 
-export async function createOrder(payload: CreateOrderPayload): Promise<PublicOrder> {
-  const { data } = await api.post<PublicOrder>('/orders', payload);
+/** Places an order; `idempotencyKey` makes a repeat of it return the same order. */
+export async function createOrder(
+  payload: CreateOrderPayload,
+  idempotencyKey?: string
+): Promise<PublicOrder> {
+  const { data } = await api.post<PublicOrder>('/orders', payload, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
   return data;
 }
 

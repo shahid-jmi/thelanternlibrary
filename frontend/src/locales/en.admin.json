@@ -744,5 +744,11 @@
   "admin.empty.clearSearch": "Clear search",
   "admin.books.empty": "No books yet. Add the first one, or import a list.",
   "admin.products.empty": "No products yet. Add the first one.",
-  "admin.categories.empty": "No categories yet. Add one before adding products."
+  "admin.categories.empty": "No categories yet. Add one before adding products.",
+  "admin.pager.label": "Pages",
+  "admin.pager.previous": "Previous",
+  "admin.pager.next": "Next",
+  "admin.pager.pageOf": "Page {{page}} of {{total}} · {{count}} in all",
+  "admin.giftCards.search": "Search by code, last four characters, or name",
+  "admin.coupons.search": "Search by code or description"
 }

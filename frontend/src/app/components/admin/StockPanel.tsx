@@ -27,6 +27,7 @@ import {
 } from '@/app/components/ui';
 import { SelectControl, fieldClass } from '@/app/components/FormField';
 import SearchField from '@/app/components/admin/SearchField';
+import AdminPager from '@/app/components/admin/AdminPager';
 import RetryMessage from '@/app/components/RetryMessage';
 import { BlockSkeleton, TableSkeletonRows } from '@/app/components/Skeletons';
 
@@ -50,6 +51,7 @@ export default function StockPanel() {
   const [status, setStatus] = useState<InventoryFilter>('attention');
   const [itemType, setItemType] = useState<ItemType | ''>('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search);
   const [adjusting, setAdjusting] = useState<{ item: InventoryItem; mode: AdjustMode } | null>(
     null
@@ -60,8 +62,9 @@ export default function StockPanel() {
     status,
     itemType: itemType || undefined,
     search: debouncedSearch.trim() || undefined,
+    page,
   });
-  const items = inventoryQuery.data ?? [];
+  const items = inventoryQuery.data?.items ?? [];
   const error = inventoryQuery.isError ? getErrorMessage(inventoryQuery.error) : '';
 
   return (
@@ -75,7 +78,10 @@ export default function StockPanel() {
             type="button"
             role="tab"
             aria-selected={status === item}
-            onClick={() => setStatus(item)}
+            onClick={() => {
+              setStatus(item);
+              setPage(1);
+            }}
             className={cn(
               'h-9 shrink-0 rounded-sm border px-3 text-sm transition',
               status === item
@@ -91,13 +97,19 @@ export default function StockPanel() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchField
           value={search}
-          onChange={setSearch}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
           placeholder={t('admin.stock.search')}
           wide
         />
         <SelectControl
           value={itemType}
-          onChange={(event) => setItemType(event.target.value as ItemType | '')}
+          onChange={(event) => {
+            setItemType(event.target.value as ItemType | '');
+            setPage(1);
+          }}
           className={`h-11 cursor-pointer sm:!text-sm ${fieldClass(false)}`}
         >
           <option value="">{t('admin.stock.allItems')}</option>
@@ -224,6 +236,13 @@ export default function StockPanel() {
           </tbody>
         </Table>
       )}
+      <AdminPager
+        page={page}
+        total={inventoryQuery.data?.total ?? 0}
+        pageSize={inventoryQuery.data?.pageSize ?? 25}
+        busy={inventoryQuery.isFetching}
+        onPage={setPage}
+      />
 
       {adjusting && (
         <AdjustStockDialog

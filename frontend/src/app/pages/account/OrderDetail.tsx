@@ -86,7 +86,7 @@ export default function OrderDetail({
     <PageFrame>
       <Link
         to={access.back.to}
-        className="mb-5 inline-flex items-center gap-2 text-sm opacity-75 transition hover:opacity-100 sm:mb-8"
+        className="tap-target mb-5 gap-2 text-sm opacity-75 transition hover:opacity-100 sm:mb-8"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {access.back.label}

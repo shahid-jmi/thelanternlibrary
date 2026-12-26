@@ -2,7 +2,10 @@ import AutumnLeaf from '@/app/components/AutumnLeaf';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/app/auth/AuthContext';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import SearchField from '@/app/components/admin/SearchField';
+import AdminPager from '@/app/components/admin/AdminPager';
 import { Check, Copy, Gift, Mail, Plus } from 'lucide-react';
 import type { AdminGiftCard } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
@@ -61,7 +64,16 @@ export default function GiftCardsPanel() {
       toast.error(t('giftCardShop.copyFailed'), { toasterId: ADMIN_TOASTER_ID });
     }
   };
-  const cardsQuery = useQuery({ queryKey: KEY, queryFn: getGiftCards });
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebouncedValue(search);
+  const searchTerm = debouncedSearch.trim() || undefined;
+  // The search runs on the server, over every card.
+  const cardsQuery = useQuery({
+    queryKey: [...KEY, page, searchTerm ?? ''],
+    queryFn: ({ signal }) => getGiftCards({ page, search: searchTerm }, signal),
+    placeholderData: keepPreviousData,
+  });
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
 
   const toggle = useMutation({
@@ -76,7 +88,8 @@ export default function GiftCardsPanel() {
     onError: (error) => setActionError(getErrorMessage(error)),
   });
 
-  const cards = cardsQuery.data ?? [];
+  const cards = cardsQuery.data?.items ?? [];
+  const total = cardsQuery.data?.total ?? 0;
   const now = Date.now();
 
   return (
@@ -107,6 +120,15 @@ export default function GiftCardsPanel() {
         />
       )}
 
+      <SearchField
+        value={search}
+        onChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        placeholder={t('admin.giftCards.search')}
+        className="mb-4 w-full max-w-sm"
+      />
       {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
       {cardsQuery.isError && (
         <RetryMessage
@@ -120,7 +142,9 @@ export default function GiftCardsPanel() {
           className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
           cardClassName="h-16"
         />
-      ) : cardsQuery.isError ? null : cards.length === 0 ? (
+      ) : cardsQuery.isError ? null : total === 0 && searchTerm ? (
+        <p className="text-sm opacity-70">{t('admin.dashboard.noResults')}</p>
+      ) : total === 0 ? (
         <EmptyPanel
           icon={Gift}
           action={
@@ -238,6 +262,13 @@ export default function GiftCardsPanel() {
           })}
         </ul>
       )}
+      <AdminPager
+        page={page}
+        total={total}
+        pageSize={cardsQuery.data?.pageSize ?? 25}
+        busy={cardsQuery.isFetching}
+        onPage={setPage}
+      />
     </section>
   );
 }

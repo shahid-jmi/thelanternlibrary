@@ -4,6 +4,7 @@ import { loadAllCatalogItems } from '../catalog/catalog.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { getStockInfo } from '../../common/utils/stock.js';
 import { toCsv } from '../../common/utils/csv.js';
+import { assertBytesFit, assertRowsFit } from '../../common/utils/exportLimits.js';
 
 // Dates are the shop's (India), whatever the server's own time zone.
 const SHOP_TIME_ZONE = 'Asia/Kolkata';
@@ -60,11 +61,15 @@ export const salesReport = async (
 ): Promise<SalesReport> => {
   const start = startOfShopDay(from);
   const end = new Date(startOfShopDay(to).getTime() + 24 * 60 * 60 * 1000);
-  const orders = (
-    await Order.find({ paymentStatus: 'paid', paidAt: { $gte: start, $lt: end } })
-      .lean<OrderLean[]>()
-      .exec()
-  ).map((order) => normalizeOrder(order));
+  const paidInRange = { paymentStatus: 'paid', paidAt: { $gte: start, $lt: end } };
+  assertRowsFit(
+    await Order.countDocuments(paidInRange).exec(),
+    'paid orders',
+    'Pick a shorter range.'
+  );
+  const orders = (await Order.find(paidInRange).lean<OrderLean[]>().exec()).map((order) =>
+    normalizeOrder(order)
+  );
 
   const series = new Map(
     periodsBetween(from, to, groupBy).map((p) => [p, { orders: 0, revenue: 0 }])
@@ -134,11 +139,14 @@ const shopDateTime = (date: Date | null | undefined): string =>
 export const ordersCsv = async (from: string, to: string): Promise<string> => {
   const start = startOfShopDay(from);
   const end = new Date(startOfShopDay(to).getTime() + 24 * 60 * 60 * 1000);
+  const placedInRange = { createdAt: { $gte: start, $lt: end } };
+  assertRowsFit(
+    await Order.countDocuments(placedInRange).exec(),
+    'orders',
+    'Pick a shorter range, for example one month.'
+  );
   const orders = (
-    await Order.find({ createdAt: { $gte: start, $lt: end } })
-      .sort({ createdAt: 1 })
-      .lean<OrderLean[]>()
-      .exec()
+    await Order.find(placedInRange).sort({ createdAt: 1 }).lean<OrderLean[]>().exec()
   ).map((order) => normalizeOrder(order));
 
   const header = [
@@ -193,7 +201,10 @@ export const ordersCsv = async (from: string, to: string): Promise<string> => {
     order.giftWrapFee ?? 0,
     order.total,
   ]);
-  return toCsv([header, ...rows], { bom: true });
+  return assertBytesFit(
+    toCsv([header, ...rows], { bom: true }),
+    'Pick a shorter range, for example one month.'
+  );
 };
 
 // Every book and product with its stock, for a stock-take.
@@ -210,20 +221,23 @@ export const stockCsv = async (): Promise<string> => {
     getStockInfo(item, threshold).status,
     item.isAvailable ? 'yes' : 'no',
   ]);
-  return toCsv(
-    [
+  return assertBytesFit(
+    toCsv(
       [
-        'type',
-        'title',
-        'author_or_category',
-        'price',
-        'stock',
-        'low_stock_level',
-        'status',
-        'available',
+        [
+          'type',
+          'title',
+          'author_or_category',
+          'price',
+          'stock',
+          'low_stock_level',
+          'status',
+          'available',
+        ],
+        ...rows,
       ],
-      ...rows,
-    ],
-    { bom: true }
+      { bom: true }
+    ),
+    'Please contact support: the stock list has outgrown a single file.'
   );
 };

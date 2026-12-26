@@ -112,7 +112,7 @@ describe('admin route protection', () => {
       .set('Authorization', `Bearer ${body.token}`);
 
     expect(response.status).toBe(200);
-    expect(Array.isArray(response.body)).toBe(true);
+    expect(Array.isArray(response.body.items)).toBe(true);
   });
 
   it('blocks a regular admin from admin management', async () => {

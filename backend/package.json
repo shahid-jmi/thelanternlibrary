@@ -39,7 +39,8 @@
     "backfill-cover-thumbs": "tsx src/scripts/backfillCoverThumbs.ts",
     "backfill-slugs": "tsx src/scripts/backfillSlugs.ts",
     "round-prices": "tsx src/scripts/roundPrices.ts",
-    "find-unsafe-links": "tsx src/scripts/findUnsafeLinks.ts"
+    "find-unsafe-links": "tsx src/scripts/findUnsafeLinks.ts",
+    "e2e:server": "tsx src/scripts/e2eServer.ts"
   },
   "dependencies": {
     "@aws-sdk/client-lambda": "^3.1087.0",

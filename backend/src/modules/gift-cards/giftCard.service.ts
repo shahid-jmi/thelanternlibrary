@@ -1,3 +1,9 @@
+import {
+  contains,
+  type AdminListQuery,
+  type AdminPage,
+} from '../../common/validation/adminList.js';
+import { findPage } from '../../common/utils/paging.js';
 import { randomInt } from 'node:crypto';
 import type { Types } from 'mongoose';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
@@ -5,7 +11,11 @@ import NotFoundError from '../../common/errors/NotFoundError.js';
 import { sendMail } from '../../common/services/mail.service.js';
 import { getSettings } from '../settings/settings.service.js';
 import { giftCardEmail } from './giftCard.email.js';
-import GiftCard, { type GiftCardLean, type GiftCardSale } from './giftCard.model.js';
+import GiftCard, {
+  type GiftCardAttrs,
+  type GiftCardLean,
+  type GiftCardSale,
+} from './giftCard.model.js';
 
 export interface AdminGiftCardDto {
   _id: Types.ObjectId;
@@ -180,8 +190,34 @@ export const issueGiftCard = async (
   throw new Error('Could not generate a unique gift card code');
 };
 
-export const listGiftCards = async (): Promise<AdminGiftCardDto[]> =>
-  (await GiftCard.find().sort({ createdAt: -1 }).lean<GiftCardLean[]>().exec()).map(toAdminDto);
+/**
+ * One page of gift cards. The search covers every card: its code (typed
+ * loosely, or just its last four characters), the recipient and the sender.
+ */
+export const listGiftCards = async (
+  query: AdminListQuery
+): Promise<AdminPage<AdminGiftCardDto>> => {
+  const search = query.search;
+  const code = search?.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const filter = search
+    ? {
+        $or: [
+          // Letters and digits only (cleaned above), with the dashes optional.
+          ...(code ? [{ code: { $regex: code.split('').join('-?') } }] : []),
+          { recipientName: contains(search) },
+          { recipientEmail: contains(search) },
+          { senderName: contains(search) },
+        ],
+      }
+    : {};
+  const { items, total } = await findPage<GiftCardLean, GiftCardAttrs>(
+    GiftCard,
+    filter,
+    { createdAt: -1, _id: -1 },
+    query
+  );
+  return { items: items.map(toAdminDto), total, page: query.page, pageSize: query.pageSize };
+};
 
 export const setGiftCardActive = async (
   id: string,

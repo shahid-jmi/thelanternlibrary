@@ -56,3 +56,20 @@ Today the full policy is sent as `Content-Security-Policy-Report-Only`: browsers
 - [ ] Update `frontend/public/_headers` to match (the test says what differs)
 - [ ] Deploy to dev and repeat the walk-through: nothing broken, no reports
 - [ ] Deploy to production and do one real order end to end
+
+## 4. Confirm the contact email
+
+The site shows `hello@lanternlibrary.com` until a real address is saved, but the shop's
+domain is `thelanternlibraryy.com`. Every place that shows the address reads one setting:
+Admin → Settings → Store → **Contact email** (the footer, the contact page, every policy
+page and the PDF receipts). The built-in default is in
+`backend/src/common/constants/contact.ts` (and, kept equal by a test, in
+`frontend/src/app/lib/site.ts`).
+
+- [ ] Confirm which address customers should write to, and that its inbox is read
+- [ ] Save it in Admin → Settings → Contact email, on production (and dev)
+- [ ] Check the footer, the contact page, one policy page and a receipt show it
+- [ ] Optionally change the default in both files above to match
+- [ ] Check emails are sent from an address on a domain you own (`SMTP_FROM`; today's
+      default is `no-reply@lanternlibrary.com`)
+

@@ -142,7 +142,7 @@ export default function CustomersPanel() {
                     </Td>
                     <Td label={t('order.phone')}>
                       {customer.phone ? (
-                        <a href={telHref(customer.phone)} className="hover:text-ember">
+                        <a href={telHref(customer.phone)} className="tap-target hover:text-ember">
                           {customer.phone}
                         </a>
                       ) : (
@@ -236,7 +236,7 @@ function CustomerDetail({
             <li key={address._id}>
               {address.label && <span className="opacity-65">{address.label}: </span>}
               {address.addressLine}, {address.locality}, {address.city}, {regionLine(address)} ·{' '}
-              <a href={telHref(address.phone)} className="hover:text-ember">
+              <a href={telHref(address.phone)} className="tap-target hover:text-ember">
                 {address.phone}
               </a>
             </li>

@@ -318,7 +318,7 @@ function RevenueChart({ report }: { report: SalesReport }) {
         <button
           type="button"
           onClick={() => setAsTable((value) => !value)}
-          className="text-sm opacity-75 underline-offset-2 hover:underline"
+          className="tap-target text-sm opacity-75 underline-offset-2 hover:underline"
         >
           {asTable ? t('admin.reports.showChart') : t('admin.reports.showTable')}
         </button>

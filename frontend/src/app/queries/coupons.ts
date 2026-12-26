@@ -1,13 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createCoupon, deleteCoupon, getAdminCoupons, updateCoupon } from '@/app/api/coupons';
-import type { CouponPayload } from '@/app/api/types';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  createCoupon,
+  deleteCoupon,
+  getAdminCoupon,
+  getAdminCoupons,
+  updateCoupon,
+} from '@/app/api/coupons';
+import type { AdminListParams, CouponPayload } from '@/app/api/types';
 
 export const couponKeys = {
   all: ['coupons'] as const,
 };
 
-export function useAdminCoupons() {
-  return useQuery({ queryKey: couponKeys.all, queryFn: getAdminCoupons });
+export function useAdminCoupons(params: AdminListParams) {
+  return useQuery({
+    queryKey: [...couponKeys.all, 'list', params] as const,
+    queryFn: ({ signal }) => getAdminCoupons(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminCoupon(id: string | undefined) {
+  return useQuery({
+    queryKey: [...couponKeys.all, 'one', id ?? ''] as const,
+    queryFn: () => getAdminCoupon(id!),
+    enabled: Boolean(id),
+  });
 }
 
 export function useSaveCoupon() {

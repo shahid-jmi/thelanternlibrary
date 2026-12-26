@@ -2,3 +2,17 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 @import 'tw-animate-css';
+
+/*
+ * A link or button that stands on its own (not inside a sentence): at least
+ * 24 px tall everywhere (WCAG 2.5.8) and 44 px on phones, where it is tapped.
+ * The text keeps its look; only the box around it grows.
+ */
+@utility tap-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  @media (width < 48rem) {
+    min-height: 2.75rem;
+  }
+}

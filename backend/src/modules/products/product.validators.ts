@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminListQuery, CATALOG_STATUSES } from '../../common/validation/adminList.js';
 import { imageOrderField } from '../../common/validation/imageOrder.js';
 import { objectId } from '../../common/validation/objectId.js';
 import { idOrSlug } from '../../common/validation/idOrSlug.js';
@@ -95,3 +96,10 @@ export type GetPublicProductQuery = z.infer<typeof getPublicProductQuerySchema>;
 export type UpsertProductInput = z.infer<typeof upsertProductBodySchema>;
 export type UpdateAvailabilityInput = z.infer<typeof updateAvailabilityBodySchema>;
 export type UpdateFeaturedInput = z.infer<typeof updateFeaturedBodySchema>;
+
+export const listAdminProductsQuerySchema = z.object({
+  ...adminListQuery,
+  category: objectId('Invalid category id').optional(),
+  status: z.enum(CATALOG_STATUSES, { message: 'Invalid status filter' }).default('all'),
+});
+export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuerySchema>;

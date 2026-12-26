@@ -5,6 +5,9 @@ import { TicketPercent, Trash2 } from 'lucide-react';
 import type { AdminCoupon } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminCoupons, useDeleteCoupon } from '@/app/queries/coupons';
+import { useDebouncedValue } from '@/app/lib/useDebouncedValue';
+import SearchField from '@/app/components/admin/SearchField';
+import AdminPager from '@/app/components/admin/AdminPager';
 import { useConfirm } from '@/app/lib/useConfirm';
 import { useConfirmedDelete } from '@/app/lib/useConfirmedDelete';
 import { couponState, describeDiscount, type CouponState } from '@/app/lib/coupons';
@@ -29,9 +32,15 @@ export default function CouponsPanel() {
   const { isSuperAdmin } = useAuth();
   const [actionError, setActionError] = useState('');
   const { confirm, dialog } = useConfirm();
-  const couponsQuery = useAdminCoupons();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebouncedValue(search);
+  // The search runs on the server, over every coupon.
+  const couponsQuery = useAdminCoupons({ page, search: debouncedSearch.trim() || undefined });
   const deleteCoupon = useDeleteCoupon();
-  const coupons = couponsQuery.data ?? [];
+  const coupons = couponsQuery.data?.items ?? [];
+  const total = couponsQuery.data?.total ?? 0;
+  const searching = Boolean(debouncedSearch.trim());
   const loadError = couponsQuery.isError ? getErrorMessage(couponsQuery.error) : '';
   const confirmedDelete = useConfirmedDelete(deleteCoupon, confirm, setActionError);
   const dateFormat = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-IN' : 'en-IN', {
@@ -50,6 +59,15 @@ export default function CouponsPanel() {
         {isSuperAdmin && <AddLink to="/admin/coupons/new">{t('admin.coupons.add')}</AddLink>}
       </div>
       {!isSuperAdmin && <StatusMessage>{t('admin.coupons.readOnly')}</StatusMessage>}
+      <SearchField
+        value={search}
+        onChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        placeholder={t('admin.coupons.search')}
+        className="mt-4 w-full max-w-xs"
+      />
 
       {actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
       {loadError && (
@@ -67,7 +85,10 @@ export default function CouponsPanel() {
         />
       )}
 
-      {!couponsQuery.isPending && !loadError && coupons.length === 0 && (
+      {!couponsQuery.isPending && !loadError && total === 0 && searching && (
+        <p className="mt-6 text-sm opacity-70">{t('admin.dashboard.noResults')}</p>
+      )}
+      {!couponsQuery.isPending && !loadError && total === 0 && !searching && (
         <EmptyPanel
           icon={TicketPercent}
           className="mt-6"
@@ -79,13 +100,13 @@ export default function CouponsPanel() {
         </EmptyPanel>
       )}
 
-      <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {coupons.map((coupon) => {
           const state = couponState(coupon);
           return (
             <li
               key={coupon._id}
-              className="flex flex-col rounded-sm border border-border bg-card p-5"
+              className="flex min-w-0 flex-col rounded-sm border border-border bg-card p-5"
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <p className="truncate font-mono text-lg tracking-wider">{coupon.code}</p>
@@ -133,6 +154,13 @@ export default function CouponsPanel() {
         })}
       </ul>
       {dialog}
+      <AdminPager
+        page={page}
+        total={total}
+        pageSize={couponsQuery.data?.pageSize ?? 25}
+        busy={couponsQuery.isFetching}
+        onPage={setPage}
+      />
     </section>
   );
 }

@@ -11,6 +11,7 @@ import type {
   UpdateFeaturedInput,
   UpsertBookInput,
 } from './book.validators.js';
+import type { ListAdminBooksQuery } from './book.validators.js';
 
 export const listPublicBooks = async (req: Request, res: Response): Promise<void> => {
   const filters = req.query as unknown as ListPublicBooksQuery;
@@ -29,8 +30,11 @@ export const listRelatedBooks = async (req: Request, res: Response): Promise<voi
 };
 
 export const listAdminBooks = async (req: Request, res: Response): Promise<void> => {
-  const books = await bookService.listAdminBooks();
-  res.json(books);
+  res.json(await bookService.listAdminBooks(req.query as unknown as ListAdminBooksQuery));
+};
+
+export const getAdminBook = async (req: Request, res: Response): Promise<void> => {
+  res.json(await bookService.getAdminBook(req.params.id as string));
 };
 
 export const createBook = async (req: Request, res: Response): Promise<void> => {

@@ -8,7 +8,7 @@ import type { ErrorDetail } from '../../common/errors/AppError.js';
 import { reportError } from '../../common/alerts/alerts.js';
 import * as inventoryService from '../inventory/inventory.service.js';
 import * as orderRepository from './order.repository.js';
-import { toPublicOrderDto, type PublicOrderDto } from './order.mapper.js';
+import { normalizeOrder, toPublicOrderDto, type PublicOrderDto } from './order.mapper.js';
 import type { OrderChannel, OrderItem, OrderLean, PaymentPlan } from './order.model.js';
 import type { CreateOrderInput } from './order.validators.js';
 import * as couponService from '../coupons/coupon.service.js';
@@ -17,6 +17,11 @@ import * as giftCardService from '../gift-cards/giftCard.service.js';
 import env from '../../config/env.js';
 import AppError from '../../common/errors/AppError.js';
 import { createRazorpayOrder, razorpayEnabled, toPaise } from '../payments/razorpay.client.js';
+import {
+  fingerprintOf,
+  orderLinkTokenFor,
+  runIdempotent,
+} from '../../common/idempotency/idempotency.js';
 import {
   PAYMENT_WINDOW_MINUTES,
   afterCancellation,
@@ -63,10 +68,49 @@ export type PlacedOrderDto = PublicOrderDto & {
   payment: PaymentSession | null;
 };
 
+/**
+ * Places an order. With an idempotency key (the checkout's Idempotency-Key
+ * header), a repeated request returns the order the first one made, with the
+ * same private link, and takes nothing a second time (see idempotency.ts).
+ */
 export const createOrder = async (
   payload: CreateOrderInput,
   customerId: string | null = null,
-  requestedChannel?: OrderChannel
+  requestedChannel?: OrderChannel,
+  idempotencyKey: string | null = null
+): Promise<PlacedOrderDto> =>
+  runIdempotent({
+    kind: 'order',
+    key: idempotencyKey,
+    fingerprint: fingerprintOf({ payload, customerId, requestedChannel: requestedChannel ?? null }),
+    run: (remember) => placeOrder(payload, customerId, requestedChannel, idempotencyKey, remember),
+    replay: (orderId) => placedOrderAgain(orderId, idempotencyKey!),
+  });
+
+// What a repeated request gets: the same order, its same private link, and
+// its payment window if it is still waiting to be paid.
+const placedOrderAgain = async (orderId: string, key: string): Promise<PlacedOrderDto> => {
+  const order = await orderRepository.findById(orderId);
+  if (!order) throw new AppError('Order not found', 404);
+  const normalized = normalizeOrder(order);
+  const payment =
+    normalized.status === 'awaiting_payment' && normalized.gateway?.orderId && razorpayEnabled()
+      ? await paymentSessionFor(normalized)
+      : null;
+  return {
+    ...toPublicOrderDto(normalized),
+    accessToken: orderLinkTokenFor(key),
+    expiresAt: normalized.expiresAt ?? null,
+    payment,
+  };
+};
+
+const placeOrder = async (
+  payload: CreateOrderInput,
+  customerId: string | null,
+  requestedChannel: OrderChannel | undefined,
+  idempotencyKey: string | null,
+  remember: (orderId: string) => Promise<void>
 ): Promise<PlacedOrderDto> => {
   const quote = await buildQuote(payload.items, {
     country: payload.country,
@@ -78,7 +122,9 @@ export const createOrder = async (
     giftCardCode: payload.giftCardCode,
   });
   const cod = payload.paymentPlan === 'cod';
-  if (cod && quote.total === 0) {
+  // Only a gift card can bring the total to nothing (a sold-out line also
+  // prices at zero, and is reported as out of stock below).
+  if (cod && quote.total === 0 && quote.giftCardAmount > 0) {
     throw fieldError(
       'paymentPlan',
       'Your gift card covers the whole order, so there is nothing to pay on delivery'
@@ -213,7 +259,11 @@ export const createOrder = async (
     });
   }
 
-  const accessToken = randomBytes(24).toString('base64url');
+  // Keyed orders get a link derived from the key, so a repeated request can
+  // return the same link (only its hash is stored either way).
+  const accessToken = idempotencyKey
+    ? orderLinkTokenFor(idempotencyKey)
+    : randomBytes(24).toString('base64url');
   const expiresAt = online ? new Date(Date.now() + PAYMENT_WINDOW_MINUTES * 60 * 1000) : null;
 
   let order: OrderLean;
@@ -267,6 +317,8 @@ export const createOrder = async (
     await releaseCoupon();
     throw error;
   }
+  // From here a repeated request gets this order back.
+  await remember(order._id.toString());
 
   // An online order isn't real until it's paid: the shop is told, and the
   // saved cart emptied, when the payment comes in (see markOrderPaid).

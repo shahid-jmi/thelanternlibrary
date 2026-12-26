@@ -271,7 +271,7 @@ export const handleRazorpayWebhook = async (body: RazorpayWebhookEvent): Promise
   const refund = body.payload?.refund?.entity;
   if (refund && body.event === 'refund.processed') {
     await Order.updateOne(
-      { 'gateway.paymentId': refund.payment_id },
+      { 'gateway.paymentId': { $eq: refund.payment_id, $type: 'string' } },
       {
         $push: {
           internalNotes: {

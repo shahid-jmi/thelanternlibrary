@@ -70,7 +70,11 @@ export default function ReviewsPanel() {
     <section>
       <p className="mb-4 text-sm italic opacity-70">{t('admin.reviews.hint')}</p>
 
-      <div role="tablist" aria-label={t('admin.reviews.filter')} className="mb-6 flex gap-2">
+      <div
+        role="tablist"
+        aria-label={t('admin.reviews.filter')}
+        className="mb-6 flex flex-wrap gap-2"
+      >
         {STATUSES.map((value) => (
           <button
             key={value}

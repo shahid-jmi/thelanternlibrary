@@ -93,7 +93,7 @@ export default function FeelingSection() {
           <p className="max-w-md leading-8 opacity-75">{t('feeling.body')}</p>
           <Link
             to="/about"
-            className="mt-6 inline-block text-xs uppercase tracking-label text-accent transition hover:opacity-75 sm:mt-8"
+            className="tap-target mt-6 text-xs uppercase tracking-label text-accent transition hover:opacity-75 sm:mt-8"
           >
             {t('feeling.readMore')}
           </Link>

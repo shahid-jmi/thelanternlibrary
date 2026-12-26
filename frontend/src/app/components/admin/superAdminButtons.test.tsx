@@ -47,11 +47,11 @@ const coupon = {
 
 vi.mock('@/app/api/giftCards', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getGiftCards: vi.fn(async () => [card]),
+  getGiftCards: vi.fn(async () => ({ items: [card], total: 1, page: 1, pageSize: 25 })),
 }));
 vi.mock('@/app/api/coupons', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getAdminCoupons: vi.fn(async () => [coupon]),
+  getAdminCoupons: vi.fn(async () => ({ items: [coupon], total: 1, page: 1, pageSize: 25 })),
 }));
 
 import GiftCardsPanel from '@/app/components/admin/GiftCardsPanel';

@@ -8,7 +8,9 @@ import {
 import {
   createBook,
   deleteBook,
+  getAdminBook,
   getAdminBooks,
+  type AdminBookFilters,
   getBook,
   getBooks,
   getRelatedBooks,
@@ -71,10 +73,19 @@ export function useRelatedBooks(id: string | undefined, lang: string) {
   });
 }
 
-export function useAdminBooks() {
+export function useAdminBooks(filters: AdminBookFilters) {
   return useQuery({
-    queryKey: bookKeys.admin,
-    queryFn: getAdminBooks,
+    queryKey: [...bookKeys.admin, 'list', filters] as const,
+    queryFn: ({ signal }) => getAdminBooks(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminBook(id: string | undefined) {
+  return useQuery({
+    queryKey: [...bookKeys.admin, 'one', id ?? ''] as const,
+    queryFn: () => getAdminBook(id!),
+    enabled: Boolean(id),
   });
 }
 

@@ -89,7 +89,7 @@ export default function AdminLoginPage() {
 
         <Link
           to="/admin/forgot-password"
-          className="mt-3 inline-block text-sm text-ember transition hover:opacity-80"
+          className="tap-target mt-3 text-sm text-ember transition hover:opacity-80"
         >
           {t('admin.login.forgotPassword')}
         </Link>

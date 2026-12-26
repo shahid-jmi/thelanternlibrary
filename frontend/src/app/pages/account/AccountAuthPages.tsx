@@ -147,7 +147,10 @@ export function CustomerLoginPage() {
       footer={
         <>
           {t('account.noAccount')}{' '}
-          <Link to={`/account/register${nextQuery}`} className="text-ember hover:opacity-80">
+          <Link
+            to={`/account/register${nextQuery}`}
+            className="tap-target text-ember hover:opacity-80"
+          >
             {t('account.createAccount')}
           </Link>
         </>
@@ -176,7 +179,7 @@ export function CustomerLoginPage() {
         />
         <Link
           to="/account/forgot-password"
-          className="-mt-2 mb-4 inline-block text-sm text-ember hover:opacity-80"
+          className="tap-target -mt-2 mb-4 text-sm text-ember hover:opacity-80"
         >
           {t('account.forgotPassword')}
         </Link>
@@ -343,7 +346,7 @@ export function CustomerForgotPasswordPage() {
     <AuthCard
       title={t('account.forgotPassword')}
       footer={
-        <Link to="/account/login" className="text-ember hover:opacity-80">
+        <Link to="/account/login" className="tap-target text-ember hover:opacity-80">
           {t('account.backToSignIn')}
         </Link>
       }
@@ -410,7 +413,7 @@ export function CustomerResetPasswordPage() {
     <AuthCard
       title={t('account.setNewPassword')}
       footer={
-        <Link to="/account/login" className="text-ember hover:opacity-80">
+        <Link to="/account/login" className="tap-target text-ember hover:opacity-80">
           {t('account.backToSignIn')}
         </Link>
       }

@@ -413,6 +413,13 @@ orderSchema.index(
   { 'gateway.orderId': 1 },
   { unique: true, partialFilterExpression: { 'gateway.orderId': { $type: 'string' } } }
 );
+// The refund webhook finds an order by its Razorpay payment.
+orderSchema.index(
+  { 'gateway.paymentId': 1 },
+  { partialFilterExpression: { 'gateway.paymentId': { $type: 'string' } } }
+);
+// The orders CSV and "placed today" filter by when an order was placed.
+orderSchema.index({ createdAt: -1 });
 orderSchema.index(
   { accessTokenHash: 1 },
   { partialFilterExpression: { accessTokenHash: { $type: 'string' } } }

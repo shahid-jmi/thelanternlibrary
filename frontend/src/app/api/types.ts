@@ -1311,3 +1311,17 @@ export interface PaymentProof {
   razorpay_payment_id: string;
   razorpay_signature: string;
 }
+
+/** One page of an admin list (books, products, coupons, gift cards, stock). */
+export interface AdminPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** What every paged admin list accepts: the page, and a search over all records. */
+export interface AdminListParams {
+  page: number;
+  search?: string;
+}

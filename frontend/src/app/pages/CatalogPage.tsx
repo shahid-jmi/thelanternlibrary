@@ -124,7 +124,9 @@ export default function CatalogPage() {
             room for both, so the toolbar wraps under the count. */}
         <div className="hidden flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 md:flex">
           <div>{countLine}</div>
-          <div className="flex items-center gap-3">
+          {/* Wraps onto a second line when the four controls don't fit (768 px,
+              and wider in Urdu, whose labels are longer). */}
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
             <div className="w-56 lg:w-60">{searchBox(true)}</div>
             <SelectControl
               value={language}

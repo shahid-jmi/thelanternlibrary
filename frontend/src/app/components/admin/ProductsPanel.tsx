@@ -29,15 +29,12 @@ import {
   StarToggle,
   StatusToggle,
 } from '@/app/components/ui';
-import {
-  CatalogToolbar,
-  matchesStatus,
-  type CatalogStatus,
-} from '@/app/components/admin/CatalogFilters';
+import { CatalogToolbar, type CatalogStatus } from '@/app/components/admin/CatalogFilters';
 import AddLink from '@/app/components/admin/AddLink';
 import { TableSkeletonRows } from '@/app/components/Skeletons';
 import RetryMessage from '@/app/components/RetryMessage';
 import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
+import AdminPager from '@/app/components/admin/AdminPager';
 
 export default function ProductsPanel() {
   const { t } = useTranslation();
@@ -45,32 +42,37 @@ export default function ProductsPanel() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState<CatalogStatus>('all');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search);
   const { confirm, dialog } = useConfirm();
 
-  const productsQuery = useAdminProducts();
+  // Search and filters run on the server, over every product.
+  const productsQuery = useAdminProducts({
+    page,
+    search: debouncedSearch.trim() || undefined,
+    category: category || undefined,
+    status,
+  });
   const categoriesQuery = useAdminCategories();
   const deleteProduct = useDeleteProduct();
   const toggleAvailability = useToggleProductAvailability();
   const toggleFeatured = useToggleProductFeatured();
 
-  const products = productsQuery.data ?? [];
+  const products = productsQuery.data?.items ?? [];
+  const total = productsQuery.data?.total ?? 0;
+  const filtering = Boolean(debouncedSearch.trim() || category || status !== 'all');
+  const filterBy =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
   const categories = categoriesQuery.data ?? [];
   const loadError =
     (productsQuery.isError ? getErrorMessage(productsQuery.error) : '') ||
     (categoriesQuery.isError ? getErrorMessage(categoriesQuery.error) : '');
 
   const activeCategories = categories.filter((category) => category.isActive);
-
-  const query = debouncedSearch.trim().toLowerCase();
-  const filteredProducts = products.filter(
-    (product) =>
-      (!query ||
-        product.name.en.toLowerCase().includes(query) ||
-        product.name.ur?.toLowerCase().includes(query)) &&
-      (!category || product.category._id === category) &&
-      matchesStatus(product, status)
-  );
 
   const confirmedDelete = useConfirmedDelete(deleteProduct, confirm, setActionError);
   const removeProduct = (product: AdminProduct) =>
@@ -104,11 +106,11 @@ export default function ProductsPanel() {
     <section>
       <CatalogToolbar
         search={search}
-        onSearch={setSearch}
+        onSearch={filterBy(setSearch)}
         searchPlaceholder={t('admin.dashboard.searchProducts')}
         select={{
           value: category,
-          onChange: setCategory,
+          onChange: filterBy(setCategory),
           allLabel: t('admin.filter.allCategories'),
           label: t('admin.form.category'),
           options: categories.map((item) => ({
@@ -117,9 +119,9 @@ export default function ProductsPanel() {
           })),
         }}
         status={status}
-        onStatus={setStatus}
-        shown={filteredProducts.length}
-        total={products.length}
+        onStatus={filterBy(setStatus)}
+        shown={total}
+        total={total}
         countKey="admin.dashboard.countProducts"
         actions={
           activeCategories.length === 0 ? (
@@ -163,7 +165,8 @@ export default function ProductsPanel() {
           {productsQuery.isPending && <TableSkeletonRows columns={6} />}
           {!productsQuery.isPending &&
             !loadError &&
-            products.length === 0 &&
+            total === 0 &&
+            !filtering &&
             activeCategories.length > 0 && (
               <EmptyTableRow
                 colSpan={6}
@@ -173,7 +176,7 @@ export default function ProductsPanel() {
                 }
               />
             )}
-          {products.length > 0 && filteredProducts.length === 0 && (
+          {!productsQuery.isPending && !loadError && total === 0 && filtering && (
             <EmptyTableRow
               colSpan={6}
               message={t('admin.dashboard.noResults')}
@@ -183,12 +186,13 @@ export default function ProductsPanel() {
                     setSearch('');
                     setCategory('');
                     setStatus('all');
+                    setPage(1);
                   }}
                 />
               }
             />
           )}
-          {filteredProducts.map((product) => (
+          {products.map((product) => (
             <TableRow key={product._id}>
               <Td primary>
                 <Link
@@ -243,6 +247,13 @@ export default function ProductsPanel() {
           ))}
         </tbody>
       </Table>
+      <AdminPager
+        page={page}
+        total={total}
+        pageSize={productsQuery.data?.pageSize ?? 25}
+        busy={productsQuery.isFetching}
+        onPage={setPage}
+      />
 
       {dialog}
     </section>

@@ -226,7 +226,7 @@ describe('buying a gift card on the site', () => {
     const list = await request(app)
       .get('/api/v1/admin/gift-cards')
       .set('Authorization', `Bearer ${superToken}`);
-    expect(list.body[0].sale).toMatchObject({ reference: 'GC-1001', buyerName: 'Mehak' });
+    expect(list.body.items[0].sale).toMatchObject({ reference: 'GC-1001', buyerName: 'Mehak' });
   });
 
   it('issues the card from the webhook when the browser never comes back', async () => {

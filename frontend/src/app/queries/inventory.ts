@@ -13,6 +13,7 @@ export function useInventory(filters: {
   status: InventoryFilter;
   itemType?: ItemType;
   search?: string;
+  page: number;
 }) {
   return useQuery({
     queryKey: inventoryKeys.list(filters),

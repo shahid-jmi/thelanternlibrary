@@ -123,9 +123,9 @@ describe('gift card codes', () => {
     const masked = `GIFT-****-${code.slice(-4)}`;
 
     const superList = await request(app).get('/api/v1/admin/gift-cards').set(superAuth);
-    expect(superList.body[0].code).toBe(code);
+    expect(superList.body.items[0].code).toBe(code);
     const normalList = await request(app).get('/api/v1/admin/gift-cards').set(normalAuth);
-    expect(normalList.body[0].code).toBe(masked);
+    expect(normalList.body.items[0].code).toBe(masked);
 
     // An order paid in full by the card: its code is on the order and in its history.
     const placed = await request(app)

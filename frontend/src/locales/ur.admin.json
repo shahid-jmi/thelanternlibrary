@@ -744,5 +744,11 @@
   "admin.empty.clearSearch": "تلاش صاف کریں",
   "admin.books.empty": "ابھی کوئی کتاب نہیں۔ پہلی کتاب شامل کریں، یا فہرست درآمد کریں۔",
   "admin.products.empty": "ابھی کوئی پروڈکٹ نہیں۔ پہلی پروڈکٹ شامل کریں۔",
-  "admin.categories.empty": "ابھی کوئی زمرہ نہیں۔ پروڈکٹس شامل کرنے سے پہلے ایک زمرہ بنائیں۔"
+  "admin.categories.empty": "ابھی کوئی زمرہ نہیں۔ پروڈکٹس شامل کرنے سے پہلے ایک زمرہ بنائیں۔",
+  "admin.pager.label": "صفحات",
+  "admin.pager.previous": "پچھلا",
+  "admin.pager.next": "اگلا",
+  "admin.pager.pageOf": "صفحہ {{page}} از {{total}} · کل {{count}}",
+  "admin.giftCards.search": "کوڈ، آخری چار حروف یا نام سے تلاش کریں",
+  "admin.coupons.search": "کوڈ یا تفصیل سے تلاش کریں"
 }

@@ -439,7 +439,10 @@ export default function OrdersPanel() {
                     <Td label={t('admin.orders.customer')}>
                       <div>{order.customerName}</div>
                       <div className="text-xs opacity-65">
-                        <a href={telHref(order.customerPhone)} className="hover:text-ember">
+                        <a
+                          href={telHref(order.customerPhone)}
+                          className="tap-target hover:text-ember"
+                        >
                           {order.customerPhone}
                         </a>
                       </div>
@@ -825,13 +828,13 @@ function OrderDetails({
         <h3 className="mb-2 text-sm opacity-65">{t('admin.orders.deliverTo')}</h3>
         <p>{order.customerName}</p>
         <p className="opacity-80">
-          <a href={telHref(order.customerPhone)} className="hover:text-ember">
+          <a href={telHref(order.customerPhone)} className="tap-target hover:text-ember">
             {order.customerPhone}
           </a>
           {order.customerAltPhone && (
             <>
               {' / '}
-              <a href={telHref(order.customerAltPhone)} className="hover:text-ember">
+              <a href={telHref(order.customerAltPhone)} className="tap-target hover:text-ember">
                 {order.customerAltPhone}
               </a>
             </>
@@ -839,7 +842,10 @@ function OrderDetails({
         </p>
         {order.customerEmail && (
           <p className="opacity-80">
-            <a href={`mailto:${order.customerEmail}`} className="break-all hover:text-ember">
+            <a
+              href={`mailto:${order.customerEmail}`}
+              className="tap-target break-all hover:text-ember"
+            >
               {order.customerEmail}
             </a>
           </p>

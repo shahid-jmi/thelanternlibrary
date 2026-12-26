@@ -524,8 +524,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}
       {/* Hidden on form pages (checkout, account forms, sign-in): their sticky
-          Save / submit buttons sit in that corner on phones. */}
-      {!isAdmin && !isFormPage && (
+          Save / submit buttons sit in that corner on phones. And on the cart at
+          every width: it sat on top of the Checkout button (1280 x 800). */}
+      {!isAdmin && !isFormPage && pathname !== '/cart' && (
         // One fixed stack for the floating buttons, so back-to-top always sits
         // just above WhatsApp without a hand-tuned offset. The stack ignores
         // clicks itself; only the buttons inside take them.

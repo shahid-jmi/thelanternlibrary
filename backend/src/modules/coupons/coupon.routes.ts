@@ -1,3 +1,4 @@
+import { adminListQuerySchema, type AdminListQuery } from '../../common/validation/adminList.js';
 import express, { type Request, type Response, type Router } from 'express';
 import asyncHandler from '../../common/utils/asyncHandler.js';
 import requireSuperAdmin from '../../common/middleware/requireSuperAdmin.js';
@@ -15,8 +16,16 @@ export const createAdminCouponRouter = (): Router => {
 
   router.get(
     '/',
+    validate({ query: adminListQuerySchema }),
     asyncHandler(async (req: Request, res: Response) => {
-      res.json(await couponService.listCoupons());
+      res.json(await couponService.listCoupons(req.query as unknown as AdminListQuery));
+    })
+  );
+  router.get(
+    '/:id',
+    validate(byId),
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await couponService.getCoupon(req.params.id as string));
     })
   );
   router.post(

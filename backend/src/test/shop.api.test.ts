@@ -215,7 +215,9 @@ describe('coupons', () => {
       .send({ code: 'EID10', discountType: 'fixed', value: 50 });
     expect(updated.body).toMatchObject({ discountType: 'fixed', value: 50 });
 
-    expect((await request(app).get('/api/v1/admin/coupons').set(admin())).body).toHaveLength(1);
+    expect((await request(app).get('/api/v1/admin/coupons').set(admin())).body.items).toHaveLength(
+      1
+    );
     expect((await request(app).delete(`/api/v1/admin/coupons/${id}`).set(admin())).status).toBe(
       200
     );

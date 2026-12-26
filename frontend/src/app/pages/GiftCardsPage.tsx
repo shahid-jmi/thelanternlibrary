@@ -10,6 +10,7 @@ import type {
 } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { confirmGiftCardPurchase, startGiftCardPurchase } from '@/app/api/giftCards';
+import { checkoutKeyFor, clearCheckoutKey, isKeyReused } from '@/app/lib/checkoutKey';
 import { usePublicSettings } from '@/app/queries/orders';
 import { useCustomer } from '@/app/auth/CustomerContext';
 import { PaymentDismissed, payWithRazorpay } from '@/app/lib/razorpay';
@@ -127,18 +128,20 @@ export default function GiftCardsPage() {
       const started =
         pending.current?.key === key
           ? pending.current.started
-          : await startGiftCardPurchase(payload);
+          : await startGiftCardPurchase(payload, checkoutKeyFor('gift-card', payload));
       pending.current = { key, started };
       const proof = await payWithRazorpay(started.payment);
       setPhase('confirming');
       setDone(await confirmGiftCardPurchase(started._id, proof));
       pending.current = null;
+      clearCheckoutKey('gift-card');
     } catch (cause) {
       setPhase('form');
       if (cause instanceof PaymentDismissed) {
         setNotice(t('giftCardShop.dismissed'));
         return;
       }
+      if (isKeyReused(cause)) clearCheckoutKey('gift-card');
       setError(getErrorMessage(cause));
     }
   };

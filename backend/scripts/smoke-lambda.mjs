@@ -20,6 +20,8 @@ execFileSync('node', [path.join(root, 'scripts/build-lambda.mjs'), out, '--host'
 
 const mongod = await MongoMemoryServer.create();
 const uri = `${mongod.getUri()}lantern-smoke`;
+// The throwaway database on this machine, never one from .env.
+assert.match(uri, /^mongodb:\/\/127\.0\.0\.1:\d+\/lantern-smoke$/);
 
 // Only throwaway values: nothing here reaches a real service.
 Object.assign(process.env, {
@@ -35,7 +37,24 @@ Object.assign(process.env, {
   R2_SECRET_ACCESS_KEY: 'smoke',
   R2_BUCKET_NAME: 'smoke',
   R2_PUBLIC_URL: 'https://covers.smoke.example.com',
+  // An empty value counts as unset, and dotenv never replaces a variable that
+  // is already there, so whatever backend/.env or the shell holds, the bundle
+  // gets no mail server, no jobs function to hand mail to, and no Sentry,
+  // Razorpay or other real service.
+  SMTP_HOST: '',
   SMTP_PORT: '',
+  SMTP_USER: '',
+  SMTP_PASSWORD: '',
+  JOBS_FUNCTION_NAME: '',
+  SENTRY_DSN: '',
+  RAZORPAY_KEY_ID: '',
+  RAZORPAY_KEY_SECRET: '',
+  RAZORPAY_WEBHOOK_SECRET: '',
+  GOOGLE_CLIENT_ID: '',
+  FACEBOOK_APP_ID: '',
+  FACEBOOK_APP_SECRET: '',
+  INSTAGRAM_ACCESS_TOKEN: '',
+  INSTAGRAM_USER_ID: '',
 });
 
 const db = new MongoClient(uri);
@@ -128,22 +147,36 @@ check('Swagger UI files from disk', async () => {
   assert.ok(r.bytes.length > 1000);
 });
 check('PDF receipt (pdfkit + bundled fonts)', async () => {
+  const auth = { authorization: `Bearer ${token}` };
+  // Razorpay is off here (above), so a prepaid order is refused; cash on
+  // delivery needs no payment provider. It's off by default, so switch it on
+  // in this throwaway database only, through the shop's own settings page.
+  const settings = await call('GET', '/api/v1/admin/settings', { headers: auth });
+  assert.equal(settings.statusCode, 200, settings.bytes.toString());
+  const current = JSON.parse(settings.bytes.toString());
+  const saved = await call('PUT', '/api/v1/admin/settings', {
+    headers: { ...json, ...auth },
+    body: { ...current, cod: { ...current.cod, enabled: true } },
+  });
+  assert.equal(saved.statusCode, 200, saved.bytes.toString());
   const placed = await call('POST', '/api/v1/orders', {
     headers: json,
     body: {
       items: [{ itemType: 'book', itemId: bookId, quantity: 1 }],
       customerName: 'Mehak',
       customerPhone: '+91-9876543210',
+      // example.com is reserved: never a real inbox (and no mail goes out, below).
+      customerEmail: 'test@example.com',
       addressLine: 'House 12',
       locality: 'Rajbagh',
       city: 'Srinagar',
       state: 'Jammu and Kashmir',
       pincode: '190001',
+      paymentPlan: 'cod',
     },
   });
   assert.equal(placed.statusCode, 201, placed.bytes.toString());
   const id = JSON.parse(placed.bytes.toString())._id;
-  const auth = { authorization: `Bearer ${token}` };
   const paid = await call('PATCH', `/api/v1/admin/orders/${id}/payment`, {
     headers: { ...json, ...auth },
     body: { paymentStatus: 'paid', method: 'upi' },

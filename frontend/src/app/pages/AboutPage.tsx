@@ -4,7 +4,7 @@ import { BookHeart, Leaf, MessageCircle, MessagesSquare, type LucideIcon } from 
 import { BotanicalCorner } from '@/app/components/Botanicals';
 import ChinarLeaf from '@/app/components/ChinarLeaf';
 import ImageTile from '@/app/components/ImageTile';
-import LanternMark from '@/app/components/LanternMark';
+import LogoLantern from '@/app/components/LogoLantern';
 import Reveal from '@/app/components/Reveal';
 import Divider from '@/app/components/Divider';
 import { WHATSAPP_URL } from '@/app/lib/site';
@@ -103,7 +103,7 @@ function Opening() {
                     sizes="(min-width: 1024px) 40vw, 86vw"
                     alt={t('hero.imageAlt')}
                     objectPosition="50% 62%"
-                    placeholder={<LanternMark className="h-24 w-auto text-tile-accent" />}
+                    placeholder={<LogoLantern className="h-24 w-auto text-tile-accent" />}
                   />
                 </div>
                 <figcaption className="mt-3 text-end text-sm italic opacity-65">
@@ -122,7 +122,7 @@ function Opening() {
                       className="aspect-square"
                       src={thumbOf(keepsake.coverImage)}
                       alt={keepsake.name}
-                      placeholder={<LanternMark className="h-16 w-auto text-tile-accent" />}
+                      placeholder={<LogoLantern className="h-16 w-auto text-tile-accent" />}
                     />
                     <figcaption className="px-1 pb-1 pt-2.5 text-center text-sm italic opacity-75">
                       {keepsake.name}
@@ -167,7 +167,7 @@ function QuoteBand() {
         className="pointer-events-none absolute -right-4 -top-6 h-28 w-28 rotate-180 text-accent opacity-30 sm:h-44 sm:w-44"
       />
       <Reveal className="relative mx-auto max-w-4xl px-6 text-center">
-        <LanternMark className="mx-auto mb-6 h-11 w-auto text-accent opacity-80 sm:mb-8 sm:h-14" />
+        <LogoLantern className="mx-auto mb-6 h-11 w-auto text-accent opacity-80 sm:mb-8 sm:h-14" />
         <blockquote>
           <p className="text-[1.5rem] italic leading-[1.45] sm:text-4xl sm:leading-[1.4]">
             <span aria-hidden="true" className="text-accent">
@@ -263,7 +263,7 @@ function Closing() {
     <section className="px-4 pb-16 pt-2 sm:px-6 sm:pb-24 sm:pt-4">
       <Divider />
       <Reveal className="mx-auto max-w-2xl text-center">
-        <LanternMark className="mx-auto mb-5 h-12 w-auto text-accent sm:mb-7 sm:h-16" />
+        <LogoLantern className="mx-auto mb-5 h-12 w-auto text-accent sm:mb-7 sm:h-16" />
         <h2 className="text-3xl leading-tight tracking-snug sm:text-[2.6rem]">
           {t('aboutPage.closing.title')}
         </h2>

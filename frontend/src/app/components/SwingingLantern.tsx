@@ -1,4 +1,4 @@
-import LanternMark from '@/app/components/LanternMark';
+import LogoLantern from '@/app/components/LogoLantern';
 
 /**
  * The lantern on the "lost" pages (404 and load error): hanging from a cord,
@@ -13,7 +13,7 @@ export default function SwingingLantern() {
     >
       <span className="h-8 w-px bg-accent/50" />
       <span className="lost-lantern-glow absolute bottom-4 left-1/2 h-14 w-14 -translate-x-1/2 rounded-full bg-accent/40 blur-md" />
-      <LanternMark className="relative h-20 w-auto text-accent opacity-90" />
+      <LogoLantern className="relative h-20 w-auto text-accent opacity-90" />
     </div>
   );
 }

@@ -17,13 +17,20 @@ export const PER_IMAGE_TARGET_BYTES = Math.floor(
   (MAX_UPLOAD_TOTAL_BYTES - FORM_FIELDS_ALLOWANCE_BYTES) / MAX_ITEM_IMAGES
 );
 
+// A single-photo upload (category cover, gallery item) has the whole request
+// to itself, so it gets the backend's full per-file limit and keeps the most
+// quality. Must stay in sync with MAX_FILE_SIZE_BYTES in
+// backend/src/common/middleware/uploadCoverImage.ts.
+export const SINGLE_IMAGE_TARGET_BYTES = 2 * 1024 * 1024;
+
 const UPLOADABLE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Tried in order until the result fits the target. The backend keeps at most
-// 1200px of width (1600px tall for a 3:4 photo), so the first step loses
-// nothing that would have survived.
+// 1200px of width (1600px tall for a 3:4 photo); the first step keeps some
+// headroom above that for single photos, later steps trade size for fit.
 const ATTEMPTS = [
-  { maxDimension: 1600, quality: 0.82 },
+  { maxDimension: 2000, quality: 0.92 },
+  { maxDimension: 1600, quality: 0.85 },
   { maxDimension: 1600, quality: 0.7 },
   { maxDimension: 1200, quality: 0.7 },
   { maxDimension: 1000, quality: 0.6 },
@@ -86,14 +93,17 @@ async function decode(file: File): Promise<ImageBitmap> {
   }
 }
 
-export async function prepareImageForUpload(file: File): Promise<File> {
+export async function prepareImageForUpload(
+  file: File,
+  maxBytes: number = PER_IMAGE_TARGET_BYTES
+): Promise<File> {
   // Phones sometimes send no type (or a nonstandard one like image/jpg), so
   // only refuse things that say outright they are not images; anything else
   // is judged by whether it actually decodes.
   if (file.type && !file.type.startsWith('image/') && !isHeic(file)) {
     throw new UnsupportedImageError(file.type);
   }
-  if (UPLOADABLE_TYPES.includes(file.type) && file.size <= PER_IMAGE_TARGET_BYTES) {
+  if (UPLOADABLE_TYPES.includes(file.type) && file.size <= maxBytes) {
     return file;
   }
 
@@ -102,7 +112,7 @@ export async function prepareImageForUpload(file: File): Promise<File> {
     let blob: Blob | null = null;
     for (const { maxDimension, quality } of ATTEMPTS) {
       blob = await encode(bitmap, maxDimension, quality);
-      if (blob.size <= PER_IMAGE_TARGET_BYTES) break;
+      if (blob.size <= maxBytes) break;
     }
     if (!blob) throw new Error('Could not encode image');
     const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';

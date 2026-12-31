@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, Loader2, X } from 'lucide-react';
-import { prepareImageForUpload, UnsupportedImageError } from '@/app/lib/prepareImageUpload';
+import {
+  prepareImageForUpload,
+  SINGLE_IMAGE_TARGET_BYTES,
+  UnsupportedImageError,
+} from '@/app/lib/prepareImageUpload';
 
 export default function ImageUploadField({
   label,
@@ -42,7 +46,7 @@ export default function ImageUploadField({
     }
     setPreparing(true);
     try {
-      const prepared = await prepareImageForUpload(picked);
+      const prepared = await prepareImageForUpload(picked, SINGLE_IMAGE_TARGET_BYTES);
       if (pick === latestPick.current) onFileChange(prepared);
     } catch (err) {
       if (pick === latestPick.current) {

@@ -92,7 +92,7 @@ const smtp =
         port: raw.SMTP_PORT,
         user: raw.SMTP_USER,
         password: raw.SMTP_PASSWORD,
-        from: raw.SMTP_FROM ?? 'The Lantern Library <no-reply@lanternlibrary.com>',
+        from: raw.SMTP_FROM ?? 'The Lantern Library <no-reply@thelanternlibraryy.com>',
       }
     : null;
 

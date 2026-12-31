@@ -3,8 +3,8 @@
 // contactEmailOf (public settings, receipts); the storefront reads it from the
 // public settings. frontend/src/app/lib/site.ts keeps the same fallback only
 // for the moment before settings load (a test keeps the two equal).
-// Confirm the real address before launch (LAUNCH_CHECKLIST.md).
-export const DEFAULT_CONTACT_EMAIL = 'hello@lanternlibrary.com';
+// contact@ is forwarded to the shop Gmail by Cloudflare Email Routing.
+export const DEFAULT_CONTACT_EMAIL = 'contact@thelanternlibraryy.com';
 
 export const contactEmailOf = (store: { email?: string | null }): string =>
   store.email?.trim() || DEFAULT_CONTACT_EMAIL;

@@ -6,7 +6,7 @@ export { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/app/lib/seoShared';
 // public settings (useContactEmail); the backend fills in its default when
 // none is saved (backend/src/common/constants/contact.ts). This copy is only
 // for the moment before settings load; site.test.ts keeps it equal.
-export const CONTACT_EMAIL = 'hello@lanternlibrary.com';
+export const CONTACT_EMAIL = 'contact@thelanternlibraryy.com';
 
 export const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '';
 // WhatsApp wants digits only: no +, spaces or dashes.

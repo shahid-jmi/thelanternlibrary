@@ -6,8 +6,8 @@ setting lives is in [ENVIRONMENTS.md](ENVIRONMENTS.md); restoring and rolling ba
 
 ## 0. Before launch
 
-- [ ] Live Razorpay keys and webhook on production, tested with a real payment (each
-      environment has its own webhook, see ENVIRONMENTS.md)
+- [x] Live Razorpay keys and webhook on production, tested with a real payment (each
+      environment has its own webhook, see ENVIRONMENTS.md). Done 31 December 2026
 - [ ] Store details in Admin → Settings on production (the contact email is section 4)
 - [ ] **Database backups.** Production stays on the free Atlas plan, which keeps no backups,
       so the shop keeps its own:
@@ -82,17 +82,16 @@ Today the full policy is sent as `Content-Security-Policy-Report-Only`: browsers
 
 ## 4. Confirm the contact email
 
-The site shows `hello@lanternlibrary.com` until a real address is saved, but the shop's
-domain is `thelanternlibraryy.com`. Every place that shows the address reads one setting:
-Admin → Settings → Store → **Contact email** (the footer, the contact page, every policy
-page and the PDF receipts). The built-in default is in
-`backend/src/common/constants/contact.ts` (and, kept equal by a test, in
-`frontend/src/app/lib/site.ts`).
+Customers write to `contact@thelanternlibraryy.com`, which Cloudflare Email Routing
+forwards to the shop Gmail. It is also the built-in default until another address is
+saved. Every place that shows the address reads one setting: Admin → Settings → Store →
+**Contact email** (the footer, the contact page, every policy page and the PDF receipts).
+The default is in `backend/src/common/constants/contact.ts` (and, kept equal by a test,
+in `frontend/src/app/lib/site.ts`).
 
-- [ ] Confirm which address customers should write to, and that its inbox is read
-- [ ] Save it in Admin → Settings → Contact email, on production (and dev)
+- [ ] Save `contact@thelanternlibraryy.com` in Admin → Settings → Contact email, on production (and dev)
+- [ ] Send a test email to it from another account and check it reaches the shop Gmail
 - [ ] Check the footer, the contact page, one policy page and a receipt show it
-- [ ] Optionally change the default in both files above to match
-- [ ] Check emails are sent from an address on a domain you own (`SMTP_FROM`; today's
-      default is `no-reply@lanternlibrary.com`)
+- [x] Emails are sent from an address on a domain you own: prod `SMTP_FROM` is
+      `no-reply@thelanternlibraryy.com` (SES), dev `no-reply@mail.thelanternlibraryy.com` (Resend)
 

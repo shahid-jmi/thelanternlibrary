@@ -237,7 +237,7 @@ export default function MultiImageField({
         ref={inputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+        accept="image/*,.heic,.heif"
         onChange={(event) => {
           const picked = Array.from(event.target.files ?? []);
           // Clear so picking the same photo again still fires.

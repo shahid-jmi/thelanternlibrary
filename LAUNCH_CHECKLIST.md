@@ -6,8 +6,8 @@ setting lives is in [ENVIRONMENTS.md](ENVIRONMENTS.md); restoring and rolling ba
 
 ## 0. Before launch
 
-- [ ] Live Razorpay keys and webhook on production, tested with a real payment (each
-      environment has its own webhook, see ENVIRONMENTS.md)
+- [x] Live Razorpay keys and webhook on production, tested with a real payment (each
+      environment has its own webhook, see ENVIRONMENTS.md). Done 31 December 2026
 - [ ] Store details in Admin → Settings on production (the contact email is section 4)
 - [ ] **Database backups.** Production stays on the free Atlas plan, which keeps no backups,
       so the shop keeps its own:

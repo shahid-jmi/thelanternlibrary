@@ -144,7 +144,7 @@ export default function ImageUploadField({
         ref={inputRef}
         id={id}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+        accept="image/*,.heic,.heif"
         onChange={(event) => {
           const picked = event.target.files?.[0] || null;
           // Clear so re-picking the same photo after an error fires again.

@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ImageTile from '@/app/components/ImageTile';
 import { BotanicalCorner } from '@/app/components/Botanicals';
-import LanternMark from '@/app/components/LanternMark';
+import LogoLantern from '@/app/components/LogoLantern';
 import Reveal from '@/app/components/Reveal';
 import { useGalleryPhotos } from '@/app/queries/gallery';
 import { coverSrcSet, thumbOf } from '@/app/lib/coverImage';
@@ -83,7 +83,7 @@ export default function FeelingSection() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:px-8">
         <Reveal>
-          <LanternMark className="mb-5 h-14 w-auto text-accent opacity-80 sm:h-16" />
+          <LogoLantern className="mb-5 h-14 w-auto text-accent opacity-80 sm:h-16" />
           <h2 className="mb-4 text-3xl leading-tight tracking-tight sm:mb-6 sm:text-4xl">
             {t('feeling.title')}
           </h2>

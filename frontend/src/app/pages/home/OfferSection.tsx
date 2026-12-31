@@ -71,8 +71,10 @@ export default function OfferSection() {
                   <h3 className="mt-3 text-base leading-snug transition group-hover:text-ember sm:mt-4 sm:text-lg">
                     {category.name}
                   </h3>
+                  {/* The tagline says what the category actually holds ("Tote
+                      bags"), so it shows at every width, not just desktop. */}
                   {category.tagline && (
-                    <p className="mt-1 hidden text-sm italic leading-6 opacity-65 sm:block">
+                    <p className="mt-0.5 text-sm italic leading-5 opacity-70 sm:mt-1 sm:leading-6 sm:opacity-65">
                       {category.tagline}
                     </p>
                   )}

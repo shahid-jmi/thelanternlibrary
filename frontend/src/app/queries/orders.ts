@@ -23,6 +23,7 @@ import type {
   PaymentUpdate,
 } from '@/app/api/types';
 import { CONTENT_STALE_TIME } from '@/app/queries/staleTimes';
+import { getMyWelcomeOffer } from '@/app/api/customer';
 
 export const orderKeys = {
   all: ['orders'] as const,
@@ -44,6 +45,8 @@ export function useCreateOrder() {
     onSuccess: () => {
       // The new order belongs in "My orders", and its items' stock moved.
       void queryClient.invalidateQueries({ queryKey: ['customer', 'orders'] });
+      // A first order uses up the welcome offer.
+      void queryClient.invalidateQueries({ queryKey: welcomeOfferKey });
       void queryClient.invalidateQueries({ queryKey: ['books'] });
       void queryClient.invalidateQueries({ queryKey: ['products'] });
     },
@@ -87,6 +90,23 @@ export function usePublicSettings() {
  */
 export function useNewsletterOpen(): boolean {
   return usePublicSettings().data?.newsletter?.enabled ?? false;
+}
+
+/** The signed-in customer's welcome offer (queries the server only when signed in). */
+export const welcomeOfferKey = ['customer', 'welcomeOffer'] as const;
+
+export function useMyWelcomeOffer(isSignedIn: boolean) {
+  return useQuery({
+    queryKey: welcomeOfferKey,
+    queryFn: getMyWelcomeOffer,
+    enabled: isSignedIn,
+    staleTime: CONTENT_STALE_TIME,
+  });
+}
+
+/** The welcome offer's terms while one is switched on (for the popup and checkout). */
+export function useWelcomeOfferTerms() {
+  return usePublicSettings().data?.welcomeOffer ?? null;
 }
 
 /** Whether gift cards can be bought on the site now; links to them show only then. */

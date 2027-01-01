@@ -10,6 +10,7 @@ import {
 import { findPage } from '../../common/utils/paging.js';
 import type { UpsertCouponInput } from './coupon.validators.js';
 import { rupees } from '../../common/utils/emailLayout.js';
+import { hasEarlierOrder, type Shopper } from '../orders/firstOrder.js';
 
 export interface AdminCouponDto {
   _id: Types.ObjectId;
@@ -23,6 +24,9 @@ export interface AdminCouponDto {
   endsAt: Date | null;
   usageLimit: number | null;
   oncePerCustomer: boolean;
+  firstOrderOnly: boolean;
+  signedInOnly: boolean;
+  showInPopup: boolean;
   usedCount: number;
   isActive: boolean;
   createdAt: Date;
@@ -41,6 +45,10 @@ const toAdminCouponDto = (coupon: CouponLean): AdminCouponDto => ({
   endsAt: coupon.endsAt,
   usageLimit: coupon.usageLimit,
   oncePerCustomer: coupon.oncePerCustomer,
+  // Saved before these existed: off.
+  firstOrderOnly: coupon.firstOrderOnly ?? false,
+  signedInOnly: coupon.signedInOnly ?? false,
+  showInPopup: coupon.showInPopup ?? false,
   usedCount: coupon.usedCount,
   isActive: coupon.isActive,
   createdAt: coupon.createdAt,
@@ -87,6 +95,26 @@ export const checkCoupon = async (
     };
   }
   return { ok: true, coupon, discount: discountFor(coupon, subtotal) };
+};
+
+export const SIGN_IN_FOR_CODE = 'Sign in or create an account to use this code';
+export const FIRST_ORDER_ONLY = 'This code is for your first order only';
+
+/**
+ * The rules about who may use a code: signed in only, first order only.
+ * `shopper` is who is buying as far as is known; null for a guest whose phone
+ * and email aren't known yet (a cart quote), when "first order" waits for the
+ * order itself. Returns why it can't be used, or null.
+ */
+export const couponShopperProblem = async (
+  coupon: Pick<CouponLean, 'firstOrderOnly' | 'signedInOnly'>,
+  shopper: Shopper | null
+): Promise<string | null> => {
+  if (coupon.signedInOnly && !shopper?.customerId) return SIGN_IN_FOR_CODE;
+  if (coupon.firstOrderOnly && shopper && (await hasEarlierOrder(shopper))) {
+    return FIRST_ORDER_ONLY;
+  }
+  return null;
 };
 
 // Takes one use, atomically, so two orders racing for the last use can't both

@@ -911,14 +911,19 @@ const openApiDocument = {
       },
       CouponPayload: {
         type: 'object',
-        required: ['code', 'discountType', 'value'],
+        required: ['code', 'description', 'discountType', 'value'],
         properties: {
           code: {
             type: 'string',
             pattern: '^[A-Za-z0-9_-]{3,30}$',
             description: 'Stored upper-case',
           },
-          description: { type: 'string', maxLength: 160 },
+          description: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 160,
+            description: 'The offer headline in the popup and under the code at checkout',
+          },
           discountType: { type: 'string', enum: [...DISCOUNT_TYPES] },
           value: { type: 'integer', minimum: 1, description: 'Percent (1–100) or rupees off' },
           maxDiscount: { type: 'integer', nullable: true, description: 'Cap for percent codes' },
@@ -927,6 +932,20 @@ const openApiDocument = {
           endsAt: { type: 'string', format: 'date-time', nullable: true },
           usageLimit: { type: 'integer', minimum: 1, nullable: true },
           oncePerCustomer: { type: 'boolean' },
+          firstOrderOnly: {
+            type: 'boolean',
+            description:
+              'Only for someone with no earlier order (by account, phone or email; cancelled, expired and unpaid ones do not count)',
+          },
+          signedInOnly: {
+            type: 'boolean',
+            description: 'Only for a signed-in customer; guests are asked to sign in',
+          },
+          showInPopup: {
+            type: 'boolean',
+            description:
+              'Announce it on the site (popup, checkout card, account line). The newest usable one is shown.',
+          },
           isActive: { type: 'boolean' },
         },
       },
@@ -1493,6 +1512,24 @@ const openApiDocument = {
             type: 'object',
             description: 'Whether the shop offers newsletter sign-ups',
             properties: { enabled: { type: 'boolean' } },
+          },
+          welcomeOffer: {
+            type: 'object',
+            nullable: true,
+            description:
+              'The newest usable coupon shown in the popup, or null. code is null for signed-in-only offers.',
+            properties: {
+              id: { type: 'string' },
+              description: { type: 'string' },
+              discountType: { type: 'string', enum: [...DISCOUNT_TYPES] },
+              value: { type: 'integer' },
+              maxDiscount: { type: 'integer', nullable: true },
+              minSubtotal: { type: 'integer', nullable: true },
+              endsAt: { type: 'string', format: 'date-time', nullable: true },
+              firstOrderOnly: { type: 'boolean' },
+              signedInOnly: { type: 'boolean' },
+              code: { type: 'string', nullable: true },
+            },
           },
           express: { $ref: '#/components/schemas/ExpressSettings' },
           international: {
@@ -4285,6 +4322,19 @@ const openApiDocument = {
         summary: 'One-click unsubscribe (RFC 8058) from a cart reminder, called by mail apps',
         parameters: [{ name: 'token', in: 'query', required: true, schema: { type: 'string' } }],
         responses: { 200: jsonResponse('Unsubscribed', 'MessageResponse') },
+      },
+    },
+    '/customer/welcome-offer': {
+      get: {
+        tags: ['Customer Account'],
+        summary: "The newest announced offer the signed-in customer's next order can have",
+        security: bearer,
+        responses: {
+          200: {
+            description:
+              '{ eligible, offer } — offer has the code and terms (discountType, value, maxDiscount, minSubtotal, description) when eligible, else null',
+          },
+        },
       },
     },
     '/customer/newsletter': {

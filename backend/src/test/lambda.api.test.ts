@@ -280,7 +280,12 @@ describe('work after the response', () => {
       method: 'POST',
       path: '/api/v1/admin/coupons',
       headers: { 'content-type': 'application/json', ...auth() },
-      body: JSON.stringify({ code: 'WELCOME', discountType: 'percent', value: 10 }),
+      body: JSON.stringify({
+        code: 'WELCOME',
+        description: 'Welcome',
+        discountType: 'percent',
+        value: 10,
+      }),
     });
     expect(result.statusCode).toBe(201);
     expect(await AdminActivity.countDocuments({ adminEmail: SUPER.email })).toBe(1);

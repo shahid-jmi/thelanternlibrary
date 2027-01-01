@@ -16,6 +16,7 @@ import CheckoutForm from '@/app/cart/CheckoutForm';
 import OrderSummary from '@/app/cart/OrderSummary';
 import CouponField from '@/app/cart/CouponField';
 import GiftCardField from '@/app/cart/GiftCardField';
+import WelcomeOfferCard from '@/app/cart/WelcomeOfferCard';
 import OnlinePayment from '@/app/cart/OnlinePayment';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import { thumbAspect } from '@/app/cart/CartLineParts';
@@ -110,21 +111,25 @@ export default function CheckoutPage() {
   // Folded behind one quiet link: an open code box at the top of checkout
   // sends people off hunting for codes. Opens by itself once one is applied.
   const couponField = (className: string) => (
-    <CodesDisclosure className={className} open={Boolean(couponCode || giftCardCode)}>
-      <CouponField
-        appliedCode={couponCode}
-        onApply={setCouponCode}
-        quote={quote}
-        loading={quoteQuery.isFetching}
-      />
-      <GiftCardField
-        appliedCode={giftCardCode}
-        onApply={setGiftCardCode}
-        quote={quote}
-        loading={quoteQuery.isFetching}
-        className="mt-4"
-      />
-    </CodesDisclosure>
+    <div className={className}>
+      {/* The welcome offer: sign in for it, or applied for a first order. */}
+      <WelcomeOfferCard appliedCode={couponCode} onApply={setCouponCode} className="mb-3" />
+      <CodesDisclosure className="" open={Boolean(couponCode || giftCardCode)}>
+        <CouponField
+          appliedCode={couponCode}
+          onApply={setCouponCode}
+          quote={quote}
+          loading={quoteQuery.isFetching}
+        />
+        <GiftCardField
+          appliedCode={giftCardCode}
+          onApply={setGiftCardCode}
+          quote={quote}
+          loading={quoteQuery.isFetching}
+          className="mt-4"
+        />
+      </CodesDisclosure>
+    </div>
   );
   const settingsQuery = usePublicSettings();
   const successRef = useRef<HTMLDivElement>(null);

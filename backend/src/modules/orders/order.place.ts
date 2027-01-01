@@ -13,6 +13,7 @@ import type { OrderChannel, OrderItem, OrderLean, PaymentPlan } from './order.mo
 import type { CreateOrderInput } from './order.validators.js';
 import * as couponService from '../coupons/coupon.service.js';
 import * as newsletterService from '../newsletter/newsletter.service.js';
+import { accountShopper, type Shopper } from './firstOrder.js';
 import * as giftCardService from '../gift-cards/giftCard.service.js';
 import env from '../../config/env.js';
 import AppError from '../../common/errors/AppError.js';
@@ -112,6 +113,14 @@ const placeOrder = async (
   idempotencyKey: string | null,
   remember: (orderId: string) => Promise<void>
 ): Promise<PlacedOrderDto> => {
+  // Everything known about who is buying: the account (with its own email
+  // and phone) and the details on this order.
+  const account = customerId && payload.couponCode ? await accountShopper(customerId) : null;
+  const shopper: Shopper = {
+    customerId,
+    phones: [payload.customerPhone, ...(account?.phones ?? [])],
+    emails: [payload.customerEmail, ...(account?.emails ?? [])],
+  };
   const quote = await buildQuote(payload.items, {
     country: payload.country,
     state: payload.state,
@@ -120,6 +129,7 @@ const placeOrder = async (
     deliverySpeed: payload.deliverySpeed,
     giftWrap: payload.giftWrap,
     giftCardCode: payload.giftCardCode,
+    shopper,
   });
   const cod = payload.paymentPlan === 'cod';
   // Only a gift card can bring the total to nothing (a sold-out line also

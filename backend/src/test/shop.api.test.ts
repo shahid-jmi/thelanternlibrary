@@ -69,7 +69,7 @@ const createCoupon = (body: Record<string, unknown>) =>
   request(app)
     .post('/api/v1/admin/coupons')
     .set(admin())
-    .send({ discountType: 'percent', value: 10, ...body });
+    .send({ discountType: 'percent', value: 10, description: 'An offer', ...body });
 
 const registerCustomer = async (name = 'Mehak Shafi', email = 'mehak@test.com') => {
   const response = await signUpConfirmed(app, { email, password: 'reader-pass-1', name });
@@ -212,7 +212,7 @@ describe('coupons', () => {
     const updated = await request(app)
       .put(`/api/v1/admin/coupons/${id}`)
       .set(admin())
-      .send({ code: 'EID10', discountType: 'fixed', value: 50 });
+      .send({ code: 'EID10', description: 'Eid offer', discountType: 'fixed', value: 50 });
     expect(updated.body).toMatchObject({ discountType: 'fixed', value: 50 });
 
     expect((await request(app).get('/api/v1/admin/coupons').set(admin())).body.items).toHaveLength(

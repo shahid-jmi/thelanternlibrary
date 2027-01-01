@@ -849,6 +849,8 @@ export interface PublicSettings {
   giftCards: GiftCardSaleSettings;
   /** Newsletter sign-ups are offered. Missing from older servers (treated as off). */
   newsletter?: { enabled: boolean };
+  /** The first-visit offer's terms (no code); null or missing while there's none on. */
+  welcomeOffer?: WelcomeOfferTerms | null;
   /** When a setting the policy pages quote last changed (ISO). Missing from older servers. */
   policiesChangedAt?: string | null;
   /** The shop is away until then (ISO), only while still ahead. Missing from older servers. */
@@ -1207,7 +1209,42 @@ export interface CouponPayload {
   endsAt: string | null;
   usageLimit: number | null;
   oncePerCustomer: boolean;
+  /** Only for someone with no earlier order (by account, phone or email). */
+  firstOrderOnly: boolean;
+  /** Only for a signed-in customer; guests are asked to sign in. */
+  signedInOnly: boolean;
+  /**
+   * Announced on the site (popup, checkout card, account line). Of these, the
+   * newest usable one is shown; off for private codes.
+   */
+  showInPopup: boolean;
   isActive: boolean;
+}
+
+/** The offer the shop announces: the newest usable coupon shown in the popup (see lib/welcomeOffer). */
+export interface WelcomeOfferTerms {
+  /** Tells offers apart: the browser remembers which it has shown. */
+  id: string;
+  /** The headline, written by the admin. */
+  description: string;
+  discountType: DiscountType;
+  value: number;
+  /** Percent offers: at most this many rupees off. null = no cap. */
+  maxDiscount: number | null;
+  /** Smallest order it works on. null = any. */
+  minSubtotal: number | null;
+  /** ISO; null = no end date. */
+  endsAt: string | null;
+  firstOrderOnly: boolean;
+  signedInOnly: boolean;
+  /** The code, for offers anyone can use; null for signed-in-only ones. */
+  code: string | null;
+}
+
+/** For a signed-in customer: whether their next order can have it, and the code. */
+export interface CustomerWelcomeOffer {
+  eligible: boolean;
+  offer: (WelcomeOfferTerms & { code: string }) | null;
 }
 
 export interface AdminCoupon extends CouponPayload {

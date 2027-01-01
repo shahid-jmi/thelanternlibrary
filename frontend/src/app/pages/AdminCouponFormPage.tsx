@@ -29,6 +29,9 @@ interface CouponFormValues {
   endsAt: string;
   usageLimit: string;
   oncePerCustomer: boolean;
+  firstOrderOnly: boolean;
+  signedInOnly: boolean;
+  showInPopup: boolean;
   isActive: boolean;
 }
 
@@ -91,6 +94,9 @@ export default function AdminCouponFormPage() {
           endsAt: coupon?.endsAt ? toDateInput(coupon.endsAt) : '',
           usageLimit: coupon?.usageLimit != null ? String(coupon.usageLimit) : '',
           oncePerCustomer: coupon?.oncePerCustomer ?? false,
+          firstOrderOnly: coupon?.firstOrderOnly ?? false,
+          signedInOnly: coupon?.signedInOnly ?? false,
+          showInPopup: coupon?.showInPopup ?? false,
           isActive: coupon?.isActive ?? true,
         }}
         onCancel={goBack}
@@ -131,6 +137,8 @@ function CouponForm({
     if (!CODE_PATTERN.test(values.code.trim().toUpperCase())) {
       next.code = t('admin.coupons.codeInvalid');
     }
+    // The offer's headline in the popup and at checkout.
+    if (!values.description.trim()) next.description = t('admin.coupons.descriptionRequired');
     if (!wholeNumber(values.value) || Number(values.value) < 1) {
       next.value = t('admin.coupons.valueInvalid');
     } else if (isPercent && Number(values.value) > 100) {
@@ -171,6 +179,9 @@ function CouponForm({
         endsAt: optionalEnd(values.endsAt),
         usageLimit: optionalNumber(values.usageLimit),
         oncePerCustomer: values.oncePerCustomer,
+        firstOrderOnly: values.firstOrderOnly,
+        signedInOnly: values.signedInOnly,
+        showInPopup: values.showInPopup,
         isActive: values.isActive,
       });
     } catch (requestError) {
@@ -205,6 +216,7 @@ function CouponForm({
             maxLength={160}
             value={values.description}
             onChange={set('description')}
+            error={errors.description}
           />
           <FieldSelect
             id="coupon-type"
@@ -302,6 +314,29 @@ function CouponForm({
               checked={values.oncePerCustomer}
               onChange={set('oncePerCustomer')}
               label={t('admin.coupons.oncePerCustomer')}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <Toggle
+              id="coupon-first-order"
+              checked={values.firstOrderOnly}
+              onChange={set('firstOrderOnly')}
+              label={t('admin.coupons.firstOrderOnly')}
+              description={t('admin.coupons.firstOrderOnlyHint')}
+            />
+            <Toggle
+              id="coupon-signed-in"
+              checked={values.signedInOnly}
+              onChange={set('signedInOnly')}
+              label={t('admin.coupons.signedInOnly')}
+              description={t('admin.coupons.signedInOnlyHint')}
+            />
+            <Toggle
+              id="coupon-show-in-popup"
+              checked={values.showInPopup}
+              onChange={set('showInPopup')}
+              label={t('admin.coupons.showInPopup')}
+              description={t('admin.coupons.showInPopupHint')}
             />
           </div>
         </FormSection>

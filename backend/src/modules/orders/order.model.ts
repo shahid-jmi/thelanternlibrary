@@ -404,6 +404,8 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, paidAt: -1 });
 orderSchema.index({ needsAttention: 1 });
 orderSchema.index({ customerPhone: 1 });
+// "Has this person ordered before?" (first-order codes) also asks by email.
+orderSchema.index({ customerEmail: 1 }, { sparse: true });
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ couponCode: 1 }, { sparse: true });
 orderSchema.index({ 'receipt.number': 1 }, { unique: true, sparse: true });

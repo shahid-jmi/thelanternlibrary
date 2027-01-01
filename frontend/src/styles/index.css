@@ -833,3 +833,45 @@ html:has(.form-sheet) {
     radial-gradient(circle var(--perf), #0000 96%, #000) calc(var(--perf) * -2)
       calc(var(--perf) * -2) / calc(var(--perf) * 4) calc(var(--perf) * 4) round;
 }
+
+/* The welcome offer voucher (WelcomeOfferPopup): the page dims, then the
+   voucher slides up from the bottom (phones) or rises into place. */
+@keyframes welcome-offer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes welcome-offer-slide {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes welcome-offer-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+.welcome-offer-backdrop {
+  animation: welcome-offer-fade 0.35s ease-out;
+}
+
+.welcome-offer-card {
+  animation: welcome-offer-slide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 40rem) {
+  .welcome-offer-card {
+    animation: welcome-offer-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-offer-backdrop,
+  .welcome-offer-card {
+    animation: none;
+  }
+}

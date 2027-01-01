@@ -20,6 +20,7 @@ import type { OrderLineInput, QuoteOrderInput } from './order.validators.js';
 import * as couponService from '../coupons/coupon.service.js';
 import * as giftCardService from '../gift-cards/giftCard.service.js';
 import Order from './order.model.js';
+import { accountShopper, type Shopper } from './firstOrder.js';
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
 
@@ -267,6 +268,9 @@ interface QuoteOptions {
   deliverySpeed?: DeliverySpeed;
   giftWrap?: boolean;
   giftCardCode?: string;
+  // Who is buying, for codes limited to signed-in customers or first orders.
+  // null: a guest not yet known (a cart quote).
+  shopper?: Shopper | null;
 }
 
 export const buildQuote = async (
@@ -279,13 +283,18 @@ export const buildQuote = async (
     deliverySpeed = 'standard',
     giftWrap: wantsGiftWrap = false,
     giftCardCode,
+    shopper = null,
   }: QuoteOptions = {}
 ): Promise<BuiltQuote> => {
   const [lines, settings] = await Promise.all([priceLines(items), getSettings()]);
   const orderable = lines.filter((line) => !line.problem);
   const subtotal = orderable.reduce((sum, line) => sum + line.lineTotal, 0);
 
-  const couponCheck = couponCode ? await couponService.checkCoupon(couponCode, subtotal) : null;
+  let couponCheck = couponCode ? await couponService.checkCoupon(couponCode, subtotal) : null;
+  if (couponCheck?.ok) {
+    const problem = await couponService.couponShopperProblem(couponCheck.coupon, shopper);
+    if (problem) couponCheck = { ok: false, error: problem };
+  }
   const discount = couponCheck?.ok ? couponCheck.discount : 0;
   // Free delivery and the "add ₹X more" hint go by what is actually paid
   // for the items, after the discount.
@@ -362,7 +371,10 @@ export const buildQuote = async (
   };
 };
 
-export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> => {
+export const quoteOrder = async (
+  input: QuoteOrderInput,
+  customerId: string | null = null
+): Promise<OrderQuote> => {
   const {
     couponDoc: _couponDoc,
     giftCardDoc: _giftCardDoc,
@@ -375,6 +387,8 @@ export const quoteOrder = async (input: QuoteOrderInput): Promise<OrderQuote> =>
     country: input.country,
     giftWrap: input.giftWrap,
     giftCardCode: input.giftCardCode,
+    // Only looked up when there's a code to check it against.
+    shopper: customerId && input.couponCode ? await accountShopper(customerId) : null,
   });
   return quote;
 };

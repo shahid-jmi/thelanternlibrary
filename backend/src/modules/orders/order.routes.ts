@@ -98,6 +98,9 @@ export const createPublicOrderRouter = (): Router => {
     '/quote',
     quoteRateLimiter,
     codeGuessRateLimiter,
+    // Signed in: codes for signed-in customers or first orders are checked
+    // against the account.
+    asyncHandler(optionalCustomer),
     validate({ body: quoteOrderBodySchema }),
     asyncHandler(quoteOrder)
   );

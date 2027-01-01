@@ -5,6 +5,7 @@ import { Heart, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-re
 import AccountLink from '@/app/components/AccountLink';
 import { useCart, useCartDrawer } from '@/app/cart/CartContext';
 import CartDrawer from '@/app/cart/CartDrawer';
+import WelcomeOfferPopup, { WelcomeOfferReady } from '@/app/components/WelcomeOfferPopup';
 import { Logo } from '@/app/components/Logo';
 import GrainTexture from '@/app/components/GrainTexture';
 import Bokeh from '@/app/components/Bokeh';
@@ -523,6 +524,9 @@ export default function Shell({ children }: { children: ReactNode }) {
         {!isAdmin && !isComingSoon && <Footer />}
       </div>
       {!isAdmin && !isComingSoon && <CartDrawer />}
+      {/* The first-visit welcome offer, and its "it's ready" note after signing up. */}
+      {!isAdmin && !isComingSoon && <WelcomeOfferPopup />}
+      {!isAdmin && !isComingSoon && <WelcomeOfferReady />}
       {/* Hidden on form pages (checkout, account forms, sign-in): their sticky
           Save / submit buttons sit in that corner on phones. And on the cart at
           every width: it sat on top of the Checkout button (1280 x 800). */}

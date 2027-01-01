@@ -8,6 +8,7 @@ import { authenticateCustomer } from '../../common/middleware/authenticateCustom
 import * as customerService from './customer.service.js';
 import * as orderService from '../orders/order.service.js';
 import * as newsletterService from '../newsletter/newsletter.service.js';
+import { getCustomerWelcomeOffer } from '../coupons/welcomeOffer.js';
 import { unsubscribeCartRemindersByToken } from './cartReminder.service.js';
 import {
   cancelMyOrderBodySchema,
@@ -343,6 +344,13 @@ export const createCustomerRouter = (): Router => {
     validate({ params: customerOrderParamsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
       res.json(await orderService.getCustomerOrder(customerId(req), req.params.id as string));
+    })
+  );
+  // The welcome offer, if this customer's next order can have it.
+  signedIn.get(
+    '/welcome-offer',
+    asyncHandler(async (req: Request, res: Response) => {
+      res.json(await getCustomerWelcomeOffer(customerId(req)));
     })
   );
   // The customer's own newsletter subscription (by their account email).

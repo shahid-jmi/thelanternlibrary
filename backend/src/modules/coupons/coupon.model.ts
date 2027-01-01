@@ -6,7 +6,9 @@ export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 export interface CouponAttrs {
   // Stored upper-case; customers can type it in any case.
   code: string;
-  // Shown to the customer once applied, e.g. "10% off for Gathering guests".
+  // The offer's headline: in the popup when shown there, and under the code
+  // at checkout, e.g. "First Light: our welcome to new readers". Required
+  // for new and edited coupons (coupon.validators.ts).
   description: string;
   discountType: DiscountType;
   // Percent (1–100) or whole rupees off.
@@ -21,6 +23,15 @@ export interface CouponAttrs {
   usageLimit: number | null;
   // One use per customer (by account, or by phone number for guests).
   oncePerCustomer: boolean;
+  // Only for someone who hasn't ordered before (by account, phone or email;
+  // see orders/firstOrder.ts).
+  firstOrderOnly: boolean;
+  // Only for a signed-in customer; guests are asked to sign in.
+  signedInOnly: boolean;
+  // Announced on the site (popup, checkout card, account line; see
+  // welcomeOffer.ts). Of those, the newest usable one is shown. Off for
+  // private codes (staff, Chai Khana guests, an apology to one customer).
+  showInPopup: boolean;
   // Orders currently holding this code; a cancelled order gives its use back.
   usedCount: number;
   isActive: boolean;
@@ -44,6 +55,9 @@ const couponSchema = new Schema<CouponAttrs>(
     endsAt: { type: Date, default: null },
     usageLimit: { type: Number, default: null, min: 1 },
     oncePerCustomer: { type: Boolean, default: false },
+    firstOrderOnly: { type: Boolean, default: false },
+    signedInOnly: { type: Boolean, default: false },
+    showInPopup: { type: Boolean, default: false },
     usedCount: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true },
   },

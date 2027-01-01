@@ -116,7 +116,14 @@ export default function CouponsPanel() {
                   {t(`admin.coupons.state.${state}`)}
                 </span>
               </div>
-              <p className="text-ember">{describeDiscount(coupon, t)}</p>
+              <p className="text-ember">
+                {describeDiscount(coupon, t)}
+                {coupon.showInPopup && (
+                  <span className="ms-2 rounded-full bg-gold/15 px-2 py-0.5 align-middle text-[12px] text-accent">
+                    {t('admin.coupons.showInPopupTag')}
+                  </span>
+                )}
+              </p>
               {coupon.description && (
                 <p className="mt-1 text-sm italic opacity-75">{coupon.description}</p>
               )}
@@ -127,6 +134,8 @@ export default function CouponsPanel() {
                     limit: coupon.usageLimit ?? '∞',
                   })}
                   {coupon.oncePerCustomer && ` · ${t('admin.coupons.oncePerCustomerShort')}`}
+                  {coupon.firstOrderOnly && ` · ${t('admin.coupons.firstOrderOnlyShort')}`}
+                  {coupon.signedInOnly && ` · ${t('admin.coupons.signedInOnlyShort')}`}
                 </div>
                 {coupon.minSubtotal !== null && (
                   <div>

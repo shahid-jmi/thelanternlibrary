@@ -8,6 +8,7 @@ import type {
   CustomerOrder,
   CustomerOrderPage,
   CustomerSession,
+  CustomerWelcomeOffer,
   EmailCodeRequired,
   OrderLineInput,
   SavedCart,
@@ -260,5 +261,11 @@ export async function unsubscribeFromCartReminders(token: string): Promise<{ mes
   const { data } = await api.post<{ message: string }>('/customer/cart-reminders/unsubscribe', {
     token,
   });
+  return data;
+}
+
+/** Whether the signed-in customer's next order can have the welcome offer, and its code. */
+export async function getMyWelcomeOffer(): Promise<CustomerWelcomeOffer> {
+  const { data } = await api.get<CustomerWelcomeOffer>('/customer/welcome-offer');
   return data;
 }

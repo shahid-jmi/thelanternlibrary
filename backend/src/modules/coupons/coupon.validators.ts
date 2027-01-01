@@ -44,7 +44,12 @@ export const upsertCouponBodySchema = z
             'Use 3–30 letters, numbers, dashes or underscores (no spaces)'
           )
       ),
-    description: z.string().trim().max(160, 'Description is too long').default(''),
+    // The offer's headline in the popup and at checkout.
+    description: z
+      .string({ message: 'Description is required' })
+      .trim()
+      .min(1, 'Description is required')
+      .max(160, 'Description is too long'),
     discountType: z.enum(DISCOUNT_TYPES, { message: 'Choose percent or fixed amount' }),
     value: wholeRupees('Discount').min(1, 'Discount must be at least 1'),
     maxDiscount: wholeRupees('Maximum discount').nullable().default(null),
@@ -58,6 +63,9 @@ export const upsertCouponBodySchema = z
       .nullable()
       .default(null),
     oncePerCustomer: z.boolean().default(false),
+    firstOrderOnly: z.boolean().default(false),
+    signedInOnly: z.boolean().default(false),
+    showInPopup: z.boolean().default(false),
     isActive: z.boolean().default(true),
   })
   .superRefine((value, ctx) => {

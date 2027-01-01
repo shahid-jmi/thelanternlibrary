@@ -3,9 +3,19 @@ import { Bar, OrderListSkeleton } from '@/app/components/Skeletons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
-import { useNewsletterOpen } from '@/app/queries/orders';
+import { useMyWelcomeOffer, useNewsletterOpen } from '@/app/queries/orders';
+import { offerSmallPrint } from '@/app/lib/welcomeOffer';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, ChevronRight, MapPin, Package, Pencil, Trash2, Plus } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronRight,
+  MapPin,
+  Package,
+  PartyPopper,
+  Pencil,
+  Trash2,
+  Plus,
+} from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
 import { toast } from '@/app/lib/toast';
 import { formSnapshot, useUnsavedChanges } from '@/app/lib/useUnsavedChanges';
@@ -83,11 +93,36 @@ export default function AccountPage() {
 
       <SectionHeading tab={tab} />
 
+      {tab === 'orders' && <WelcomeOfferNote />}
       {tab === 'orders' && <OrdersTab />}
       {tab === 'addresses' && <AddressesTab addresses={customer.addresses} />}
       {tab === 'profile' && <ProfileTab />}
       {tab === 'security' && <SecurityTab />}
     </>
+  );
+}
+
+/**
+ * The shop's current offer, while this account's next order can have it, so
+ * it's easy to find again after the popup was closed. Applied at checkout by
+ * itself.
+ */
+function WelcomeOfferNote() {
+  const { t, i18n } = useTranslation();
+  const offer = useMyWelcomeOffer(true).data;
+  if (!offer?.eligible || !offer.offer) return null;
+  const smallPrint = offerSmallPrint(offer.offer, t, i18n.language);
+  return (
+    <div className="mb-6 flex max-w-xl items-start gap-3 rounded-sm border border-gold/50 bg-gold/10 p-4 text-sm">
+      <PartyPopper aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+      <div className="min-w-0">
+        <p>
+          <span className="font-medium">{offer.offer.description}</span>{' '}
+          <span className="opacity-80">{t('welcomeOffer.accountNote')}</span>
+        </p>
+        {smallPrint && <p className="mt-0.5 text-xs opacity-70">{smallPrint}</p>}
+      </div>
+    </div>
   );
 }
 

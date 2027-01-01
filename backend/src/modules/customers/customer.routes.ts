@@ -358,6 +358,8 @@ export const createCustomerRouter = (): Router => {
     asyncHandler(async (req: Request, res: Response) => {
       const { subscribed } = req.body as { subscribed: boolean };
       if (subscribed) {
+        // Leaving always works; joining only while the newsletter is on.
+        await newsletterService.assertNewsletterOpen();
         const me = await customerService.getMe(customerId(req));
         await newsletterService.subscribe({
           email: req.customer!.email,

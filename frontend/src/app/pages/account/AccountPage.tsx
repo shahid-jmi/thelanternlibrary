@@ -3,6 +3,7 @@ import { Bar, OrderListSkeleton } from '@/app/components/Skeletons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyNewsletter, setMyNewsletter } from '@/app/api/newsletter';
+import { useNewsletterOpen } from '@/app/queries/orders';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, ChevronRight, MapPin, Package, Pencil, Trash2, Plus } from 'lucide-react';
 import { getErrorMessage } from '@/app/api/client';
@@ -754,6 +755,9 @@ function EmailsCard() {
     ? Boolean(reminders.variables)
     : (customer?.cartReminders ?? true);
   const failed = newsletter.error ?? reminders.error;
+  // Offered while the shop has the newsletter on; while it's off, shown only
+  // to someone already on the list, so they can still leave.
+  const showNewsletter = useNewsletterOpen() || Boolean(subscription.data?.subscribed);
 
   return (
     <div className={cn(PROFILE_CARD, 'max-w-xl')}>
@@ -766,14 +770,16 @@ function EmailsCard() {
         </div>
       ) : (
         <>
-          <Toggle
-            id="profile-newsletter"
-            checked={subscribed}
-            disabled={newsletter.isPending}
-            onChange={(value) => newsletter.mutate(value)}
-            label={t('newsletter.accountToggle')}
-            description={t('newsletter.pitch')}
-          />
+          {showNewsletter && (
+            <Toggle
+              id="profile-newsletter"
+              checked={subscribed}
+              disabled={newsletter.isPending}
+              onChange={(value) => newsletter.mutate(value)}
+              label={t('newsletter.accountToggle')}
+              description={t('newsletter.pitch')}
+            />
+          )}
           <Toggle
             id="profile-cart-reminders"
             checked={remindersOn}

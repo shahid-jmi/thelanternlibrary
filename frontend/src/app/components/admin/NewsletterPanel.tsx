@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/app/auth/AuthContext';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,6 +22,8 @@ import SearchField from '@/app/components/admin/SearchField';
 import RetryMessage from '@/app/components/RetryMessage';
 import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
 import { TableSkeletonRows } from '@/app/components/Skeletons';
+import { usePublicSettings } from '@/app/queries/orders';
+import { dashboardTabUrl } from '@/app/components/admin/adminNav';
 
 const STATUSES: Array<NewsletterStatus | 'all'> = ['subscribed', 'unsubscribed', 'all'];
 
@@ -46,6 +49,8 @@ export default function NewsletterPanel() {
   const [actionError, setActionError] = useState('');
   const debouncedSearch = useDebouncedValue(search);
   const { confirm, dialog } = useConfirm();
+  // Switched off in Settings: the shop offers no sign-ups, but the list stays.
+  const switchedOff = usePublicSettings().data?.newsletter?.enabled === false;
 
   const listQuery = useQuery({
     queryKey: ['admin', 'newsletter', status, debouncedSearch, page],
@@ -81,6 +86,17 @@ export default function NewsletterPanel() {
   return (
     <section>
       <p className="mb-4 max-w-2xl text-sm opacity-70">{t('admin.newsletter.intro')}</p>
+      {switchedOff && (
+        <p className="mb-5 max-w-2xl rounded-sm border border-gold/50 bg-gold/10 px-4 py-3 text-sm">
+          {t('admin.newsletter.switchedOff')}{' '}
+          <Link
+            to={`${dashboardTabUrl('settings')}#settings-newsletter`}
+            className="underline hover:text-ember"
+          >
+            {t('admin.newsletter.openSettings')}
+          </Link>
+        </p>
+      )}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">

@@ -847,6 +847,8 @@ export interface PublicSettings {
   onlinePayments: boolean;
   /** sellOnline is only true when the shop sells them and online payment is set up. */
   giftCards: GiftCardSaleSettings;
+  /** Newsletter sign-ups are offered. Missing from older servers (treated as off). */
+  newsletter?: { enabled: boolean };
   /** When a setting the policy pages quote last changed (ISO). Missing from older servers. */
   policiesChangedAt?: string | null;
   /** The shop is away until then (ISO), only while still ahead. Missing from older servers. */
@@ -1040,6 +1042,8 @@ export interface StoreSettings {
   returns: ReturnSettings;
   international: InternationalSettings;
   giftCards: GiftCardSaleSettings;
+  /** Off: no sign-ups in the shop, and it isn't mentioned. Unsubscribe links always work. */
+  newsletter: { enabled: boolean };
   /** Away (holiday, travel) until then, ISO; null = replying as usual. */
   awayUntil?: string | null;
 }

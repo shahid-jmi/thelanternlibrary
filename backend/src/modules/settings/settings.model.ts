@@ -125,6 +125,9 @@ export interface StoreSettingsAttrs {
   returns: ReturnSettings;
   international: InternationalSettings;
   giftCards: GiftCardSaleSettings;
+  // Off: no newsletter sign-ups anywhere (footer, checkout, account), and
+  // the shop doesn't mention it. Unsubscribe links always work.
+  newsletter: { enabled: boolean };
   // When something the policy pages quote (return window, delivery times,
   // COD rules, contact details…) last changed. Set by the service, not the
   // admin form; null until the first such change.
@@ -206,6 +209,7 @@ export const DEFAULT_SETTINGS: StoreSettingsAttrs = {
   returns: { enabled: true, changeOfMind: true, windowDays: 7 },
   international: DEFAULT_INTERNATIONAL,
   giftCards: { sellOnline: false, minAmount: 500, maxAmount: 10000 },
+  newsletter: { enabled: false },
 };
 
 const classRatesSchema = new Schema<ClassRates>(
@@ -316,6 +320,9 @@ const settingsSchema = new Schema<StoreSettingsAttrs>(
       sellOnline: { type: Boolean, default: false },
       minAmount: { type: Number, default: 500, min: 100 },
       maxAmount: { type: Number, default: 10000, min: 100, max: 50000 },
+    },
+    newsletter: {
+      enabled: { type: Boolean, default: false },
     },
     policiesChangedAt: { type: Date, default: null },
     awayUntil: { type: Date, default: null },

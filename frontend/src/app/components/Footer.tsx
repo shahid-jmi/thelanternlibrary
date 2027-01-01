@@ -9,7 +9,8 @@ import { useContactEmail } from '@/app/lib/contact';
 import { POLICY_LINKS } from '@/app/pages/policies/PolicyNav';
 import NewsletterSignup from '@/app/components/NewsletterSignup';
 import Divider from '@/app/components/Divider';
-import { useGiftCardsOnSale, usePublicSettings } from '@/app/queries/orders';
+import { cn } from '@/app/lib/cn';
+import { useGiftCardsOnSale, useNewsletterOpen, usePublicSettings } from '@/app/queries/orders';
 import GoldRule from '@/app/components/GoldRule';
 
 // Keepsakes first: they're the shop's own, and its main trade. Contact sits
@@ -41,6 +42,8 @@ export default function Footer() {
   const giftCardsOnSale = useGiftCardsOnSale();
   // Delivery abroad heads the help list while it is switched on.
   const abroad = usePublicSettings().data?.international.enabled ?? false;
+  // The sign-up strip shows only while the newsletter is switched on.
+  const newsletterOpen = useNewsletterOpen();
 
   return (
     <footer className="site-footer relative mt-12 overflow-hidden border-t border-border sm:mt-20">
@@ -50,10 +53,20 @@ export default function Footer() {
         className="pointer-events-none absolute -bottom-4 -right-3 h-24 w-24 text-accent opacity-45 sm:h-40 sm:w-40"
       />
 
-      <NewsletterSignup className="mx-auto max-w-2xl px-4 pt-12 text-center sm:px-6 sm:pt-16" />
-      <Divider />
+      {newsletterOpen && (
+        <>
+          <NewsletterSignup className="mx-auto max-w-2xl px-4 pt-12 text-center sm:px-6 sm:pt-16" />
+          <Divider />
+        </>
+      )}
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 text-center sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1.25fr] md:gap-10 md:text-start lg:gap-12 lg:px-8">
+      <div
+        className={cn(
+          'mx-auto grid max-w-6xl gap-10 px-4 text-center sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1.25fr] md:gap-10 md:text-start lg:gap-12 lg:px-8',
+          // Without the sign-up strip above, the columns open the footer.
+          !newsletterOpen && 'pt-12 sm:pt-16'
+        )}
+      >
         <div>
           <Link to="/" className="inline-block">
             <Logo variant="mark" className="h-20! sm:h-24!" />

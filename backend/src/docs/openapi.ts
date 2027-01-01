@@ -1444,6 +1444,12 @@ const openApiDocument = {
               maxAmount: { type: 'integer', maximum: 50000 },
             },
           },
+          newsletter: {
+            type: 'object',
+            description:
+              'Off: no sign-ups anywhere and the shop does not mention it (unsubscribe always works)',
+            properties: { enabled: { type: 'boolean' } },
+          },
           international: {
             type: 'object',
             description: 'Delivery abroad, priced by zone; online payment only',
@@ -1482,6 +1488,11 @@ const openApiDocument = {
               minAmount: { type: 'integer' },
               maxAmount: { type: 'integer' },
             },
+          },
+          newsletter: {
+            type: 'object',
+            description: 'Whether the shop offers newsletter sign-ups',
+            properties: { enabled: { type: 'boolean' } },
           },
           express: { $ref: '#/components/schemas/ExpressSettings' },
           international: {
@@ -4218,6 +4229,7 @@ const openApiDocument = {
         responses: {
           200: jsonResponse('Subscribed', 'MessageResponse'),
           400: errorResponse('Validation failed'),
+          409: errorResponse('The newsletter is switched off in settings'),
         },
       },
     },

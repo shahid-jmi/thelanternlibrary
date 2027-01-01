@@ -80,6 +80,15 @@ export function usePublicSettings() {
   });
 }
 
+/**
+ * Whether the shop takes newsletter sign-ups (admin Settings). Off, or until
+ * the settings load: the footer form, the checkout box and the account switch
+ * don't show, and the policies don't mention it.
+ */
+export function useNewsletterOpen(): boolean {
+  return usePublicSettings().data?.newsletter?.enabled ?? false;
+}
+
 /** Whether gift cards can be bought on the site now; links to them show only then. */
 export function useGiftCardsOnSale(): boolean {
   return usePublicSettings().data?.giftCards?.sellOnline ?? false;

@@ -1,11 +1,10 @@
 import { ADMIN_ROLES } from '../modules/admins/admin.constants.js';
 import {
-  BOOK_GENRES,
-  BOOK_LANGUAGES,
   PUBLIC_BOOKS_DEFAULT_PAGE_SIZE,
   PUBLIC_BOOKS_MAX_PAGE_SIZE,
   TRANSLATION_LANGUAGES,
 } from '../modules/books/book.constants.js';
+import { BOOK_OPTION_KINDS } from '../modules/book-options/bookOption.constants.js';
 import {
   DELIVERY_SPEEDS,
   ORDER_CHANNELS,
@@ -86,6 +85,21 @@ const itemKeyParam = (kind: string) => ({
 const categoryIdParam = {
   ...bookIdParam,
   description: 'MongoDB ObjectId of the category',
+};
+
+const bookOptionIdParam = {
+  ...bookIdParam,
+  description: 'MongoDB ObjectId of the genre or language',
+};
+
+// Genres and languages are admin-managed lists (GET /book-options).
+const genreProp = {
+  type: 'string',
+  description: 'Genre slug, e.g. "poetry" — one of GET /book-options genres',
+};
+const languageProp = {
+  type: 'string',
+  description: 'Language slug, e.g. "urdu" — one of GET /book-options languages',
 };
 
 const categorySlugParam = {
@@ -226,6 +240,11 @@ const openApiDocument = {
     { name: 'Admin Books', description: 'Book management (admin token required)' },
     { name: 'Admin Products', description: 'Product management (admin token required)' },
     {
+      name: 'Admin Genres & Languages',
+      description:
+        'The genre and language lists books pick from. Any admin can list; create/update/delete require a super admin token.',
+    },
+    {
       name: 'Admin Categories',
       description:
         'Category taxonomy. Any admin can list; create/update/delete require a super admin token.',
@@ -352,8 +371,8 @@ const openApiDocument = {
           },
           ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
           ratingCount: { type: 'integer' },
-          genre: { type: 'string', enum: [...BOOK_GENRES] },
-          language: { type: 'string', enum: [...BOOK_LANGUAGES] },
+          genre: genreProp,
+          language: languageProp,
           coverImage: { $ref: '#/components/schemas/ItemCover' },
           images: {
             type: 'array',
@@ -383,8 +402,8 @@ const openApiDocument = {
           },
           ratingAverage: { type: 'number', description: 'Average of visible reviews, 0 with none' },
           ratingCount: { type: 'integer' },
-          genre: { type: 'string', enum: [...BOOK_GENRES] },
-          language: { type: 'string', enum: [...BOOK_LANGUAGES] },
+          genre: genreProp,
+          language: languageProp,
           coverImage: { $ref: '#/components/schemas/ItemCover' },
           images: {
             type: 'array',
@@ -441,6 +460,63 @@ const openApiDocument = {
         type: 'object',
         properties: { message: { type: 'string' } },
         required: ['message'],
+      },
+      PublicBookOption: {
+        type: 'object',
+        properties: {
+          slug: { type: 'string', description: 'What books store, e.g. "urdu"' },
+          name: { type: 'string', description: 'Localized to the requested lang' },
+          isActive: {
+            type: 'boolean',
+            description: 'false = hidden: still named on books that have it, left out of filters',
+          },
+        },
+      },
+      PublicBookOptions: {
+        type: 'object',
+        properties: {
+          genres: { type: 'array', items: { $ref: '#/components/schemas/PublicBookOption' } },
+          languages: { type: 'array', items: { $ref: '#/components/schemas/PublicBookOption' } },
+        },
+      },
+      AdminBookOption: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          kind: { type: 'string', enum: [...BOOK_OPTION_KINDS] },
+          slug: { type: 'string' },
+          name: { $ref: '#/components/schemas/LocalizedText' },
+          isActive: { type: 'boolean' },
+          sortOrder: { type: 'integer', description: 'Lower first' },
+          bookCount: { type: 'integer', description: 'Books that have it' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      AdminBookOptions: {
+        type: 'object',
+        properties: {
+          genres: { type: 'array', items: { $ref: '#/components/schemas/AdminBookOption' } },
+          languages: { type: 'array', items: { $ref: '#/components/schemas/AdminBookOption' } },
+        },
+      },
+      BookOptionPayload: {
+        type: 'object',
+        required: ['name'],
+        properties: {
+          kind: {
+            type: 'string',
+            enum: [...BOOK_OPTION_KINDS],
+            description: 'Create only; fixed afterwards',
+          },
+          slug: {
+            type: 'string',
+            description: 'Create only; fixed afterwards. Lowercase letters, numbers and hyphens.',
+          },
+          name: { $ref: '#/components/schemas/LocalizedText' },
+          isActive: { type: 'boolean' },
+          sortOrder: { type: 'integer', minimum: 0, maximum: 9999 },
+        },
       },
       PublicCategory: {
         type: 'object',
@@ -813,8 +889,8 @@ const openApiDocument = {
             description:
               'Web address ("the-alchemist"). Blank = keep the current one (it follows the title when the title changes). Must be free (409 otherwise); old addresses keep working.',
           },
-          genre: { type: 'string', enum: [...BOOK_GENRES] },
-          language: { type: 'string', enum: [...BOOK_LANGUAGES] },
+          genre: genreProp,
+          language: languageProp,
           isAvailable: { type: 'string', enum: ['true', 'false'] },
           isFeatured: { type: 'string', enum: ['true', 'false'] },
           ...stockFormProps,
@@ -1550,13 +1626,15 @@ const openApiDocument = {
             name: 'genre',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: [...BOOK_GENRES] },
+            description: 'Genre slug; an unknown one matches no books',
+            schema: { type: 'string' },
           },
           {
             name: 'language',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: [...BOOK_LANGUAGES] },
+            description: 'Language slug; an unknown one matches no books',
+            schema: { type: 'string' },
           },
           {
             name: 'available',
@@ -1781,6 +1859,22 @@ const openApiDocument = {
             },
           },
           404: errorResponse('Product not found'),
+        },
+      },
+    },
+    '/book-options': {
+      get: {
+        tags: ['Books'],
+        summary: 'The genre and language lists, with names in the requested lang',
+        parameters: [langQueryParam],
+        responses: {
+          200: {
+            description: 'Genres and languages, in display order',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/PublicBookOptions' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
         },
       },
     },
@@ -2452,6 +2546,89 @@ const openApiDocument = {
           400: errorResponse('Validation failed'),
           401: errorResponse('Missing or invalid token'),
           404: errorResponse('Product not found'),
+        },
+      },
+    },
+    '/admin/book-options': {
+      get: {
+        tags: ['Admin Genres & Languages'],
+        summary: 'List all genres and languages, hidden ones included, with book counts',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'Genres and languages',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminBookOptions' } },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+        },
+      },
+      post: {
+        tags: ['Admin Genres & Languages'],
+        summary: 'Add a genre or language (super admin only)',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/BookOptionPayload' } },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminBookOption' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          403: errorResponse('Super admin access required'),
+          409: errorResponse('One with this web address already exists'),
+        },
+      },
+    },
+    '/admin/book-options/{id}': {
+      put: {
+        tags: ['Admin Genres & Languages'],
+        summary: 'Rename, hide/show or reorder a genre or language (super admin only)',
+        security: [{ bearerAuth: [] }],
+        parameters: [bookOptionIdParam],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/BookOptionPayload' } },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Updated',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/AdminBookOption' } },
+            },
+          },
+          400: errorResponse('Validation failed'),
+          401: errorResponse('Missing or invalid token'),
+          403: errorResponse('Super admin access required'),
+          404: errorResponse('Not found'),
+        },
+      },
+      delete: {
+        tags: ['Admin Genres & Languages'],
+        summary: 'Delete a genre or language no book has (super admin only)',
+        security: [{ bearerAuth: [] }],
+        parameters: [bookOptionIdParam],
+        responses: {
+          200: {
+            description: 'Deletion confirmation',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/MessageResponse' } },
+            },
+          },
+          401: errorResponse('Missing or invalid token'),
+          403: errorResponse('Super admin access required'),
+          404: errorResponse('Not found'),
+          409: errorResponse('Books still have it, or it is the last one of its kind'),
         },
       },
     },

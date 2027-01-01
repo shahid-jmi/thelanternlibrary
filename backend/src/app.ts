@@ -16,6 +16,10 @@ import notFound from './common/middleware/notFound.js';
 import authRouter from './modules/admin-auth/auth.routes.js';
 import { createAdminBookRouter, createPublicBookRouter } from './modules/books/book.routes.js';
 import {
+  createAdminBookOptionRouter,
+  createPublicBookOptionRouter,
+} from './modules/book-options/bookOption.routes.js';
+import {
   createAdminProductRouter,
   createPublicProductRouter,
 } from './modules/products/product.routes.js';
@@ -101,6 +105,7 @@ const createApp = (): Express => {
 
   const registerApiRoutes = (router: Router): void => {
     router.use('/books', createPublicBookRouter());
+    router.use('/book-options', createPublicBookOptionRouter());
     router.use('/products', createPublicProductRouter());
     router.use('/categories', createPublicCategoryRouter());
     router.use('/orders', createPublicOrderRouter());
@@ -125,6 +130,8 @@ const createApp = (): Express => {
     // Only super admins see whole gift card codes.
     router.use('/admin', maskGiftCardCodes);
     router.use('/admin/books', authenticateAdmin, createAdminBookRouter());
+    // Genres and languages: reads for any admin, changes for super admins.
+    router.use('/admin/book-options', authenticateAdmin, createAdminBookOptionRouter());
     router.use('/admin/products', authenticateAdmin, createAdminProductRouter());
     // Category reads are open to any admin; mutations are guarded per-route
     // with requireSuperAdmin inside the router.

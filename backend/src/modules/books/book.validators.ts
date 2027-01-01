@@ -12,9 +12,8 @@ import {
 } from '../../common/validation/pricing.js';
 import { slugField } from '../../common/validation/idOrSlug.js';
 import { CATALOG_SORTS } from '../../common/constants/catalog.js';
+import { bookOptionSlug } from '../book-options/bookOption.validators.js';
 import {
-  BOOK_GENRES,
-  BOOK_LANGUAGES,
   PUBLIC_BOOKS_DEFAULT_PAGE_SIZE,
   PUBLIC_BOOKS_MAX_PAGE_SIZE,
   TRANSLATION_LANGUAGES,
@@ -43,8 +42,9 @@ export const bookKeyParamsSchema = z.object({
 
 export const listPublicBooksQuerySchema = z.object({
   lang: z.enum(TRANSLATION_LANGUAGES, { message: 'Invalid translation language' }).default('en'),
-  genre: z.enum(BOOK_GENRES, { message: 'Invalid genre' }).optional(),
-  language: z.enum(BOOK_LANGUAGES, { message: 'Invalid book language' }).optional(),
+  // An unknown genre or language just matches no books.
+  genre: bookOptionSlug('Invalid genre').optional(),
+  language: bookOptionSlug('Invalid book language').optional(),
   available: booleanFromString('available must be true or false').optional(),
   // Shoppers' "In stock only": on sale and not sold out (untracked stock counts as in stock).
   inStock: booleanFromString('inStock must be true or false').optional(),
@@ -81,8 +81,9 @@ export const upsertBookBodySchema = z
       .int('Price must be a whole number of rupees'),
     compareAtPrice: compareAtPriceField,
     slug: slugField,
-    genre: z.enum(BOOK_GENRES, { message: 'Genre is invalid' }),
-    language: z.enum(BOOK_LANGUAGES, { message: 'Language is invalid' }),
+    // Must also be in the admin's lists: checked by the service.
+    genre: bookOptionSlug('Genre is invalid'),
+    language: bookOptionSlug('Language is invalid'),
     isAvailable: booleanFromString('isAvailable must be a boolean').optional(),
     isFeatured: booleanFromString('isFeatured must be a boolean').optional(),
     ...stockFormFields,

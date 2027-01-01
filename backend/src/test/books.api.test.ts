@@ -189,8 +189,16 @@ describe('GET /api/v1/books', () => {
     expect(zeroPage.status).toBe(400);
   });
 
-  it('rejects an invalid genre with details', async () => {
+  it('matches nothing for a genre that is not in the list', async () => {
+    await seedBooks();
     const response = await request(app).get('/api/v1/books').query({ genre: 'cooking' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.books).toEqual([]);
+  });
+
+  it('rejects a malformed genre with details', async () => {
+    const response = await request(app).get('/api/v1/books').query({ genre: 'not a genre!' });
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe('Validation failed');

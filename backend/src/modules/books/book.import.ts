@@ -1,5 +1,5 @@
 import Book, { type BookLean } from './book.model.js';
-import { BOOK_GENRES, BOOK_LANGUAGES } from './book.constants.js';
+import { getBookOptionSlugs } from '../book-options/bookOption.service.js';
 import { upsertBookBodySchema } from './book.validators.js';
 import { createBook } from './book.service.js';
 import { parseCsv } from '../../common/utils/csv.js';
@@ -56,11 +56,10 @@ const yesNo = (value: string, fallback: boolean): boolean | string => {
 const sameBook = (title: string, author: string) =>
   `${title.trim().toLowerCase()}|${author.trim().toLowerCase()}`;
 
-const humanError = (path: string, message: string): string => {
-  if (path === 'genre') return `genre must be one of: ${BOOK_GENRES.join(', ')}`;
-  if (path === 'language') return `language must be one of: ${BOOK_LANGUAGES.join(', ')}`;
-  return message;
-};
+type OptionSlugs = Awaited<ReturnType<typeof getBookOptionSlugs>>;
+
+const oneOf = (kind: 'genre' | 'language', options: OptionSlugs) =>
+  `${kind} must be one of: ${options[kind].active.join(', ')}`;
 
 /**
  * Checks (and, unless dryRun, creates) books from a CSV in the template's
@@ -84,7 +83,10 @@ export const importBooks = async (
     throw new AppError(`At most ${MAX_IMPORT_ROWS} books per file`, 400);
   }
 
-  const existing = await Book.find({}, { title: 1, author: 1 }).lean<BookLean[]>().exec();
+  const [existing, options] = await Promise.all([
+    Book.find({}, { title: 1, author: 1 }).lean<BookLean[]>().exec(),
+    getBookOptionSlugs(),
+  ]);
   const seen = new Set(existing.map((book) => sameBook(book.title.en, book.author)));
   const rows: ImportRowResult[] = [];
 
@@ -94,6 +96,8 @@ export const importBooks = async (
     const title = cell('title_en');
     const errors: string[] = [];
 
+    const genre = cell('genre').toLowerCase();
+    const language = cell('language').toLowerCase();
     const featured = yesNo(cell('featured'), false);
     const available = yesNo(cell('available'), true);
     if (typeof featured === 'string') errors.push(`featured: ${featured}`);
@@ -108,17 +112,22 @@ export const importBooks = async (
       author: cell('author'),
       price: cell('price').replace(/[₹,\s]/g, ''),
       compareAtPrice: cell('compare_at_price').replace(/[₹,\s]/g, ''),
-      genre: cell('genre').toLowerCase(),
-      language: cell('language').toLowerCase(),
+      genre,
+      language,
       stock: cell('stock'),
       isFeatured: featured === true,
       isAvailable: available !== false,
     });
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
-        errors.push(humanError(String(issue.path[0] ?? ''), issue.message));
+        const path = String(issue.path[0] ?? '');
+        // Reported below, with the list to pick from.
+        if (path !== 'genre' && path !== 'language') errors.push(issue.message);
       }
     }
+    // Must be in the admin's lists (Genres & languages).
+    if (!options.genre.all.has(genre)) errors.push(oneOf('genre', options));
+    if (!options.language.all.has(language)) errors.push(oneOf('language', options));
 
     if (errors.length > 0) {
       rows.push({ line, title, status: 'error', errors });

@@ -9,6 +9,7 @@ import { getErrorMessage, isNotFoundError } from '@/app/api/client';
 import NotFoundPage from '@/app/pages/NotFoundPage';
 import LoadErrorPage from '@/app/pages/LoadErrorPage';
 import { useBook, useRelatedBooks } from '@/app/queries/books';
+import { useBookOptionNames } from '@/app/queries/bookOptions';
 import PriceTag from '@/app/components/PriceTag';
 import { RatingSummary } from '@/app/components/Stars';
 import BackInStockForm from '@/app/components/BackInStockForm';
@@ -28,6 +29,7 @@ import { breadcrumbJsonLd, productJsonLd } from '@/app/lib/seoShared';
 export default function BookDetailPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
+  const { genreName, languageName } = useBookOptionNames(i18n.language);
 
   const bookQuery = useBook(id, i18n.language);
   const book = bookQuery.data ?? null;
@@ -141,14 +143,14 @@ export default function BookDetailPage() {
           {/* Phones: centred under the cover, like a book jacket. */}
           <div className="text-center lg:text-start">
             <p className="mb-3 text-xs uppercase tracking-widest text-accent lg:mb-4">
-              · {t(`genre.${book.genre}`)} ·
+              · {genreName(book.genre)} ·
             </p>
             <h1 className="mb-3 text-3xl leading-tight tracking-[0.04em] sm:text-4xl lg:mb-4 lg:text-5xl">
               {book.title}
             </h1>
             <p className="mb-1 text-lg italic opacity-75 lg:text-xl">{book.author}</p>
             <p className="text-xs uppercase tracking-label opacity-70">
-              {t(`bookLanguage.${book.language}`)}
+              {languageName(book.language)}
             </p>
             <RatingSummary
               average={book.ratingAverage}

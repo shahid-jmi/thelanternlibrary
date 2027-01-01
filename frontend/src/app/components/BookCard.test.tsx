@@ -1,12 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import BookCard from '@/app/components/BookCard';
 import { CartProvider } from '@/app/cart/CartContext';
 import { WishlistProvider } from '@/app/wishlist/WishlistContext';
 import type { PublicBook } from '@/app/api/types';
+
+// The genre's name comes from the admin's list, not a fixed translation.
+vi.mock('@/app/api/bookOptions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getBookOptions: vi.fn(async () => ({
+    genres: [{ slug: 'fiction', name: 'Novels & stories', isActive: true }],
+    languages: [{ slug: 'english', name: 'English', isActive: true }],
+  })),
+}));
 
 const book: PublicBook = {
   _id: 'abc123',
@@ -37,13 +47,15 @@ const book: PublicBook = {
 function renderCard(overrides: Partial<PublicBook> = {}) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
-        <CartProvider>
-          <WishlistProvider>
-            <BookCard book={{ ...book, ...overrides }} />
-          </WishlistProvider>
-        </CartProvider>
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CartProvider>
+            <WishlistProvider>
+              <BookCard book={{ ...book, ...overrides }} />
+            </WishlistProvider>
+          </CartProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
     </I18nextProvider>
   );
 }
@@ -85,5 +97,10 @@ describe('BookCard', () => {
     renderCard();
     const button = screen.getByRole('button', { name: /add to cart/i });
     expect(button.closest('a')).toBeNull();
+  });
+
+  it("names the genre from the admin's list", async () => {
+    renderCard();
+    expect(await screen.findByText('Novels & stories')).toBeInTheDocument();
   });
 });

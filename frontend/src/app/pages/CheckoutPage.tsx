@@ -167,7 +167,11 @@ export default function CheckoutPage() {
               />
             </span>
             <h1 className="mt-5 text-2xl sm:text-3xl">
-              {t('checkout.placedTitle', { number: order.orderNumber })}
+              {/* "Placed" only once it's paid (or needs no online payment):
+                  until then the order is only held. */}
+              {awaitingOnline
+                ? t('checkout.awaitingTitle', { number: order.orderNumber })
+                : t('checkout.placedTitle', { number: order.orderNumber })}
             </h1>
             <p className="mx-auto mt-3 max-w-sm leading-7 opacity-80">{message}</p>
             {order.payment && (

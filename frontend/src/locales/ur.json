@@ -122,6 +122,7 @@
   "checkout.backToCart": "کارٹ پر واپس",
   "checkout.haveCode": "کوئی کوڈ یا گفٹ کارڈ ہے؟",
   "checkout.cartChanged": "آپ کی کارٹ کے کچھ آئٹمز اب اس تعداد میں دستیاب نہیں۔",
+  "checkout.awaitingTitle": "آرڈر {{number}} ادائیگی کا منتظر ہے",
   "checkout.placedTitle": "شکریہ۔ آرڈر {{number}} موصول ہو گیا",
   "account.title": "میرا اکاؤنٹ",
   "account.signIn": "سائن ان",

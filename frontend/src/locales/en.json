@@ -122,6 +122,7 @@
   "checkout.backToCart": "Back to cart",
   "checkout.haveCode": "Have a code or gift card?",
   "checkout.cartChanged": "Some items in your cart are no longer available in that quantity.",
+  "checkout.awaitingTitle": "Order {{number}} is waiting for payment",
   "checkout.placedTitle": "Thank you. Order {{number}} is placed",
   "account.title": "My account",
   "account.signIn": "Sign in",

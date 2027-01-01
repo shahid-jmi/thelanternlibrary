@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import BooksPanel from '@/app/components/admin/BooksPanel';
 import ProductsPanel from '@/app/components/admin/ProductsPanel';
 import CategoriesPanel from '@/app/components/admin/CategoriesPanel';
+import BookOptionsPanel from '@/app/components/admin/BookOptionsPanel';
 import OrdersPanel from '@/app/components/admin/OrdersPanel';
 import GalleryPanel from '@/app/components/admin/GalleryPanel';
 import TestimonialsPanel from '@/app/components/admin/TestimonialsPanel';
@@ -29,6 +30,7 @@ const PANELS: Record<DashboardTab, () => ReactNode> = {
   books: () => <BooksPanel />,
   products: () => <ProductsPanel />,
   categories: () => <CategoriesPanel />,
+  bookOptions: () => <BookOptionsPanel />,
   orders: () => <OrdersPanel />,
   stock: () => <StockPanel />,
   customers: () => <CustomersPanel />,

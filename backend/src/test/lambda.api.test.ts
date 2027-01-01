@@ -50,6 +50,7 @@ import AdminActivity from '../modules/activity/activity.model.js';
 import Book from '../modules/books/book.model.js';
 import Order from '../modules/orders/order.model.js';
 import Counter from '../common/models/counter.js';
+import StoreSettings, { DEFAULT_SETTINGS } from '../modules/settings/settings.model.js';
 import { clearTestDatabase, startTestDatabase, stopTestDatabase } from './db.js';
 
 type Result = APIGatewayProxyStructuredResultV2 & { headers: Record<string, string> };
@@ -260,6 +261,8 @@ describe('client IP behind API Gateway', () => {
 
 describe('work after the response', () => {
   it('finishes background email before the handler returns', async () => {
+    // The newsletter is off until the shop switches it on.
+    await StoreSettings.create({ ...DEFAULT_SETTINGS, newsletter: { enabled: true } });
     const result = await invoke({
       method: 'POST',
       path: '/api/v1/newsletter/subscribe',

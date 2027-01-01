@@ -23,6 +23,7 @@ import Customer from '../modules/customers/customer.model.js';
 import Order from '../modules/orders/order.model.js';
 import Counter from '../common/models/counter.js';
 import NewsletterSubscriber from '../modules/newsletter/newsletter.model.js';
+import StoreSettings, { DEFAULT_SETTINGS } from '../modules/settings/settings.model.js';
 import { startTestDatabase, stopTestDatabase } from './db.js';
 
 const app = await listenForTests(createApp());
@@ -65,7 +66,102 @@ beforeEach(async () => {
     Book.deleteMany({}),
     Counter.deleteMany({}),
   ]);
+  // Off in a new shop; these tests are about it being on (see "switched off").
+  await setNewsletter(true);
   sentMail.length = 0;
+});
+
+// The shop's settings as saved from the admin, with the switch as given.
+const setNewsletter = async (enabled: boolean) => {
+  await StoreSettings.deleteMany({});
+  await StoreSettings.create({ ...DEFAULT_SETTINGS, newsletter: { enabled } });
+};
+
+const bookForOrders = () =>
+  Book.create({
+    title: { en: 'A Book' },
+    description: { en: 'A book.' },
+    author: 'Someone',
+    price: 300,
+    genre: 'fiction',
+    language: 'english',
+  });
+
+const placeOrder = (bookId: string, extra: Record<string, unknown>) =>
+  request(app)
+    .post('/api/v1/orders')
+    .send({
+      items: [{ itemType: 'book', itemId: bookId, quantity: 1 }],
+      customerName: 'Mehak',
+      customerPhone: '+91-9876543210',
+      customerEmail: 'buyer@test.com',
+      addressLine: 'House 12',
+      locality: 'Rajbagh',
+      city: 'Srinagar',
+      state: 'Jammu and Kashmir',
+      pincode: '190001',
+      ...extra,
+    });
+
+describe('switched off', () => {
+  beforeEach(() => setNewsletter(false));
+
+  it('is off in a new shop, and the shop is told so', async () => {
+    await StoreSettings.deleteMany({});
+    const settings = await request(app).get('/api/v1/settings');
+    expect(settings.body.newsletter).toEqual({ enabled: false });
+  });
+
+  it('refuses the footer form and sends nothing', async () => {
+    const response = await subscribe('reader@test.com');
+    expect(response.status).toBe(409);
+    expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+    expect(sentMail).toHaveLength(0);
+  });
+
+  it('still takes the order when the checkout box was ticked, but adds no one', async () => {
+    const book = await bookForOrders();
+    const response = await placeOrder(book._id.toString(), { newsletter: true });
+    expect(response.status).toBe(201);
+    // Give the background sign-up a moment; it should have done nothing.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+  });
+
+  it('refuses joining from the account, but leaving and old unsubscribe links still work', async () => {
+    const session = await signUpConfirmed(app, {
+      email: 'mehak@test.com',
+      password: 'reader-pass-1',
+      name: 'Mehak Shafi',
+    });
+    const auth = { Authorization: `Bearer ${session.body.token as string}` };
+    const join = await request(app)
+      .put('/api/v1/customer/newsletter')
+      .set(auth)
+      .send({ subscribed: true });
+    expect(join.status).toBe(409);
+
+    // Someone who joined while it was on.
+    await NewsletterSubscriber.create({
+      email: 'mehak@test.com',
+      source: 'footer',
+      unsubscribeToken: 'old-token-from-a-welcome-email',
+      subscribedAt: new Date(),
+    });
+    const leave = await request(app)
+      .put('/api/v1/customer/newsletter')
+      .set(auth)
+      .send({ subscribed: false });
+    expect(leave.status).toBe(200);
+    expect((await NewsletterSubscriber.findOne().lean())!.status).toBe('unsubscribed');
+
+    await NewsletterSubscriber.updateOne({}, { status: 'subscribed' });
+    const link = await request(app)
+      .post('/api/v1/newsletter/unsubscribe')
+      .send({ token: 'old-token-from-a-welcome-email' });
+    expect(link.status).toBe(200);
+    expect((await NewsletterSubscriber.findOne().lean())!.status).toBe('unsubscribed');
+  });
 });
 
 describe('signing up', () => {
@@ -131,29 +227,8 @@ describe('signing up', () => {
 
 describe('checkout and account', () => {
   it('subscribes from the checkout tick-box, and only when ticked', async () => {
-    const book = await Book.create({
-      title: { en: 'A Book' },
-      description: { en: 'A book.' },
-      author: 'Someone',
-      price: 300,
-      genre: 'fiction',
-      language: 'english',
-    });
-    const order = (extra: Record<string, unknown>) =>
-      request(app)
-        .post('/api/v1/orders')
-        .send({
-          items: [{ itemType: 'book', itemId: book._id.toString(), quantity: 1 }],
-          customerName: 'Mehak',
-          customerPhone: '+91-9876543210',
-          customerEmail: 'buyer@test.com',
-          addressLine: 'House 12',
-          locality: 'Rajbagh',
-          city: 'Srinagar',
-          state: 'Jammu and Kashmir',
-          pincode: '190001',
-          ...extra,
-        });
+    const book = await bookForOrders();
+    const order = (extra: Record<string, unknown>) => placeOrder(book._id.toString(), extra);
 
     expect((await order({})).status).toBe(201);
     expect(await NewsletterSubscriber.countDocuments()).toBe(0);

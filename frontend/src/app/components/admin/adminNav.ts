@@ -7,6 +7,7 @@ import {
   Gift,
   History,
   Images,
+  ListTree,
   Mail,
   MessageSquareQuote,
   Package,
@@ -25,6 +26,7 @@ export const DASHBOARD_TABS = [
   'books',
   'products',
   'categories',
+  'bookOptions',
   'orders',
   'stock',
   'customers',
@@ -48,6 +50,7 @@ export const TAB_ICONS: Record<DashboardTab, LucideIcon> = {
   books: BookOpen,
   products: Package,
   categories: Tags,
+  bookOptions: ListTree,
   orders: ClipboardList,
   stock: Boxes,
   customers: UserRound,
@@ -89,7 +92,7 @@ export const NAV_GROUPS: { labelKey: string; tone: GroupTone; tabs: DashboardTab
   {
     labelKey: 'admin.nav.group.catalog',
     tone: GROUP_TONES.catalog,
-    tabs: ['books', 'products', 'stock', 'categories'],
+    tabs: ['books', 'products', 'stock', 'categories', 'bookOptions'],
   },
   {
     labelKey: 'admin.nav.group.content',

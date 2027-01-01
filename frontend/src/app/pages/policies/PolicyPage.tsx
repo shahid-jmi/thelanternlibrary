@@ -68,6 +68,11 @@ function Ornament({ className }: { className?: string }) {
 
 const phoneOf = (number: string) => (number ? `+${number.replace(/^\+/, '')}` : '');
 
+// The privacy summary's newsletter point goes fourth (after cookies), and
+// only while the newsletter is switched on.
+const summaryPoints = (points: string[], newsletter: string | null): string[] =>
+  newsletter ? [...points.slice(0, 3), newsletter, ...points.slice(3)] : points;
+
 /** One policy page (terms, privacy, refunds, shipping), filled in from the store settings. */
 export default function PolicyPage({ policy }: { policy: PolicyKey }) {
   const { t, i18n } = useTranslation();
@@ -147,11 +152,12 @@ export default function PolicyPage({ policy }: { policy: PolicyKey }) {
               {t('policies.summaryTitle')}
             </h2>
             <ul className="mt-3 list-disc space-y-1.5 ps-5 leading-7 marker:text-accent">
-              {(t(`policies.summary.${policy}`, { returnObjects: true }) as string[]).map(
-                (point) => (
-                  <li key={point}>{point}</li>
-                )
-              )}
+              {summaryPoints(
+                t(`policies.summary.${policy}`, { returnObjects: true }) as string[],
+                policy === 'privacy' && facts.newsletter ? t('policies.summaryNewsletter') : null
+              ).map((point) => (
+                <li key={point}>{point}</li>
+              ))}
             </ul>
           </section>
         )}

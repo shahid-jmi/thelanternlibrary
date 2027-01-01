@@ -54,6 +54,9 @@ export interface PublicSettingsDto {
   // Buying a gift card on the site: on only when the shop switched it on and
   // online payment is set up.
   giftCards: { sellOnline: boolean; minAmount: number; maxAmount: number };
+  // Newsletter sign-ups (footer, checkout, account) are open; off, the shop
+  // doesn't offer or mention it.
+  newsletter: { enabled: boolean };
   // Pay on the site (Razorpay) at checkout. False while the keys are unset:
   // paying first is then unavailable.
   onlinePayments: boolean;
@@ -82,6 +85,8 @@ const toDto = (settings: StoreSettingsLean): StoreSettingsDto => ({
   returns: settings.returns ?? DEFAULT_SETTINGS.returns,
   international: settings.international ?? DEFAULT_SETTINGS.international,
   giftCards: settings.giftCards ?? DEFAULT_SETTINGS.giftCards,
+  // Saved before the switch existed: off, like a new shop.
+  newsletter: settings.newsletter ?? DEFAULT_SETTINGS.newsletter,
   awayUntil: settings.awayUntil ?? null,
 });
 
@@ -146,6 +151,7 @@ const toPublic = ({
   returns,
   international,
   giftCards,
+  newsletter,
 }: StoreSettingsDto): Omit<PublicSettingsDto, 'policiesChangedAt' | 'awayUntil'> => {
   return {
     storeName: store.name,
@@ -188,6 +194,7 @@ const toPublic = ({
     returnWindowDays: returns.windowDays,
     onlinePayments: razorpayEnabled(),
     giftCards: { ...giftCards, sellOnline: giftCards.sellOnline && razorpayEnabled() },
+    newsletter: { enabled: newsletter.enabled },
   };
 };
 

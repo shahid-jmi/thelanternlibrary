@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import env from '../../config/env.js';
 import { runInBackground } from '../../common/utils/backgroundTasks.js';
 import NotFoundError from '../../common/errors/NotFoundError.js';
+import ConflictError from '../../common/errors/ConflictError.js';
 import { escapeRegex } from '../../common/utils/regex.js';
 import { toCsv } from '../../common/utils/csv.js';
 import { assertBytesFit, assertRowsFit } from '../../common/utils/exportLimits.js';
@@ -62,8 +63,20 @@ const sendWelcomeEmail = async (subscriber: NewsletterSubscriberLean): Promise<v
   });
 };
 
+export const isNewsletterOpen = async (): Promise<boolean> =>
+  (await getSettings()).newsletter.enabled;
+
+/** For the sign-up forms: refuses while the shop has the newsletter switched off. */
+export const assertNewsletterOpen = async (): Promise<void> => {
+  if (!(await isNewsletterOpen())) {
+    throw new ConflictError("The newsletter isn't taking sign-ups right now.");
+  }
+};
+
 // Adds someone to the list, or welcomes them back if they had left. Asking
 // again while already subscribed changes nothing (and sends nothing).
+// While the newsletter is switched off it does nothing at all (a checkout
+// tick from a page loaded before the switch is just dropped).
 // Returns whether they were newly added.
 export const subscribe = async (input: {
   email: string;
@@ -71,6 +84,7 @@ export const subscribe = async (input: {
   source: NewsletterSource;
   customerId?: string | null;
 }): Promise<{ added: boolean }> => {
+  if (!(await isNewsletterOpen())) return { added: false };
   const email = input.email.trim().toLowerCase();
   const existing = await NewsletterSubscriber.findOne({ email })
     .lean<NewsletterSubscriberLean>()

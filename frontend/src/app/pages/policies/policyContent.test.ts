@@ -19,6 +19,22 @@ const text = (policy: ReturnType<typeof buildPolicies>[keyof ReturnType<typeof b
   ].join('\n');
 
 describe('policy pages', () => {
+  it('mention the newsletter only while it is switched on', () => {
+    const on = text(buildPolicies(policyFacts(settings, fallback)).privacy);
+    expect(on).toContain('Our newsletter (new arrivals, gatherings and offers)');
+    expect(on).toContain('the mailing service that sends our newsletter');
+
+    const off = text(
+      buildPolicies(policyFacts({ ...settings, newsletter: { enabled: false } }, fallback)).privacy
+    );
+    expect(off).not.toMatch(/newsletter/i);
+    expect(off).toContain('email delivery, our payment partner');
+    // Before the settings load (or from an older server): off.
+    expect(text(buildPolicies(policyFacts(undefined, fallback)).privacy)).not.toMatch(
+      /newsletter/i
+    );
+  });
+
   it('quote the store settings', () => {
     const policies = buildPolicies(policyFacts(settings, fallback));
     expect(text(policies.shipping)).toContain(
@@ -150,14 +166,14 @@ describe('policy pages', () => {
   });
 
   it('date themselves by the later of the wording and the settings they quote', () => {
-    expect(POLICY_TEXT_UPDATED).toBe('2026-12-25');
-    expect(policiesUpdated(undefined)).toBe('25 December 2026');
-    expect(policiesUpdated(null)).toBe('25 December 2026');
+    expect(POLICY_TEXT_UPDATED).toBe('2027-01-01');
+    expect(policiesUpdated(undefined)).toBe('1 January 2027');
+    expect(policiesUpdated(null)).toBe('1 January 2027');
     // A settings change before the wording's date doesn't move it back.
-    expect(policiesUpdated('2026-12-01T10:00:00.000Z')).toBe('25 December 2026');
+    expect(policiesUpdated('2026-12-01T10:00:00.000Z')).toBe('1 January 2027');
     // A later one moves it forward, by India's calendar (21:00 UTC is the next day there).
     expect(policiesUpdated('2027-01-05T21:00:00.000Z')).toBe('6 January 2027');
-    expect(policiesUpdated('not a date')).toBe('25 December 2026');
+    expect(policiesUpdated('not a date')).toBe('1 January 2027');
   });
 
   it('give complaint routes and the time limits for answering them', () => {

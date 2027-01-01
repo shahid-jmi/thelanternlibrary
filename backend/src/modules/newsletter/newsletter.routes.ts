@@ -42,6 +42,7 @@ export const createPublicNewsletterRouter = (): Router => {
     asyncHandler(optionalCustomer),
     validate({ body: subscribeBodySchema }),
     asyncHandler(async (req: Request, res: Response) => {
+      await newsletterService.assertNewsletterOpen();
       const { email, name, source } = req.body as z.infer<typeof subscribeBodySchema>;
       // The same answer either way, so the form never reveals who is on the list.
       await newsletterService.subscribe({ email, name, source, customerId: req.customer?.id });

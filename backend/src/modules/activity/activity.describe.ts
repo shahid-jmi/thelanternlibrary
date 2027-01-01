@@ -22,6 +22,7 @@ const ENTITY: Record<string, string> = {
   books: 'book',
   products: 'product',
   categories: 'category',
+  'book-options': 'genre or language',
   coupons: 'coupon',
   orders: 'order',
   inventory: 'stock',

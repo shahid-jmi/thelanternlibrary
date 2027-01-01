@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { BOOK_GENRES, BOOK_LANGUAGES, CATALOG_SORTS, type CatalogSort } from '@/app/api/types';
+import { CATALOG_SORTS, type CatalogSort } from '@/app/api/types';
+import { useBookOptionNames } from '@/app/queries/bookOptions';
 import { getErrorMessage } from '@/app/api/client';
 import { useBookCatalog } from '@/app/queries/books';
 import { pickParam, useUrlFilters } from '@/app/lib/useUrlFilters';
@@ -32,13 +33,23 @@ import { FIRST_ROW_PRIORITY } from '@/app/components/ShopCard';
  * genre tabs, then a sticky search row with a Filters button that opens a
  * bottom sheet of tap-able choices, and the active filters as removable chips.
  */
+// A genre or language from the address: kept while the lists load (so a
+// shared link filters at once), then only if it's one on show. Anything not
+// shaped like a web address is dropped, so it never reaches the API.
+function optionParam(value: string | null, onShow: { slug: string }[], loaded: boolean): string {
+  if (!value || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return '';
+  if (!loaded) return value;
+  return onShow.some((option) => option.slug === value) ? value : '';
+}
+
 export default function CatalogPage() {
   const { t, i18n } = useTranslation();
   // The filters live in the address (?q=&genre=&language=&stock=1&sort=), so
   // Back from a book returns to the same list: see useUrlFilters.
   const { params, update, search, setSearch, urlSearch, clearAll } = useUrlFilters();
-  const genre = pickParam(params.get('genre'), BOOK_GENRES, '');
-  const language = pickParam(params.get('language'), BOOK_LANGUAGES, '');
+  const bookOptions = useBookOptionNames(i18n.language);
+  const genre = optionParam(params.get('genre'), bookOptions.genres, bookOptions.loaded);
+  const language = optionParam(params.get('language'), bookOptions.languages, bookOptions.loaded);
   const inStock = params.get('stock') === '1';
   const sort = pickParam<CatalogSort>(params.get('sort'), CATALOG_SORTS, 'newest');
   const setGenre = (value: string) => update({ genre: value });
@@ -76,7 +87,7 @@ export default function CatalogPage() {
   const activeFilters = [
     language && {
       key: 'language',
-      label: t(`bookLanguage.${language}`),
+      label: bookOptions.languageName(language),
       clear: () => setLanguage(''),
     },
     inStock && {
@@ -99,7 +110,7 @@ export default function CatalogPage() {
   // "Poetry · 12 books", or "All books" with no genre chosen.
   const countLine = (
     <ShelfCount
-      name={genre ? t(`genre.${genre}`) : t('catalog.filter.allBooks')}
+      name={genre ? bookOptions.genreName(genre) : t('catalog.filter.allBooks')}
       count={!loading && !error ? t('catalog.resultCount', { count: total }) : undefined}
     />
   );
@@ -114,7 +125,7 @@ export default function CatalogPage() {
           allLabel={t('catalog.filter.all')}
           backLabel={t('catalog.scrollBack')}
           forwardLabel={t('catalog.scrollForward')}
-          options={BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) }))}
+          options={bookOptions.genres.map((item) => ({ value: item.slug, label: item.name }))}
           value={genre}
           onChange={setGenre}
         />
@@ -135,9 +146,9 @@ export default function CatalogPage() {
               className={cn(shelfPillClass(Boolean(language)), 'w-40 cursor-pointer ps-4')}
             >
               <option value="">{t('catalog.filter.allLanguages')}</option>
-              {BOOK_LANGUAGES.map((item) => (
-                <option key={item} value={item}>
-                  {t(`bookLanguage.${item}`)}
+              {bookOptions.languages.map((item) => (
+                <option key={item.slug} value={item.slug}>
+                  {item.name}
                 </option>
               ))}
             </SelectControl>
@@ -250,7 +261,7 @@ export default function CatalogPage() {
           onChange={setLanguage}
           options={[
             { value: '', label: t('catalog.filter.allLanguages') },
-            ...BOOK_LANGUAGES.map((item) => ({ value: item, label: t(`bookLanguage.${item}`) })),
+            ...bookOptions.languages.map((item) => ({ value: item.slug, label: item.name })),
           ]}
         />
         <ChoiceGroup

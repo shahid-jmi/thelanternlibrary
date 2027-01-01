@@ -18,6 +18,7 @@ import {
   cardShell,
 } from '@/app/components/ShopCard';
 import { itemSrcSet } from '@/app/lib/imageSizes';
+import { useBookOptionNames } from '@/app/queries/bookOptions';
 
 export default function BookCard({
   book,
@@ -36,7 +37,8 @@ export default function BookCard({
    */
   priority?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { genreName } = useBookOptionNames(i18n.language);
   const isOutOfStock = book.isAvailable && book.stockStatus === 'out_of_stock';
   const isMuted = !book.isAvailable || isOutOfStock;
   const showNew = !isMuted && isNewArrival(book.createdAt);
@@ -99,7 +101,7 @@ export default function BookCard({
           compact ? 'pt-2.5 sm:pt-3' : 'pt-3 sm:pt-3.5'
         )}
       >
-        {!compact && <p className="text-xs text-accent">{t(`genre.${book.genre}`)}</p>}
+        {!compact && <p className="text-xs text-accent">{genreName(book.genre)}</p>}
         <h2
           className={`line-clamp-2 text-sm leading-snug transition group-hover:text-ember ${compact ? 'sm:line-clamp-1 sm:text-base' : 'mt-1 sm:text-lg'}`}
         >

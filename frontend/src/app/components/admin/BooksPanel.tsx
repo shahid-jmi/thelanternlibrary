@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, FileUp } from 'lucide-react';
-import { BOOK_GENRES, type AdminBook } from '@/app/api/types';
+import type { AdminBook } from '@/app/api/types';
+import { useBookOptionNames } from '@/app/queries/bookOptions';
 import { getErrorMessage } from '@/app/api/client';
 import {
   useAdminBooks,
@@ -35,7 +36,8 @@ import ClearSearchButton from '@/app/components/admin/ClearSearchButton';
 import AdminPager from '@/app/components/admin/AdminPager';
 
 export default function BooksPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { genres, genreName } = useBookOptionNames(i18n.language);
   const [actionError, setActionError] = useState('');
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState('');
@@ -100,7 +102,7 @@ export default function BooksPanel() {
           onChange: filterBy(setGenre),
           allLabel: t('catalog.filter.allGenres'),
           label: t('book.genre'),
-          options: BOOK_GENRES.map((item) => ({ value: item, label: t(`genre.${item}`) })),
+          options: genres.map((item) => ({ value: item.slug, label: item.name })),
         }}
         status={status}
         onStatus={filterBy(setStatus)}
@@ -185,7 +187,7 @@ export default function BooksPanel() {
                 {formatPrice(book.price)}
               </Td>
               <Td label={t('book.genre')}>
-                <span className="opacity-65">{t(`genre.${book.genre}`)}</span>
+                <span className="opacity-65">{genreName(book.genre)}</span>
               </Td>
               <Td label={t('admin.admins.status')}>
                 <StatusToggle on={book.isAvailable} onClick={() => flipAvailability(book)}>

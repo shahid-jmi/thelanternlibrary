@@ -47,4 +47,5 @@ export const settings: PublicSettings = {
   },
   onlinePayments: false,
   giftCards: { sellOnline: false, minAmount: 500, maxAmount: 10000 },
+  newsletter: { enabled: true },
 };

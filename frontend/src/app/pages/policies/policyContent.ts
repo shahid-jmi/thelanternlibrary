@@ -9,7 +9,7 @@ import { formatPrice } from '@/app/lib/format';
 // Change the wording here; change the numbers in admin Settings.
 
 /** When the wording below last changed. Bump it with any edit to the text. */
-export const POLICY_TEXT_UPDATED = '2026-12-25';
+export const POLICY_TEXT_UPDATED = '2027-01-01';
 
 /**
  * The policies' "Last updated" date: the later of the wording's date and the
@@ -86,6 +86,9 @@ export interface PolicyFacts {
   returns: PublicSettings['returns'];
   express: PublicSettings['express'];
   international: PublicSettings['international'];
+  // Newsletter sign-ups are on (admin Settings); off, the privacy policy
+  // doesn't mention a newsletter.
+  newsletter: boolean;
 }
 
 const ZONE_NAMES: Record<ShippingZone, string> = {
@@ -253,6 +256,7 @@ export function policyFacts(
       local: { enabled: false, surcharge: 0, estimate: '' },
       domestic: { enabled: false, surcharge: 0, estimate: '' },
     },
+    newsletter: settings?.newsletter?.enabled ?? false,
   };
 }
 
@@ -384,13 +388,17 @@ export function buildPolicies(f: PolicyFacts): Record<PolicyKey, Policy> {
             'About your orders: confirmation, payment, shipping, delivery, cancellations and returns.',
             'About your account: email confirmation and password resets.',
             '“Back in stock” emails you asked for, and at most one reminder about items left in your cart (switch this off any time in your account).',
-            'Our newsletter (new arrivals, gatherings and offers), only if you sign up. Every newsletter has an unsubscribe link, and you can switch it off in your account.',
+            ...(f.newsletter
+              ? [
+                  'Our newsletter (new arrivals, gatherings and offers), only if you sign up. Every newsletter has an unsubscribe link, and you can switch it off in your account.',
+                ]
+              : []),
           ],
         },
         {
           heading: 'Who else handles your data',
           paragraphs: [
-            'Only the services that run the shop: website and database hosting, image storage, email delivery (including the mailing service that sends our newsletter, if you signed up), our payment partner, the courier who delivers your parcel (name, phone and address only), and WhatsApp, when we message you there about an order or a gathering. We do not sell your data or share it for advertising.',
+            `Only the services that run the shop: website and database hosting, image storage, email delivery${f.newsletter ? ' (including the mailing service that sends our newsletter, if you signed up)' : ''}, our payment partner, the courier who delivers your parcel (name, phone and address only), and WhatsApp, when we message you there about an order or a gathering. We do not sell your data or share it for advertising.`,
           ],
         },
         {

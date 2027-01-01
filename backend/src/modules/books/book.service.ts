@@ -23,6 +23,7 @@ import { escapeRegex } from '../../common/utils/regex.js';
 import { isSlugFree, slugTaken, slugUpdate } from '../../common/utils/slug.js';
 import Book from './book.model.js';
 import { queueBackInStockCheck } from '../stock-alerts/stockAlert.service.js';
+import { assertBookOptionsExist } from '../book-options/bookOption.service.js';
 import { pageWindow } from '../../common/utils/paging.js';
 import type { AdminPage } from '../../common/validation/adminList.js';
 import type { ListAdminBooksQuery } from './book.validators.js';
@@ -176,6 +177,7 @@ export const createBook = async (
   actor: Actor
 ): Promise<AdminBookDto> => {
   const { stock = null, imageOrder, slug, ...fields } = payload;
+  await assertBookOptionsExist(fields);
   if (slug && !(await isSlugFree(Book, slug))) throw slugTaken(slug);
   const { images, uploaded } = await applyImagePlan(
     planImages([], files.length, imageOrder),
@@ -228,6 +230,8 @@ export const updateBook = async (
   if (!existingBook) {
     throw new NotFoundError('Book not found');
   }
+
+  await assertBookOptionsExist(fields);
 
   const plan = planImages(imagesOf(existingBook), files.length, imageOrder);
   const { images, uploaded } = await applyImagePlan(plan, files, IMAGE_PREFIX);

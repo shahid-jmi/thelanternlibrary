@@ -1,20 +1,60 @@
-export const BOOK_GENRES = [
-  'fiction',
-  'non-fiction',
-  'poetry',
-  'religious',
-  'children',
-  'history',
-  'science',
-  'other',
-] as const;
-
-export const BOOK_LANGUAGES = ['english', 'urdu', 'persian', 'arabic', 'other'] as const;
 export const TRANSLATION_LANGUAGES = ['en', 'ur'] as const;
-
-export type BookGenre = (typeof BOOK_GENRES)[number];
-export type BookLanguage = (typeof BOOK_LANGUAGES)[number];
 export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
+
+/**
+ * A genre or language slug ("poetry", "urdu"). The lists are managed in the
+ * admin (Genres & languages) and loaded from the API: see queries/bookOptions.
+ */
+export type BookGenre = string;
+export type BookLanguage = string;
+
+export const BOOK_OPTION_KINDS = ['genre', 'language'] as const;
+export type BookOptionKind = (typeof BOOK_OPTION_KINDS)[number];
+
+export interface PublicBookOption {
+  slug: string;
+  /** In the requested language. */
+  name: string;
+  /** false = hidden: still named on books that have it, left out of filters. */
+  isActive: boolean;
+}
+
+export interface PublicBookOptions {
+  genres: PublicBookOption[];
+  languages: PublicBookOption[];
+}
+
+export interface AdminBookOption {
+  _id: string;
+  kind: BookOptionKind;
+  slug: string;
+  name: LocalizedText;
+  isActive: boolean;
+  /** Lower first. */
+  sortOrder: number;
+  /** Books that have it; only ones no book has can be deleted. */
+  bookCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminBookOptions {
+  genres: AdminBookOption[];
+  languages: AdminBookOption[];
+}
+
+export interface BookOptionPayload {
+  name: LocalizedText;
+  isActive: boolean;
+  /** Left out: after the others (new) or unchanged (edit). */
+  sortOrder?: number;
+}
+
+/** Adding one also sets what it is and its fixed web address. */
+export interface NewBookOptionPayload extends BookOptionPayload {
+  kind: BookOptionKind;
+  slug: string;
+}
 
 export interface CoverImage {
   url: string;
@@ -807,6 +847,8 @@ export interface PublicSettings {
   onlinePayments: boolean;
   /** sellOnline is only true when the shop sells them and online payment is set up. */
   giftCards: GiftCardSaleSettings;
+  /** Newsletter sign-ups are offered. Missing from older servers (treated as off). */
+  newsletter?: { enabled: boolean };
   /** When a setting the policy pages quote last changed (ISO). Missing from older servers. */
   policiesChangedAt?: string | null;
   /** The shop is away until then (ISO), only while still ahead. Missing from older servers. */
@@ -1000,6 +1042,8 @@ export interface StoreSettings {
   returns: ReturnSettings;
   international: InternationalSettings;
   giftCards: GiftCardSaleSettings;
+  /** Off: no sign-ups in the shop, and it isn't mentioned. Unsubscribe links always work. */
+  newsletter: { enabled: boolean };
   /** Away (holiday, travel) until then, ISO; null = replying as usual. */
   awayUntil?: string | null;
 }

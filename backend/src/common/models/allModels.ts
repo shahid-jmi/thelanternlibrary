@@ -12,6 +12,7 @@ import '../../common/services/imageDeletion.model.js';
 import '../../common/sessions/revokedSession.model.js';
 import '../../modules/activity/activity.model.js';
 import '../../modules/admin-auth/admin.model.js';
+import '../../modules/book-options/bookOption.model.js';
 import '../../modules/books/book.model.js';
 import '../../modules/categories/category.model.js';
 import '../../modules/coupons/coupon.model.js';

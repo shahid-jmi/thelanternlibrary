@@ -15,7 +15,7 @@ import { useCustomer } from '@/app/auth/CustomerContext';
 import { cn } from '@/app/lib/cn';
 import { getErrorMessage } from '@/app/api/client';
 import { checkoutKeyFor, clearCheckoutKey, isKeyReused } from '@/app/lib/checkoutKey';
-import { useCreateOrder } from '@/app/queries/orders';
+import { useCreateOrder, useNewsletterOpen } from '@/app/queries/orders';
 import {
   validateEmail,
   validatePostalCode,
@@ -102,6 +102,8 @@ export default function CheckoutForm({
   const email = emailField.value;
   const setEmail = emailField.set;
   const [newsletter, setNewsletter] = useState(draft?.newsletter ?? false);
+  // The opt-in is offered only while the shop has the newsletter switched on.
+  const newsletterOpen = useNewsletterOpen();
   const [giftNote, setGiftNote] = useState(draft?.giftNote ?? '');
   const addressLine = useValidatedField(validateRequired, draft?.addressLine);
   const locality = useValidatedField(validateRequired, draft?.locality);
@@ -274,7 +276,7 @@ export default function CheckoutForm({
       country,
       note: note.trim() || undefined,
       couponCode: quote?.coupon?.code,
-      newsletter: newsletter && Boolean(email.trim()),
+      newsletter: newsletterOpen && newsletter && Boolean(email.trim()),
       giftWrap: giftWrap && Boolean(quote?.giftWrap.available),
       giftNote: (isGift && giftNote.trim()) || undefined,
       giftCardCode: quote?.giftCard?.code,
@@ -420,7 +422,7 @@ export default function CheckoutForm({
           />
           {/* Only once there's an email to send it to, rather than a greyed
               box with no reason. Unticked: joining is the customer's choice. */}
-          {email.trim() && (
+          {newsletterOpen && email.trim() && (
             <Toggle
               id="order-newsletter"
               checked={newsletter}

@@ -128,6 +128,7 @@ export const updateSettingsBodySchema = z.object({
       path: ['maxAmount'],
     })
     .optional(),
+  newsletter: z.object({ enabled: z.boolean() }).optional(),
   // Away until (a date), or null/'' for back as usual. Left out: unchanged.
   awayUntil: z
     .union([z.null(), z.literal(''), z.coerce.date({ message: 'Enter a valid date' })])

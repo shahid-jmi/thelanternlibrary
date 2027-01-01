@@ -1,18 +1,7 @@
-export const BOOK_GENRES = [
-  'fiction',
-  'non-fiction',
-  'poetry',
-  'religious',
-  'children',
-  'history',
-  'science',
-  'other',
-] as const;
-
-export const BOOK_LANGUAGES = ['english', 'urdu', 'persian', 'arabic', 'other'] as const;
-
-export type BookGenre = (typeof BOOK_GENRES)[number];
-export type BookLanguage = (typeof BOOK_LANGUAGES)[number];
+// A genre or language slug ("poetry", "urdu"). The lists are managed in the
+// admin and stored in the database (modules/book-options).
+export type BookGenre = string;
+export type BookLanguage = string;
 
 export {
   TRANSLATION_LANGUAGES,

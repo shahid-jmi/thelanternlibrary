@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Gift,
   Globe,
+  Mail,
   Map as MapIcon,
   MapPin,
   RotateCcw,
@@ -87,6 +88,7 @@ const SECTIONS: [id: string, icon: LucideIcon, titleKey: string][] = [
   ['returns', RotateCcw, 'admin.settings.returns.title'],
   ['gift-wrap', Gift, 'admin.settings.giftWrap.title'],
   ['gift-cards', Ticket, 'admin.settings.giftCards.title'],
+  ['newsletter', Mail, 'admin.settings.newsletter.title'],
   ['cart-reminders', ShoppingCart, 'admin.settings.cartReminders.title'],
   ['reviews', Star, 'admin.settings.reviews.title'],
 ];
@@ -147,6 +149,7 @@ type Draft = {
   reviewsRequireApproval: boolean;
   giftWrapEnabled: boolean;
   giftCardsSellOnline: boolean;
+  newsletterEnabled: boolean;
   giftCardMin: string;
   giftCardMax: string;
   giftWrapFee: string;
@@ -250,6 +253,8 @@ const toDraft = (settings: StoreSettings): Draft => ({
   reviewsRequireApproval: settings.reviews.requireApproval,
   giftWrapEnabled: settings.giftWrap.enabled,
   giftCardsSellOnline: settings.giftCards.sellOnline,
+  // Missing from an older server: off, as it is there.
+  newsletterEnabled: settings.newsletter?.enabled ?? false,
   giftCardMin: String(settings.giftCards.minAmount),
   giftCardMax: String(settings.giftCards.maxAmount),
   giftWrapFee: String(settings.giftWrap.fee),
@@ -418,6 +423,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         minAmount: Number(draft.giftCardMin),
         maxAmount: Number(draft.giftCardMax),
       },
+      newsletter: { enabled: draft.newsletterEnabled },
       international: {
         enabled: draft.internationalEnabled,
         zones: mapZones(draft.zones, toZone),
@@ -1044,6 +1050,21 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                 />
               </>
             )}
+          </FormSection>
+
+          <FormSection
+            id="settings-newsletter"
+            title={t('admin.settings.newsletter.title')}
+            description={t('admin.settings.newsletter.hint')}
+          >
+            <div className="md:col-span-2">
+              <Toggle
+                id="newsletter-enabled"
+                checked={draft.newsletterEnabled}
+                onChange={(value) => update('newsletterEnabled', value)}
+                label={t('admin.settings.newsletter.enabled')}
+              />
+            </div>
           </FormSection>
 
           <FormSection

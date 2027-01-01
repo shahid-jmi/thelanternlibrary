@@ -1,11 +1,6 @@
 import mongoose, { Schema, type Types } from 'mongoose';
 import { uniqueSlug } from '../../common/utils/slug.js';
-import {
-  BOOK_GENRES,
-  BOOK_LANGUAGES,
-  type BookGenre,
-  type BookLanguage,
-} from './book.constants.js';
+import type { BookGenre, BookLanguage } from './book.constants.js';
 import { SHIPPING_CLASSES, type ShippingClass } from '../../common/constants/catalog.js';
 import { itemImagesField, type ItemImage } from '../../common/models/itemImage.js';
 
@@ -81,12 +76,14 @@ const bookSchema = new Schema<BookAttrs>(
     author: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0 },
     compareAtPrice: { type: Number, default: null, min: 0 },
-    genre: { type: String, enum: BOOK_GENRES, required: true },
+    // Slugs from the admin-managed lists (modules/book-options); the book
+    // service checks they exist before saving.
+    genre: { type: String, required: true, trim: true, lowercase: true },
     images: itemImagesField,
     coverImage: { type: coverImageSchema },
     isAvailable: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
-    language: { type: String, enum: BOOK_LANGUAGES, required: true },
+    language: { type: String, required: true, trim: true, lowercase: true },
     stock: { type: Number, default: null, min: 0 },
     lowStockThreshold: { type: Number, default: null, min: 0 },
     shippingClass: { type: String, enum: [...SHIPPING_CLASSES, null], default: null },

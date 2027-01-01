@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, Upload } from 'lucide-react';
-import { BOOK_GENRES, BOOK_LANGUAGES } from '@/app/api/types';
+import { useAdminBookOptions } from '@/app/queries/bookOptions';
 import { getErrorMessage } from '@/app/api/client';
 import { importBooksCsv, saveBlob, type ImportResult } from '@/app/api/adminTools';
 import { cn } from '@/app/lib/cn';
@@ -29,8 +29,16 @@ const STATUS_STYLES = {
  * first (nothing saved), then the good rows are added. Photos are added after,
  * from each book's edit page.
  */
+const activeSlugs = (list: { slug: string; isActive: boolean }[] | undefined) =>
+  list
+    ?.filter((option) => option.isActive)
+    .map((option) => option.slug)
+    .join(', ') ?? '…';
+
 export default function AdminBookImportPage() {
   const { t } = useTranslation();
+  // The CSV's genre and language columns take these web addresses.
+  const bookOptions = useAdminBookOptions().data;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [fileName, setFileName] = useState('');
@@ -78,7 +86,8 @@ export default function AdminBookImportPage() {
           <ul className="mt-3 space-y-1 text-xs opacity-70">
             <li>{t('admin.import.required')}</li>
             <li>
-              genre: {BOOK_GENRES.join(', ')} · language: {BOOK_LANGUAGES.join(', ')}
+              genre: {activeSlugs(bookOptions?.genres)} · language:{' '}
+              {activeSlugs(bookOptions?.languages)}
             </li>
             <li>{t('admin.import.yesNo')}</li>
           </ul>

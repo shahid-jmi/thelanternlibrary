@@ -5,6 +5,7 @@ import { reserveBackgroundTask } from '../../common/utils/backgroundTasks.js';
 import Book from '../books/book.model.js';
 import Product from '../products/product.model.js';
 import Category from '../categories/category.model.js';
+import BookOption from '../book-options/bookOption.model.js';
 import Coupon from '../coupons/coupon.model.js';
 import Order from '../orders/order.model.js';
 import AdminActivity from './activity.model.js';
@@ -29,6 +30,10 @@ const loadBefore = async (path: string): Promise<DescribeInput['before']> => {
     if (resource === 'categories' && isId(a)) {
       const category = await Category.findById(a).select('name').lean();
       return category ? { label: category.name.en } : null;
+    }
+    if (resource === 'book-options' && isId(a)) {
+      const option = await BookOption.findById(a).select('name').lean();
+      return option ? { label: option.name.en } : null;
     }
     if (resource === 'coupons' && isId(a)) {
       const coupon = await Coupon.findById(a).select('code').lean();

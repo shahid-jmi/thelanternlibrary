@@ -18,6 +18,72 @@ vi.mock('@/app/api/books', async (importOriginal) => ({
   getAdminBooks: vi.fn(async () => []),
 }));
 
+// The genre and language lists the form offers (the admin manages them).
+vi.mock('@/app/api/bookOptions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getAdminBookOptions: vi.fn(async () => ({
+    genres: [
+      {
+        _id: 'genre-poetry',
+        kind: 'genre',
+        slug: 'poetry',
+        name: { en: 'Poetry', ur: 'شاعری' },
+        isActive: true,
+        sortOrder: 0,
+        bookCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        _id: 'genre-sufi-poetry',
+        kind: 'genre',
+        slug: 'sufi-poetry',
+        name: { en: 'Sufi poetry', ur: 'صوفیانہ شاعری' },
+        isActive: true,
+        sortOrder: 1,
+        bookCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        _id: 'genre-science',
+        kind: 'genre',
+        slug: 'science',
+        name: { en: 'Science', ur: 'سائنس' },
+        isActive: false,
+        sortOrder: 2,
+        bookCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      },
+    ],
+    languages: [
+      {
+        _id: 'language-urdu',
+        kind: 'language',
+        slug: 'urdu',
+        name: { en: 'Urdu', ur: 'اردو' },
+        isActive: true,
+        sortOrder: 0,
+        bookCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        _id: 'language-kashmiri',
+        kind: 'language',
+        slug: 'kashmiri',
+        name: { en: 'Kashmiri', ur: 'کٲشُر' },
+        isActive: true,
+        sortOrder: 1,
+        bookCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      },
+    ],
+  })),
+}));
+
 import AdminBookFormPage from '@/app/pages/AdminBookFormPage';
 
 const photo = (bytes: number, name: string) =>
@@ -58,6 +124,11 @@ describe('admin book form: photos over the 4 MB cap', () => {
     await user.type(field('book-author'), 'Paulo Coelho');
     await user.type(field('book-price'), '400');
     await user.type(field('book-desc-en'), 'A shepherd boy journeys to find treasure.');
+    await user.selectOptions(
+      field('book-genre'),
+      await screen.findByRole('option', { name: 'Sufi poetry' })
+    );
+    await user.selectOptions(field('book-language'), 'kashmiri');
 
     // Five photos that each fit, but not together.
     const each = Math.ceil(MAX_UPLOAD_TOTAL_BYTES / 5) + 1024;
@@ -79,6 +150,26 @@ describe('admin book form: photos over the 4 MB cap', () => {
     expect(field('book-desc-en')).toHaveValue('A shepherd boy journeys to find treasure.');
     expect(removeButtons()).toHaveLength(5);
     expect(screen.getByRole('button', { name: i18n.t('admin.form.save') })).toBeEnabled();
+  });
+});
+
+describe('admin book form: genre and language', () => {
+  it('offers the lists on show, and asks for both before saving', async () => {
+    // Saving scrolls to the first missing field (jsdom has no scrolling).
+    window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    Element.prototype.scrollIntoView = vi.fn();
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    const genre = container.querySelector('#book-genre') as HTMLSelectElement;
+
+    await screen.findByRole('option', { name: 'Sufi poetry' });
+    const genreNames = [...genre.options].map((option) => option.text);
+    expect(genreNames).toEqual([i18n.t('admin.form.chooseGenre'), 'Poetry', 'Sufi poetry']);
+    expect(genre).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: i18n.t('admin.form.save') }));
+    expect(genre).toHaveAttribute('aria-invalid', 'true');
+    expect(container.querySelector('#book-language')).toHaveAttribute('aria-invalid', 'true');
   });
 });
 

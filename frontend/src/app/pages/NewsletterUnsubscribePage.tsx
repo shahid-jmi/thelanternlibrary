@@ -8,6 +8,7 @@ import { usePageMeta } from '@/app/lib/usePageMeta';
 import PageFrame from '@/app/components/PageFrame';
 import StatusMessage from '@/app/components/StatusMessage';
 import { Button } from '@/app/components/ui';
+import { useNewsletterOpen } from '@/app/queries/orders';
 
 const LISTS = {
   newsletter: { keys: 'newsletter', unsubscribe: unsubscribeFromNewsletter },
@@ -29,6 +30,12 @@ export default function NewsletterUnsubscribePage({
   const token = params.get('token') ?? '';
   const { keys, unsubscribe } = LISTS[list];
   const leave = useMutation({ mutationFn: () => unsubscribe(token) });
+  // "Sign up again from the footer" only while the footer offers it.
+  const newsletterOpen = useNewsletterOpen();
+  const doneKey =
+    list === 'newsletter' && !newsletterOpen
+      ? 'newsletter.unsubscribedClosed'
+      : `${keys}.unsubscribed`;
   usePageMeta({ title: t(`${keys}.unsubscribeTitle`), noindex: true });
 
   return (
@@ -39,7 +46,7 @@ export default function NewsletterUnsubscribePage({
         {!token ? (
           <StatusMessage tone="error">{t('newsletter.badLink')}</StatusMessage>
         ) : leave.isSuccess ? (
-          <p className="mt-3 leading-7 opacity-80">{t(`${keys}.unsubscribed`)}</p>
+          <p className="mt-3 leading-7 opacity-80">{t(doneKey)}</p>
         ) : (
           <>
             <p className="mt-3 leading-7 opacity-80">{t(`${keys}.unsubscribeAsk`)}</p>

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BOOK_GENRES, BOOK_LANGUAGES, type BookGenre, type BookLanguage } from '@/app/api/types';
+import type { AdminBookOption, BookGenre, BookLanguage } from '@/app/api/types';
 import { getErrorMessage } from '@/app/api/client';
 import { useAdminBook, useSaveBook } from '@/app/queries/books';
+import { slugLabel, useAdminBookOptions } from '@/app/queries/bookOptions';
 import {
   toCompareAtPrice,
   validateCompareAtPrice,
@@ -66,8 +67,9 @@ export default function AdminBookFormPage() {
   const price = book ? String(book.price) : '';
   const compareAtPrice = book?.compareAtPrice != null ? String(book.compareAtPrice) : '';
   const slug = book?.slug ?? '';
-  const genre = book?.genre ?? 'fiction';
-  const language = book?.language ?? 'english';
+  // A new book starts with neither chosen: the lists are the admin's own.
+  const genre = book?.genre ?? '';
+  const language = book?.language ?? '';
   const isAvailable = book?.isAvailable ?? true;
   const isFeatured = book?.isFeatured ?? false;
 
@@ -104,6 +106,33 @@ export default function AdminBookFormPage() {
       />
     </PageFrame>
   );
+}
+
+// A genre or language in the admin's language, English where there's no Urdu name.
+function optionName(list: AdminBookOption[] | undefined, slug: string, lang: string): string {
+  const option = list?.find((item) => item.slug === slug);
+  if (!option) return slugLabel(slug);
+  return (lang === 'ur' && option.name.ur) || option.name.en;
+}
+
+// The entries on show, plus the book's own one when it has been hidden (marked
+// so), so saving keeps it. Before the lists load, just the current one.
+function optionChoices(
+  list: AdminBookOption[] | undefined,
+  current: string,
+  lang: string,
+  hiddenLabel: string
+) {
+  const choices = (list ?? [])
+    .filter((option) => option.isActive || option.slug === current)
+    .map((option) => {
+      const name = optionName(list, option.slug, lang);
+      return { value: option.slug, label: option.isActive ? name : `${name} (${hiddenLabel})` };
+    });
+  if (current && !choices.some((choice) => choice.value === current)) {
+    choices.unshift({ value: current, label: slugLabel(current) });
+  }
+  return choices;
 }
 
 /** What the form holds, for spotting unsaved changes. Fixed key order. */
@@ -166,7 +195,8 @@ function BookForm({
     images: ImageUpload
   ) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const bookOptions = useAdminBookOptions().data;
   const titleEn = useValidatedField(validateRequired, initial.titleEn);
   const [titleUr, setTitleUr] = useState(initial.titleUr);
   const author = useValidatedField(validateRequired, initial.author);
@@ -181,6 +211,13 @@ function BookForm({
   const slugError = validateItemSlug(slug);
   const [genre, setGenre] = useState<BookGenre>(initial.genre);
   const [language, setLanguage] = useState<BookLanguage>(initial.language);
+  const [showChoiceErrors, setShowChoiceErrors] = useState(false);
+  const genreError = validateRequired(genre);
+  const languageError = validateRequired(language);
+  const nameIn = (list: AdminBookOption[] | undefined, slug: string) =>
+    optionName(list, slug, i18n.language);
+  const choicesFor = (list: AdminBookOption[] | undefined, current: string) =>
+    optionChoices(list, current, i18n.language, t('admin.bookOptions.hidden'));
   const [isAvailable, setIsAvailable] = useState(initial.isAvailable);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [stock, setStock] = useState<StockFormValues>(initial.stock);
@@ -223,6 +260,7 @@ function BookForm({
     setShowStockErrors(true);
     setShowCompareAtError(true);
     setShowSlugError(true);
+    setShowChoiceErrors(true);
     const errors = [
       titleEn.validateNow(),
       author.validateNow(),
@@ -230,6 +268,8 @@ function BookForm({
       price.validateNow(),
       compareAtError,
       slugError,
+      genreError,
+      languageError,
       stockErrors.stock,
       stockErrors.lowStockThreshold,
     ];
@@ -302,10 +342,14 @@ function BookForm({
             label={t('admin.form.genre')}
             value={genre}
             onChange={(value) => setGenre(value as BookGenre)}
+            error={showChoiceErrors && genreError ? t(genreError) : undefined}
           >
-            {BOOK_GENRES.map((item) => (
-              <option key={item} value={item}>
-                {t(`genre.${item}`)}
+            <option value="" disabled>
+              {t('admin.form.chooseGenre')}
+            </option>
+            {choicesFor(bookOptions?.genres, genre).map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
               </option>
             ))}
           </FieldSelect>
@@ -316,10 +360,14 @@ function BookForm({
               label={t('admin.form.language')}
               value={language}
               onChange={(value) => setLanguage(value as BookLanguage)}
+              error={showChoiceErrors && languageError ? t(languageError) : undefined}
             >
-              {BOOK_LANGUAGES.map((item) => (
-                <option key={item} value={item}>
-                  {t(`bookLanguage.${item}`)}
+              <option value="" disabled>
+                {t('admin.form.chooseLanguage')}
+              </option>
+              {choicesFor(bookOptions?.languages, language).map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
                 </option>
               ))}
             </FieldSelect>
@@ -453,7 +501,10 @@ function BookForm({
       <ShopCardPreview
         title={titleEn.value}
         subtitle={author.value}
-        tags={[t(`genre.${genre}`), t(`bookLanguage.${language}`)]}
+        tags={[
+          genre && nameIn(bookOptions?.genres, genre),
+          language && nameIn(bookOptions?.languages, language),
+        ].filter(Boolean)}
         aspect="aspect-[2/3]"
         price={price.value}
         compareAtPrice={compareAtPrice}

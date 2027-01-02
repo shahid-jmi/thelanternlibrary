@@ -1,7 +1,7 @@
 import type { PaymentProof, PaymentSession } from '@/app/api/types';
 
-// Razorpay's hosted checkout (a popup over the page). Loaded only when a
-// customer pays, never on page load.
+// Razorpay's hosted checkout (a popup over the page). Loaded only on the
+// checkout page or when a customer pays, never on other pages.
 const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
 interface RazorpayInstance {
@@ -13,27 +13,49 @@ interface RazorpayInstance {
 }
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
 
+// A phone on a weak connection can leave the request hanging with neither
+// load nor error firing: give up after this long instead of spinning forever.
+const LOAD_TIMEOUT_MS = 20_000;
+
 let loading: Promise<RazorpayConstructor> | null = null;
 
+const loadedConstructor = (): RazorpayConstructor | undefined =>
+  (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+
 const loadCheckout = (): Promise<RazorpayConstructor> => {
-  const existing = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+  const existing = loadedConstructor();
   if (existing) return Promise.resolve(existing);
-  loading ??= new Promise((resolve, reject) => {
+  loading ??= new Promise<RazorpayConstructor>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = SCRIPT_URL;
     script.async = true;
-    script.onload = () => {
-      const loaded = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
-      if (loaded) resolve(loaded);
-      else reject(new Error('Payment window could not load'));
-    };
-    script.onerror = () => {
+    // Any failure forgets this attempt and removes the tag, so "Try paying
+    // again" fetches the script afresh rather than reusing the failure.
+    const fail = () => {
+      window.clearTimeout(timer);
+      script.remove();
       loading = null;
       reject(new Error('Payment window could not load. Check your connection and try again.'));
     };
+    const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
+    script.onload = () => {
+      const loaded = loadedConstructor();
+      if (!loaded) return fail();
+      window.clearTimeout(timer);
+      resolve(loaded);
+    };
+    script.onerror = fail;
     document.head.appendChild(script);
   });
   return loading;
+};
+
+/**
+ * Starts fetching Razorpay's script ahead of the click, so the window opens
+ * at once when the customer pays. Failures are ignored here: paying retries.
+ */
+export const preloadRazorpay = (): void => {
+  loadCheckout().catch(() => undefined);
 };
 
 export class PaymentDismissed extends Error {

@@ -18,6 +18,7 @@ import CouponField from '@/app/cart/CouponField';
 import GiftCardField from '@/app/cart/GiftCardField';
 import WelcomeOfferCard from '@/app/cart/WelcomeOfferCard';
 import OnlinePayment from '@/app/cart/OnlinePayment';
+import { preloadRazorpay } from '@/app/lib/razorpay';
 import { useCartQuote } from '@/app/cart/useCartQuote';
 import { thumbAspect } from '@/app/cart/CartLineParts';
 import { setDeliveryState, useDeliveryState } from '@/app/cart/deliveryState';
@@ -101,6 +102,11 @@ export default function CheckoutPage() {
       setPaymentSwitched(true);
     }
   }, [paymentPlan, quote]);
+  // Paying online: fetch Razorpay's script while the form is filled in, so
+  // the payment window doesn't wait on it (slow on phones) once the order is placed.
+  useEffect(() => {
+    if (paymentPlan === 'prepaid') preloadRazorpay();
+  }, [paymentPlan]);
   // Express isn't offered for every state: fall back to standard.
   useEffect(() => {
     if (deliverySpeed === 'express' && quote && !quote.express) {
